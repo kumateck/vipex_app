@@ -18,6 +18,7 @@ const params = t.Object({ parcelId: UUID });
 const signatureImage = t.String({ minLength: 1, maxLength: MAX_HANDOVER_SIGNATURE_LENGTH });
 const signature = t.Union([
   t.Object({ source: t.Literal('touchscreen'), signatureImage }),
+  t.Object({ source: t.Literal('wacom'), signatureImage }),
   t.Object({ source: t.Literal('topaz'), signatureImage, sigString: signatureImage }),
 ]);
 
@@ -61,9 +62,13 @@ export const receiverHandoverRoutes = new Elysia({ name: 'receiver-handovers' })
   .post(
     '/receiver-handovers/:parcelId/signature',
     ({ params, body, user, request }) => {
-      const expectedClient = body.signature.source === 'topaz' ? 'desktop' : 'mobile';
-      if (readNativeClient(request) !== expectedClient)
-        throw Forbidden('Capture signatures in Vipex Desktop or mobile');
+      const client = readNativeClient(request);
+      const source = body.signature.source;
+      const allowed =
+        (source === 'touchscreen' && client === 'mobile') ||
+        (source === 'topaz' && client === 'desktop') ||
+        (source === 'wacom' && client !== 'mobile');
+      if (!allowed) throw Forbidden('This signature method is unavailable on this client');
       return captureReceiverHandoverSignature({ ...scope(user as AuthUser), ...params, ...body });
     },
     { beforeHandle: gate, params, body: t.Object({ handoverId: UUID, signature }) },

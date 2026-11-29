@@ -15,6 +15,9 @@ module.exports = {
     output: 'out/make/nsis',
   },
   files: ['.vite/build/**/*', 'package.json'],
+  extraResources: [
+    { from: '../web/public/vendor/wacom-stu', to: 'licenses/wacom-stu', filter: ['*.txt'] },
+  ],
   win: {
     icon: logoPath,
     target: ['nsis'],

@@ -113,6 +113,7 @@ Each listed route is guarded by its exact override permission. Routes without an
 `CanApproveRegisteredDevices`; path access also admits `CanUpdateUsers` so the page can apply the
 temporary head-office fallback, which the page and API enforce. It does not require the
 `device_verification` module, so devices can be approved before verification is enabled. `/users/devices` redirects to `/settings/devices`.
+The local Wacom pad test uses the same page permission.
 See [Native Device Registration](DEVICE_REGISTRATION.md).
 
 `/settings/whatsapp` (WhatsApp Settings) requires `CanReadCompanyProfile` and the
