@@ -34,6 +34,7 @@ const selection = {
 const signatureImage = t.String({ minLength: 1, maxLength: MAX_HANDOVER_SIGNATURE_LENGTH });
 const signature = t.Union([
   t.Object({ source: t.Literal('touchscreen'), signatureImage }),
+  t.Object({ source: t.Literal('wacom'), signatureImage }),
   t.Object({ source: t.Literal('topaz'), signatureImage, sigString: signatureImage }),
 ]);
 
@@ -110,6 +111,8 @@ function batchRoutes(workflow: BatchHandoverWorkflow) {
       ({ user, body, request }) => {
         if (body.signature?.source === 'topaz' && readNativeClient(request) !== 'desktop')
           throw Forbidden('Use Vipex Desktop to capture a Topaz signature');
+        if (body.signature?.source === 'wacom' && readNativeClient(request) === 'mobile')
+          throw Forbidden('Use Vipex Desktop or the browser to capture a Wacom signature');
         return confirmBatchHandover(scope(user as AuthUser), body);
       },
       {

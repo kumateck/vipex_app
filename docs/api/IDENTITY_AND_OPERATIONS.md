@@ -248,7 +248,8 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   the visible page. Pass the returned `revision` as `since` to wait up to four seconds for a change.
 - `POST /payments/receiver-handovers/:parcelId/signature` accepts `{ handoverId, signature }`.
   Mobile sends `{ source: "touchscreen", signatureImage }`. Desktop Topaz sends
-  `{ source: "topaz", signatureImage, sigString }`. Invalid captures return 400.
+  `{ source: "topaz", signatureImage, sigString }`. Browser and Desktop Wacom send
+  `{ source: "wacom", signatureImage }` with a PNG data URL. Invalid captures return 400.
 - `GET /payments/receiver-handovers/:parcelId/signature?handoverId=…` returns the signature
   image and timestamp for desktop preview. `POST /payments/receiver-handovers/:parcelId/confirm`
   accepts `{ handoverId }`, requires a signed handover and active cashier session, and returns

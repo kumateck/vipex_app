@@ -46,6 +46,10 @@ contextBridge.exposeInMainWorld('api', {
   },
   platform: async () => process.platform,
   ping: async () => 'pong',
+  captureWacomSignature:
+    process.platform === 'win32'
+      ? async () => ipcRenderer.invoke('receiver-signature:capture-wacom')
+      : undefined,
   captureReceiverSignature:
     process.platform === 'win32'
       ? async () => ipcRenderer.invoke('receiver-signature:capture')

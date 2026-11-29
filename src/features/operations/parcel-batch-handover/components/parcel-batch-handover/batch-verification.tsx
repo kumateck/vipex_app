@@ -22,11 +22,11 @@ import { BatchSignature } from './batch-signature';
 export function BatchVerification({
   flow,
   session,
-  allowTopaz,
+  allowUsbPads,
 }: {
   flow: ReturnType<typeof useWebBatchHandover>;
   session: BatchOtpSession;
-  allowTopaz: boolean;
+  allowUsbPads: boolean;
 }) {
   const seconds = useBatchOtpResend(session.resendAt);
   return (
@@ -69,7 +69,7 @@ export function BatchVerification({
               </Select>
             </div>
           ) : null}
-          <BatchSignature flow={flow} allowTopaz={allowTopaz} />
+          <BatchSignature flow={flow} allowUsbPads={allowUsbPads} />
         </>
       ) : (
         <form

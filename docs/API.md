@@ -708,7 +708,8 @@ requires an active cashier session to send an OTP and confirm.
 `items` is an array of 2–20 unique `{ id, receiverId, principalPsw, storagePsw }` quotes from
 the search response. `channel` is `sms` or `whatsapp`. The signature accepts
 `{ source: 'touchscreen', signatureImage }` on all clients. Receiver Cashier also accepts
-`{ source: 'topaz', signatureImage, sigString }` from Desktop. Receiver Cashier requires
+`{ source: 'topaz', signatureImage, sigString }` from Desktop and
+`{ source: 'wacom', signatureImage }` from the browser or Desktop. Receiver Cashier requires
 `paymentMethod` (`cash`, `telecel`, or `airtel`). Office pickup collects zero payment.
 Search and proof responses use `Cache-Control: no-store`.
 
