@@ -1,3 +1,5 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton, AppCard, AppInput, AppSkeletonCard } from '@mobile/components/ui';
 import { getParcelStatusLabel } from '@mobile/constants/parcel-status';
@@ -54,6 +56,11 @@ export function AssignedCallList(props: Props) {
               </View>
               <ContactState contacted={Boolean(parcel.callCenterCalledAt)} />
             </View>
+            <ParcelHandoverNoteAction
+              parcelId={parcel.id}
+              hasHandoverNote={parcel.hasHandoverNote}
+              handoverNoteCritical={parcel.handoverNoteCritical}
+            />
             <View style={styles.details}>
               <Text style={[styles.text, { color: theme.colors.text }]}>
                 {parcel.receiverName ?? '-'}
@@ -66,7 +73,9 @@ export function AssignedCallList(props: Props) {
               </Text>
               <Text style={[styles.caption, { color: theme.colors.textSubtle }]}>
                 {parcel.sourceLocationName ?? parcel.sourceName ?? '-'} →{' '}
-                {parcel.pickupLocationName ?? parcel.destinationName ?? '-'}
+                {pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName) ||
+                  parcel.destinationName ||
+                  '-'}
               </Text>
             </View>
             <View style={styles.metaRow}>

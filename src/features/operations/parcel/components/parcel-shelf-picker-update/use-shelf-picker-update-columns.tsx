@@ -1,3 +1,5 @@
+import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
+import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +17,13 @@ import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
 import { CallCenterAssignmentPaymentCell } from '../parcel-call-center-assignment/call-center-assignment-payment-cell';
 import type { ParcelRow } from './shelf-picker-update-types';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
+
+const queueNumberColumn: ColumnDef<ParcelRow> = {
+  id: 'pickupQueueNumber',
+  header: 'Queue Number',
+  enableSorting: false,
+  accessorFn: (parcel) => parcel.pickupQueueNumber ?? '—',
+};
 
 const getStatusLabel = (status: number) => {
   switch (status) {
@@ -39,6 +48,7 @@ const getStatusVariant = (status: number) => {
 };
 
 export function useShelfPickerUpdateColumns({
+  isPickupQueueEnabled,
   onOpenUpdateDialog,
   onEdit,
   onEditSecondReceiver,
@@ -47,6 +57,7 @@ export function useShelfPickerUpdateColumns({
   isRequestingDelivery,
   canRequestDelivery,
 }: {
+  isPickupQueueEnabled: boolean;
   onOpenUpdateDialog: (parcel: ParcelRow) => void;
   onEdit: (parcel: ParcelRow) => void;
   onEditSecondReceiver: (parcel: ParcelRow) => void;
@@ -62,10 +73,16 @@ export function useShelfPickerUpdateColumns({
       cell: ({ row }) => (
         <div className="space-y-1">
           <div className="font-mono font-medium">{row.original.bookingCode}</div>
+          <ParcelHandoverNoteAction
+            parcelId={row.original.id}
+            hasHandoverNote={row.original.hasHandoverNote}
+            handoverNoteCritical={row.original.handoverNoteCritical}
+          />
           <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
         </div>
       ),
     },
+    ...(isPickupQueueEnabled ? [queueNumberColumn] : []),
     {
       accessorKey: 'receiverName',
       header: 'Receiver',
@@ -100,6 +117,13 @@ export function useShelfPickerUpdateColumns({
           <div className="font-medium">{row.original.parcelDetails || '-'}</div>
           <div className="text-xs text-muted-foreground">{row.original.parcelContent || '-'}</div>
         </div>
+      ),
+    },
+    {
+      id: 'pickupLocation',
+      header: 'Pickup Location / Office',
+      cell: ({ row }) => (
+        <ParcelPickupOffice parcel={row.original} showLabel={false} fallback="-" />
       ),
     },
     {

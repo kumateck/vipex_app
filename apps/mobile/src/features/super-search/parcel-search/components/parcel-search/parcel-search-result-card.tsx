@@ -1,3 +1,5 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppStatusChip } from '@mobile/components/ui/mobile';
@@ -17,6 +19,7 @@ export function ParcelSearchResultCard({
   const { theme } = useAppearance();
   const cancelled = parcel.status === ParcelStatus.CANCELLED;
   const route = `${parcel.sourceName ?? 'Source'} → ${parcel.destinationName ?? 'Destination'}`;
+  const pickup = pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName);
   const rider = getParcelRiderLine(parcel.status, parcel.riderName);
 
   return (
@@ -27,6 +30,11 @@ export function ParcelSearchResultCard({
           <Text numberOfLines={1} style={[styles.booking, { color: theme.colors.text }]}>
             {parcel.bookingCode}
           </Text>
+          <ParcelHandoverNoteAction
+            parcelId={parcel.id}
+            hasHandoverNote={parcel.hasHandoverNote}
+            handoverNoteCritical={parcel.handoverNoteCritical}
+          />
         </View>
         <View style={styles.statusWrap}>
           <AppStatusChip label={parcel.status} />
@@ -47,6 +55,10 @@ export function ParcelSearchResultCard({
           {route}
         </Text>
       </View>
+
+      {pickup ? (
+        <Text style={[styles.routeText, { color: theme.colors.text }]}>Pickup: {pickup}</Text>
+      ) : null}
 
       <View style={styles.personRow}>
         <Ionicons name="arrow-up-circle-outline" size={18} color={theme.colors.primary} />
@@ -75,7 +87,7 @@ export function ParcelSearchResultCard({
 
       <View style={styles.metaRow}>
         <Ionicons name="cube-outline" size={16} color={theme.colors.textSubtle} />
-        <Text numberOfLines={2} style={[styles.meta, { color: theme.colors.textMuted }]}>
+        <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
           {parcel.parcelDetails || 'No parcel description'}
         </Text>
         {cancelled || parcel.isDeleted ? (

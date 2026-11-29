@@ -1,4 +1,5 @@
 import { requireOtpSmsDelivery, type OtpDeliveryChannel } from './otp-sms-delivery';
+import { RECEIVER_OTP_EXPIRY_MINUTES } from '@/shared/shipments/receiver-otp-session';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { BadRequest, Conflict, NotFound, Unauthorized } from '@/server/utils/http-error';
 import { generateOpaqueToken, generateOtpCode, hashOtp } from '@/server/utils/otp';
@@ -18,7 +19,6 @@ import {
   type TargetReceiver,
 } from './repository';
 
-const OTP_TTL_MS = 5 * 60 * 1000;
 const VERIFICATION_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 async function assertOfficePickupParcel(parcelId: string) {
@@ -71,6 +71,7 @@ async function resolveTargetPhone(
     name: target?.name ?? 'Customer',
     branch: recipients.branch,
     location: recipients.location,
+    locationPhone: recipients.locationPhone,
   };
 }
 
@@ -87,7 +88,7 @@ export async function requestReceiverOtpSvc(input: {
   const channel = input.channel ?? 'sms';
   await assertOfficePickupParcel(input.parcelId);
   if (channel === 'whatsapp') await assertWhatsAppAvailable(input.companyId);
-  const { phone, name, branch, location } = await resolveTargetPhone(
+  const { phone, name, branch, location, locationPhone } = await resolveTargetPhone(
     input.companyId,
     input.parcelId,
     input.targetReceiver,
@@ -103,7 +104,7 @@ export async function requestReceiverOtpSvc(input: {
 
   const otp = generateOtpCode();
   const otpHash = await hashOtp(input.parcelId, otp);
-  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+  const expiresAt = new Date(Date.now() + RECEIVER_OTP_EXPIRY_MINUTES * 60_000);
 
   const created = await createParcelReceiverOtpRepo({
     companyId: input.companyId,
@@ -124,7 +125,14 @@ export async function requestReceiverOtpSvc(input: {
     phone,
     recipientType: input.targetReceiver === 'second' ? 'second_receiver' : 'receiver',
     recipientName: name,
-    variables: { receiverName: name, otp, expiresInMinutes: 5, branch, location },
+    variables: {
+      receiverName: name,
+      otp,
+      expiresInMinutes: RECEIVER_OTP_EXPIRY_MINUTES,
+      branch,
+      location,
+      locationPhone,
+    },
     metadataJson: {
       parcelId: input.parcelId,
       targetReceiver: input.targetReceiver,
@@ -175,15 +183,15 @@ export async function verifyReceiverOtpSvc(input: {
   };
 }
 
-export async function assertReceiverOtpVerifiedSvc(input: {
-  parcelId: string;
-  targetReceiver: TargetReceiver;
-  verificationToken: string;
-}) {
+export async function assertReceiverOtpVerifiedSvc(
+  input: { parcelId: string; targetReceiver: TargetReceiver; verificationToken: string },
+  executor?: Parameters<typeof getVerifiedOtpByTokenRepo>[3],
+) {
   const verified = await getVerifiedOtpByTokenRepo(
     input.parcelId,
     input.targetReceiver,
     input.verificationToken,
+    executor,
   );
   if (!verified) {
     throw Unauthorized('Receiver OTP verification required or expired. Please re-verify.');
@@ -191,6 +199,9 @@ export async function assertReceiverOtpVerifiedSvc(input: {
   return verified;
 }
 
-export async function consumeReceiverOtpTokenSvc(id: string) {
-  await consumeOtpTokenRepo(id);
+export async function consumeReceiverOtpTokenSvc(
+  id: string,
+  executor?: Parameters<typeof consumeOtpTokenRepo>[1],
+) {
+  await consumeOtpTokenRepo(id, executor);
 }

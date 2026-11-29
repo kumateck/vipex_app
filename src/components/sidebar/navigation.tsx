@@ -56,6 +56,7 @@ const IMPLEMENTED_STANDALONE_REPORT_URLS = new Set<string>([
   '/reports/customers/credit-summary',
   '/reports/customers/aging',
   '/reports/parcels/register',
+  '/reports/parcels/analytics',
   '/reports/parcels/delivered',
   '/reports/transfers/pending',
   '/reports/transfers/acknowledged',
@@ -153,6 +154,11 @@ const BASE_ROUTES: Route[] = [
             permissionKey: PermissionKeys.CanCreateBookingWithParcels,
           },
           {
+            title: 'Other Customer Booking',
+            url: '/parcels/create-other',
+            permissionKey: PermissionKeys.CanCreateBookingWithParcels,
+          },
+          {
             title: 'Sender Payments',
             url: '/parcels/sender-payments',
             permissionKey: PermissionKeys.CanCreateSenderPayments,
@@ -161,6 +167,11 @@ const BASE_ROUTES: Route[] = [
             title: 'Self-Service Bookings',
             url: '/parcels/self-service',
             permissionKey: PermissionKeys.CanReadSelfServiceBookings,
+          },
+          {
+            title: 'Charge Approvals',
+            url: '/parcels/charge-approvals',
+            permissionKey: PermissionKeys.CanApproveParcelCharge,
           },
           {
             title: 'Reconciliation Cases',
@@ -320,6 +331,11 @@ const BASE_ROUTES: Route[] = [
             permissionKey: PermissionKeys.CanCreateReceiverPayments,
           },
           {
+            title: 'OTP Approvals',
+            url: '/parcels/otp-approvals',
+            permissionKey: PermissionKeys.CanAuthorizePickupWithoutOtp,
+          },
+          {
             title: 'Reverse Delivery Confirmation',
             url: '/parcels/delivery-reversal',
             permissionKey: PermissionKeys.CanReverseParcelDelivery,
@@ -328,6 +344,11 @@ const BASE_ROUTES: Route[] = [
             title: 'Parcel Financial Repair',
             url: '/parcels/financial-repair',
             permissionKey: PermissionKeys.CanRepairParcelFinancialState,
+          },
+          {
+            title: 'Parcel Customer Corrections',
+            url: '/parcels/customer-corrections',
+            permissionKey: PermissionKeys.CanCorrectParcelCustomers,
           },
           {
             title: 'Aged & Uncollected',
@@ -678,6 +699,11 @@ const BASE_ROUTES: Route[] = [
         icon: 'Receipt',
         items: [
           {
+            title: 'Tax Data Generation',
+            url: '/accounting/tax-data',
+            permissionKey: PermissionKeys.CanReadAccounting,
+          },
+          {
             title: 'Tax Filing',
             url: '/accounting/tax',
             permissionKey: PermissionKeys.CanCreateTaxFilingPeriod,
@@ -1027,6 +1053,12 @@ const BASE_ROUTES: Route[] = [
     title: 'Insights',
     menu: [
       {
+        title: 'Parcel Analytics',
+        url: '/reports/parcels/analytics',
+        icon: 'ChartBar',
+        permissionKey: PermissionKeys.CanViewReportParcelsStatusSummary,
+      },
+      {
         title: 'Business Analytics',
         url: '/bi-executive-dashboard',
         icon: 'ChartBar',
@@ -1128,6 +1160,11 @@ const BASE_ROUTES: Route[] = [
             title: 'WhatsApp Settings',
             url: '/settings/whatsapp',
             permissionKey: PermissionKeys.CanReadCompanyProfile,
+          },
+          {
+            title: 'WhatsApp Spend',
+            url: '/settings/whatsapp/spend',
+            permissionKey: PermissionKeys.CanViewWhatsAppSpend,
           },
           {
             title: 'Module Management',

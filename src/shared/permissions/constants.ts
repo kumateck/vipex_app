@@ -13,6 +13,7 @@ const catalog = [
   ['CanSetRolePermissions', 'Set role permissions', 'RBAC'],
 
   // Branches / Locations / Customers / Cards
+  ['CanSwitchBranch', 'Switch active branch', 'Branches'],
   ['CanReadBranches', 'List and view branches', 'Branches'],
   ['CanCreateBranches', 'Create branches', 'Branches'],
   ['CanUpdateBranches', 'Update branches', 'Branches'],
@@ -65,6 +66,24 @@ const catalog = [
   ['CanRepairParcelFinancialState', 'Preview and repair parcel financial state', 'Shipments'],
   ['CanCreateParcels', 'Create parcels', 'Shipments'],
   ['CanUpdateParcels', 'Update parcels', 'Shipments'],
+  ['CanUpdateParcelHandoverNote', 'Add or edit critical parcel handover notes', 'Shipments'],
+  [
+    'CanChangeParcelDestination',
+    'Change a parcel’s destination branch and pickup location from Super Search before dispatch',
+    'Shipments',
+  ],
+  [
+    'CanCorrectParcelCustomers',
+    'Relink parcel customers by booking code across company branches before delivery',
+    'Shipments',
+  ],
+  [
+    'CanOverrideParcelCustomerDetails',
+    'Correct parcel and customer names and telephones across company branches before delivery',
+    'Shipments',
+  ],
+  ['CanUpdateParcelCharge', 'Request correction of a zero parcel charge to credit', 'Shipments'],
+  ['CanApproveParcelCharge', 'Approve and apply zero parcel charge corrections', 'Shipments'],
   ['CanDeleteParcels', 'Delete parcels', 'Shipments'],
   [
     'CanSoftDeleteParcelsAndPayments',
@@ -113,6 +132,7 @@ const catalog = [
   ['CanReadCallCenterParcelStatus', 'View call center parcel status', 'Deliveries'],
   ['CanReadRiderCurrentParcels', 'View rider current parcels', 'Deliveries'],
   ['CanReadRiderHistory', 'View rider parcel history', 'Deliveries'],
+  ['CanAuthorizePickupWithoutOtp', 'Authorize parcel confirmation without OTP', 'Deliveries'],
   ['CanCompleteOfficePickup', 'Complete office pickup', 'Deliveries'],
   ['CanMarkDoorstepCalled', 'Mark doorstep called', 'Deliveries'],
   ['CanAssignDoorstepRider', 'Assign doorstep rider', 'Deliveries'],
@@ -191,6 +211,7 @@ const catalog = [
   ['CanCreateAccountingTaxComponents', 'Create accounting setup tax components', 'Accounting'],
   ['CanUpdateAccountingTaxComponents', 'Update accounting setup tax components', 'Accounting'],
   ['CanDeleteAccountingTaxComponents', 'Delete accounting setup tax components', 'Accounting'],
+  ['CanConfirmParcelTaxData', 'Confirm selected parcel tax data', 'Accounting'],
   ['CanCreateTaxFilingPeriod', 'Create tax filing period', 'Accounting'],
   ['CanMarkTaxFilingPeriodUnderReview', 'Mark tax filing period under review', 'Accounting'],
   ['CanSubmitTaxFilingPeriod', 'Submit tax filing period', 'Accounting'],
@@ -395,6 +416,7 @@ const catalog = [
   ['CanCreateAuditExportJob', 'Create audit export job', 'Audit'],
   ['CanManageCompanyModules', 'Enable or disable company modules', 'Platform'],
   ['CanReadCompanyProfile', 'View company profile settings', 'Platform'],
+  ['CanViewWhatsAppSpend', 'View WhatsApp spend and billing report', 'Platform'],
   ['CanManageParcelAgeingPolicy', 'Manage parcel ageing and storage charges', 'Platform'],
   ['CanManagePrinterRouting', 'Manage desktop printer routing', 'Platform'],
   [
@@ -809,6 +831,7 @@ export const AccountingSetupPermissionKeys = Object.freeze({
 });
 
 export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> = Object.freeze({
+  '/parcels/customer-corrections': PermissionKeys.CanCorrectParcelCustomers,
   '/customer-messages': PermissionKeys.CanReadCustomerMessages,
   '/users/password-management': PermissionKeys.CanSetUserPassword,
   '/parcels/sender-payments': PermissionKeys.CanCreateSenderPayments,
@@ -819,6 +842,7 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/parcels/waiting-pickup': PermissionKeys.CanCompleteOfficePickup,
   '/parcels/pickup-queue/receiver': PermissionKeys.CanReadReceiverPickupQueue,
   '/parcels/receiver-cashier': PermissionKeys.CanCreateReceiverPayments,
+  '/parcels/otp-approvals': PermissionKeys.CanAuthorizePickupWithoutOtp,
   '/parcels/uncollected': PermissionKeys.CanViewReportParcelsUncollected,
   '/parcels/in-transit/outgoing': PermissionKeys.CanReadParcelOutgoing,
   '/parcels/in-transit/incoming': PermissionKeys.CanReadParcelIncoming,
@@ -831,6 +855,7 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/parcels/storage-clearances/execution': PermissionKeys.CanExecuteParcelStorageClearance,
   '/parcels/receive': PermissionKeys.CanReadParcelScan,
   '/parcels/delivery-reversal': PermissionKeys.CanReverseParcelDelivery,
+  '/parcels/charge-approvals': PermissionKeys.CanApproveParcelCharge,
   '/parcels/financial-repair': PermissionKeys.CanRepairParcelFinancialState,
   '/parcels/home-delivery/dispatch': PermissionKeys.CanDispatchForDelivery,
   '/parcels/home-delivery/returned': PermissionKeys.CanDispatchForDelivery,
@@ -843,6 +868,7 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/parcels/home-delivery/address': PermissionKeys.CanMarkDoorstepCalled,
   '/parcels/rider/current': PermissionKeys.CanReadRiderCurrentParcels,
   '/parcels/rider/history': PermissionKeys.CanReadRiderHistory,
+  '/parcels/create-other': PermissionKeys.CanCreateBookingWithParcels,
   '/parcels/edit/:id': PermissionKeys.CanCreateBookingWithParcels,
   '/parcels/self-service': PermissionKeys.CanReadSelfServiceBookings,
   '/parcels/self-service/:id': PermissionKeys.CanCompleteSelfServiceBookings,
@@ -976,6 +1002,7 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/settings/company': PermissionKeys.CanReadCompanyProfile,
   '/settings/sms': PermissionKeys.CanReadCompanyProfile,
   '/settings/whatsapp': PermissionKeys.CanReadCompanyProfile,
+  '/settings/whatsapp/spend': PermissionKeys.CanViewWhatsAppSpend,
   '/settings/modules': PermissionKeys.CanManageCompanyModules,
   '/settings/parcel-ageing': PermissionKeys.CanManageParcelAgeingPolicy,
   '/settings/app-updates': PermissionKeys.CanManageDesktopUpdates,

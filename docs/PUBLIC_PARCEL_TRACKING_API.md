@@ -41,6 +41,13 @@ containing `"message": "Route not found"` means the server does not have this en
 evidence that the tracking code is absent. The old `/api/v1/bookings/:code/tracker` URL and other
 legacy aliases are not supported.
 
+The production backend is `https://app.vipexparcels.com` (plural **parcels**).
+The similarly named `https://app.vipexparcel.com` serves legacy HTML, including
+HTTP 200 loading pages for API-shaped URLs. Website tracking, receipt and contact
+clients must use the plural backend. A successful HTML response or a missing API
+route is a connection/deployment failure, not evidence that a tracking code is invalid.
+The website's API client rejects these responses and offers a retry.
+
 Rate limits: the endpoint is covered by the global rate limiter, and it also has its own per-IP
 lookup quota so that tracking codes cannot be guessed at the global rate:
 
@@ -76,3 +83,7 @@ lookup quota so that tracking codes cannot be guessed at the global rate:
    not verify which image is currently serving production.
 8. Return a dispatched parcel from its rider and verify tracking shows **Returned by rider to
    office**; after pickup reprocessing or redispatch, verify the current status changes.
+
+When a parcel is Awaiting Pickup and has a current receiving office, the response also includes
+`pickupLocation` and `receivingOffice` as display names. These keys are omitted until the parcel
+is ready for pickup, if no office is assigned, or after custody leaves the pickup location.

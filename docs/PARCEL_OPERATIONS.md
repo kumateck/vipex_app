@@ -4,6 +4,28 @@
 
 Parcel operations cover booking, parcel creation, payment responsibility, physical movement, custody transfer, receiving, pickup, delivery, and exception handling.
 
+### Long Parcel Text Across Workflows
+
+On web and desktop, all application tables wrap long text within columns bounded to 24rem.
+This shared display policy follows parcel details/content through booking, consignments, transit,
+receiving, call outcomes, shelf assignment, pickup, cashier, delivery, search, and reports, including
+plain HTML tables. Existing narrower location columns are retained. Nested single-line and clipped
+text also wraps, including words without spaces; rows grow to display the complete value. Calendar
+day grids and printed document layouts keep their existing sizing. Empty-value placeholders,
+stored data, permissions, and processing rules are unchanged.
+
+Mobile parcel cards normally wrap descriptions. Super Search descriptions and Queue Management
+detail values now also grow without a line limit.
+
+QA checklist:
+
+- Check a short description and the existing empty-value placeholders.
+- Follow a parcel with a long contents list through the workflows above. Also check a long word
+  without spaces: all text must remain visible without widening its column or overlapping others.
+- Repeat in narrow and wide web/desktop windows, including plain tables and nested text previously
+  truncated. Confirm selection, actions, numeric values, location wrapping, calendar day grids, and
+  print previews still work. Repeat long descriptions in mobile search and queue details.
+
 ### Agent Who Charged the Parcel
 
 Staff select **Agent who charged the parcel** for each parcel while entering its charge. Web,
@@ -58,12 +80,12 @@ separate step; review pre-existing orphan values if validation fails. Applicatio
 leave the additive column/FK in place without changing parcel data. This change does not run a
 production migration automatically.
 
-Read-only preflight on 2026-10-12 confirmed the configured production database has migrations
-through `0078` applied and lacks `charge_agent_user_id`. Both
-`0079_pickup_queue_legacy_uniqueness` and `0080_parcel_charge_agent` are pending. Production
-still has the legacy parcel-only pickup queue unique index alongside the valid daily indexes;
-review that earlier repair before invoking the migration runner. No production writes were
-performed for this check.
+Historical read-only preflight on 2026-10-12 found the configured production database at migration
+`0078`, with `0079_pickup_queue_legacy_uniqueness` and `0080_parcel_charge_agent` pending and the
+legacy parcel-only queue index still present. This is not a current schema check: verify the target
+server's migration ledger and indexes before deployment. If the legacy index remains, `0079` must
+be applied before a parcel with an unserved ticket can receive a ticket on a later date. No
+production writes were performed for that preflight.
 
 QA covers multi-parcel selections, independent creator/cashier attribution, inactive/wrong-branch/
 wrong-company rejection, unchanged payments and amounts, empty selection, failed lookup/retry,
@@ -111,6 +133,41 @@ the parcel in `parcels.shelf_picker_staff_id`, so it remains available when pick
 disabled. When an active pickup queue exists, the server mirrors the assignment to
 `pickup_queues.picker_staff_id` for compatibility. The server enforces these permissions
 independently of sidebar visibility.
+
+### Parcel Assignment and Call Outcome location scope
+
+Parcel Assignment and Call Outcome use the signed-in user's company and destination branch.
+When the user has an assigned location, parcel queues include only parcels whose pickup
+location matches it, and assignment officer options include only active users at that same
+branch and location. Parcels or officers without a location are excluded from a location-scoped
+session. When the user has a branch but no location, all pickup locations in that branch are
+available, including parcels and active officers with no location. Call Outcome continues to
+show only parcels assigned to the signed-in call agent; the branch fallback does not expose
+other agents' work. Search, pagination, payment filters, and **Include saved outcomes** retain
+this scope. Missing company or branch context rejects queue access; officer options are empty.
+
+The server applies this scope to `/shipments/parcels/call-center`, `/call-center/assigned`, and
+general parcel searches with `assignedToCurrentUser=true`, overriding caller-supplied company,
+destination branch, and location filters for those assigned searches. Assignment saves validate
+both the parcel's pickup location and the target officer's active company/branch/location.
+Single and bulk call saves, legacy call-outcome PATCH requests, and main-receiver changes also
+check the authenticated location. Out-of-scope parcels return 404; an unavailable or inactive
+assignment officer returns 400. Bulk assignment validates the whole selection and commits it in
+one transaction, so a mixed-location or otherwise invalid selection makes no partial assignments.
+Duplicate IDs or selections outside 1–200 parcels are rejected.
+
+These rules apply to web and Electron desktop pages and to mobile clients using the assigned
+call-center queue and outcome endpoints. Existing assignments are not rewritten automatically;
+a branch user without a location can review and correct a previous cross-location assignment.
+No schema migration is required.
+
+QA scenarios: sign in at HAK and verify Anloga Junction parcels and officers are excluded;
+try single and mixed-location bulk assignments directly and verify no changes persist; repeat
+single/bulk outcomes and main-receiver changes on an old misassigned parcel; verify same-location
+saves succeed. Sign in with a branch and no location and verify every location in that branch
+is available, other branches are excluded, and inactive officers remain unavailable. Repeat
+search, pagination, and saved-outcome filtering. Automated coverage:
+`call-center-scope.test.ts` and `tests/server/call-center-location-scope.routes.spec.ts`.
 
 ### Call-center assignment schema compatibility
 
@@ -189,6 +246,22 @@ Run `bun run migrate:test`, then `bun run test:prepush`; do not skip the hook or
 from tests to hide the failure. Production repair requires verifying that environment's current
 indexes; applying this migration to the local test database does not update production.
 
+Queue boards and **Waiting for Pickup** use the current Ghana calendar day (midnight UTC) on
+web, desktop and Android. Search still finds parcels without a current ticket. Issue a fresh
+ticket for a parcel that went unserved on a previous day. Both ticket rows remain in history,
+and leaving the pickup workflow closes all open tickets for the parcel. Concurrent requests
+for the same parcel return today's ticket; numbers are reserved in sequence for each branch,
+location and date, including the branch's fallback queue with no location. General parcel lists
+show one queue row per parcel. The dedicated reassignment screen still recognises a picker
+stored on an older active ticket.
+
+Office pickup and new receiver payment require today's ticket where the branch uses queues.
+An already prepared receiver handover keeps its original ticket for signature and confirmation
+across midnight. Staff open that parcel in **Receiver signatures**. QA: keep a ticket open from
+yesterday, search for the parcel today and issue a new ticket twice. Verify both requests return
+today's code, the parcel appears once, and successful handover closes the open tickets while
+preserving their records. Repeat with a prepared receiver handover awaiting signature.
+
 **Pickup & Collection → Reassign Shelf Pickup** opens the separate page at
 `/parcels/shelf-pickup-reassignment`. It requires the existing
 `CanUpdateParcelShelfPicker` permission; `CanReadShelfPickerUpdate` alone does not allow
@@ -252,6 +325,14 @@ rows, including those on later pages; repeat on a branch with pickup queues enab
 Verify both date lines for a newly received parcel and the `-` fallback for a legacy row without a
 receipt timestamp.
 
+Web and Electron **Shelf Picker Update** show a **Queue Number** column when the signed-in
+branch uses pickup queues. It shows today's active ticket number, or `—` for search results
+without an active ticket. Ended tickets do not supply a number or duplicate rows. The column
+is hidden when queues are disabled. Mobile shows the queue number on **Awaiting Pickup**
+results for active tickets only when the branch uses pickup queues. QA: compare a branch
+with queues enabled and one with queues disabled, then search for parcels with an active ticket,
+only an ended ticket, and no ticket.
+
 On **Shelf Picker Update**, typing in the search field changes only the draft text; it no longer
 fetches parcels or staff on each keystroke. Pressing **Search** commits the trimmed term and
 loads the matching parcel list. Pagination keeps that submitted term, and pressing **Search**
@@ -303,12 +384,51 @@ email; customer notifications remain available only from the call outcome. The s
 parcels outside the staff member's company and destination branch. Web only; mobile has no
 equivalent page.
 
-Delivery Cashier also has **Upcoming handovers: second receivers**, showing Address Collected
-and Dispatched parcels at the cashier's destination branch. Search by booking/tracking or receiver,
+Delivery Cashier separates its queues into **Finalization** and **Upcoming Handovers** tabs on
+web and Electron desktop. **Finalization** is selected when the page opens and shows only
+completed rider handovers for money receipt and finalization, including the existing Return to
+Pickup action. Only the selected queue is visible. **Upcoming Handovers** is shown only with
+`CanManageParcelSecondReceiver`; without it, only Finalization is available. Tabs support keyboard
+navigation through the shared tabs component. Mobile screens are unchanged.
+
+The **Upcoming Handovers** tab has **Upcoming handovers: second receivers**, showing Address Collected
+and Dispatched parcels at the cashier's destination branch. Search by booking/tracking or sender/
+receiver name and phone,
 then use **Add Second Receiver** or **Change Second Receiver**. This uses the same permission,
 validation, customer reuse, removal, card clearing, OTP expiry and audit rules above, without
 requiring a separate `CanCreateCustomers` grant. The finalization queue remains separate and
 only contains completed rider handovers. Staff must save the contact before the rider confirms.
+
+Upcoming Handovers follows Super Search's grouped, labeled columns: **Parcel Reference** (booking,
+tracking, consignment and any storage-fee badge), **Customers** (sender, main receiver and second
+receiver, each with both available telephone numbers, plus Call Sender when applicable), **Parcel
+Description** (details and content), **Route & Delivery** (stage, assigned rider, delivery address,
+source branch/location and destination branch/pickup location), **Payment** (the same parcel value
+and paid/to-be-paid display as Super Search, plus **Delivery fee** and **Delivery fee to collect**),
+and **Dates** (created and received). Delivery fee is the configured charge; Delivery fee to collect
+uses the server's outstanding delivery-fee balance, falling back to the configured fee only when
+the balance is unavailable. A recorded zero balance stays zero. To be paid remains the parcel
+principal amount shown by Super Search, separately from the delivery fee.
+The delivery address is the home-delivery dropoff address; pickup location is separately labeled
+and is not substituted for a missing address. Long names, descriptions and addresses wrap without
+truncation; the shared table scrolls horizontally on narrow screens. Missing values show `-`, a
+missing second receiver shows `Not added`, and a missing rider shows `Not assigned`. A missing fee
+shows `-`, while a recorded zero fee shows `GHS 0.00`; missing/invalid dates show `-`.
+**View Details** opens the shared parcel details dialog beside the existing second-receiver action.
+These fields use the existing parcel-list response; no additional request per row, endpoint,
+permission, money collection or handover rule is introduced. Finalization remains the first tab.
+
+QA: open Delivery Cashier and verify Finalization is selected with no upcoming-handovers table
+below it; switch tabs with the pointer and keyboard and verify only the selected queue appears.
+Without `CanManageParcelSecondReceiver`, verify the Upcoming Handovers tab is absent. On narrow
+and desktop widths, verify both tab labels fit and each selected table remains scrollable. Verify
+search and pagination in each queue, second-receiver editing, finalization, and Return to Pickup
+still work; a queue-load failure must retain that queue's existing error behavior.
+Compare all grouped fields with Super Search and the parcel details dialog, including both phones
+for all three customers, parcel content, destination address versus pickup location, delivery fee,
+paid/unpaid/partial payments, rider and dates. Cover missing data, invalid dates, zero fees, long
+unbroken descriptions/addresses, and a parcel without a second receiver; verify View Details opens
+the selected parcel and saving a second receiver refreshes that row's contact information.
 
 On mobile, Assigned Deliveries → Confirm handover asks **Who is receiving the parcel?** and
 lets the rider select the main receiver or the cashier-added second receiver. Riders cannot
@@ -330,6 +450,20 @@ verifies; remove it, confirm the prompt, and verify the row no longer shows a se
 enter an existing customer's telephone and confirm that customer is linked unchanged; enter the
 main receiver's telephone and a nine-digit number and confirm both are rejected; confirm a
 dispatched parcel remains editable until handover and another branch's parcel returns 404.
+
+Super Search on web, desktop, Android and iOS lists undelivered parcels before delivered parcels.
+**Delivered by Office**, **Rider Given Parcel to Customer** and **Delivered at Home** belong to the
+delivered group, matching Super Search's existing delivered-date display. Awaiting Pickup,
+pending signature requests, returned parcels and other undelivered statuses remain ahead of them.
+The API orders the entire matching set before pagination. Existing date or selected column order
+is retained within each group, with a stable parcel ID tie-breaker. Delivered matches remain
+available on later rows/pages. This ordering changes no parcel status, payment or permissions;
+other operational lists retain their existing order.
+
+QA: search a name or phone with older delivered parcels and newer undelivered parcels. Verify
+undelivered matches come first, including when there are more matches than one page. Test both
+office/home delivered statuses, a pending signature, column sorting, delivered-only filters and
+mobile search refresh. Automated coverage: `tests/server/super-search-undelivered-first.spec.ts`.
 
 All Parcels Super Search uses the same payment legend and places the matching colored indicator in
 each Payment cell. A fully paid parcel shows only its **Paid** amount; a fully unpaid parcel shows
@@ -421,6 +555,15 @@ After creation, an eligible sending or full cashier can choose to print. The cur
 | Zero charge or credit | Sticker only.                     |
 
 Sticker quantity requirements and current implementation gaps are documented in [Parcel Printing](PARCEL_PRINTING.md).
+Cashier-created credit parcels proceed directly to Processed after the credit charge is posted.
+Legacy credit parcels still awaiting sender confirmation have zero cash due; confirmation/printing
+must not create a principal payment. The server rejects principal collection for credit parcels,
+including requests from older clients. Credit repayments belong to the customer credit account.
+Credit receipts print an acknowledgement with **PAYMENT STATUS: CREDIT** and the amount charged
+to the account; sticker verification labels the parcel **CREDIT**. Reprints load current recorded
+payments rather than inferring payment from a zero receiver balance. Existing erroneous cash rows
+must be reconciled before they stop appearing as paid. See the historical repair procedure and
+QA scenarios in [Parcel printing](PARCEL_PRINTING.md#credit-printing-and-historical-repair).
 
 ## Operational Lifecycle
 
@@ -468,6 +611,175 @@ use the existing routed A4 print flow; mobile has no previous-consignment reprin
 ## Consignment Receiving
 
 Receiving supports scan-based parcel identification, completeness tracking, discrepancy recording, and confirmation. Staff can identify missing or unexpected parcels before completing the receipt.
+
+### Pickup location and arrival consistency
+
+Booking creation resolves destination pickup locations on the server inside the booking transaction.
+An omitted location becomes the destination's only active receiving location; several eligible
+locations require an explicit selection. A supplied location must belong to the parcel's company
+and destination and be active and receiving-enabled. A branch with no configured active locations
+retains branch-level receiving; a branch with active locations but none receiving-enabled is
+blocked. Standalone parcel creation and explicit destination/location edits use the same resolution.
+Mobile booking and web/desktop/mobile self-booking completion always require a valid pickup
+location in the frontend. A sole location is auto-selected; several require a choice. Loading,
+failed/empty lists and stale selections block submission; a failed lookup offers retry. The mobile
+self-booking draft editor has the same requirement. Changing the destination hides stale options.
+The backend's branch-level compatibility for old clients does not relax this frontend requirement.
+
+Single, bulk and consignment receiving share one transaction-bound arrival operation. It locks
+parcel rows, requires an undeleted, unconfirmed **In Transit** parcel with no stored receipt time,
+resolves/validates the pickup location, and writes **Arrived at Destination**, `receivedBy` and
+`receivedAt` together. Receiving at another branch/company returns 404. Already-received or
+progressed parcels return 409, including legacy Awaiting Pickup parcels with an empty receipt
+timestamp. Concurrent scans cannot overwrite a receipt or move calling/pickup/delivery backwards.
+An invalid member rejects the whole bulk request; consignment item arrival rolls back with its
+parcel update. Missing/ambiguous/disabled receiving locations return 400 without partial receipt.
+
+Mobile **Confirm Arrived** uses `/shipments/parcels/:id/mark-received` and is disabled after a
+parcel leaves the unreceived In Transit state. The server derives the receiver from authentication,
+ignoring an older client's `receivedBy` value. Older mobile status-only `PATCH` arrival requests
+are routed through the same receiving operation and permission checks. Arrival cannot be combined
+with other edits in that legacy PATCH; save edits separately. These server protections apply to
+web, desktop and older mobile clients after backend deployment; the new mobile button behavior
+requires the updated mobile bundle.
+
+Both single-parcel POST receipt and legacy status-only PATCH receipt use the authenticated
+session's active company and branch, including a validated **Switch branch** selection. The
+user's assigned/home branch is not substituted for that receiving scope. The saved receiving
+actor remains the signed-in active user, and the user's branch assignment is unchanged.
+Switching away from the parcel's destination makes receipt return 404 even if the user's
+assigned branch is that destination. Company, deletion, status and duplicate-receipt checks
+remain in force. This server fix applies to web, desktop and mobile after backend deployment;
+it requires no client payload change or database migration.
+
+These changes prevent new missing-location arrivals and repeat-arrival regressions. They do not
+bulk-rewrite historical parcels or infer missing historical receipt timestamps. Use the reviewed
+[maintenance repair](SYSTEM_MAINTENANCE.md#receiving-workflow-repair) for existing affected records.
+Restoring a called parcel to Awaiting Pickup retains its call history; it should appear in Shelf
+Picker Update rather than the default uncalled queue. The queue location/assignment rules remain.
+
+Regression QA: create a booking without a location at a one-location destination; require a choice
+at a multi-location destination; reject foreign/deleted/sending-only locations. Receive using web,
+new mobile POST and old mobile PATCH; verify location, receiver and timestamp together. Rescan an
+Awaiting Pickup parcel with a call marker and NULL receipt timestamp and verify 409 with no changes.
+Repeat via a stale consignment item and a mixed bulk selection; verify complete rollback. Run
+concurrent receipt requests and verify only one succeeds. Automated integration coverage is
+`parcel-receiving-workflow.spec.ts` using only the empty local `vipex_receiving_workflow_test`
+database with `RECEIVING_WORKFLOW_TEST=1`; its fixture refuses remote/other databases.
+The same suite covers POST and legacy PATCH receipt after switching into the destination,
+switching away from an assigned destination, foreign-company parcels and revoked switch grants.
+
+### Receiving offices
+
+A receiving office belongs to a pickup location. Under **Locations → Edit location → Receiving
+offices**, location editors can add, rename and delete offices. Names are trimmed and must be
+unique within the location, ignoring case. A sending-only or deleted location cannot be used
+for receiving offices.
+
+Use the trash button and confirm **Delete office** to permanently remove an unused office. A
+parcel that still references the office blocks deletion, including a delivered, cancelled or
+soft-deleted parcel. When the only unused office is removed, receiving records the pickup
+location without an office until one is added. Migration `0098_receiving_office_deletion`
+indexes parcel office references and keeps ordinary location saves from recreating a deleted
+office. Enabling a location for receiving can seed its default offices again.
+
+Migration `0097_receiving_offices` creates the office table and adds a nullable
+`parcels.receiving_office_id` foreign key. It creates **Office 1–4** for the Anloga Junction
+location in Kumasi and **Office 1** for other receiving-enabled locations. Locations first enabled
+for receiving get the same defaults. The migration assigns existing parcels already held at a
+known single-office pickup location. Existing parcels at Anloga Junction and parcels with no
+recorded pickup location need staff to verify the office before assigning it. A change to the
+parcel's destination or pickup location clears the previous office.
+
+Single, bulk and consignment receiving save the office with the receipt. A sole office is
+assigned automatically. For a location with several offices, select the actual office before
+confirming arrival. In web Scan to Receive and web/mobile consignment receiving, select the office
+before scanning or entering the code. For web bulk receiving, group parcels for a multi-office
+location in a separate batch. Missing selections at multi-office locations, offices from other
+locations and invalid receipt states leave the parcel and consignment checklist unchanged.
+Legacy clients can still receive at single-office locations. Receiving at a multi-office location
+requires a client that can send the office ID.
+
+### Changing a parcel destination from Super Search
+
+Staff with `CanChangeParcelDestination` can open **All Parcels Super Search → Parcel Details** on
+web/desktop and select **Change Destination**. The dialog lists the company's active branches
+(except the parcel's source branch) and each branch's receiving-enabled pickup locations. A reason
+of 5–500 characters is required. The permission is company-wide: the actor does not need to be
+signed into the source or destination branch.
+
+Rules (enforced by `PATCH /shipments/parcels/:id/destination`):
+
+- Any stage **before delivery** can move. What happens depends on where the parcel is:
+
+  | Stage                    | Statuses                                                                                         | Effect                                                                                                                                                                                                                                                                                    |
+  | ------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Before dispatch          | Created, Processed                                                                               | Destination/location change; removed from any consignment.                                                                                                                                                                                                                                |
+  | In transit               | In Transit                                                                                       | Removed from its consignment so the old branch no longer expects it; stays In Transit. The new branch receives it with Scan to Receive / In Transit Incoming.                                                                                                                             |
+  | At destination (forward) | Arrived, Customer Contacted, Awaiting Pickup, Returned to Office, Discrepancy, Aged in Warehouse | Forwarded: status returns to **In Transit**, `receivedAt`/`receivedBy`, shelf picker and call-center assignment are cleared and any open pickup-queue ticket is ended. The old branch physically sends it on; the new branch receives it normally and storage restarts from that arrival. |
+
+- Blocked: delivered/confirmed parcels (Delivered by Office, Rider Given to Customer, Delivered
+  at Home), Returned to Sender, Cancelled, disposed parcels, Return to Source, deleted parcels,
+  parcels in home delivery (Home Delivery Requested, Address Collected, Dispatched — record
+  **Returned to Office** first), parcels awaiting a Receiver Cashier signature, parcels with an
+  open reconciliation case or storage clearance request, and arrived parcels whose storage was
+  already paid or waived (accrued-but-unpaid storage is dropped when forwarding).
+- The new destination must be an active branch in the same company and differ from the source
+  (use **Return to Source** to send a parcel back).
+- The pickup location must be receiving-enabled and belong to the new destination. When the branch
+  has exactly one receiving location it is chosen automatically; branches with several require a
+  choice; a branch whose locations cannot receive is rejected.
+- Moving to a different pickup location, or forwarding, clears the recorded receiving office. The
+  charge, payments and receivers are **not** recalculated.
+- The save is rejected if another user changed the destination or pickup location after the
+  dialog opened; reopen the parcel and retry.
+- Each change writes a `PARCEL_DESTINATION_CHANGED` audit entry with the stage (`phase`), previous
+  status, previous/new branch and location, removed consignment, cleared office, previous receipt
+  time and the reason, shown in Parcel History.
+
+The action is hidden without the permission and on deleted parcels. The dialog explains what will
+happen for the parcel's stage, or why it cannot move. Mobile Super Search does not expose this
+action yet.
+
+QA: with the permission, move (1) a Processed parcel on an open consignment, (2) an In Transit
+parcel, and (3) an Awaiting Pickup parcel with a queue ticket. Confirm each leaves its consignment,
+(3) returns to In Transit with the ticket ended and appears in the new branch's In Transit Incoming,
+and Parcel History records the stage and reason. Verify rejection for a delivered parcel, a
+Dispatched parcel, a parcel with paid storage, the source branch as destination, a stale dialog and
+a user without the permission. Covered by `tests/server/parcel-destination-change.spec.ts`.
+
+When a parcel changes offices, receiving staff at the destination can open **Super Search →
+Parcel Details → Overview** on web, desktop or mobile, choose another office at the same
+pickup location and select **Save office**. This also corrects the recorded office on a parcel marked **Delivered by
+Office** or **Delivered at Home** if it already has an office. The save preserves the receipt and
+handover records and adds the previous office, new office and staff member to parcel history.
+If another staff member changes the office first, reopen the parcel before saving. A parcel
+needs a valid pickup location. New office assignments require the parcel to be held there in
+an eligible receiving status.
+
+QA: correct the office on an awaiting-pickup parcel and on a delivered parcel with an office.
+Verify the latest office and actor in Parcel History, the original receipt and handover records,
+and that the former office can be deleted once its last parcel reference is moved. Verify that
+an office at a different pickup location, a stale edit, and a new assignment on an already
+delivered parcel are rejected.
+
+Staff search results and parcel details show the location and office together, for example
+**Anloga Junction → Office 3**, on web, desktop and mobile. This includes Shelf Picker Update,
+Waiting for Pickup, Receiver Cashier (including signatures), Parcel Assignment, Call Outcome,
+OTP Approvals, and pickup and receiving queues. Office labels outside Super Search are read-only.
+Select the initial office when recording receipt. Search continues to use the existing booking,
+tracking, name and phone fields. If the office is unknown or custody has moved away from the
+pickup location, the response has no current office. Public tracking shows the location and
+office names while the parcel is **Awaiting Pickup** and an office is recorded.
+
+QA: save an office change in Super Search, then look up the booking in Shelf Picker Update,
+Waiting for Pickup or Receiver Cashier as applicable, and Call Outcome. Verify that the result
+and workflow dialog show the current office. Open Full Details from a workflow queue and
+confirm the office is read-only there.
+
+QA scenarios are in [Mobile QA](MOBILE_QA_SMOKE_CHECKLIST.md#receiving-office-qa). The receiving
+workflow integration suite covers single-office defaults, multi-office validation and rollback,
+reassignment, search and details, office management, and concurrent receipt and office deletion.
 
 The web **In Transit (Receiving Branch)** list has optional Send Date, Source Branch, and
 Consignment Number filters. Apply Filters combines them with the destination branch and in-transit
@@ -532,9 +844,22 @@ Both controls default to enabled for branches unless explicitly changed. OTP enf
 
 Mobile discrepancy capture supports an expected system parcel that is physically missing and a physical parcel without a system record. Mobile requires notes and a camera photo. The photo is uploaded with model type `parcel-discrepancy-evidence` and the created discrepancy ID. If photo upload fails after record creation, the client reports partial success and must not create a duplicate discrepancy.
 
+## Parcel handover notes
+
+Staff can attach a [critical handover note](PARCEL_HANDOVER_NOTES.md) to an in-transit parcel from All Parcels Super Search on web or Super Search on mobile.
+Receiving, call center, pickup and cashier staff can open it from their parcel views. Delivery
+clears the alert permanently and keeps the instruction on the record.
+
 ## Receiver OTP
 
-- A receiver OTP is six digits and expires after five minutes.
+- A newly issued receiver OTP is six digits and expires 10 minutes after it is requested.
+  Previously issued codes use their stored expiry.
+- Staff can close the confirmation, work on another parcel, and return to enter the original
+  code. Web and desktop Waiting for Pickup and Receiver Cashier, and mobile Waiting for Pickup,
+  reload the code's remaining time, channel, and phone selection for the reopened parcel.
+  The code input stays available through the final second of the active session.
+  Reopening does not send a new code. If the same staff member requested and already verified
+  the code, the screen can also restore the unconsumed verification token during its validity.
 - Staff can select the main or alternate recipient and the primary or secondary stored phone where available.
 - Request, verification, and final action are separate server operations.
 - Verification must be tied to the intended parcel and action; a valid code must not authorize another parcel.
@@ -547,14 +872,52 @@ Mobile discrepancy capture supports an expected system parcel that is physically
   Failed-send dispatch logs retain the diagnostic error. See
   [SMS dispatch diagnostics](NOTIFICATION_HUB_MODULE.md#application-sms-definitions).
 - QA: test success, missing provider/configuration, provider rejection, transport exceptions,
-  retry and failed forced resend; verify unchanged parcel/payment state and five-minute expiry.
+  retry and failed forced resend. Verify 10-minute expiry and that reopening a parcel after
+  switching to another restores its input and countdown. Verify the original code works before
+  expiry, expired codes can be replaced, and stale responses do not appear on a different parcel.
 - **Channel choice (WhatsApp):** when the `whatsapp_messaging` module is enabled and configured, the
   Receiver Cashier and Waiting for Pickup OTP sections show an SMS / WhatsApp toggle (default SMS).
   The request sends `channel`; the channel is recorded on `parcel_receiver_otps.channel`. WhatsApp
   delivery has the same accept-or-expire guarantee (503 if not accepted). Requesting WhatsApp while
-  the module is off or unconfigured returns 400 without creating a code. Mobile always uses SMS.
+  the module is off or unconfigured returns 400 without creating a code. Mobile Waiting for
+  Pickup now offers the same optional channel choice; SMS remains the default and fallback.
   See [WhatsApp messaging](WHATSAPP_MESSAGING.md#pickup-otp-over-whatsapp).
 - OTP codes are generated with `crypto.randomInt`.
+
+### Admin approval without OTP
+
+- On web and desktop, open **Operations → Pickup & Collection → OTP Approvals** with
+  `CanAuthorizePickupWithoutOtp`. Choose Receiver Cashier or Waiting for Pickup and search
+  by booking or tracking code. The queue shows the most recent unverified request per
+  parcel, including expired codes, where the request still matches a linked receiver.
+  The parcel must be Awaiting Pickup, with OTP required for the selected workflow and no
+  pending signature. Receiver OTP requests are shared by the two workflows, so select the
+  one the operator is using. A parcel with an active approval for that workflow drops out of the
+  queue. It can reappear after the approval expires if the request is still outstanding.
+- Select **Authorize without OTP**, verify the linked collector’s identity, and enter a
+  10–500 character reason. The queue rejects a request that changed after the dialog was
+  opened. **Parcel Details → Overview → Authorize pickup without OTP** is also available
+  for an eligible parcel, including when no OTP was requested. Active destination-branch
+  staff and head-office staff with this grant can approve parcels in their own company.
+  Mobile Waiting for Pickup supports using an approval during handover. Approvers use the
+  web or desktop page to issue one.
+- The operator selects the same collector and uses **Check admin approval** in the matching
+  workflow. Receiver Cashier is on web and desktop. Waiting for Pickup also supports the
+  approval in the mobile app. Waiting for Pickup requires a collector signature when
+  using the approval. Receiver Cashier follows the destination branch’s signature setting.
+- Approval is valid for 10 minutes and applies to one parcel, workflow, branch, and collector.
+  The latest approval for a workflow replaces earlier approvals for that parcel. Payment,
+  outstanding balance, queue, reconciliation, and signature checks still apply. Issuance and
+  use are separate parcel audit events. Successful payment or handover consumes the approval
+  in the same transaction. The audit records the approver and the staff member who used it.
+- QA: approve as one staff member and complete as a cashier without the approval grant.
+  Check that stale, reused, wrong-workflow, and wrong-collector approvals fail, and that an
+  unsuccessful payment leaves the approval available while valid.
+- QA: request an OTP and confirm it appears in the queue before and after code expiry.
+  Check that a verified request, a parcel with no request, and a different branch’s parcel
+  are hidden from a branch approver. Confirm the grant is required even for a cashier, head
+  office sees eligible parcels across the company, search matches the code, and only one of
+  two simultaneous approvals from the same queue entry succeeds.
 
 ## Digital Receipt Delivery
 
@@ -569,7 +932,77 @@ Unticking Physical in the Sender/Receiver cashier dialogs skips the automatic pr
 happen after the transaction succeeds and never roll it back. See [Digital receipts](DIGITAL_RECEIPTS.md).
 Automated coverage: `otp-sms-delivery.test.ts`, `sms-provider-payloads.test.ts`.
 
+### Hand over multiple parcels
+
+In **Waiting for Pickup** or **Receiver Cashier**, select **Hand over multiple parcels** on
+web, Vipex Desktop, Android or iOS. On mobile, open **Receiver Cashier** from the Operations
+Hub. Search by the main receiver’s complete registered primary or secondary telephone, select
+2–20 parcels, then send and verify one six-digit OTP. Ghana local and +233 formats match the
+same number. Have the main receiver sign once and confirm receipt for the selection.
+
+Waiting for Pickup lists settled parcels. Receiver Cashier lists parcels with principal or
+storage due and shows the total at handover. Use an active cashier session to record Cash,
+Telecel or Airtel payments. MTN Request-to-Pay remains available in the single-parcel cashier
+workflow. Batch payments and receipt records are kept per parcel. Use **Receiver Cashier →
+Delivered** to reprint individual receipts. Desktop can use a Topaz pad for Receiver Cashier
+batch signatures. All clients can use the on-screen signing pad.
+
+As soon as the batch OTP is verified on web or Desktop, the dialog automatically sends the
+whole selected list to **Operations → Receiver Signatures** on Android and iOS (once per OTP
+verification). **Sign here instead** cancels that request and returns to the local pad;
+**Request signature on mobile** sends it again. If the automatic request fails, the dialog shows
+the error and the button retries it. The receiver
+reviews the list and signs once. The initiating dialog refreshes the signature preview every
+four seconds, then confirms the exact selection. This works in both batch workflows and uses
+their existing permissions. See [batch mobile signatures](RECEIVER_CASHIER_SIGNATURES.md#batch-handover)
+for expiry, cancellation, rollout and validation rules.
+
+The batch uses the staff member’s active destination branch and keeps each assigned shelf
+picker. When some parcels have no picker, choose an active associate at your assigned location
+for those parcels. Branches with pickup queues require a current-day ticket for every parcel.
+Parcels with an existing Receiver Cashier signature request remain in **Receiver Signatures**.
+The batch flow requires the main receiver, an OTP and a signature even at branches with optional
+OTP or cashier signatures for individual parcels. Individual workflows support alternate collectors
+and authorized OTP exceptions.
+
+Each OTP is bound to the authenticated staff member, branch, receiver telephone, and exact set
+of parcels and quoted balances. SMS is the default and configured branches can select WhatsApp.
+Codes and verified proofs each expire after 10 minutes. Five incorrect attempts require a new
+code. While a batch is open, another request to the same number at that branch requires a
+60-second wait. Change
+the selection before sending a new code. A failed provider dispatch leaves the previous issued
+code available until it expires.
+
+Confirmation marks all selected parcels **Delivered by Office** and ends their queue tickets in
+one transaction. A changed receiver, balance, queue ticket or parcel status, invalid signature,
+or open reconciliation case prevents the entire update. Search again when the selection changes.
+Retrying a successful confirmation returns the original result without posting any additional
+payments. Migration `0100_parcel_batch_handover` extends `parcel_receiver_otps` with batch
+scope and completion fields. The delivery snapshot and audit history on each selected parcel
+record the same batch ID. Audit history excludes the signature image and OTP.
+
+QA covers exact telephone matching, permission and OTP isolation, leaving unselected parcels
+awaiting pickup, concurrent retries, and rollback of all cashier charges when one ticket changes
+in `tests/server/parcel-batch-handover.spec.ts`. The mobile smoke checklist also covers
+on-device signature capture and confirmation.
+
+### Receiver Cashier signatures
+
+A destination branch can require a customer signature for Receiver Cashier handover.
+The cashier requests a signature with a validated payment plan, the customer signs on mobile or a
+Windows Topaz pad, and **Confirm Received** in Vipex Desktop records the payment and delivery
+atomically before printing. Requesting or saving a signature leaves the receiver balance unpaid.
+Older pending requests with existing payments confirm using those records without collecting again. See
+[Receiver Cashier signatures](RECEIVER_CASHIER_SIGNATURES.md) for setup and failure handling.
+
 ## Pickup and Last-Mile Delivery
+
+Mobile Operations → Waiting for Pickup implements settled-parcel office handover with
+scan/search, branch queue and OTP settings, shelf-picker selection, optional receiver cards
+and the collector’s handwritten signature. The signed confirmation endpoint stores the
+signature and collector in the existing delivery confirmation snapshot. Parcel history shows
+who signed by receiver role. A delivery reversal clears the active snapshot and a new mobile
+handover requires a fresh signature. See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md).
 
 ### Customer names retained on parcels
 
@@ -581,6 +1014,31 @@ receipts, or reports. If staff deliberately change a parcel's main or second rec
 parcel records the replacement customer's name at that change. Removing a second receiver
 clears its stored name. Phone numbers and other customer contact fields still come from the
 linked customer record.
+
+#### Other Customer Booking
+
+In web and desktop, open **Booking & Shipping → Other Customer Booking**. On mobile, open
+**Other Customer Booking** from the Operations Hub or drawer. Enter the sender’s saved
+10-digit primary or secondary telephone and choose the matching Business, Family, Friends,
+Director or Staff profile. Each match shows its category. If there is no eligible match,
+check the number or set up the sender in Customer Management before booking.
+
+The sender must have one of those categories. Recipients can be from any category, including
+Individual, and use the ordinary recipient lookup and creation flow. The page reuses each
+client's Parcel Create workflow for parcel details, pickup location, payment and printing.
+Business charges and credit eligibility follow the existing rules. Family, Friends, Director
+and Staff continue to qualify for exemption. A Staff parcel requires an active receiving
+employee at the destination. Changing the sender's phone clears its selection.
+
+The page and its lookup and booking endpoints use `CanCreateBookingWithParcels`. Booking is
+unavailable at head office. The API checks the saved sender type again in the booking
+transaction. An Individual sender is rejected, and a concurrent category change requires
+refreshing and trying again. The standard Parcel Create flow retains its current eligibility.
+
+QA covers all five categories with an Individual recipient, a phone that only matches an
+Individual, a shared alternate phone, an unavailable sender, a category change while the form
+is open, Business charges and Staff employee selection. See
+[Mobile QA](MOBILE_QA_SMOKE_CHECKLIST.md#other-customer-booking).
 
 #### Editing customer names before parcel creation
 
@@ -650,6 +1108,12 @@ Automated coverage: `parcel-sender-correction.spec.ts`,
 `parcel-sender-correction-access.spec.ts` and `existing-customer-edit-dialog.test.tsx`.
 
 #### Correcting a receiver from a parcel
+
+The **Parcel Customer Corrections** page supports privileged company-wide sender, main-receiver
+and second-receiver corrections by booking code until handover/delivery confirmation, including
+after a closed call outcome. Separate grants control relinking and full contact editing. See
+[Parcel Customer Corrections](PARCEL_CUSTOMER_CORRECTIONS.md) for scope, shared-profile effects,
+OTP invalidation, migration `0095`, API and QA scenarios.
 
 The **Edit** action on incoming in-transit parcels, Waiting for Pickup, Receiver Cashier,
 and Shelf Picker Update, and on source-branch Processed Parcels / Consignment, In Transit
@@ -744,8 +1208,8 @@ payment badges, and table actions. Automated layout coverage is in
 `tests/utils/parcel-table-layout.spec.tsx`.
 
 Parcel search matches the stored sender, main receiver, and second receiver names, case
-insensitively and by partial name, as well as booking/tracking codes and customer phone
-numbers. Searching the name recorded on an older parcel returns that parcel after the
+insensitively and by partial name, as well as booking/tracking codes and the sender, main
+receiver and second receiver primary/secondary phone numbers. Searching the name recorded on an older parcel returns that parcel after the
 customer profile is renamed. A newer name only matches parcels that recorded that name.
 If a legacy parcel has a null or blank name snapshot, parcel list, detail, search, rider
 delivery, pickup queue, consignment receiving, discrepancy, and report reads use the linked
@@ -1124,6 +1588,21 @@ stored `plannedToBePaidPsw` value is already reduced as principal payments are c
 and list queries must not subtract those payments from it again. For example, a GHS 150 charge with
 a GHS 100 sender payment leaves GHS 50 available for receiver collection.
 
+**Sender Payments printing:** after Collect Payment or receiver-pay confirmation succeeds, the
+web/desktop client uses that completed cashier transaction for the first sticker and receipt print.
+No second sticker-payment lookup is required. A failed collection does not authorize printing.
+Initial unpaid bookings still require settlement; reprinting does not collect money again and
+loads the current saved payment state. Partial receiver settlement prints TO BE PAID with the
+remaining principal, even when `plannedToBePaidPsw` has already been reduced; full settlement
+prints PAID. Approved credit prints CREDIT. These rules are shared by creation receipts, Sender
+Payments, Consignments and outgoing In Transit print actions. Receipt-only jobs do not require
+sticker verification; a sticker error in a combined job does not cancel a valid receipt.
+Previously confirmed parcels also reprint from their existing recorded settlement, including
+historical confirmations with no `processedBy`. The verifier's payment/credit query explicitly
+correlates totals to the parcel and company; it must not read a valid saved collection as zero.
+This query fix requires no repayment, reconfirmation, or financial-record backfill.
+See [Parcel Printing](PARCEL_PRINTING.md#verified-sticker-payment-status) for failures and QA.
+
 Storage settlement uses the parcel's persisted `receivedAt` timestamp. For legacy parcels where
 that field is null, the earliest audited transition to `ARRIVED_AT_DESTINATION` is the effective
 received time. The detail response and storage settlement use the same effective timestamp, so the
@@ -1220,10 +1699,8 @@ behavior:
   the backend to establish connections with this setting; a frontend/mobile update alone does
   not apply it. No migration is needed.
 - The row query and the count query run in parallel.
-- The count query joins only the tables its filters reference: customers only when a search
-  term is present, consignment tables only for sent-date or consignment-number filters.
-  Deliveries and pickup queues are always joined because they are not unique per parcel and the
-  row query joins them, so the total stays equal to the rows returned.
+- The count query joins customers for search, consignment tables for consignment filters, and
+  pickup queues for queue and picker filters. The queue join returns at most one row per parcel.
 - When a filter needs the company's storage policy, the list loads it once and reuses it for the
   storage snapshot.
 - Migration `0083_parcel_search_indexes` adds `parcels (company_id, destination_id, status)`
@@ -1273,9 +1750,11 @@ Every web and mobile parcel search result backed by the parcel list API shows a
 zero. This includes Super Search, status, receive, transit, pickup, waiting pickup, receiver
 cashier, delivery cashier, call-center assignment, shelf-picker update, home-delivery queues,
 internal-transfer search, sender payments, uncollected, returned, and mobile Super Search results.
-The amount is the current accrued charge from the company ageing policy and received timestamp,
-including parcels moved to the aged-warehouse status; it is informational and does not by itself
-mean the amount is still outstanding after a payment or waiver. Search rows with no accrued charge
+The amount is the storage still owed: the accrual from the company ageing policy and received
+timestamp (including aged-warehouse parcels) minus storage payments and executed storage
+clearances. After Finance executes a Clear All clearance the indicator disappears until new days
+accrue; an approved but unexecuted clearance does not change it. Before 26 Nov 2026 the indicator
+showed the gross accrual even after payment or clearance. Search rows with no accrued charge
 remain unchanged. The indicator is rendered from the search response, so clients do not calculate
 or mutate storage fees locally.
 
@@ -1319,11 +1798,36 @@ which resets approval and sends it through the flow again. Approvers can reject 
 Finance can reject approved requests. Rejection requires a reason and closes the request. A new
 request must be created to start again.
 
+**Status display and locked actions.** Each request list (requests, approvals, finance
+execution) and the action dialog show a one-line coloured status with its meaning: Pending
+Approval (waiting for an approver, storage still owed), Approved for Finance (waiting for finance
+to execute, storage still owed), Returned for Review (requester must review and resubmit),
+Rejected (closed, storage still owed), Executed (cleared, removed from the parcel storage
+balance). Approve shows only for Pending Approval; Execute, Return for Review and Reject show only
+for Approved for Finance. Executed and Rejected requests are final and show no action buttons.
+After a successful action the row's buttons hide immediately, before the list refreshes. If the
+request changed meanwhile (for example another finance user executed it), the dialog says so and
+disables submit; the server still rejects the action with HTTP 409.
+
 Approval checks that unpaid accrual still exists. Finance execution rechecks the latest balance,
 rate, and requested amount. Changed Clear All days/amount, a changed rate, an amount above the
 remaining balance, or no remaining accrual returns HTTP 409 without posting. Finance can return
 the request for correction; execution never silently increases or reduces the approved amount.
 Additional days do not block execution of an affordable partial request.
+
+**Open clearance blocks receiver storage collection (from 26 Nov 2026).** While a parcel with
+outstanding storage has a clearance request that is Pending Approval, Approved for Finance, or
+Returned for Review, the Receiver Cashier cannot collect storage or hand the parcel over. The web
+and desktop payment dialog shows an amber "Storage fee clearance in progress" warning with the
+request status, disables the storage amount, hides **Request Clearance**, and disables the
+confirm button. The server enforces the same rule (HTTP 409) when collecting receiver payments,
+preparing a signature handover, and confirming a signed handover, so mobile, stale screens and
+direct API calls are blocked too. Handover resumes once Finance executes the clearance (reducing
+the balance) or the request is rejected. A returned request can only be resubmitted, so to abandon
+it the requester resubmits and an approver rejects it. Parcels without outstanding storage are not
+affected. This prevents the case seen on AO9728958R (25 Nov 2026), where storage was collected
+and printed on the receipt 15 minutes after the clearance was approved but before Finance executed
+it.
 
 Execution locks the request and parcel and commits the waiver, accounting posting (when enabled),
 executed status, and audit together. Concurrent or repeated execution cannot create a second
@@ -1347,6 +1851,8 @@ Automated QA: `parcel-storage-clearance.workflow.spec.ts`, `.finance.spec.ts`, `
 `.path-access.spec.ts`, and the clearance rules unit tests cover partial/above-balance requests,
 no-accrual rejection, company/branch scope, requester separation, return/resubmit/reapproval,
 rejection/restart, Clear All after prior clearance, subsequent accrual, stale execution conflicts,
+receiver storage collection blocked while a request is pending or approved for finance,
+parcel rows dropping the storage fee after an executed Clear All, final-status action locks,
 permissions, the removed bypass endpoint, concurrent execution, balanced posting, and rollback
 on accounting failure. Manual QA: check each page, search and pagination, evidence links,
 current/unpaid/requested/remaining days, returned-request editing, and desktop navigation.
@@ -1391,6 +1897,28 @@ customer phone numbers are skipped. Failed/unknown notifications are not automat
 The existing notification-hub module gate, provider settings, templates, permissions, dispatch
 history, and audit apply. Mobile and single-parcel workflows retain their existing behavior;
 desktop clients using the web page receive the same bulk SMS controls.
+
+For single-parcel Call Outcome saves, web and desktop show the failed channel, main or second
+receiver, and provider reason below the notification counts. With an older backend that returns
+only counts, the warning points staff to Notification Hub Dispatch Logs. The warning stays visible
+for ten seconds. An mNotify HTTP 500/other 5xx error means delivery acceptance could not be
+confirmed; check the provider's delivery reports before retrying to avoid a duplicate message.
+The saved outcome remains valid and messages are not automatically retried. Mobile and bulk
+notification feedback is unchanged. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration)
+for API failure details and provider recovery behavior.
+
+To send again after an outcome was saved, enable **Include saved outcomes** on web/desktop Call
+Receivers, find the booking, and choose **Resend Notification** in the row menu. Choose SMS/email
+and whether to include the saved second receiver, then click **Resend Notification**. This sends
+the current saved pickup, delivery, or follow-up message without saving the outcome again or
+changing the call timestamp, receiver, status, assignment, or payment. The server rechecks the
+current assignment and destination branch and rejects changed, uncalled, or progressed outcomes.
+The default queue still hides called parcels; including saved rows retains server pagination,
+search, and payment filters. Called rows cannot be changed through the single/bulk outcome actions.
+The resend dialog stays open after failure or missing contact details and closes on success.
+Every manual resend creates a new notification attempt and can resend previously successful
+selected recipients. Verify an unconfirmed mNotify send in provider reports before trying again.
+Mobile retains its current workflow. No schema change or migration is needed.
 
 Call Center Assignment sets newly assigned arrived, returned, or follow-up parcels to **Awaiting
 Pickup** as a provisional customer pickup choice. Assignment and reassignment clear the separate
@@ -1500,3 +2028,23 @@ The Call Outcome queue also supports a server-side Payment type filter: All, Pai
 Partial. The filter uses the parcel charge and outstanding planned-to-be-paid amount, and applies
 before pagination so totals and page navigation remain accurate. QA: verify each payment type across
 multiple pages, including a split-payment parcel under Partial.
+
+### Sender Payments confirmation print choices
+
+On web and desktop Sender Payments, each collection/confirmation dialog starts with
+**Print receipt** and **Print sticker** unchecked. The cashier must select at least one;
+the confirmation button and submit handler block processing when neither is selected.
+Receipt only prints the receipt (or receiver-pay acknowledgement), sticker only prints
+the sticker, and selecting both prints both after successful processing. Opening another
+confirmation resets both choices. Existing amount validation and automated MTN payment
+confirmation requirements still apply. Failed processing does not start printing.
+These choices control physical printing independently of optional digital receipt delivery;
+mobile and the Create Parcel payment dialog are unchanged.
+
+QA: Verify neither selected blocks confirmation; receipt only, sticker only, and both
+produce exactly the chosen documents; clearing both disables confirmation again; reopening
+starts unchecked; failed payment prints nothing; automated MTN still requires confirmation.
+
+## Customer Charge Exemptions
+
+Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.

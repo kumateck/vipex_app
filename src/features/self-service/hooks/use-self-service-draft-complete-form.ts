@@ -12,10 +12,12 @@ import {
 import { BranchType } from '@/db/schemas/enums';
 import type { ParcelBookingFormValues } from '@/features/operations/parcel/components/parcel-create';
 import type { SelfServiceDraft } from '../api/self-service-agent.api';
+import { getRequiredPickupLocationError } from '@/shared/shipments/pickup-location';
 
 function buildFormValues(draft?: SelfServiceDraft): ParcelBookingFormValues {
   return {
     sender: {
+      customerType: draft?.senderCustomerType,
       telephone: draft?.senderPhone ?? '',
       telephone2: draft?.senderPhone2 ?? '',
       customerId: '',
@@ -37,6 +39,7 @@ function buildFormValues(draft?: SelfServiceDraft): ParcelBookingFormValues {
         senderPartialPayment: '',
         callSender: draft?.callSender ?? false,
         receiver: {
+          customerType: draft?.receiverCustomerType,
           telephone: draft?.receiverPhone ?? '',
           telephone2: draft?.receiverPhone2 ?? '',
           customerId: '',
@@ -87,6 +90,10 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
   }, [draft, form]);
 
   const { control, clearErrors, setValue } = form;
+  useEffect(() => {
+    form.setValue('sender.customerType', draft?.senderCustomerType);
+    form.setValue('parcels.0.receiver.customerType', draft?.receiverCustomerType);
+  }, [draft?.senderCustomerType, draft?.receiverCustomerType, form]);
   const destinationBranchId = sanitizeString(
     useWatch({ control, name: 'parcels.0.destinationBranchId' }),
   );
@@ -109,12 +116,24 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
     if (draft) previousBranchId.current = draft.destinationBranchId ?? '';
   }, [draft]);
 
-  const { data: locationOptions = [], isLoading: isLoadingLocations } = useListLocationOptionsQuery(
+  const {
+    currentData: locationOptions = [],
+    isFetching: isLoadingLocations,
+    isError: locationsFailed,
+    refetch: retryLocations,
+  } = useListLocationOptionsQuery(
     destinationBranchId && companyId
       ? { companyId, branchId: destinationBranchId, canReceive: true }
       : undefined,
     { skip: !destinationBranchId || !companyId },
   );
+  const locationError = getRequiredPickupLocationError({
+    destinationId: destinationBranchId,
+    pickupLocationId: destinationLocationId,
+    options: locationOptions,
+    loading: isLoadingLocations,
+    failed: locationsFailed,
+  });
 
   useEffect(() => {
     const senderPays = paymentResponsibility === 'SENDER';
@@ -135,21 +154,25 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
     if (
       !destinationBranchId ||
       isLoadingLocations ||
+      locationsFailed ||
       locationOptions.length !== 1 ||
       destinationLocationId
     ) {
       return;
     }
-    const onlyLocation = locationOptions[0];
-    if (!onlyLocation) return;
-    setValue('parcels.0.destinationLocationId', onlyLocation.id, { shouldDirty: true });
-    setValue('parcels.0.destinationLocationName', onlyLocation.name, { shouldDirty: true });
+    const firstReceivingLocation = locationOptions[0];
+    if (!firstReceivingLocation) return;
+    setValue('parcels.0.destinationLocationId', firstReceivingLocation.id, { shouldDirty: true });
+    setValue('parcels.0.destinationLocationName', firstReceivingLocation.name, {
+      shouldDirty: true,
+    });
     clearErrors('parcels.0.destinationLocationId');
   }, [
     clearErrors,
     destinationBranchId,
     destinationLocationId,
     isLoadingLocations,
+    locationsFailed,
     locationOptions,
     setValue,
   ]);
@@ -171,6 +194,9 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
     destinationBranchOptions,
     locationOptions,
     isLoadingLocations,
+    locationsFailed,
+    locationError,
+    retryLocations,
     locationPlaceholder,
     paymentResponsibility,
     parcelChargeValue,

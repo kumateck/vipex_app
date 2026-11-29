@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ThermalStickerTemplate } from './thermal-sticker-template';
+import type { ThermalStickerTemplateProps } from './thermal-sticker-template-types';
 
 const baseProps = {
   bookingCode: 'BOOKING-CODE-MUST-NOT-PRINT',
+  paymentStatusLabel: 'PAID' as const,
+  toBePaidCedis: 0,
   issuedAtLabel: '22 Sep 2026',
   parcelDetails: '1 parcel',
   parcelContent: 'Clothes',
@@ -15,39 +18,57 @@ const baseProps = {
   destinationLocationName: 'Accra',
   qrValue: 'QR-TRACKING-CODE',
   formatMoney: (amount: number) => `GHS ${amount.toFixed(2)}`,
+  printedByName: 'PATIENCE FRIMPONG',
 };
 
 describe('ThermalStickerTemplate', () => {
   test.each(['portrait', 'landscape'] as const)(
-    'keeps unpaid completion %s labels pending',
+    'prints complaint contact, cashier and issue time under the %s wordmark',
     (orientation) => {
-      const pending = renderToStaticMarkup(
+      const markup = renderToStaticMarkup(
         <ThermalStickerTemplate
           {...baseProps}
           orientation={orientation}
-          paymentStatusLabel="PENDING"
+          issuedAtLabel="31 Oct 2026 12:42"
+          printedByName={'Victoria <Cashier>'}
         />,
       );
-      const credit = renderToStaticMarkup(
-        <ThermalStickerTemplate
-          {...baseProps}
-          orientation={orientation}
-          paymentStatusLabel="CREDIT"
-        />,
+      expect(markup).toContain('Complaints: +233 27 501 9133');
+      expect(markup).toContain('Cashier: Victoria &lt;Cashier&gt;');
+      expect(markup).toContain('Date: 31 Oct 2026 12:42');
+      expect(markup.indexOf('data-sticker-print-details')).toBeGreaterThan(
+        markup.indexOf('data-sticker-brand'),
       );
-      const receiver = renderToStaticMarkup(
-        <ThermalStickerTemplate
-          {...baseProps}
-          orientation={orientation}
-          paymentStatusLabel="PENDING"
-          toBePaidCedis={30}
-        />,
-      );
-      expect(pending).toContain('PENDING');
-      expect(pending).not.toContain('>PAID<');
-      expect(credit).toContain('CREDIT');
-      expect(receiver).toContain('TO BE PAID');
-      expect(receiver).toContain('GHS 30.00');
+      expect(markup).not.toContain('<Cashier>');
+    },
+  );
+  test.each(['portrait', 'landscape'] as const)(
+    'only renders known payment states in %s labels',
+    (orientation) => {
+      for (const status of ['PAID', 'CREDIT', 'TO BE PAID'] as const) {
+        const markup = renderToStaticMarkup(
+          <ThermalStickerTemplate
+            {...baseProps}
+            orientation={orientation}
+            paymentStatusLabel={status}
+            toBePaidCedis={status === 'TO BE PAID' ? 30 : 0}
+          />,
+        );
+        expect(markup).toContain(`>${status}<`);
+        expect(markup).not.toContain('PENDING');
+        if (status === 'TO BE PAID') expect(markup).toContain('GHS 30.00');
+      }
+      for (const status of ['PENDING', 'UNPAID', undefined]) {
+        expect(() =>
+          renderToStaticMarkup(
+            <ThermalStickerTemplate
+              {...baseProps}
+              orientation={orientation}
+              paymentStatusLabel={status as ThermalStickerTemplateProps['paymentStatusLabel']}
+            />,
+          ),
+        ).toThrow('requires a verified');
+      }
     },
   );
   test.each(['portrait', 'landscape'] as const)(

@@ -1,16 +1,21 @@
 # Mobile Frontline Workflows
 
+Mobile parcel cards show [handover notes](PARCEL_HANDOVER_NOTES.md) in Super Search,
+receiving, call center, pickup queues, Waiting for Pickup and Receiver Signatures. Operations also
+has permission-gated Call Center Assignment, Shelf Picker Update and Receiver Cashier queue lookups for note review.
+
 Last audited: 2026-09-21
 
 ## Scope
 
-The mobile client implements five task-focused workflows that reuse the same authenticated APIs, permission keys, company scope, branch scope, and server validation as web and desktop:
+The mobile client implements task-focused workflows that reuse the same authenticated APIs, permission keys, company scope, branch scope, and server validation as web and desktop:
 
 - self-service booking completion
 - call-center follow-up and doorstep address collection
 - receiving discrepancies with photo evidence
 - supervisor delivery-change review
 - customer lookup and limited contact editing
+- settled office pickup with collection OTP, receiver cards and scan/search lookup
 
 The implementation lives under `apps/mobile/src/features`. Route files under `apps/mobile/app/(app)` are one-line feature exports. Navigation entry points are shown only when the corresponding screen permission is present, and every destination screen independently checks access before loading protected data.
 
@@ -18,16 +23,36 @@ Each Operations workflow card opens its registered native screen. The shared mob
 
 ## Permission Matrix
 
-| Workflow                | Read/entry permission                                      | Mutation permission                                                                                                                                                             |
-| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Self-service drafts     | `CanReadSelfServiceBookings`                               | Claim and complete: `CanCompleteSelfServiceBookings`                                                                                                                            |
-| Call-center follow-up   | `CanReadCallCenterParcelStatus` or `CanMarkDoorstepCalled` | Record call: `CanReadCallCenterParcelStatus`; save address/fee: `CanMarkDoorstepCalled`                                                                                         |
-| Receiving discrepancies | `CanReadParcelIncoming`                                    | The current server discrepancy endpoints use `CanReadParcelIncoming` for create/list/resolve; photo upload requires authentication and is linked to the authorized discrepancy. |
-| Delivery-change review  | `CanMarkDoorstepCalled`                                    | Approve/reject: `CanMarkDoorstepCalled`, plus server branch matching.                                                                                                           |
-| Customer directory      | `CanReadCustomers`                                         | Limited contact update: `CanUpdateCustomers`                                                                                                                                    |
-| Parcel creation         | `CanCreateBookingWithParcels` for minimal telephone lookup | New customer creation: `CanCreateCustomers`; booking submission: `CanCreateBookingWithParcels`                                                                                  |
+| Workflow                | Read/entry permission                                      | Mutation permission                                                                                                                                                                       |
+| ----------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Self-service drafts     | `CanReadSelfServiceBookings`                               | Claim and complete: `CanCompleteSelfServiceBookings`                                                                                                                                      |
+| Call-center follow-up   | `CanReadCallCenterParcelStatus` or `CanMarkDoorstepCalled` | Record call: `CanReadCallCenterParcelStatus`; save address/fee: `CanMarkDoorstepCalled`                                                                                                   |
+| Receiving discrepancies | `CanReadParcelIncoming`                                    | The current server discrepancy endpoints use `CanReadParcelIncoming` for create/list/resolve; photo upload requires authentication and is linked to the authorized discrepancy.           |
+| Delivery-change review  | `CanMarkDoorstepCalled`                                    | Approve/reject: `CanMarkDoorstepCalled`, plus server branch matching.                                                                                                                     |
+| Customer directory      | `CanReadCustomers`                                         | Limited contact update: `CanUpdateCustomers`                                                                                                                                              |
+| Parcel creation         | `CanCreateBookingWithParcels` for minimal telephone lookup | New customer creation: `CanCreateCustomers`; booking submission: `CanCreateBookingWithParcels`                                                                                            |
+| Waiting for Pickup      | `CanCompleteOfficePickup`                                  | Same grant for collection OTP and signed confirmation; helper reads need parcel/customer/user reads, new cards need `CanUpdateCustomers`, new second receivers need `CanCreateCustomers`. |
 
 Read access never substitutes for a separate mutation permission. The server remains authoritative when a cached screen or stale session attempts an action.
+
+## Waiting for Pickup
+
+Operations → Waiting for Pickup mirrors the web settled-parcel handover. It searches/scans
+Awaiting Pickup parcels without collection due, applies branch queue/OTP settings, records
+the shelf picker and optional ID cards, verifies the main receiver's collection OTP and
+marks Delivered by Office. SMS is the default; configured WhatsApp is optional. A second
+receiver may collect. The selected collector signs on the same drawing pad used for rider
+handover. Request home delivery uses the existing status PATCH.
+See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md) for payloads, helper permissions,
+failure recovery, first-20-result limitation and platform differences. Receiver payment
+collection and receipt printing are not part of this mobile screen.
+
+Mobile parcel results show the pickup location and its current receiving office when available.
+This includes Super Search, Waiting for Pickup, Shelf Picker Update, Receiver Cashier and its
+signature queue, pickup queues, and assigned calls and the Call Outcome dialog. To correct an
+assignment, open the parcel in **Super Search → Parcel Details → Overview** and select
+**Save office**. The same destination-branch permissions and office eligibility apply on
+mobile and web. See [Receiving offices](PARCEL_OPERATIONS.md#receiving-offices).
 
 ## Rider Third-party Handover
 
@@ -104,11 +129,35 @@ receiving locations are omitted. Server booking validation also rejects non-rece
 locations and non-sending assigned sources. Migration `0082_location_service_capabilities` is
 required before deploying these queries; existing locations default to both services.
 
+Mobile booking requires a valid pickup location on every submission. It selects a sole receiving
+location automatically and requires a selection when several exist. Loading, failed lookups and
+empty location lists block submission; failed lookups offer retry. Changing destinations hides the
+previous destination's options. The backend also resolves omitted locations for old clients or
+rejects ambiguous/non-receiving choices, so a location-scoped calling queue does not lose new
+parcels with an otherwise determinable destination location.
+
+**Confirm Arrived** is enabled only for unreceived In Transit parcels and calls the dedicated
+mark-received endpoint. It saves receipt time, authenticated receiving user and validated location
+together. The backend applies the same checks to old status-only mobile PATCH requests. Repeated,
+Awaiting Pickup, called pickup and delivered scans cannot move the parcel back to Arrived, even
+when a historical receipt timestamp is missing. Company/branch and receiving permissions are
+checked server-side. Backend deployment protects old mobile clients; the disabled button and POST
+transport require the updated mobile bundle. Historical records are repaired separately through
+[Maintenance Scripts](SYSTEM_MAINTENANCE.md#receiving-workflow-repair).
+
+In mobile self-service completion, the **Pickup location** selector appears beside the charge and
+lists active receiving locations for the draft's destination branch. It starts with the draft's
+location when still valid, otherwise a sole available option. With several locations, staff must
+choose one. The draft editor also requires a pickup location and does not offer an optional clear.
+Location lookup failure or an
+empty receiving-location list blocks completion. The public self-service form offers only the
+first receiving location; staff can choose another receiving location when completing the draft.
+
 ### Scan-to-Receive Request Quotas
 
 Authenticated receiving traffic is exempt from the shared backend request quota. This covers
 in-transit parcel searches, parcel details, receiving/closing consignments, mark-received
-endpoints and the mobile `PATCH /shipments/parcels/:id` arrival-status confirmation. The same
+endpoints and legacy mobile `PATCH /shipments/parcels/:id` arrival-status confirmation. The same
 shared endpoints benefit web and desktop receiving. Invalid/unsigned tokens, public traffic,
 unrelated searches and other parcel status updates keep their quotas. Endpoint authentication,
 receiving permissions, branch checks and duplicate/in-flight scan protections remain enforced.
@@ -232,9 +281,14 @@ Credit eligibility, credit limit, customer type, identity verification, governme
 - Granted, read-only, action-only where supported, and fully denied permission combinations for every workflow.
 - Direct navigation with no permission performs no protected request.
 - Self-service available, claimed, concurrent claim, expired, completed, split-payment, and server-validation cases.
+- Self-service destination with multiple receiving locations: public customer gets only the first; staff can select another on web and mobile; receiving-disabled locations remain unavailable.
 - Call-center agent with no assignments, assigned arrival/contacted/returned parcels, search, each outcome, missing phone, invalid second receiver, notification partial failure, and refresh after save.
 - Call-center user with assigned-call-only permission, address-only permission, both permissions, invalid address, and invalid fee.
 - Discrepancy selected-system-record, unmatched physical parcel, missing identity, missing notes, denied camera, capture failure, upload failure after create, and successful linked upload.
 - Delivery review branch mismatch, already-reviewed conflict, approval, rejection, and optional note.
 - Customer search with no results, read-only details, permitted contact update, duplicate telephone conflict, and company isolation.
 - Android and iOS camera, telephone deep link, keyboard, scrolling, loading, and offline recovery checks.
+
+## Exempt Customer Bookings
+
+Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   MobilePermissionKeys,
   canCollectDoorstepAddress,
+  canCompleteOfficePickup,
   canCompleteSelfServiceBookings,
   canRecordCallCenterContact,
   canUseTransitReceiveScan,
@@ -10,10 +11,12 @@ import {
   canViewCallCenterFollowUp,
   canViewCustomers,
   canViewIncomingConsignments,
+  canViewOperationsHub,
   canViewQueueScreen,
   canViewRiderCurrent,
   canViewRiderHistory,
   canViewSelfServiceBookings,
+  canViewReceiverSignatures,
 } from './mobile-permission-rules';
 import { PermissionKeys as DesktopPermissionKeys } from '../../../../../../src/shared/permissions/constants';
 
@@ -22,6 +25,18 @@ describe('mobile permission parity', () => {
     for (const key of Object.values(MobilePermissionKeys)) {
       expect(DesktopPermissionKeys[key]).toBe(key);
     }
+  });
+
+  it('gates office pickup on the same permission as the web Waiting for Pickup page', () => {
+    expect(canCompleteOfficePickup(['CanReadParcels'])).toBeFalse();
+    expect(canCompleteOfficePickup(['CanCompleteOfficePickup'])).toBeTrue();
+    expect(canViewOperationsHub(['CanCompleteOfficePickup'])).toBeTrue();
+  });
+
+  it('opens signature capture for the matching cashier or office-pickup workflow', () => {
+    expect(canViewReceiverSignatures(['CanCreateReceiverPayments'])).toBeTrue();
+    expect(canViewReceiverSignatures(['CanCompleteOfficePickup'])).toBeTrue();
+    expect(canViewReceiverSignatures(['CanReadParcels'])).toBeFalse();
   });
 
   it('does not treat parcel read access as queue access', () => {

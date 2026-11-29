@@ -1,3 +1,4 @@
+import { ParcelChargeExemption } from '@/features/operations/parcel-charge-exemption';
 import { SelfServiceDraftDialog } from '../../dialogs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,6 +33,9 @@ export function SelfServiceDraftComplete() {
     destinationBranchOptions,
     locationOptions,
     isLoadingLocations,
+    locationsFailed,
+    locationError,
+    retryLocations,
     locationPlaceholder,
     paymentResponsibility,
     parcelChargeValue,
@@ -82,6 +86,7 @@ export function SelfServiceDraftComplete() {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <ParcelChargeExemption index={0} source="self-service" />
           <div className="grid gap-4 xl:grid-cols-2">
             <ParcelCardDestinationSection
               control={control}
@@ -160,7 +165,21 @@ export function SelfServiceDraftComplete() {
             </CardContent>
           </Card>
 
-          <Button type="submit" className="w-full gap-2" disabled={isSubmitting}>
+          {locationError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {locationError}
+            </p>
+          ) : null}
+          {locationsFailed ? (
+            <Button type="button" variant="outline" onClick={() => void retryLocations()}>
+              Retry pickup locations
+            </Button>
+          ) : null}
+          <Button
+            type="submit"
+            className="w-full gap-2"
+            disabled={isSubmitting || Boolean(locationError)}
+          >
             {isSubmitting ? <Spinner className="h-4 w-4" /> : null}
             {isSubmitting ? 'Completing...' : 'Complete Booking'}
           </Button>

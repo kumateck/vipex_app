@@ -1,11 +1,17 @@
 import { useState } from 'react';
+import { formatStickerDateTime, withVerifiedStickerPayment } from '@/shared/printing';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { logParcelSticker, printParcelSticker, type MobileSticker } from '../services';
+import {
+  logParcelSticker,
+  printParcelSticker,
+  verifyMobileStickerPayment,
+  type MobileSticker,
+} from '../services';
 
 export function useMobileStickerPrint() {
-  const { withAuth } = useAuth();
+  const { session, withAuth } = useAuth();
   const [pendingSticker, setPendingSticker] = useState<MobileSticker | null>(null);
   const [pendingLog, setPendingLog] = useState<MobileSticker | null>(null);
   const recordPrint = async (sticker: MobileSticker) => {
@@ -23,9 +29,18 @@ export function useMobileStickerPrint() {
     }
   };
   const print = async (sticker: MobileSticker) => {
+    sticker = {
+      ...sticker,
+      printedByName: session.user?.fullname ?? null,
+      issuedAtLabel: formatStickerDateTime(new Date()),
+    };
     setPendingSticker(sticker);
     try {
-      await printParcelSticker(sticker);
+      await withVerifiedStickerPayment(
+        sticker,
+        () => withAuth((token) => verifyMobileStickerPayment(token, sticker)),
+        (payment) => printParcelSticker(sticker, payment),
+      );
       setPendingSticker(null);
       return recordPrint(sticker);
     } catch (error) {

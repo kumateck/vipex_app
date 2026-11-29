@@ -2,8 +2,26 @@ import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { parcelReceiverOtps } from '@/db/schemas';
 
+type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export type TargetReceiver = 'main' | 'second';
 export type PhoneSlot = 'primary' | 'secondary';
+
+// A code or token issued before a customer correction must still belong to a
+// telephone on the parcel's current linked receiver, including after a racing resend.
+export const currentReceiverPhone = sql`exists (
+  select 1 from parcels p
+  join customers c on c.id = case
+    when ${parcelReceiverOtps.targetReceiver} = 'main' then p.receiver_id
+    when ${parcelReceiverOtps.targetReceiver} = 'second' then p.second_receiver_id
+  end
+  where p.id = ${parcelReceiverOtps.parcelId}
+    and p.company_id = ${parcelReceiverOtps.companyId}
+    and c.company_id = p.company_id and not p.is_deleted and not c.is_deleted
+    and (${parcelReceiverOtps.phone} = c.telephone or (
+      ${parcelReceiverOtps.targetReceiver} = 'main' and ${parcelReceiverOtps.phone} = c.telephone2
+    ))
+)`;
 
 export async function createParcelReceiverOtpRepo(values: typeof parcelReceiverOtps.$inferInsert) {
   const [row] = await db.insert(parcelReceiverOtps).values(values).returning();
@@ -23,6 +41,8 @@ export async function getActiveParcelReceiverOtpRepo(
         eq(parcelReceiverOtps.targetReceiver, targetReceiver),
         isNull(parcelReceiverOtps.verifiedAt),
         gt(parcelReceiverOtps.expiresAt, new Date()),
+        isNull(parcelReceiverOtps.batchScope),
+        currentReceiverPhone,
       ),
     )
     .orderBy(desc(parcelReceiverOtps.createdAt))
@@ -62,8 +82,9 @@ export async function getVerifiedOtpByTokenRepo(
   parcelId: string,
   targetReceiver: TargetReceiver,
   token: string,
+  executor: DbExecutor = db,
 ) {
-  const [row] = await db
+  const [row] = await executor
     .select()
     .from(parcelReceiverOtps)
     .where(
@@ -72,6 +93,8 @@ export async function getVerifiedOtpByTokenRepo(
         eq(parcelReceiverOtps.targetReceiver, targetReceiver),
         eq(parcelReceiverOtps.verificationToken, token),
         gt(parcelReceiverOtps.verificationTokenExpiresAt, new Date()),
+        isNull(parcelReceiverOtps.batchScope),
+        currentReceiverPhone,
       ),
     )
     .orderBy(desc(parcelReceiverOtps.createdAt))
@@ -80,8 +103,8 @@ export async function getVerifiedOtpByTokenRepo(
   return row ?? null;
 }
 
-export async function consumeOtpTokenRepo(id: string) {
-  await db
+export async function consumeOtpTokenRepo(id: string, executor: DbExecutor = db) {
+  await executor
     .update(parcelReceiverOtps)
     .set({ verificationToken: null, verificationTokenExpiresAt: null })
     .where(eq(parcelReceiverOtps.id, id));

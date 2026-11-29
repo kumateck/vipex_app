@@ -46,6 +46,9 @@ export const branches = pgTable(
     usePickupQueue: boolean('use_pickup_queue').notNull().default(false),
     requirePickupOtp: boolean('require_pickup_otp').notNull().default(true),
     requireReceiverOtp: boolean('require_receiver_otp').notNull().default(true),
+    requireReceiverCashierSignature: boolean('require_receiver_cashier_signature')
+      .notNull()
+      .default(false),
     latitude: doublePrecision('latitude'),
     longitude: doublePrecision('longitude'),
     isDeleted: boolean('is_deleted').notNull().default(false),
@@ -76,6 +79,7 @@ export const locations = pgTable(
       .notNull()
       .references(() => branches.id),
     name: varchar('name', { length: 255 }).notNull(),
+    telephone: varchar('telephone', { length: 30 }),
     canSend: boolean('can_send').notNull().default(true),
     canReceive: boolean('can_receive').notNull().default(true),
     isDeleted: boolean('is_deleted').notNull().default(false),

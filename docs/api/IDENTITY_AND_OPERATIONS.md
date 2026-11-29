@@ -10,10 +10,18 @@ All paths are relative to `/v1`.
 - `/rbac`: roles, permissions, and permission assignment.
 - `/branches`: branch master data and pickup/receiver OTP controls.
 - `/locations`: operational locations.
+
 - `/warehouses`: branch-owned warehouse options and CRUD.
 - `/customers`: customer master, CRM, statements, transactions, payments, and credit views.
 - `/cards`: card reference and customer-card operations.
 - `/uploads`: model-linked upload, list, delete, and object proxy.
+
+`GET /customers/:id/credit/outstanding-statement` requires `CanReadCustomers` and returns all
+open parcel credit grouped by parcel, ordered by original creation date and ID. Each row
+includes the booking and tracking codes, parcel description, contents and remaining balance.
+The response includes `generatedAt` and a `summary` with parcel count, oldest parcel creation
+time, parcel subtotal, other credit activity and the net account balance. Amounts are in
+pesewas. Missing, deleted or out-of-company customers return 404.
 
 `PATCH /users/:id` accepts partial user updates and requires `CanUpdateUsers`. `{ "status": 0 }` activates a user without changing or validating an omitted cashier type. Changing a user's type to cashier requires a cashier type, either in the request or already stored on the user. Setting a cashier's type to null returns `400`. Switching to a non-cashier type clears cashier type. This contract applies to web, mobile, and desktop callers.
 
@@ -53,6 +61,18 @@ staff authentication and return an array of `{ id, fullname }` for active users 
 company and source branch. Client-supplied company/branch values cannot widen the scope. A missing
 company/branch or head-office context returns 403; `CanReadUsers` is not required.
 
+Other Customer Booking uses `GET /customers/lookup/booking-by-telephone/:telephone?nonIndividualOnly=true`
+to return Business, Family, Friends, Director and Staff matches in the authenticated company.
+The category filter is applied before the lookup limit. The response uses the normal booking
+lookup fields and returns an empty array when there are no eligible matches.
+
+`POST /shipments/bookings/create-with-parcels` accepts optional `nonIndividualSender: true`.
+The server requires a saved sender in one of the five eligible categories and returns 400 for
+an Individual sender, 404 for a missing or out-of-company customer, and 409 if the sender's
+classification changes to Individual during booking. Both endpoints require
+`CanCreateBookingWithParcels`. Recipients follow the existing booking rules. Requests without
+the option retain the existing contract.
+
 Each parcel in `POST /shipments/bookings/create-with-parcels` may include optional nullable
 `chargeAgentUserId`; `POST /self-service/drafts/:id/complete` accepts the same field for its parcel.
 The quoted-charge agent may differ from the creator and payment cashier. Supplied IDs are checked
@@ -90,6 +110,38 @@ authorization. Web and mobile use the same endpoints.
 
 - `/shipments/bookings`: booking creation and query, including booking-with-parcels operations.
 - `/shipments/parcels`: parcel search, detail, lifecycle actions, corrections, and receiver OTP-related operations.
+
+### Sticker payment verification
+
+`GET /v1/shipments/parcels/sticker-payment?bookingCode=...&trackingCode=...` returns
+`{ bookingCode, trackingCode, status, amountCedis }` with `Cache-Control: no-store`.
+Both identifiers are required (1–255 characters). `status` is only `PAID`, `TO BE PAID`, or `CREDIT`;
+`amountCedis` is positive only for `TO BE PAID`, otherwise zero. This endpoint is read-only.
+
+Authentication and any of `CanCreateBookingWithParcels`, `CanCompleteSelfServiceBookings`,
+`CanCreateSenderPayments`, `CanCreateReceiverPayments`, `CanReadConsignments`,
+`CanReadParcelOutgoing`, or `CanReadParcels` are required. Scope is the authenticated company and
+source/destination branch, or company-wide parcel-read/head-office access. The `sticker_print`
+module must be enabled. Missing/inaccessible/deleted/cancelled parcels return 404, missing
+permission or disabled module returns 403, and an unconfirmed/inconsistent payment state returns 409. Verification failure blocks stickers requiring this lookup without a cached fallback. The first
+web/desktop print immediately after successful cashier sender collection/confirmation uses that
+completed transaction instead of repeating this GET. Receipt-only jobs do not call this endpoint;
+a failed sticker lookup does not cancel an otherwise valid receipt in a combined job.
+
+PAID requires recorded non-void principal payments to equal the charge. TO BE PAID requires a
+positive saved receiver allocation covering the remaining principal. The saved allocation may
+already be reduced by sender/receiver payments; do not derive a new sender shortfall from it.
+The returned amount is charge minus recorded sender and receiver principal, so partial receiver
+settlement remains TO BE PAID and full settlement becomes PAID.
+CREDIT requires a matching posted sender/parcel credit ledger entry and saved credit method.
+Existing payments and credit entries count for historical confirmations as well; no new
+confirmation or non-null `processedBy` is required. Aggregate subqueries retain explicit outer
+parcel/company/sender references so valid saved payments are not incorrectly returned as zero.
+Unknown/missing/zero charges, unpaid sender shares, overpayment and credit without ledger approval
+are rejected. Verification excludes delivery/storage fees, creates no financial record or print log,
+and does not authorize handover. See [Parcel Printing](../PARCEL_PRINTING.md#verified-sticker-payment-status)
+for client deployment order and QA scenarios.
+
 - `POST /deliveries/dd/:parcelId/rider-given`: requires `CanCompleteDoorstepDelivery` and an
   assigned, Dispatched parcel with no pending delivery change/reconciliation block. Mobile sends
   `handoverTarget: "main" | "second"`; second requires the currently linked `secondReceiverId`.
@@ -149,12 +201,69 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   `failed: { parcelId, message }[]` explains parcels that were stale, out of scope, missing a
   completed return, or held by an open reconciliation case. Every successful parcel gets its own
   audit entry and rider assignment notification.
+- `GET /shipments/parcels/otp-approval-queue` requires `CanAuthorizePickupWithoutOtp`.
+  It takes `workflow` (`receiver_cashier` or `office_pickup`) and optional `search`
+  (booking or tracking code), `page` (default 1), and `pageSize` (default 20, maximum 100).
+  Returns `{ items, hasNextPage }` with parcel/collector identifiers and names, destination,
+  and pending request ID, recipient, request time and expiry status. Responses use
+  `Cache-Control: no-store, private`. The queue includes expired unverified requests and
+  excludes parcels with an active approval for the selected workflow or a pending handover.
+  The destination branch must require OTP for that workflow. Missing authentication returns
+  401, a missing grant returns 403, and an invalid query returns 400. The page is on web
+  and desktop. This read uses existing OTP and audit records.
+- `POST /shipments/parcels/:id/otp-authorization` accepts `workflow` (`receiver_cashier`
+  or `office_pickup`), `handoverTarget` (`main` or `second`), `expectedReceiverId`,
+  `expectedCollectorId`, `reason`, and optional `expectedOtpRequestId`. Returns
+  `{ id, expiresAt, handoverTarget }`.
+  The reason must be 10–500 characters after trimming. Unauthorized staff receive 403,
+  unknown parcels receive 404, and stale parcel or collector state receives 409. The queue
+  supplies `expectedOtpRequestId` so a verified or replaced request, or a newly issued
+  approval for that workflow, also returns 409.
+- `GET /shipments/parcels/:id/otp-authorization` takes `workflow` and `handoverTarget`.
+  Returns `{ approval }` with the active approval or `null`, without the reason or actor details.
+  Receiver Cashier payment and signed office pickup accept `otpAuthorizationId` in place
+  of the OTP verification token. An expired, superseded, mismatched, or consumed approval
+  returns 409. Issuance and use are stored in `audit_logs`. No migration is required.
 - `POST /payments/collect-receiver-and-deliver`: returns separate principal `payment` and ageing
   `storagePayment` records when collected. When storage is collected, `receiptTaxBreakdown` is
   calculated from the sum of both collected amounts using the company tax profile or default
   Ghana rules. It is for the A5 receiver receipt only and is not persisted as payment tax. With
   no storage payment, the receiver receipt continues to use the principal payment's saved tax
   breakdown. Storage-only collection returns a receipt breakdown even when `payment` is null.
+  For a destination branch with `requireReceiverCashierSignature`, submit
+  `requestSignature: true`, `handoverTarget`, `expectedReceiverId`, and
+  `expectedSecondReceiverId` when selecting the second receiver. Preparation returns
+  `awaitingSignature: true`, status Awaiting Pickup, the new `handoverId`, and null `payment`,
+  `storagePayment`, and `receiptTaxBreakdown`. It saves a private collection plan without payment
+  or tax entries and leaves the balance unchanged. A stale branch setting, changed collection
+  amount, or already prepared handover returns 409. An active cashier session is required.
+- `GET /payments/receiver-handovers` lists the branch's pending parcels with the collector,
+  associate, and nullable `signedAt`. It supports `search` and `after` pagination. Search matches
+  tracking/booking codes, sender/receiver name snapshots, saved/current collector names, and
+  primary/secondary sender, receiver or collector phones. `%`, `_` and backslashes are literal
+  search characters. Results include earlier-day requests and requests from other cashiers at
+  the authenticated destination branch, regardless of the current signature setting or balance.
+  The main web/Desktop Receiver Cashier search also filters this pending list. A desktop
+  dialog filters by exact `parcelId` and `handoverId` to watch one request independently of
+  the visible page. Pass the returned `revision` as `since` to wait up to four seconds for a change.
+- `POST /payments/receiver-handovers/:parcelId/signature` accepts `{ handoverId, signature }`.
+  Mobile sends `{ source: "touchscreen", signatureImage }`. Desktop Topaz sends
+  `{ source: "topaz", signatureImage, sigString }`. Browser and Desktop Wacom send
+  `{ source: "wacom", signatureImage }` with a PNG data URL. Invalid captures return 400.
+- `GET /payments/receiver-handovers/:parcelId/signature?handoverId=…` returns the signature
+  image and timestamp for desktop preview. `POST /payments/receiver-handovers/:parcelId/confirm`
+  accepts `{ handoverId }`, requires a signed handover and active cashier session, and returns
+  `{ id, alreadyConfirmed }`. New requests post principal/storage payments, applicable tax and
+  payment audit records, clear the balance, deliver the parcel and close its queue in one
+  transaction. Payment belongs to the confirming cashier. Current charge, payments, storage and
+  queue must still match the saved plan; mismatch returns 409 without financial changes. Any
+  later failure rolls back posting and retains the pending signature. Repeated/concurrent
+  successful confirmation creates no duplicate payment. Legacy pending records without a plan
+  reuse their existing posted payments. These routes use the authenticated company and destination branch
+  and require `CanCreateReceiverPayments`. Preview and confirmation require the desktop client.
+- `GET /shipments/parcels/:id/receiver-receipt-reprint?includeParcel=true` also includes the
+  receipt display fields used by desktop after a signed handover. The existing receipt access
+  rules apply.
 - `GET /shipments/parcels`: optional `sentDate=YYYY-MM-DD` filters by the linked consignment's
   creation day (inclusive start, exclusive next day, UTC); optional `consignmentNumber` matches
   its daily serial or full code. Both can be combined with the existing `sourceId`, `destinationId`,
@@ -162,17 +271,32 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   cannot match either consignment filter. These predicates apply to both result rows and total count.
   The optional `cashierCollectionRequired` list filter is mutually exclusive routing support for
   pickup workflows. `true` returns parcels with outstanding principal or storage; `false` returns
-  parcels with neither. Storage is computed from the company ageing policy, effective received
+  parcels with neither. Both exclude pending Receiver Cashier signatures. Storage is computed from the company ageing policy, effective received
   time, non-voided storage payments, and waivers. The response remains paginated after filtering.
 - `GET /shipments/parcels/call-center`: require `CanReadCallCenterAssignment` and return Arrived,
-  Customer Contacted, or Returned to Office parcels for the authenticated company and destination
-  branch. Results include every payment state and are ordered unassigned first, then assigned, with
+  Customer Contacted, Returned to Office, Awaiting Pickup, Home Delivery Requested, Address
+  Collected, Dispatched, or Rider Given Parcel to Customer parcels that have not been called,
+  for the authenticated company and destination branch, narrowed to the user's location when
+  assigned. A branch-only user can see all locations in that branch. Results include every
+  payment state and are ordered unassigned first, then assigned, with
   the newest effective received time first inside each group. Pagination and search cannot broaden
-  the authenticated company or branch scope.
+  the authenticated scope. Missing company/branch context returns 403.
 - `GET /shipments/parcels/call-center/assigned`: require `CanReadCallCenterParcelStatus` and return
-  only Arrived, Customer Contacted, or Returned to Office parcels assigned to the authenticated
-  user at their company and destination branch. Callers can provide pagination and search only;
-  they cannot broaden identity scope.
+  uncalled parcels in the same statuses as `/call-center`, assigned to the authenticated user
+  at their company, destination branch, and assigned location (or all branch locations when
+  the user has no location). Callers can provide pagination and search only; they cannot broaden
+  identity scope. Missing company/branch context returns 403. The general parcel search with
+  `assignedToCurrentUser=true` enforces the same identity/location hierarchy, including when
+  listing saved outcomes, and overrides supplied company/destination/location filters.
+- `GET /shipments/parcels/assignment-staff`: active officers at the authenticated company and
+  branch; restrict to the user's location when assigned, otherwise include every branch location
+  and officers without a location. Missing company/branch returns `[]`.
+- `POST /shipments/parcels/:id/assign-call-center` and `/bulk-assign-call-center`: require
+  `CanAssignCallCenterParcels`. The single body contains `userId`; bulk also requires 1–200 unique
+  `parcelIds`. Validate parcel company/destination/pickup location and active officer
+  company/branch/location from authentication. Missing/deleted/out-of-scope parcels return 404,
+  invalid officers 400, missing context 403, and invalid bodies 422. Bulk changes are atomic.
+  Successful assignment retains existing status mapping and clears the call timestamp.
 - `GET /shipments/parcels/call-center/address-collection`: require `CanMarkDoorstepCalled` and
   return only Home Delivery Requested parcels for the authenticated company and destination branch.
   Missing company or branch identity returns an empty paginated response.
@@ -224,9 +348,48 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   failures return the standard API error and do not update assignments. QA: paginate through
   mixed assigned and unassigned parcels, search for both kinds, and verify the payment amounts.
 - `POST /shipments/parcels/bulk-mark-received`: atomically mark 1–100 authenticated-branch incoming
-  parcels as arrived. The body contains only unique `parcelIds`; company, branch, and receiving user
+  parcels as arrived. The body accepts unique `parcelIds` and optional `receivingOfficeId`. Company, branch and receiving user
   are taken from authentication. Any missing, out-of-scope, deleted, already-received, non-transit,
   or concurrently changed parcel rejects the entire batch.
+  Pickup locations are resolved/validated inside the same transaction; a missing location uses
+  the destination's only receiving location, while ambiguous/disabled locations reject the batch.
+- `POST /shipments/parcels/:id/mark-received`: require `CanReadParcelIncoming` or
+  `CanReadParcelScan`. Optional `receivedBy` is overridden by the authenticated user;
+  optional `receivedAt` is an ISO timestamp and optional status must be 3. Return `{ id, receivedAt }`.
+  Only unreceived, undeleted/unconfirmed In Transit parcels at that user's current company and
+  destination branch are eligible. Status-only legacy `PATCH /shipments/parcels/:id` with status 3
+  follows the same permission, scope, location and receipt checks; mixed edits are rejected.
+  Receipt writes are atomic. Repeat or progressed requests return 409. Single, bulk and
+  `POST /shipments/consignments/:id/receive` accept `receivingOfficeId`. The office must belong to
+  the resolved pickup location for each parcel in the request. A sole office is automatic. An
+  omitted office at a multi-office location or an office from another location returns 400.
+  Consignment receiving rolls back its checklist update on failure.
+- `GET /locations/receiving-offices/options`: list `{ id, name, locationId, locationName }`
+  for active receiving locations at the authenticated company and branch. Requires
+  `CanReadParcelIncoming` or `CanReadParcelScan`.
+- `GET/POST /locations/:id/receiving-offices` and
+  `PATCH /locations/:id/receiving-offices/:officeId` list, add or rename offices under a
+  receiving location in the caller's company. Requires `CanUpdateLocations`. Writes take
+  `{ name }` and return `{ id, name }`. Invalid names return 400 or 422, duplicate
+  case-insensitive names return 409, and unavailable locations or office IDs return 404.
+- `DELETE /locations/:id/receiving-offices/:officeId` requires `CanUpdateLocations` and removes
+  an unused office from a receiving location in the caller's company. Returns `{ success: true }`
+  on deletion, 404 for a missing or out-of-scope office, and 409 if any parcel references it.
+- `PATCH /shipments/parcels/:id/receiving-office` takes `{ receivingOfficeId, expectedReceivingOfficeId? }` and returns
+  `{ receivingOfficeId, receivingOfficeName }`. Requires `CanReadParcelIncoming` or
+  `CanReadParcelScan` and the parcel's company and destination branch. Returns 400 for an
+  invalid pickup location or office, 404 for unavailable parcels, and 409 for stale edits or
+  ineligible parcel states. The optional expected ID accepts null for an unassigned parcel.
+  An existing office can be corrected on a delivered parcel at the same pickup location.
+  The update and its audit entry commit together. Receipt, status, queue and handover are preserved.
+  The web, desktop and mobile correction control is in Super Search parcel details.
+- Parcel search and detail responses include nullable `receivingOfficeId` and
+  `receivingOfficeName` alongside pickup location fields. Shelf picker, Receiver Cashier,
+  call-center, pending receiver handover and OTP approval queue responses use the same
+  current-office rules. Pickup queue cards and consignment
+  checklist rows include the location and office names. Parcel details also expose the
+  stored office in `recordedReceivingOfficeId` and `recordedReceivingOfficeName` and indicate
+  whether the parcel is at its pickup location with `atPickupLocation`.
 - `GET /shipments/parcels/delivery-reversal-candidates`: list office- and home-delivered parcels
   for the authenticated company and destination branch, with search and pagination. Requires
   `CanReverseParcelDelivery`.
@@ -237,7 +400,9 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   Payments remain recorded. Reject missing/out-of-scope, already reversed, or inconsistent
   delivery records. Response contains the parcel ID and restored status. The action is audited.
 - `POST /shipments/parcels/bulk-call-outcome`: save one call outcome for 1–100 unique parcels assigned
-  to the authenticated call agent in their company and destination branch. The body contains
+  to the authenticated call agent in their company and destination branch, restricted to their
+  assigned pickup location when present. Single contact saves, legacy call-outcome PATCH requests,
+  and main-receiver changes apply the same location check. The body contains
   `parcelIds` and `outcome` (`follow_up`, `pickup`, or `delivery`). The server validates every parcel,
   then updates them together in one transaction. Missing, deleted, reassigned, out-of-scope,
   ineligible, or concurrently changed parcels reject the batch without partial updates. This endpoint

@@ -1,6 +1,98 @@
 # Mobile QA Smoke Checklist
 
-Last updated: 2026-10-19
+Last updated: 2026-11-08
+
+## Batch parcel handover
+
+- Start **Hand over multiple parcels** on Desktop and verify the single batch OTP. Without
+  pressing anything else, check the dialog shows "Waiting for one signature" and that the
+  request appears on mobile within four seconds. **Sign here instead** must cancel it and show
+  the local pad; **Request signature on mobile** must send it again. On Android and iOS, open
+  Receiver Signatures and check
+  that one request shows the entire selected list, including a match searched by its second
+  parcel. Sign once, check the open Desktop dialog receives the preview, then confirm. Repeat
+  in Waiting for Pickup and Receiver Cashier. Verify the capture operator and batch ID on
+  every selected parcel and that a third unselected parcel remains available.
+- Close and reopen the mobile screen before and after signing, retry a save, cancel/replace
+  the desktop request while the mobile dialog is open, and expire the proof. Check that stale
+  captures fail and completed, cancelled or expired requests leave the queue. Confirm that
+  each workflow permission shows only its matching requests at the signed-in branch.
+
+- On Android and iOS, open **Waiting for Pickup → Hand over multiple parcels**. Search a
+  receiver with at least three settled parcels using their +233 number. Select two, send one
+  OTP, verify it, sign once, and confirm. Verify both selected parcels and their queue tickets
+  complete and the third parcel stays awaiting pickup.
+- In **Operations Hub → Receiver Cashier**, repeat with parcels that have principal and storage
+  amounts due. Verify the total and use an active cashier session to complete payment. Check
+  the payment records and individual receipts on Desktop. Repeat on web and Desktop, including
+  a Desktop Topaz capture.
+- Try a wrong OTP, a blank signature, a changed selection, an expired OTP, and a parcel without
+  today’s ticket at a queue-enabled branch. End a selected pickup ticket after OTP verification
+  and verify all selected parcels retain their original status and payment records. Retry a
+  completed batch and verify it records no duplicate payments.
+
+## Waiting for Pickup
+
+Run on Android in light/dark mode. These device scenarios are pending execution;
+automated logic tests do not establish device or live provider success. See
+[Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md) for current behavior and API dependencies.
+
+- With `CanCompleteOfficePickup`, tap **Waiting for Pickup** in the sidebar's **Operations**
+  section and on the Operations Hub. Both must open the pickup screen. With parcel-read or
+  queue permissions alone, both entries must be hidden and direct navigation must show the
+  no-access screen. Check missing company/branch context.
+- Load branch settings, then fail/retry the lookup. Do not allow handover using guessed
+  disabled OTP settings. Verify helper-read denial reports details unavailable.
+- With queues enabled, verify initial queued results, then search an unqueued parcel and
+  confirm handover is blocked until a ticket exists. With queues disabled, require search.
+  Confirm the active ticket number appears when enabled. Disable queues and refresh, then
+  search for the same parcel and verify its queue number stays hidden.
+  Leave an unserved ticket dated yesterday, then load Queue Management and Waiting for Pickup on
+  the next day: yesterday's ticket must not appear or satisfy handover. Search the parcel, issue
+  a new ticket, and verify the current-day number appears and handover requires that ticket.
+  Leave Queue Management and Waiting for Pickup open through midnight Ghana time and verify old
+  tickets clear and refresh to today's queue. Background and resume Android and verify both
+  screens refresh. Open a prior-day parcel and verify its old code is hidden.
+  Confirm status/company/destination scope and no principal/storage collection due.
+- Search separately by booking code, tracking code, sender name/phone and receiver name/phone.
+  Include secondary phone numbers and partial names, then verify the result shows both parties.
+  Scan an actual parcel sticker with a current tracking URL, a bare code or a legacy `QR-`
+  payload. Verify exact matching when another parcel has a similar code. Check unknown,
+  ineligible and wrong-branch stickers, plus a booking with multiple parcels. Start a new
+  search before an earlier one returns and verify the earlier result cannot replace it.
+  Deny camera permission and use manual search.
+  With more than 20 matches, narrow the search (there is no load-more control).
+- Verify details-load failure/retry, existing parcel/queue picker assignment, active location
+  staff choices and missing assigned location. Missing picker must block confirmation.
+- Test no card, existing card and new card for each collector; invalid choices must make no
+  writes. Test a linked second receiver and a new name/ten-digit phone; main collection
+  retains a linked second receiver and clears second-card handover fields.
+- Send/verify SMS to primary and secondary main-receiver numbers. With WhatsApp availability
+  enabled/configured, select WhatsApp and verify delivery; unavailable/failed availability
+  leaves SMS. Switching channel preserves a sent code; changing collector/phone clears it.
+- Test wrong/incomplete/expired code, excessive attempts, provider failure, resend and
+  consumed/expired verification token. No failed verification may complete delivery. OTP
+  still targets the main receiver when the second receiver collects. Reopen with an active
+  code and record the known first-send conflict/recovery limitation.
+- With branch pickup OTP disabled, verify the warning and confirm that the collector must
+  still sign. With OTP enabled, confirm that the main receiver’s verified token is required.
+- Send a pickup OTP, close the parcel and open a different one. Return to the first parcel,
+  check the phone/channel and countdown, and verify the original code without resending.
+  Verify a newly sent code expires after 10 minutes and the expired code cannot confirm pickup.
+- On Android and iOS, capture a finger signature for each collector. Try tapping without a
+  stroke, clearing, cancelling and signing again. Change the collector or edit the new second
+  receiver’s details after signing and verify confirmation is blocked until they sign again.
+  Verify successful confirmation saves the signature under the correct receiver and records it
+  in parcel history. An invalid signature or duplicate confirmation must leave the parcel,
+  signature, queue and OTP in a consistent state. Change or remove a linked receiver from a
+  second session after signing and confirm the original session must reopen and capture again.
+- Fail new-card save, second-receiver resolution and final delivery independently. Later
+  calls must stop; earlier saved cards/contacts may persist. After an ambiguous network
+  failure, refresh/reopen before retrying to avoid duplicate writes. Check missing customer
+  create/update permissions and the server's balance/reconciliation rejection messages.
+- Confirm success shows Delivered by Office and removes the parcel from refreshed results;
+  Request home delivery instead updates that status and closes the panel. Verify no
+  receiver-payment or receipt-print action is offered by this screen.
 
 ## Self-service completion and stickers
 
@@ -122,7 +214,16 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
 2. Rider:
    - Search parcel
    - Open details
-   - Cashier with `CanManageParcelSecondReceiver`: on web Delivery Cashier, search an Address
+   - On web/desktop Delivery Cashier, verify **Finalization** opens by default and only one queue
+     is visible. Switch tabs by pointer and keyboard; verify search, pagination, finalization and
+     Return to Pickup. Without `CanManageParcelSecondReceiver`, verify **Upcoming Handovers** is
+     absent. Check tab labels and table scrolling on narrow and desktop widths.
+   - In **Upcoming Handovers**, compare grouped reference, sender/main/second receiver names and
+     both phones, details/content, delivery address, route, rider, fees, payments and dates with
+     Super Search/parcel details. Check missing values, invalid dates, zero fees and long text;
+     **View Details** must open the selected parcel. Finalization remains the first/default tab.
+   - Cashier with `CanManageParcelSecondReceiver`: open Delivery Cashier → **Upcoming Handovers**
+     on web/desktop, search an Address
      Collected/Dispatched booking; add, replace and remove a second receiver. Verify same-company
      phone reuse, ten-digit/name validation, main receiver rejection and destination-branch scope.
    - Refresh mobile Assigned Deliveries and confirm saved second name/phone appears. Select main
@@ -228,6 +329,20 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
 
 ## Location Services, Charge Agent and Receiving Quotas
 
+- At a destination with one receiving location, verify booking selects it automatically. With
+  multiple locations, require a selection; switch destinations and verify no stale location remains.
+- For mobile booking, mobile self-booking completion and the mobile draft editor, verify blank,
+  failed/empty, loading and stale pickup locations block submission. Retry a failed lookup.
+- Repeat required-location validation on web/desktop self-booking completion: the button stays
+  disabled without a valid location and the submit handler cannot send an empty/NULL location.
+- Confirm arrival once and verify receipt time, authenticated receiver and pickup location are saved
+  together. Repeat with an old status-only mobile client and verify the same backend behavior.
+- Open an Awaiting Pickup/called parcel with a missing historical receipt timestamp; Confirm Arrived
+  must be disabled in the updated client and a forced POST/legacy PATCH must return 409 without
+  changing status, caller or call marker. Repeat with delivered and wrong-branch parcels.
+- Run concurrent arrival requests, a mixed eligible/ineligible bulk batch and a stale consignment
+  item; verify one receipt at most and no partial updates or backwards status changes.
+
 - Apply migration `0082` to the test database; verify old locations default to both services.
 - Disable receiving on a sending-only location and confirm it disappears from mobile pickup
   options, web parcel creation, public self-service and staff completion destination lists.
@@ -265,3 +380,46 @@ and numbers stay unchanged, both roles refresh if the same customer is selected,
 processed parcel/sticker uses the saved name. Test failed updates, blank/overlong names, repeated
 Save taps, Cancel and missing `CanUpdateCustomers`. Existing parcel name snapshots must remain
 unchanged and no duplicate customer or premature booking should be created.
+
+## Receiving office QA
+
+- Search for an awaiting-pickup parcel with an office in Super Search and Shelf Picker Update.
+  For the same booking, confirm the office in Waiting for Pickup or Receiver Cashier as
+  applicable, and in the assigned call result and Call Outcome dialog. Correct the office in
+  Super Search, then repeat the searches and verify the updated office. Check that a parcel
+  without an office still shows its pickup location.
+
+- In web or desktop **Locations**, open Anloga Junction and verify four offices are available.
+  Rename one and add another. Check that a case-insensitive duplicate is rejected. Open a
+  different receiving location and confirm it has its own office.
+- On web or desktop, delete an unused office and confirm it disappears from mobile receiving
+  options after reopening the picker. Try deleting an office linked to an active or delivered
+  parcel and confirm the office remains. Delete the last unused office at a test location, save
+  an unrelated location edit and confirm the office stays deleted.
+- Receive a parcel at a single-office location on mobile without selecting an office. Search by
+  booking code and verify the automatically assigned location and office in Super Search,
+  parcel details and Waiting for Pickup when ready.
+- At Anloga Junction, verify mobile Confirm Arrived requires an office. Select Office 3, then
+  repeat by web manual receive, web bulk receive and web/mobile consignment scan. Verify the
+  saved office and receipt. Test an invalid office ID and confirm neither the parcel nor the
+  consignment checklist advances.
+- From Super Search, open a parcel's Overview and change Office 3 to Office 4. Return to the
+  results and verify Office 4 appears. Check queue and pickup search results for the same parcel.
+  Verify the original receipt date. Try the same change from a different branch and after handover.
+- Search for a pre-existing parcel at Anloga Junction whose office has not been verified. Confirm
+  the location is visible and staff can add the office once confirmed. Public tracking should
+  show the assigned location and office for Awaiting Pickup and omit them after handover.
+
+## Other Customer Booking
+
+- With booking permission, open **Other Customer Booking** from both the Operations Hub and
+  the drawer. Check the web **Booking & Shipping** link and direct route. Without booking
+  permission, verify the entries are hidden and direct access is denied.
+- Look up each eligible sender category by primary or secondary phone. Confirm the name and
+  category appear. Look up an Individual-only number and an unknown number, and verify the
+  form cannot save. Change the number after selecting a sender and verify selection clears.
+- Book with an Individual recipient. Check a normal Business charge, a Family or Friends
+  zero-charge booking and a Staff booking that requires an active receiving employee.
+- Change the sender profile to Individual after selecting it. Saving the stale selection
+  must fail without creating a booking. The regular Parcel Create flow can still book for
+  an Individual sender.

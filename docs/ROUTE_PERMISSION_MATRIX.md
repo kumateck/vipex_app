@@ -1,6 +1,47 @@
 # Route Permission Matrix
 
-Last generated: 2026-10-17
+`GET /v1/auth/me/branch-options` and `POST /v1/auth/refresh` with `switchBranch`
+require the current `CanSwitchBranch` grant on an active account. Selection is limited
+to active branches and their locations in the same company. Head-office selection
+requires a head-office assignment. The normal refresh request keeps its existing permissions.
+See [Switch Branch](PLATFORM_AND_ACCESS.md#switch-branch).
+
+`PATCH /v1/shipments/parcels/:id/handover-note` requires `CanUpdateParcelHandoverNote` and
+the parcel’s source or destination branch. The matching `GET` accepts existing parcel workflow
+grants within company and branch scope. The mobile Assignment and Shelf Picker note views use
+`CanReadCallCenterAssignment` and `CanReadShelfPickerUpdate`. See
+[Parcel handover notes](PARCEL_HANDOVER_NOTES.md).
+`GET /v1/shipments/parcels/receiver-cashier-queue` requires `CanCreateReceiverPayments` and uses
+the authenticated company and destination branch.
+
+`/parcels/customer-corrections` and its booking/customer lookup endpoints accept either
+`CanCorrectParcelCustomers` or `CanOverrideParcelCustomerDetails`. Saves require the former for
+relinking and the latter for profile/name/telephone edits. These grants authorize all branches
+within the authenticated company until handover/delivery confirmation. They add no module gate
+or automatic role grants. See [Parcel Customer Corrections](PARCEL_CUSTOMER_CORRECTIONS.md).
+
+`GET /v1/shipments/parcels/:id/destination-options` and `PATCH /v1/shipments/parcels/:id/destination`
+require `CanChangeParcelDestination` and authorize any parcel within the authenticated company
+(no branch match). The web/desktop **Change Destination** action in Super Search uses the same
+grant. No module gate or automatic role grant is added. See
+[Parcel Operations](PARCEL_OPERATIONS.md#changing-a-parcel-destination-from-super-search).
+
+`/settings/maintenance` and `/v1/maintenance/*` are restricted to the **System Admin role**, not
+a grantable permission. Navigation and page guard use the role name; each API call rechecks the
+active user and non-deleted role in the database and scopes operations/history to that company.
+The same restriction applies to all ten booking-code maintenance operations, including name
+backfill, receiving-workflow/location repair, reversal/payment/balance repairs and search/delivery-fee inspections. Execution requires
+a fresh preview and the operation-specific confirmation. There is no additional module gate or
+mobile-native page. See [System maintenance](SYSTEM_MAINTENANCE.md).
+
+Sticker payment verification (`GET /v1/shipments/parcels/sticker-payment`) accepts any existing
+booking-create, self-service-complete, sender-payment, receiver-payment, consignment-read,
+outgoing-parcel-read, or parcel-read permission. It additionally requires the `sticker_print` module
+and authenticated company/source-or-destination scope (company-wide parcel readers/head office
+may verify other branches in the same company). No new permission is granted automatically.
+See [API scope and rejection rules](api/IDENTITY_AND_OPERATIONS.md#sticker-payment-verification).
+
+Last generated: 2026-11-13
 
 `/customer-messages` requires `CanReadCustomerMessages`; handling changes additionally
 require `CanManageCustomerMessages`. The backend derives company scope from the
@@ -8,6 +49,44 @@ authenticated user. Internal ticket permissions grant no inbox access. See
 [Customer website messages](CUSTOMER_WEBSITE_MESSAGES.md).
 
 Source of truth: `src/shared/permissions/constants.ts` (`RoutePermissionOverrides`).
+
+`GET /v1/payments/receiver-otp/session` accepts `CanCreateReceiverPayments` or
+`CanCompleteOfficePickup` and checks the authenticated company and destination branch.
+
+`/v1/payments/office-pickup-batch-handover` and its OTP and confirm routes require
+`CanCompleteOfficePickup`. The corresponding `receiver-cashier-batch-handover` routes require
+`CanCreateReceiverPayments`. Both require an assigned destination branch. Receiver Cashier
+batch send and confirmation also require an active cashier session.
+
+The batch `/signature/request`, `/:id/signature` and `/:id/signature/cancel` endpoints use the
+same workflow permission and additionally scope the OTP session to its initiating staff member.
+`GET /v1/payments/batch-handover-signatures` accepts either grant and shows only the permitted
+workflow at the authenticated company/branch. The matching `POST /:id/signature` additionally
+requires the mobile client header and a current request ID. Office-pickup staff can open mobile
+Receiver Signatures to sign those batches. Single-parcel cashier signature routes retain
+`CanCreateReceiverPayments`. See [batch signatures](RECEIVER_CASHIER_SIGNATURES.md#batch-handover).
+
+`/parcels/otp-approvals` and `GET /v1/shipments/parcels/otp-approval-queue` require
+`CanAuthorizePickupWithoutOtp` with no additional module gate. The queue and
+`POST /v1/shipments/parcels/:id/otp-authorization` check the current grant for active
+staff at the destination branch or head office in the parcel’s company.
+`GET /v1/shipments/parcels/:id/otp-authorization` requires `CanCreateReceiverPayments`
+for Receiver Cashier or `CanCompleteOfficePickup` for Waiting for Pickup, and uses
+the authenticated company and destination branch. No role receives the approval grant by default.
+
+Mobile `/(app)/office-pickup` (native screen `OfficePickup`), its sidebar item and Operations Hub card require
+`CanCompleteOfficePickup`, matching web/desktop `/parcels/waiting-pickup`. Helper API reads
+still require parcel/customer/user permissions; new cards and new second receivers require
+customer-update and customer-create grants respectively. The signed confirmation endpoint
+requires `CanCompleteOfficePickup` and checks authenticated company and destination branch.
+See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependencies).
+
+Saved call outcome notification resends use
+`POST /v1/notification-hub/events/parcel-status-call/resend`: authentication, the
+`notification_hub` module, and either `CanSendCallCenterNotifications` or
+`CanReadCallCenterParcelStatus` are required. The server additionally checks authenticated
+company/destination branch, the current caller assignment, and a matching saved call outcome.
+The `/parcels/status` page permission is unchanged; no retry or parcel-update grant is added.
 
 Charge-agent selectors use existing workflow permissions: booking options at
 `GET /shipments/bookings/charge-agent-options` require `CanCreateBookingWithParcels`; self-service
@@ -34,12 +113,17 @@ Each listed route is guarded by its exact override permission. Routes without an
 `CanApproveRegisteredDevices`; path access also admits `CanUpdateUsers` so the page can apply the
 temporary head-office fallback, which the page and API enforce. It does not require the
 `device_verification` module, so devices can be approved before verification is enabled. `/users/devices` redirects to `/settings/devices`.
+The local Wacom pad test uses the same page permission.
 See [Native Device Registration](DEVICE_REGISTRATION.md).
 
 `/settings/whatsapp` (WhatsApp Settings) requires `CanReadCompanyProfile` and the
 `whatsapp_messaging` module (route-module mapped, so the sidebar hides it when the module is off).
 Saving the provider or templates additionally needs `CanManageNotificationProviders` /
 `CanManageNotificationTemplates` (or `CanManageCompanyModules`) on the server.
+`/settings/whatsapp/spend` (WhatsApp Spend) requires `CanViewWhatsAppSpend` and the same module.
+The API also accepts `CanManageCompanyModules`; only that permission sees Meta's cost and margin
+and can change billing prices.
+
 See [WhatsApp Messaging](WHATSAPP_MESSAGING.md).
 
 Storage clearance history at `/parcels/storage-clearances` also accepts request, approve, or
@@ -80,6 +164,27 @@ Edits are company/branch scoped and reject another officer's claim or a stale dr
 No page override changes. Location capability controls retain the existing location
 create/update/read permissions. Receiving quota exemptions do not bypass any route guard.
 
+Arrival confirmation through `POST /shipments/parcels/:id/mark-received` or the legacy
+status-3 `PATCH /shipments/parcels/:id` requires `CanReadParcelIncoming` or `CanReadParcelScan`;
+generic parcel-edit or call-center permissions alone do not grant arrival access. The receiver is
+the authenticated user at the parcel's destination branch/company, not a supplied `receivedBy`.
+Only undeleted/unconfirmed, unreceived In Transit parcels are eligible. Bulk receiving keeps
+`CanReadParcelIncoming`; consignment receiving retains its existing permission with the same
+parcel state/location guards. See [Arrival consistency](PARCEL_OPERATIONS.md#pickup-location-and-arrival-consistency).
+
+**Other Customer Booking** at `/parcels/create-other` and its mobile counterpart require
+`CanCreateBookingWithParcels`. The sender lookup and booking API use the same permission and
+company scope. Head office users cannot book. Sender registration stays under Customer
+Management permissions.
+
+**Locations → Edit location → Receiving offices** uses `CanUpdateLocations` to list, add,
+rename or delete unused offices, scoped to the location's company. Receiving-office options and parcel office
+reassignment require `CanReadParcelIncoming` or `CanReadParcelScan` and use the authenticated
+company and destination branch, including corrections to an existing office on a delivered parcel.
+The reassignment control is available through Super Search on web, desktop, and mobile.
+Display in parcel search and details uses each screen's
+existing read permission. See [Receiving offices](PARCEL_OPERATIONS.md#receiving-offices).
+
 Delivery Cashier's upcoming handovers section uses `CanManageParcelSecondReceiver` for
 `PUT/DELETE /shipments/parcels/:id/second-receiver`, scoped to the destination branch. The
 editable states now include Address Collected and Dispatched until rider handover. Mobile rider
@@ -92,3 +197,55 @@ Source-branch sender reassociation uses `GET /shipments/parcels/:id/sender-candi
 existing customer matching the exact telephone can be selected; stale sender IDs and sender
 credit history are rejected. The change is audited and does not merge customer profiles or
 move payments. See [Parcel Operations](PARCEL_OPERATIONS.md) for the correction workflow.
+
+Parcel analytics at `/reports/parcels/analytics` uses the parcel reports prefix rule
+(`CanViewReportParcelsStatusSummary`). Both summary and drill-down APIs enforce that
+permission plus authenticated company/branch scope. See
+[Report permissions](permissions/ROUTE_PERMISSION_REPORTS.md#parcel-analytics).
+
+Parcel Tax Data Generation (`/accounting/tax-data`) resolves to `CanReadAccounting`
+through the accounting read prefix and accounting module gate. API confirmation
+additionally requires `CanConfirmParcelTaxData`; see
+[platform/finance permissions](permissions/ROUTE_PERMISSION_PLATFORM_FINANCE.md#parcel-tax-data).
+
+### Customer parcel debt settlement and credit charge editing
+
+| Route                                                              | Permission / gate                                                                               |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `GET /v1/customers?customerType=0\|1\|2\|3\|4\|5`                  | `CanReadCustomers`; authenticated company                                                       |
+| `GET /v1/customers/:id/credit/parcels`                             | `CanReadCustomers`; authenticated company                                                       |
+| `POST /v1/customers/:id/credit/payments`                           | `CanUpdateCustomers`; selected owned parcels and exact total                                    |
+| `GET /v1/customer-wallet-credit/accounts/:customerId/open-parcels` | `CanCreateCustomerWalletCreditPayments`; `customer_wallet_credit` enabled                       |
+| `POST /v1/customer-wallet-credit/accounts/:customerId/payments`    | `CanCreateCustomerWalletCreditPayments`; `customer_wallet_credit` enabled; exact selected total |
+
+The CRM payment form and parcel charge action are hidden without their respective
+mutation permissions. Finance staff use Finance → Customer Wallet & Credit Control
+→ Create Payment; these operational permissions are separate from the System Admin
+maintenance console. Amount-only payment calls and generic credit-charge edits are rejected.
+
+### Zero-charge correction approval permissions
+
+| Route / action                                                                                                       | Required permission                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Parcel Details → Request charge correction (zero charge only); `PATCH /v1/shipments/parcels/:id/credit-charge`       | `CanUpdateParcelCharge`                                    |
+| `GET /v1/shipments/parcels/charge-corrections`                                                                       | Either `CanUpdateParcelCharge` or `CanApproveParcelCharge` |
+| Parcel Charge Approvals page `/parcels/charge-approvals`; `POST /v1/shipments/parcels/charge-corrections/:id/review` | `CanApproveParcelCharge`                                   |
+
+The requester cannot review their own request, even with both grants. Approval directly applies
+the charge, CREDIT status and sender debt in one transaction; there is no execution permission.
+`CanUpdateParcels`, reconciliation permissions and System Admin role name alone do not grant
+these actions. Assign the new role grants explicitly. APIs verify live active users and current
+role grants in the authenticated company; request bodies cannot supply a customer, person or actor.
+
+### Exempt customers and receiving staff
+
+| Route/action                                                                             | Permission and scope                                                                              |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Create/edit Family, Friends, Director or Staff through Customer Management CRM endpoints | Existing `CanCreateCustomers` / `CanUpdateCustomers`; authenticated company                       |
+| `GET /v1/shipments/bookings/receiving-staff-options?destinationId=...`                   | `CanCreateBookingWithParcels`; destination branch in authenticated company                        |
+| `GET /v1/self-service/receiving-staff-options?destinationId=...`                         | `CanCompleteSelfServiceBookings`; destination branch in authenticated company                     |
+| Booking/agent completion with `relatedStaffId`                                           | Existing booking/completion permission; active destination-branch HR employee; only Staff parcels |
+
+No extra booking approval is introduced. Employee lookup does not require HR directory or user
+management permissions and exposes only employee ID/name/number. Exemption cannot be removed
+through charge correction or payment permissions. See [current rules](CUSTOMER_CHARGE_EXEMPTIONS.md).

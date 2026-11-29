@@ -1,11 +1,16 @@
+import { receivingOfficeJoin } from './parcel-receiving-office/projection';
 import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
+import { handoverNoteProjection } from './handover-note/projection';
+import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import {
   consignments,
   consignmentItems,
   branches,
   customers,
+  locations,
+  receivingOffices,
   parcels,
   users,
   ConsignmentReceivingStatus,
@@ -13,7 +18,7 @@ import {
 
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
-export type ConsignmentItemDetailRow = {
+export type ConsignmentItemDetailRow = ParcelHandoverNoteIndicator & {
   parcelId: string;
   trackingCode: string;
   bookingCode: string;
@@ -24,6 +29,8 @@ export type ConsignmentItemDetailRow = {
   arrivedAt: Date | null;
   arrivedBy: string | null;
   arrivedByName: string | null;
+  pickupLocationName: string | null;
+  receivingOfficeName: string | null;
 };
 
 export async function listConsignmentItemsRepo(
@@ -41,6 +48,9 @@ export async function listConsignmentItemsRepo(
       trackingCode: parcels.trackingCode,
       bookingCode: parcels.bookingCode,
       parcelDetails: parcels.parcelDetails,
+      ...handoverNoteProjection,
+      pickupLocationName: locations.name,
+      receivingOfficeName: receivingOffices.name,
       senderName: sql<string>`coalesce(nullif(btrim(${parcels.senderNameSnapshot}), ''), ${sender.fullname}, '')`,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
       addedAt: consignmentItems.addedAt,
@@ -50,6 +60,8 @@ export async function listConsignmentItemsRepo(
     })
     .from(consignmentItems)
     .innerJoin(parcels, eq(parcels.id, consignmentItems.parcelId))
+    .leftJoin(locations, eq(locations.id, parcels.pickupLocationId))
+    .leftJoin(receivingOffices, receivingOfficeJoin)
     .leftJoin(sender, eq(sender.id, parcels.senderId))
     .leftJoin(receiver, eq(receiver.id, parcels.receiverId))
     .where(

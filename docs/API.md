@@ -1,6 +1,97 @@
 # API Documentation Index
 
+`GET /v1/auth/me/branch-options` returns `{ current, branches }` for the signed-in user.
+`current` contains `branchId` and nullable `locationId`. Each branch has `id`, `name`,
+`type`, and an array of available `locations` with `id` and `name`.
+`POST /v1/auth/refresh` accepts `{ refreshToken, switchBranch: { branchId, locationId } }`
+to change the branch for that sign-in. It returns the normal token pair and user response
+with the new branch and location, and revokes the old token pair. Both actions check
+`CanSwitchBranch`. A missing grant returns 403, an unavailable branch returns 404, and
+a location outside the selected branch returns 400. Invalid or revoked sessions return 401.
+Device approval requirements still apply to native clients. Normal refresh requests
+preserve the chosen branch without repeating `switchBranch`.
+
+Internal parcel responses expose handover note indicators. The scoped
+`GET/PATCH /v1/shipments/parcels/:id/handover-note` endpoints return or update the note itself.
+`GET /v1/shipments/parcels/receiver-cashier-queue` lists parcels requiring collection at the
+authenticated cashier's branch, with optional search and pagination.
+See [Parcel handover notes](PARCEL_HANDOVER_NOTES.md#api-and-rollout).
+
+The company-wide booking-code correction API under `/v1/shipments/parcels/customer-corrections`
+has separate relink and profile-edit grants, preview versions, atomic audit/OTP invalidation,
+and a handover/delivery cutoff. Its lookup/save contracts and failure cases are documented in
+[Parcel Customer Corrections](PARCEL_CUSTOMER_CORRECTIONS.md#api).
+
 Base URL: `/v1`
+
+Customer CRM can fetch a printable, all-dates debt snapshot through
+`GET /customers/:id/credit/outstanding-statement`. See
+[Outstanding Debt](CRM_SYSTEM.md#outstanding-debt) for balances and permission scope.
+
+Parcel search and details return the current receiving office at the pickup location. The
+receiving office setup, arrival and reassignment endpoints are documented under
+[Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
+
+`GET /shipments/parcels` accepts optional `parcelCode` for an exact, case-sensitive tracking
+or booking code match before pagination. It takes 1–255 characters, trims surrounding
+whitespace, and combines with the other filters. Mobile Waiting for Pickup uses it for
+sticker scans with its existing company, destination, status and collection filters. Manual
+`search` continues to match partial codes, names and stored phone numbers for both parties.
+
+`GET /shipments/parcels` also accepts `undeliveredFirst=true`. It orders statuses other than
+`DELIVERED_BY_OFFICE` (6), `RIDER_GIVEN_PARCEL_TO_CUSTOMER` (10) and `DELIVERED_AT_HOME` (11) before
+those three delivered statuses, across
+the complete matching set before pagination. Existing sort fields apply within each group;
+parcel ID breaks ties. Super Search enables it on web/Desktop and mobile. Omitted/false preserves
+the existing parcel-list order. It does not filter delivered records or change payment/state.
+
+Mobile Waiting for Pickup uses `POST /payments/receiver-otp/request` and
+`POST /payments/receiver-otp/verify` to verify the main receiver. It then sends
+`POST /shipments/parcels/:id/confirm-office-pickup` with `confirmedBy`, `handoverTarget`,
+`signatureImage`, `expectedMainReceiverId`, `expectedSecondReceiverId` (nullable), nullable
+second receiver and card fields, and `receiverOtpVerificationToken`
+when required. The signature must be a drawn data URL from the mobile pad, up to 250,000
+characters. The server requires `CanCompleteOfficePickup` and the authenticated company and
+destination branch. Success returns `{ id }` and saves delivery, signature, queue closure and
+OTP consumption in one transaction. The expected receiver IDs detect stale details. Invalid
+signature content or missing required OTP return 400. Missing or invalid request fields
+return 422. Invalid or expired OTP returns 401, missing or out-of-scope parcels return 404,
+and stale parcel, collector or queue state returns 409. Deploy the endpoint before the mobile build.
+See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependencies).
+
+System Admin maintenance endpoints:
+
+- `GET /maintenance/scripts`: all eleven supported booking-code operations, descriptors,
+  allowed fields, operation-specific repair confirmation text and source references.
+- `GET /maintenance/runs`: latest 20 company-scoped runs, status and results.
+- `POST /maintenance/runs`: `{ operationId, params, mode: "preview" | "execute",
+previewRunId?, confirmNoCashReceived?, confirmRepair? }`.
+  IDs: `trace-credit-parcel`, `repair-credit-print-payment`, `scan-credit-conflicts`,
+  `check-parcel-booking-search`, `inspect-cleared-delivery-fee`,
+  `backfill-parcel-customer-names`, `restore-reversed-parcel-balance`,
+  `fix-reversed-booking-to-be-paid`, `repair-parcel-financial-state`,
+  `repair-parcel-receiving-workflow`, `recover-unpaid-receiver-handover`.
+  Operations accept `{ bookingCode }`; conflicts may use `{}` for the company scan.
+  Receiving workflow also accepts optional `pickupLocationId`: without it a missing pickup
+  location can be filled only when exactly one receiving location exists at the destination.
+  Existing locations are retained. A called Arrived parcel returns to Awaiting Pickup only with
+  the latest status audit proving a pickup-to-arrived regression at/after the call. Deleted,
+  confirmed, progressed or active home-delivery parcels are blocked. Caller/call history and
+  receipt timestamps are preserved; no caller is assigned automatically.
+  New adapters accept case-insensitive booking/tracking codes and reject ambiguous matches.
+  Execute requires a successful same-admin/company preview from the last ten minutes and an
+  unchanged plan. Credit-print repair and unpaid receiver handover recovery require
+  `confirmNoCashReceived: true`; other repairs
+  require `confirmRepair: true` for the specific confirmation returned in their descriptor.
+  Blocked/already-correct previews return `readyToApply: false` and cannot be executed.
+
+Every endpoint requires authentication and the **current active System Admin role**, checked in
+the database. Other role permissions cannot grant access. Company and actor come from that user.
+Unknown scripts/parameters are rejected; no commands, shell paths, SQL or database URLs are
+accepted. Successful requests return a run with `id`, `operationId`, `params`, `mode`, `status`,
+timestamps and `result: { summary, details, readyToApply }`. Failures are audited and returned as
+400/409 (404 for a missing/foreign parcel); unauthenticated/non-admin access returns 401/403. Repairs and their success audits commit
+atomically. See [System Maintenance Scripts](SYSTEM_MAINTENANCE.md).
 
 `POST /self-service/sessions` issues a branch-bound, single-use 15-minute token persisted in
 PostgreSQL (migration `0087`). All subsequent public self-service calls require
@@ -22,6 +113,18 @@ booking-create and self-service-complete permissions. See
 and production rollout of migration `0080`.
 
 Last audited at the mounted route-group level: 2026-10-08.
+
+Sticker printing now verifies saved payment state through
+`GET /v1/shipments/parcels/sticker-payment`. Only verified PAID, TO BE PAID with a receiver balance,
+or ledger-approved CREDIT can print. Initial bookings and reprints use this endpoint; the first
+web/desktop print after successful cashier collection/confirmation uses that completed transaction
+without a second GET. Unknown/unpaid states and verification outages block stickers requiring
+the lookup, while an otherwise valid receipt can still print.
+The verifier also recognises payments/credit already saved for older confirmed parcels; corrected
+query correlation avoids falsely reading those records as zero. No financial backfill is required.
+See [Identity and parcel operations](api/IDENTITY_AND_OPERATIONS.md#sticker-payment-verification)
+and [Parcel Printing](PARCEL_PRINTING.md#verified-sticker-payment-status) for access, failure behavior,
+web/desktop/mobile coverage and rollout order.
 
 The API reference is split by domain:
 
@@ -78,6 +181,13 @@ They block protected content, but keep the saved session for Retry, when this ch
 request is temporarily unavailable. A confirmed invalid refresh session or denied device clears
 the local login. The same refresh operation is shared with ordinary web/desktop API requests.
 
+`GET /v1/reports/parcel-analytics` and `/v1/reports/parcel-analytics/details` provide live
+global, branch, and status parcel KPIs plus paginated drill-down. Both require
+`CanViewReportParcelsStatusSummary` and authenticated company/branch scope. Required
+filters are `from`, `to` (inclusive booking dates, maximum 366 days), and
+`basis=source|destination`. See [Parcel Analytics](PARCEL_ANALYTICS.md) for calculations,
+responses, validation, clients, and limitations.
+
 `GET /v1/reports/daily-parcel-audit?date=YYYY-MM-DD` provides the current payment and delivery
 state for parcels created on that Ghana calendar date. Head office may add `branchId`; other users
 are scoped to their own branch. It requires `CanViewReportParcelsDailyAudit`. See
@@ -115,11 +225,21 @@ it, or `null`), `userNames` (user ID to full name for every person referenced), 
 returns `{ events }`, oldest first, each `{ id, occurredAt, category, title, description,
 actorName, branchName }`. Both require `CanReadParcels` and return 404 for a parcel outside the
 caller's company. Details were not company-checked before October 2026. See
-[Parcel details and history](PARCEL_DETAILS.md).
+[Parcel details and history](PARCEL_DETAILS.md). Details also return `openStorageClearance`
+(`{ id, status }` or `null`): the parcel's storage clearance request that is still Pending
+Approval, Approved for Finance, or Returned for Review. While it is set and storage is
+outstanding, receiver payment collection, signature-handover preparation and signed-handover
+confirmation return HTTP 409 for any storage collection (see
+[Parcel operations](PARCEL_OPERATIONS.md#storage-fee-clearance-reconciliation)).
 
 `GET /v1/shipments/parcels/:id/receipt-reprint-tax` returns the summed, non-voided sender
 principal payment and recorded tax amounts for a receipt reprint, or `null` when no such payment
-exists. It requires authentication plus one of `CanReadConsignments`, `CanReadParcelOutgoing`, or
+exists on a non-credit parcel. A credit parcel without active non-credit sender principal payments
+returns the same numeric tax fields at zero plus `settlementMode: "CREDIT"`. Voided and credit-method
+payment rows are excluded. Web/desktop reprints always request fresh data, even when their page
+snapshot shows zero paid; lookup failures cancel the reprint. The client renders the credit response
+as an acknowledgement and never interprets a zero receiver balance as proof of payment.
+It requires authentication plus one of `CanReadConsignments`, `CanReadParcelOutgoing`, or
 `CanReadParcels`. The parcel must belong to the user's company; users without broad parcel read
 permission must be at head office or the parcel's source branch. Missing or out-of-scope
 parcels return 404. The endpoint is read-only and is used by web and desktop reprint actions, not
@@ -141,10 +261,13 @@ for the existing original-storage-tax mismatch and QA scenarios.
 
 Parcel list/search responses include the ageing snapshot fields `storageChargePsw`,
 `storageChargeDays`, `storageChargeStartAt`, `isParcelAgeingEligible`, and `isParcelAged` when
-the row is eligible for storage accrual, including aged-warehouse parcels. `storageChargePsw` is the currently accrued storage fee
-in pesewas and is used by web and mobile search results to show the storage-fee indicator. It is
-informational; outstanding collection continues to use the server-side cashier eligibility and
-settlement rules, including recorded storage payments and waivers.
+the row is eligible for storage accrual, including aged-warehouse parcels. Since 26 Nov 2026
+`storageChargePsw` is the storage still owed in pesewas: the accrual minus non-voided storage
+payments and executed clearances (waivers). The gross accrual is returned as `storageAccruedPsw`.
+Web and mobile search results show the storage-fee indicator from `storageChargePsw`, so it
+disappears once a clearance is executed or storage is paid. Screens labelled "Accrued" (Receiver
+Cashier, Uncollected, clearance parcel search) show `storageAccruedPsw`. Collection still uses the
+server-side cashier eligibility and settlement rules.
 
 Storage fee clearance reconciliation uses the parcel prefix `/v1/shipments/parcels`:
 
@@ -180,8 +303,14 @@ parcel delivery status. The former `POST /:id/storage-waivers` route is no longe
 See [Parcel operations](PARCEL_OPERATIONS.md#storage-fee-clearance-reconciliation) for migration,
 client differences and QA scenarios.
 
-Shelf pickup reassignment is available under `/v1/shipments/parcels`:
+Shelf picker operations are available under `/v1/shipments/parcels`:
 
+- `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns the paginated Awaiting
+  Pickup list for the authenticated company and destination branch. The response includes
+  `usePickupQueue` and each row’s `pickupQueueNumber` from its latest active ticket, or `null`.
+  With queues enabled and no search term, the list includes only parcels with active tickets.
+  Searches can also find parcels without one. An unavailable branch returns an empty list
+  with `usePickupQueue: false`.
 - `GET /shelf-picker-reassignments` requires `CanUpdateParcelShelfPicker`; accepts `search`,
   `page`, and `pageSize` (1–100). Returns the standard paginated parcel response, limited to
   assigned, undeleted Awaiting Pickup parcels at the actor's company and destination branch.
@@ -234,6 +363,22 @@ desktop use this endpoint for the Returns to Source page; mobile has no list pag
 parcel source or destination is that branch. Requested cases may be approved, then executed,
 after destination arrival as long as the parcel has not been delivered to the customer.
 
+`GET /v1/shipments/parcels/reconciliation-cases/eligible-sessions/:parcelId` requires
+`CanRequestParcelReconciliation` and returns the parcel creator's cashier sessions at the
+parcel's source branch that either are the parcel's recorded cashier session or were open
+(actual start/end, falling back to scheduled) when the parcel was created. A parcel from
+another company returns 404; a parcel with no creator returns an empty list. Before the
+2026-10-29 fix, this endpoint (and creating a case, which reuses the same query) returned
+HTTP 500 for every parcel with a recorded creator because the creation time was bound as a raw `Date`. Web and
+desktop use it in the reconciliation request dialog; mobile does not.
+
+Raw SQL rule: when a raw `sql` expression (not a plain column) is compared with a `Date`, bind
+the value as a string (`date.toISOString()`) or with `sql.param(date, timestampColumn)`. The
+Drizzle postgres-js driver disables postgres' own Date serializer, so a raw `Date` fails with
+“The "string" argument must be of type string … Received an instance of Date”. The daily
+parcel audit, customer credit aging detail, and fleet dispatch ops performance queries were
+fixed for the same reason on 2026-10-29.
+
 Parcel creation stores the sender, receiver, and optional second receiver names on the parcel
 alongside their linked customer IDs. Existing parcel list/detail, consignment, delivery, and
 report responses return these stored names. A later customer profile rename leaves older
@@ -246,7 +391,10 @@ without `--apply` to check for remaining rows. Names already lost before backfil
 recovered from current customer records. The capture trigger rejects a missing, blank, or
 cross-company customer name on a new parcel or receiver change.
 Parcel list search matches the stored sender, main receiver, and second receiver names with
-case-insensitive partial matching; both total count and page rows use the same filter.
+case-insensitive partial matching; both total count and page rows use the same filter. It also
+matches sender, main receiver and second receiver primary/secondary phones (second receiver phones
+added 27 Nov 2026), so Receiver Cashier and Waiting for Pickup find a parcel by the collector who
+is present.
 For a legacy parcel whose name snapshot is null or blank, parcel list, detail, rider delivery,
 pickup queue, consignment receiving, discrepancy, and report responses temporarily display
 the linked customer's current name, and list search matches that name.
@@ -270,12 +418,47 @@ the secondary phone and other active customers' primary/secondary phones. Migrat
 must be applied before deploying this endpoint. Standard/CRM customer PATCH behavior remains
 profile-only. See [Parcel Operations](PARCEL_OPERATIONS.md#correcting-a-receiver-from-a-parcel).
 
+Parcel Assignment and Call Outcome queues are scoped to the authenticated company and destination
+branch, narrowed to the user's assigned pickup location when present. A branch user without a
+location can access all locations in that branch. `/v1/shipments/parcels/assignment-staff` follows
+the same hierarchy for active officers. `/call-center`, `/call-center/assigned`, and general parcel
+searches with `assignedToCurrentUser=true` enforce this scope on the server; assigned searches
+override supplied company, destination, and location filters. Call Outcome retains its current-user
+assignment requirement. Single/bulk assignment validates both parcel and target officer scope;
+bulk assignment accepts 1–200 unique IDs and is atomic. Out-of-scope parcels return 404, invalid
+officers 400, missing queue context 403, and invalid request schemas 422. See
+[Parcel Operations](PARCEL_OPERATIONS.md#parcel-assignment-and-call-outcome-location-scope) for
+client behavior and QA scenarios.
+
 Call-center clients should use `POST /v1/shipments/parcels/:id/call-center/contact` to record
 a call outcome. For older clients, `PATCH /v1/shipments/parcels/:id` with exactly `status` 5 or
 7 and `secondReceiverId` is handled as the equivalent call outcome. It requires call-center
-permission and an assignment to the caller at the destination branch. The call time is saved,
+permission and an assignment to the caller at the destination branch and assigned location,
+when present. Single/bulk call outcomes and main-receiver changes enforce the same scope.
+The call time is saved,
 the action is audited, and the parcel leaves the active calling queue. Other PATCH payloads
 remain ordinary parcel updates.
+
+`POST /v1/notification-hub/events/parcel-status-call` returns
+`{ parcelId, trackingCode, sentCount, failedCount, failures }`, where each failure is
+`{ channel: 'sms' | 'email', recipientType: 'receiver' | 'second_receiver', message }`.
+The additive failure details contain bounded, redacted provider diagnostics; successful sends
+return an empty array. Provider rejection remains a notification result, separate from saving
+the call outcome. mNotify HTTP 5xx errors report unconfirmed delivery acceptance and must not
+trigger automatic resends. Existing permissions/module gates and missing-contact skip behavior
+are unchanged. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
+
+`POST /v1/notification-hub/events/parcel-status-call/resend` accepts
+`{ parcelId, expectedOutcome: 'pickup' | 'delivery' | 'follow_up', sendSms, sendEmail,
+includeSecondReceiver? }` and returns the same notification result. `sendSms` and `sendEmail`
+are required booleans; at least one must be true. Company, destination branch, and caller
+assignment are checked from the authenticated session. A completed call and a matching current
+saved outcome are required. The handler does not repeat contact recording or mutate the parcel.
+Missing scope/no channels returns 400, missing authentication 401, missing permission/module 403,
+missing/deleted/out-of-scope/reassigned parcel 404, changed/uncalled/progressed outcome 409, and
+malformed input 422. Provider failures return notification failed counts/details without automatic
+retry. The existing call-center notification permissions/module gate apply. Each explicit resend
+creates new dispatch records and marks its notification audit metadata `isResend: true`.
 
 The web bulk outcome form saves through `POST /v1/shipments/parcels/bulk-call-outcome` first.
 Its **Send SMS** checkbox defaults on; when checked, it then uses the existing
@@ -308,6 +491,25 @@ of sync. Apply migration `0074` before deploying this server behavior; older del
 without snapshots use the legacy status and payment fallback.
 
 ## Contract Authority
+
+`POST /v1/payments/collect-sender-and-process` assigns first processing confirmation to the
+authenticated cashier's active session, replacing a provisional parcel entry-session link and
+preserving the creator. This covers paid, split, and zero-payment To Be Paid confirmation,
+including self-service bookings. Parcel locking gives concurrent confirmations one owner;
+principal collection for a parcel whose saved method is CREDIT returns 409 before creating a
+payment or tax item. This guard also covers the generic payment creation endpoint. A legacy credit
+parcel can be confirmed with no amount; account repayments use the customer credit workflow.
+Credit booking requests with a sender payment or receiver balance return 400.
+Repeating confirmation preserves ownership. Missing/deleted/wrong-company/wrong-source-branch
+parcels return 404 even without a payment; missing active sessions return 403. First processing
+adds `PARCEL_SENDER_PROCESSED` audit metadata with current/prior session IDs. Immediate delegated
+creation rejects a changed authorized session with 400 before persistence. Schemas/permissions
+are unchanged.
+
+Daily Cashier Sales To Be Paid rows and current-session totals require recorded session ownership,
+with report date/location derived from the session/owning cashier rather than parcel creation.
+Pending, deleted, unlinked, and contradictory processor/session records are excluded; historical
+valid links need no backfill. See [cashier confirmation ownership](CASHIER_PAYMENTS_AND_SHIFTS.md#confirmation-owns-the-to-be-paid-report).
 
 Swagger UI at `/docs` and OpenAPI JSON at `/docs/json` from the running server are authoritative for exact methods, schemas, validation, and response bodies. These documents explain the stable domain surface and access rules.
 
@@ -378,6 +580,29 @@ invalid scope/deleted locations or disabled required services fail with HTTP 400
 creation. Migration `0082_location_service_capabilities` must be applied first. See
 [Location services](PLATFORM_AND_ACCESS.md#location-sending-and-receiving-services).
 
+Booking/standalone creation and explicit destination/pickup-location edits resolve an omitted
+pickup location to the destination's sole active receiving location. Multiple receiving locations
+require a choice (400). Foreign/deleted/non-receiving choices return 400. A branch without active
+locations retains branch-level receiving; active locations with receiving disabled block the request.
+This validation also runs inside single/bulk/consignment receipt transactions for legacy parcels.
+Current mobile booking and web/desktop/mobile self-booking completion clients require a nonempty,
+validated pickup location even for branches without configured locations. They block loading,
+failed/empty lists and stale choices; their frontend input types require a string location ID.
+
+`POST /shipments/parcels/:id/mark-received` accepts optional `{ receivedBy, receivedAt, status }`;
+`receivedBy` is ignored in favor of the authenticated user, and status must be omitted or 3.
+It returns `{ id, receivedAt }`. It requires `CanReadParcelIncoming` or `CanReadParcelScan`, the
+current receiving user's company/destination branch, status 2, no stored receipt timestamp and
+an undeleted/unconfirmed parcel. Status-only `PATCH /shipments/parcels/:id` with `{ status: 3 }`
+uses the same operation and receiving permissions for old mobile clients; mixed arrival/edit
+payloads return 400. Both routes write location, status, receiver and receipt time atomically.
+For both routes the receiving company/branch comes from the authenticated session, including
+its validated switched branch, rather than from the user's assigned branch. Body-supplied
+scope cannot override it. The active actor is still checked against that company.
+Missing/foreign/wrong-branch/deleted records return 404; already-received/progressed/confirmed
+records and concurrent repeats return 409. A stale consignment item or invalid bulk member rolls
+back all receipt changes. See [Arrival consistency](PARCEL_OPERATIONS.md#pickup-location-and-arrival-consistency).
+
 `PATCH /v1/self-service/drafts/:id/customers` requires `CanCompleteSelfServiceBookings`,
 company/branch scope, `sender`/`receiver` (`fullname`, `phone`, nullable/optional `phone2`)
 and `expectedUpdatedAt`. It returns the updated draft. Updating a matching saved customer
@@ -413,6 +638,8 @@ retry behavior, permissions and deployment requirements.
 - `GET /v1/whatsapp/availability`, `GET /v1/whatsapp/settings`, `PUT /v1/whatsapp/settings/provider`,
   `PUT /v1/whatsapp/settings/events/:eventCode`, `POST /v1/whatsapp/settings/test`: see
   [WhatsApp messaging](WHATSAPP_MESSAGING.md#api-summary). Secrets are never returned.
+- `GET /v1/whatsapp/spend?from=&to=`, `PUT /v1/whatsapp/spend/rates`,
+  `DELETE /v1/whatsapp/spend/rates/:id`: WhatsApp spend report and date-based client billing prices, see [WhatsApp spend report](WHATSAPP_MESSAGING.md#spend-report).
 - Public `GET|POST /v1/public/whatsapp/webhook`: Meta verify-token handshake and signed delivery
   status callbacks (403 on a bad token or signature).
 - `GET|PUT /v1/digital-receipts/customers/:id/preference`, `GET /v1/digital-receipts/parcels/:id/options?kind=`,
@@ -422,7 +649,33 @@ retry behavior, permissions and deployment requirements.
 - `POST /v1/payments/receiver-otp/request` accepts optional `channel: 'sms' | 'whatsapp'` and
   returns `{ expiresAt, channel }`.
 
-## Receiver OTP Send Failures
+### Daily pickup queues
+
+`GET /v1/pickup-queues/branch/:branchId/cards?paymentBucket=TP|SP&todayOnly=true` returns active
+queue cards for the Ghana calendar day (midnight UTC). Both queue boards default to today;
+`todayOnly=false` includes earlier open tickets for eligible parcels on the cards endpoint.
+Parcel lists for Awaiting Pickup and details for awaiting parcels default to today's open ticket.
+Other list/search requests can set `pickupQueueTodayOnly=true` to restrict queue fields while
+retaining unqueued search results. General parcel lists return at most one queue row per parcel;
+the dedicated reassignment list can still find a picker recorded on a legacy active ticket.
+
+Issue a new ticket if the parcel was unserved on a prior day. Repeat requests for an eligible
+parcel return the existing ticket for today. Queue-enabled office pickup and receiver payment
+require today's open ticket and return HTTP 409 if it is missing. A receiver payment already
+awaiting signature retains its original ticket for confirmation, even across midnight.
+
+## Receiver Pickup OTP
+
+New pickup codes expire after 10 minutes. SMS templates receive `expiresInMinutes: 10`.
+`GET /v1/payments/receiver-otp/session?parcelId=...&targetReceiver=main` requires
+`CanCreateReceiverPayments` or `CanCompleteOfficePickup` and scopes the parcel to the
+authenticated company and destination branch. It returns `null` when no session can resume,
+or `{ sentAt, expiresAt, channel, phoneSlot, verificationToken }` with `Cache-Control: no-store, private`.
+Unverified sessions return a null token and their code expiry. A verified session can return a
+live, unconsumed token and its expiry to the officer who requested the code. The response contains
+no code or code hash. The same route accepts `targetReceiver=second` for a linked second receiver.
+Out-of-scope parcels return 404, missing authentication returns 401, and missing grants return 403.
+Reopening a parcel loads this endpoint without sending an OTP or extending its expiry.
 
 `POST /v1/payments/receiver-otp/request` still returns `{ expiresAt }` after successful SMS
 provider acceptance. It now returns HTTP 503 with a diagnostic error if dispatch fails,
@@ -434,6 +687,84 @@ rules are unchanged. This behavior applies to web, desktop and mobile clients us
 shared endpoint. Notification dispatch logs retain the send failure. Tests:
 `src/server/features/parcel-receiver-otp/otp-sms-delivery.test.ts` and
 `src/server/features/notification-hub/sms-provider-payloads.test.ts`.
+
+### Batch parcel handover
+
+The routes below are under both `/v1/payments/office-pickup-batch-handover`
+(`CanCompleteOfficePickup`) and `/v1/payments/receiver-cashier-batch-handover`
+(`CanCreateReceiverPayments`). They use the authenticated destination branch. Receiver Cashier
+requires an active cashier session to send an OTP and confirm.
+
+| Route suffix                 | Request                                                                                 | Successful response                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /`                      | `telephone`, optional `after` cursor                                                    | `{ rows, next, staff }`, including balances, receiver IDs, pickup offices, and blockers |
+| `POST /otp/request`          | `{ telephone, items, channel }`                                                         | `{ id, expiresAt, resendAt }`                                                           |
+| `POST /otp/verify`           | `{ id, otp }`                                                                           | `{ verificationToken, expiresAt }`                                                      |
+| `POST /confirm`              | `{ id, telephone, items, verificationToken, signature?, associateId?, paymentMethod? }` | `{ parcelIds, alreadyConfirmed }`                                                       |
+| `POST /signature/request`    | `{ id, telephone, items, verificationToken }`                                           | `{ requestId }`                                                                         |
+| `GET /:id/signature`         | Initiating staff member's OTP session ID                                                | Request, parcel list and signature preview, or `null` when unavailable                  |
+| `POST /:id/signature/cancel` | `{ requestId }`                                                                         | `{ cancelled: true }`                                                                   |
+
+`items` is an array of 2–20 unique `{ id, receiverId, principalPsw, storagePsw }` quotes from
+the search response. `channel` is `sms` or `whatsapp`. The signature accepts
+`{ source: 'touchscreen', signatureImage }` on all clients. Receiver Cashier also accepts
+`{ source: 'topaz', signatureImage, sigString }` from Desktop and
+`{ source: 'wacom', signatureImage }` from the browser or Desktop. Receiver Cashier requires
+`paymentMethod` (`cash`, `telecel`, or `airtel`). Office pickup collects zero payment.
+Search and proof responses use `Cache-Control: no-store`.
+
+After OTP verification, the initiating client can request a single mobile signature for the
+immutable selection. `GET /v1/payments/batch-handover-signatures` returns `{ rows, next }`,
+accepting optional `search` and `after`. It uses the authenticated company/destination branch
+and filters each workflow by its permission. Rows include request/session IDs, workflow,
+telephone, expiry, signing time and parcel references. They exclude codes, tokens and drawings.
+`POST /v1/payments/batch-handover-signatures/:id/signature` accepts
+`{ requestId, signature: { source: 'touchscreen', signatureImage } }` with
+`x-vipex-client: mobile`. It returns `{ signedAt }`. Request/capture reject a changed selection
+with 409, outside scope or expired captures return 404, and wrong client/permission returns 403.
+Request and capture recheck member eligibility. Polling and status responses use no-store.
+The first capture wins. A replacement request gets a new ID and rejects previous-dialog saves.
+`POST /confirm` uses the saved capture when a remote request is active and requires that capture
+before completing. Otherwise the client supplies its local `signature`. Confirmation still
+checks the initiating staff member's proof and commits all payments/deliveries atomically.
+Migration `0101_batch_mobile_signature` is required. See
+[Receiver Cashier signatures](RECEIVER_CASHIER_SIGNATURES.md#batch-handover).
+
+Single-parcel Receiver Cashier signature requests now save a payment plan without posting money.
+`POST /v1/payments/receiver-handovers/:parcelId/confirm` records payment and delivery atomically
+after signature review; failed confirmation leaves both unpaid and undelivered. Existing pending
+requests with already-posted payments confirm without another charge. See
+[request/confirmation responses and validation](api/IDENTITY_AND_OPERATIONS.md).
+
+`GET /v1/payments/receiver-handovers` also matches sender/receiver names and primary/secondary
+contact phones, the second receiver's name and phones, plus saved/current collector names and
+phones. The main web/Desktop Receiver
+Cashier search includes this pending list, so another authorized cashier at the destination
+branch can find an earlier handover. Requests are not restricted to the initiating operator or
+day; financial, signature and ticket confirmation guards remain enforced.
+Each row also returns `receiverName` (parcel snapshot, else current customer name),
+`receiverTelephone` (current primary phone, nullable) and `parcelDetails` so clients can show the
+booking code and receiver instead of internal IDs. Web/Desktop Receiver Cashier also reads
+`GET /v1/payments/batch-handover-signatures` (filtered to `receiver-cashier` rows) for its
+Multiple-parcel signatures list.
+
+For a legacy pending handover whose original cash collection did not physically occur, System
+Admin can preview `recover-unpaid-receiver-handover` through `POST /v1/maintenance/runs` with
+`params: { bookingCode }`. Execution requires that admin's fresh, unchanged preview and
+`confirmNoCashReceived: true`. It voids the original cash principal/storage entries, excludes their
+unfiled tax, restores the balance and saves a deferred plan while retaining the signature.
+It creates no replacement collection until another authorized cashier confirms receipt.
+Electronic payments, filed/reviewed tax, journals, saved daily cash confirmations and bank
+settlements block recovery. See [maintenance validation and QA](SYSTEM_MAINTENANCE.md#recover-an-unpaid-receiver-cashier-handover).
+
+Missing permissions or a proof for another selection return 403. Wrong OTP returns 400, an OTP
+session outside the staff member’s scope returns 404, and expired codes, resend cooldown, changed
+eligibility or a missing ticket return 409. Delivery-provider failures return 503. Confirmation
+writes all parcels, payments and queue updates in one transaction. Retrying with the completed
+batch’s verification token returns `alreadyConfirmed: true`. Batch codes and proofs are scoped
+separately from individual parcel OTPs. See [Parcel operations](PARCEL_OPERATIONS.md#hand-over-multiple-parcels).
+
+### Self-service booking
 
 Self-service public `POST /self-service/drafts` now returns `bookingsCompleted` and nullable
 `nextSession` alongside `draftId`/`expiresAt`. One QR scan permits ten successful drafts within
@@ -462,6 +793,16 @@ is exposed on Processed Parcels / Consignment, In Transit Outgoing and Super Sea
 Third branches and other companies remain rejected. See
 [Parcel Operations](PARCEL_OPERATIONS.md#correcting-a-receiver-from-a-parcel).
 
+Parcel destination change uses `GET /shipments/parcels/:id/destination-options` (returns
+`restriction`, `phase` (`pre_dispatch`, `in_transit`, `forward`), current `sourceId`/`destinationId`/`pickupLocationId` and active branches with
+receiving-enabled locations; branches are empty when restricted) and
+`PATCH /shipments/parcels/:id/destination` with `destinationId`, optional `pickupLocationId`,
+`expectedDestinationId`, `expectedPickupLocationId` and a 5–500 character `reason`. Both require
+`CanChangeParcelDestination` and are scoped to the authenticated company. Responses: `404` outside
+the company, `409` for delivered/home-delivery/return statuses, a pending Receiver Cashier signature, open reconciliation or storage clearance, paid/waived storage on a forward, or stale expected values, `400` for
+the source branch, inactive branch or invalid/ambiguous pickup location. Success returns
+`{ id, changed }`. See [Parcel Operations](PARCEL_OPERATIONS.md#changing-a-parcel-destination-from-super-search).
+
 Source-branch sender reassociation now uses `GET /shipments/parcels/:id/sender-candidates` and
 `POST /shipments/parcels/:id/correct-sender`, guarded by both parcel/customer-update permissions.
 The selected customer must already own the exact entered primary/secondary number; the change
@@ -469,3 +810,97 @@ is isolated to one parcel and audited atomically. Sender credit history blocks r
 pending Accounts reconciliation. See [Identity and operations APIs](api/IDENTITY_AND_OPERATIONS.md).
 Booking customer-name popups on web/mobile reuse existing lookup and customer PATCH endpoints;
 no customer-directory read grant is needed for minimal booking lookup.
+
+## Parcel tax data generation
+
+`GET /v1/accounting/tax-data/options`, `/counts`, and `/records` support daily
+booking-cohort tax selection by source/destination route. Options return `{fromBranches,toBranches}`;
+`destinationBranchId` narrows the destination and `maxOccurrences` (1–500) caps total records
+across pages. Counts remain the full paid-amount/occurrence distribution. `POST /v1/accounting/tax-data/export` returns an XLSX
+attachment; `/confirm` marks selected parcel tax flags with transactional audit.
+All require accounting module access, `CanReadAccounting`, and authenticated
+company/source-branch scope; confirmation additionally requires `CanConfirmParcelTaxData`.
+See [Parcel Tax Data Generation](PARCEL_TAX_DATA.md) for queries, responses, validation,
+recorded tax definitions, optimistic revalidation, and supported clients.
+
+## Location contact and SMS template variables
+
+`POST /v1/locations/` and `PATCH /v1/locations/:id` accept optional `telephone` (string up
+to 30 characters or null). Values are trimmed; null/blank clears and omission preserves on
+update. GET detail/list/options responses include nullable `telephone`. Existing location
+grants apply. Migration `0089_location_telephone` must run before this backend is deployed.
+
+SMS settings event catalogs and bulk-template validation now accept `locationName` and
+`locationPhone`. These resolve from the appropriate assigned location, with no branch-phone
+fallback. Missing values render empty. No default template bodies or request shapes for
+SMS sending change. See [SMS location context](NOTIFICATION_HUB_MODULE.md#location-name-and-telephone-sms-variables).
+
+### Customer parcel credit settlement
+
+- `GET /v1/customers?customerType=0|1|2|3|4|5`: filters Individual/Business/Family/Friends/Director/Staff before paging;
+  still requires `CanReadCustomers` and company scope.
+- `GET /v1/customers/:id/credit/parcels` (`CanReadCustomers`) and
+  `GET /v1/customer-wallet-credit/accounts/:customerId/open-parcels`
+  (`CanCreateCustomerWalletCreditPayments`, enabled `customer_wallet_credit`) return
+  all outstanding parcels with booking/tracking codes and integer pesewa totals.
+- Both `POST /v1/customers/:id/credit/payments` (`CanUpdateCustomers`) and
+  `POST /v1/customer-wallet-credit/accounts/:customerId/payments` (finance permission
+  and module above) require `{ parcelIds: string[], amountCedis: number|string,
+referenceId?: string|null, notes?: string|null }`. Select 1–200 distinct owned
+  parcels and pay their exact outstanding sum. No partial or unallocated payment.
+  Return `{ id, allocatedAmountPsw, unallocatedAmountPsw: 0, allocations }`.
+  Validation/mismatch: 400; unavailable/settled/conflicting payment: 409; foreign
+  customer: 404. Existing unallocated payment credit also returns 409 for finance
+  review. Payment, allocations, and audit commit atomically.
+- `PATCH /v1/shipments/parcels/:id/credit-charge` (`CanUpdateParcelCharge`) accepts
+  `{ chargeCedis, expectedChargePsw: 0, method: 4, reason }` for a legacy zero charge only.
+  Returns **202** `{ id, status: "PENDING_APPROVAL" }` without changing the parcel or debt.
+  Positive charges cannot be edited. Requires approved sender credit, no principal payments
+  or existing parcel credit, no conflicting reconciliation and an eligible parcel state.
+- `GET /v1/shipments/parcels/charge-corrections` requires either `CanUpdateParcelCharge` or
+  `CanApproveParcelCharge`; query `page`, `search` (booking/tracking), `parcelId`; response
+  `{ data, hasNextPage }`, 20 per page, scoped to the current company.
+- `POST /v1/shipments/parcels/charge-corrections/:id/review` (`CanApproveParcelCharge`) accepts
+  `{ approve: boolean, note?: string }`. A different staff member must review it; rejection
+  needs a reason. Approval rechecks current state and credit availability, atomically updates
+  charge and method CREDIT, posts sender debt and audit, and returns `{ id, status: "APPROVED" }`.
+  Rejection returns status REJECTED without changing parcel finances. Invalid inputs: 400;
+  insufficient permissions/inactive staff: 403; missing/foreign records: 404; paid/changed/
+  already-reviewed or self-approved requests: 409. Only one pending request per parcel.
+  Live role grants are checked even for older native-session permission snapshots.
+- Existing `GET /v1/shipments/parcels/:id/history` includes charge request, approval/applied,
+  and rejection events with old/new charge and payment method, reasons, review notes, request
+  reference, event timestamps and actor attribution. Request/decision audits are transactional;
+  approved corrections remain visible after the charge is nonzero. Existing parcel history
+  read permissions continue to apply.
+- Customer `GET /v1/customers/:id/transactions` includes `paymentStatus` (PAID, TO_BE_PAID,
+  PARTIAL, CREDIT or CHARGE_MISSING), `paidPrincipalPsw` and `creditPaidPsw`. Status uses active
+  principal payments per parcel and credit allocations, excludes voided payments/fees, ignores
+  cash anomalies for CREDIT, and never treats a zero charge as Paid.
+- Ordinary new parcel charges must be at least GHS 0.01, including agent completion of
+  self-service drafts. Unpriced drafts are not yet booked parcels.
+
+Web and desktop expose these flows. Other API clients must adopt explicit parcel
+selection; old amount-only credit payment requests are rejected. Details and
+failure handling: [Customer Wallet & Credit Control](CUSTOMER_WALLET_CREDIT_MODULE.md).
+
+## Customer charge exemptions
+
+CRM customer types now accept 0–5 (Individual, Business, Family, Friends, Director, Staff).
+Booking lookup returns `customerType`. Either-party eligibility is resolved by the server; clients
+cannot supply the authoritative exemption. Exempt parcels must have zero charge, receiver balance
+and sender payment, with no CREDIT settlement or later charges. Only Staff requires nullable
+`relatedStaffId` in booking/direct parcel creation and agent self-service completion requests.
+
+`GET /v1/shipments/bookings/receiving-staff-options?destinationId=...` requires
+`CanCreateBookingWithParcels`; `GET /v1/self-service/receiving-staff-options?destinationId=...`
+requires `CanCompleteSelfServiceBookings`. Both return `{ id, fullname, employeeNumber }` for active
+HR employees at the destination branch in the authenticated company. Staff selection is rechecked
+at booking; invalid selections fail atomically. Agent draft reads/claims/edits include
+`senderCustomerType` and `receiverCustomerType`.
+
+Parcel responses expose `chargeExemptCustomerType`, `relatedStaffId` and
+`relatedStaffNameSnapshot` where applicable. Verified sticker responses accept status `EXEMPT`
+with `amountCedis: 0` and an optional `relatedStaffNameSnapshot`. New column migration `0092`
+is required before backend rollout. Old clients need updating to create/print exempt parcels.
+See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete contract and QA.

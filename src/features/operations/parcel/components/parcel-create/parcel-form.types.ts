@@ -1,3 +1,5 @@
+import type { VerifiedStickerPayment } from '@/shared/printing';
+
 export type PaymentResponsibility = 'SENDER' | 'RECEIVER' | 'SPLIT';
 export type SenderSettlementMode = 'PAY_NOW' | 'CREDIT';
 
@@ -5,6 +7,7 @@ export type CustomerFormValues = {
   telephone: string;
   telephone2: string;
   customerId: string;
+  customerType?: number;
   fullname: string;
 };
 
@@ -17,6 +20,7 @@ export type ParcelFormValues = {
   parcelValue: string;
   charge: string;
   chargeAgentUserId: string;
+  relatedStaffId?: string;
   paymentResponsibility: PaymentResponsibility;
   senderSettlementMode: SenderSettlementMode;
   senderPartialPayment: string;
@@ -36,9 +40,12 @@ export type ReceiptSummary = {
   senderId?: string;
   parcels: Array<{
     parcelId?: string;
+    chargeExemptCustomerType?: number | null;
+    relatedStaffNameSnapshot?: string | null;
     bookingCode: string;
     trackingCode: string;
     callSender?: boolean;
+    settlementMode?: 'CREDIT';
     parcelDetails: string;
     parcelContent?: string | null;
     parcelValueCedis?: number | null;
@@ -54,6 +61,7 @@ export type ReceiptSummary = {
     senderPaidCedis: number;
     receiverToPayCedis: number;
     amountPaidCedis?: number;
+    confirmedStickerPayment?: VerifiedStickerPayment;
     issuedAt: string;
     taxBreakdown?: {
       vatCedis: number;

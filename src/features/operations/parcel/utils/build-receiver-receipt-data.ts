@@ -10,8 +10,10 @@ type ReceiverTaxBreakdown = {
   taxComponentKeys?: string[];
 };
 
-type ReceiptParcelFields = Pick<
+export type ReceiverReceiptParcel = Pick<
   ParcelSearchRow,
+  | 'chargeExemptCustomerType'
+  | 'relatedStaffNameSnapshot'
   | 'bookingCode'
   | 'trackingCode'
   | 'callSender'
@@ -27,7 +29,7 @@ type ReceiptParcelFields = Pick<
 >;
 
 type BuildReceiverReceiptDataArgs = {
-  parcel: ReceiptParcelFields;
+  parcel: ReceiverReceiptParcel;
   receivedByName: string;
   destinationBranchName: string;
   destinationLocationName: string;
@@ -50,6 +52,8 @@ export function buildReceiverReceiptData({
   taxBreakdown,
 }: BuildReceiverReceiptDataArgs): ReceiptPrintData {
   return {
+    chargeExemptCustomerType: parcel.chargeExemptCustomerType,
+    relatedStaffNameSnapshot: parcel.relatedStaffNameSnapshot,
     bookingCode: parcel.bookingCode,
     trackingCode: parcel.trackingCode,
     callSender: parcel.callSender,

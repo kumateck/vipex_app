@@ -41,6 +41,47 @@ constraints are defined in [Native Device Registration](DEVICE_REGISTRATION.md).
 head-office review page uses `CanUpdateUsers`; device gating complements, but does not replace,
 account status, role permissions, or company scope.
 
+## Switch Branch
+
+Grant **Switch active branch** (`CanSwitchBranch`) on the user's role. Staff sign in
+again after receiving the grant. In the web interface used by browsers and desktop,
+open the header account menu and choose **Switch branch**. The dialog shows the
+current role and branch, offers searchable branch and location selectors, and names
+the destination on the confirmation button. Use **Cancel** to close the dialog.
+Mobile users open **Profile → Switch branch**.
+The selector lists active branches in the user's company. Only staff assigned to head
+office can select a head-office branch. Staff returning to their assigned branch use
+their assigned location. Other branches require an active location when one is listed.
+
+The selected branch and location apply to the current sign-in and persist through token
+renewal. The app returns to its home screen and reloads branch data. Web tabs sharing the
+sign-in also reload. A separate sign-in starts at the user's assigned branch. Any cashier
+session continues to belong to its original branch. Existing actions that require an active
+cashier session or a specific staff assignment still check those requirements.
+
+The server checks the user's current role, the target branch, and the location. It rotates
+the access and refresh tokens and records the actor, previous scope, and new scope in
+`AUTH_BRANCH_SWITCHED`. Migration `0099_active_session_branch` adds the selected scope
+to refresh sessions. Existing sessions start with their assigned branch. Removing the
+grant or deactivating the selected branch or location ends access through the switched
+session. Sign in again to return to the assigned branch.
+
+Single-parcel receiving and legacy status-only arrival updates use this selected session
+branch. Receiving after switching into a parcel's destination is allowed with the receiving
+grant; switching away returns 404 even when the destination is the user's assigned branch.
+The receiving actor and stored user branch assignment stay unchanged. Web, desktop and mobile
+share this backend behavior. See [Arrival consistency](PARCEL_OPERATIONS.md#pickup-location-and-arrival-consistency).
+
+QA: test a role with and without the grant. In the header account menu, open the dialog,
+check the current role and branch, and use **Cancel** to return focus to the menu trigger.
+Reopen it, search for a branch, and verify that a branch with multiple locations requires
+a location selection before confirming. Check that a rejected switch leaves the dialog open.
+Switch to a second branch with a location,
+check that branch-scoped screens load the new branch, renew the session, and switch back.
+Verify that foreign-company and deleted branches, head-office targets for agency staff,
+and locations from another branch are rejected. Check that the old token cannot make
+requests after switching and that removing the grant invalidates the switched session.
+
 ## Company Modules
 
 Company modules determine which product areas are enabled for a tenant. A disabled module should be absent from navigation and denied by the server. Module availability must not override a missing user permission.
@@ -163,3 +204,25 @@ Important events include:
 - Password administration revoking active sessions and recording an audit event.
 - Branch pickup and receiver OTP toggles enabled and disabled independently.
 - Cashier, rider, and employee actions with and without matching assignments.
+
+## Location telephone
+
+Locations on web/desktop have an optional Telephone field in create/edit and a Telephone
+column in the list. Sending/receiving controls use the shared horizontal field layout so
+the checkbox and label fit within the form. The number belongs to that location, independently of its branch.
+Existing read/create/update location permissions apply. Native mobile has no location
+administration screen; its SMS actions use the same server contact data.
+
+Migration `0089_location_telephone` adds nullable `locations.telephone varchar(30)` without
+backfilling branch numbers. Apply it before deploying the updated backend. POST/PATCH location
+requests accept optional `telephone` as a string or null; detail/list/options responses include
+`telephone`. Values are trimmed and kept as strings; blank/null clears the number, and an
+omitted PATCH field preserves it. More than 30 characters is rejected. Other location fields
+and sending/receiving capabilities retain their existing behavior. Restoring a deleted
+location keeps its number unless the create request supplies a replacement/clear value.
+
+SMS templates can use `{{locationName}}` and `{{locationPhone}}`; a missing number renders
+empty and never substitutes the branch phone. See [SMS context rules](NOTIFICATION_HUB_MODULE.md#location-name-and-telephone-sms-variables).
+QA: create a location with a leading-zero number; edit/rename it; verify the number persists;
+clear it and verify SMS shows no unresolved token; verify old clients omitting telephone
+preserve the existing value. Tests: `location-payload.test.ts` and isolated `sms-location.spec.ts`.

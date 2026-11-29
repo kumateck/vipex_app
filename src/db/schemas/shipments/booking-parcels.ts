@@ -8,13 +8,18 @@ import {
   uniqueIndex,
   smallint,
   jsonb,
+  check,
 } from 'drizzle-orm/pg-core';
 import { companies, branches, users, locations } from '../core';
+import { receivingOffices } from '../receiving-offices';
 import { customers, cards } from '../customers';
+import { employees } from '../hr';
 import { sql } from 'drizzle-orm';
 import { ParcelStatus, PaymentMethod } from '../enums';
 import { createId } from '@paralleldrive/cuid2';
 import type { DeliveryConfirmationSnapshot } from '@/shared/shipments/delivery-confirmation-snapshot';
+
+import type { PendingReceiverHandover } from '@/shared/shipments/pending-receiver-handover';
 
 // Bookings: pure header (no destinationId, invoice, paymentMode, actionType)
 // id is UUID primary key; parcels link via bookingId
@@ -78,14 +83,21 @@ export const parcels = pgTable(
       'delivery_confirmation_snapshot',
     ).$type<DeliveryConfirmationSnapshot>(),
 
+    pendingReceiverHandover: jsonb('pending_receiver_handover').$type<PendingReceiverHandover>(),
+
     status: smallint('status').notNull().default(ParcelStatus.CREATED),
     parcelDetails: varchar('parcel_details', { length: 255 }).notNull(),
     parcelContent: varchar('parcel_content', { length: 255 }).notNull(),
+    handoverNote: varchar('handover_note', { length: 1000 }),
+    handoverNoteClearedAt: timestamp('handover_note_cleared_at', { withTimezone: false }),
 
     // bigint defaults via SQL literal
     parcelValuePsw: bigint('parcel_value_psw', { mode: 'number' })
       .notNull()
       .default(sql`0`),
+    chargeExemptCustomerType: smallint('charge_exempt_customer_type'),
+    relatedStaffId: varchar('related_staff_id', { length: 25 }).references(() => employees.id),
+    relatedStaffNameSnapshot: varchar('related_staff_name_snapshot', { length: 255 }),
     chargePsw: bigint('charge_psw', { mode: 'number' })
       .notNull()
       .default(sql`0`),
@@ -96,6 +108,10 @@ export const parcels = pgTable(
     secondCardNumber: varchar('second_card_number', { length: 255 }),
 
     pickupLocationId: varchar('pickup_location_id', { length: 25 }).references(() => locations.id),
+
+    receivingOfficeId: varchar('receiving_office_id', { length: 25 }).references(
+      () => receivingOffices.id,
+    ),
 
     plannedToBePaidPsw: bigint('planned_tobepaid_psw', { mode: 'number' })
       .notNull()
@@ -128,6 +144,20 @@ export const parcels = pgTable(
   },
   (t) => ({
     byBookingId: index('parcels_booking_id_idx').on(t.bookingId),
+    pendingReceiverHandoverIndex: index('parcels_pending_receiver_handover_idx')
+      .on(t.companyId, t.destinationId, t.id)
+      .where(sql`${t.pendingReceiverHandover} is not null`),
+    pendingReceiverHandoverCheck: check(
+      'parcels_pending_receiver_handover_check',
+      sql`${t.pendingReceiverHandover} is null or (
+        ${t.status} = ${sql.raw(String(ParcelStatus.AWAITING_PICKUP))} and ${t.confirmedAt} is null and not ${t.isDeleted}
+        and (${t.pendingReceiverHandover}->>'companyId') is not distinct from ${t.companyId}
+        and (${t.pendingReceiverHandover}->>'branchId') is not distinct from ${t.destinationId}
+        and (${t.pendingReceiverHandover}->>'receiverId') is not distinct from ${t.receiverId}
+        and (${t.pendingReceiverHandover}->>'collectorId') is not distinct from
+          (case when ${t.pendingReceiverHandover}->>'handoverTarget' = 'second' then ${t.secondReceiverId} else ${t.receiverId} end)
+      )`,
+    ),
     byBookingCode: index('parcels_booking_code_idx').on(t.bookingCode),
     uqTrackingPerCompany: uniqueIndex('parcels_company_tracking_uq').on(
       t.companyId,
@@ -136,6 +166,10 @@ export const parcels = pgTable(
     bySender: index('parcels_sender_idx').on(t.senderId),
     byReceiver: index('parcels_receiver_idx').on(t.receiverId),
     byStatus: index('parcels_status_idx').on(t.status),
+    byCashierSession: index('parcels_cashier_session_idx').on(t.cashierSessionId),
+    byReceivingOffice: index('parcels_receiving_office_idx')
+      .on(t.receivingOfficeId)
+      .where(sql`${t.receivingOfficeId} is not null`),
     byCompanyDestinationStatus: index('parcels_company_destination_status_idx').on(
       t.companyId,
       t.destinationId,

@@ -1,3 +1,4 @@
+import { ParcelExemptionFields } from '@mobile/features/parcel-create/components/parcel-create-screen/parcel-exemption-fields';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import {
   AppButton,
@@ -16,6 +17,7 @@ import type {
 import { useSelfServiceCompletionForm } from '../../hooks';
 import { ParcelChargeAgentField } from '@mobile/features/parcel-create/components/parcel-create-screen';
 import { SelfServiceDraftSummary } from './self-service-draft-summary';
+import { SelfServicePickupLocationField } from './self-service-pickup-location-field';
 
 type Props = {
   draft: SelfServiceDraft;
@@ -48,6 +50,13 @@ export function SelfServiceCompletionForm({
     setParcelDetails,
     chargeCedis,
     setChargeCedis,
+    pickupLocationId,
+    setPickupLocationId,
+    locationOptions,
+    locationsLoading,
+    locationsFailed,
+    locationError,
+    retryLocations,
     paymentResponsibility,
     setPaymentResponsibility,
     senderPartialPaymentCedis,
@@ -57,6 +66,7 @@ export function SelfServiceCompletionForm({
     valid,
     submit,
     chargeAgent,
+    exemption,
   } = useSelfServiceCompletionForm(draft, canComplete, onComplete);
 
   return (
@@ -89,14 +99,28 @@ export function SelfServiceCompletionForm({
             multiline
             maxLength={255}
           />
-          <AppLabel>Charge (GHS)</AppLabel>
-          <AppInput
-            value={chargeCedis}
-            onChangeText={setChargeCedis}
-            keyboardType="decimal-pad"
-            placeholder="0.00"
+          <ParcelExemptionFields exemption={exemption} />
+          {exemption.exemptionType == null ? (
+            <>
+              <AppLabel>Charge (GHS)</AppLabel>
+              <AppInput
+                value={chargeCedis}
+                onChangeText={setChargeCedis}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+              />
+            </>
+          ) : null}
+          <SelfServicePickupLocationField
+            value={pickupLocationId}
+            options={locationOptions}
+            onChange={setPickupLocationId}
+            loading={locationsLoading}
+            failed={locationsFailed}
+            error={locationError}
+            onRetry={retryLocations}
           />
-          <ParcelChargeAgentField {...chargeAgent} />
+          {exemption.exemptionType == null ? <ParcelChargeAgentField {...chargeAgent} /> : null}
           <View style={styles.callSenderRow}>
             <View style={styles.callSenderText}>
               <AppLabel>CS — Call Sender before deliver to Receiver</AppLabel>
@@ -107,15 +131,17 @@ export function SelfServiceCompletionForm({
             </View>
             <Switch value={callSender} onValueChange={setCallSender} />
           </View>
-          <AppSelectField
-            label="Payment responsibility"
-            value={paymentResponsibility}
-            options={PAYMENT_OPTIONS}
-            onValueChange={(value) =>
-              setPaymentResponsibility(value as typeof paymentResponsibility)
-            }
-          />
-          {paymentResponsibility === 'SPLIT' ? (
+          {exemption.exemptionType == null ? (
+            <AppSelectField
+              label="Payment responsibility"
+              value={paymentResponsibility}
+              options={PAYMENT_OPTIONS}
+              onValueChange={(value) =>
+                setPaymentResponsibility(value as typeof paymentResponsibility)
+              }
+            />
+          ) : null}
+          {exemption.exemptionType == null && paymentResponsibility === 'SPLIT' ? (
             <View>
               <AppLabel>Sender partial payment (GHS)</AppLabel>
               <AppInput

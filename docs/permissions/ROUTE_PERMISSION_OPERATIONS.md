@@ -1,6 +1,6 @@
 # Route Permissions: Operations and People
 
-Generated from `src/shared/permissions/constants.ts` (`RoutePermissionOverrides`) on 2026-10-17.
+Generated from `src/shared/permissions/constants.ts` (`RoutePermissionOverrides`) on 2026-11-13.
 
 Parcel, cashier, and human-capital route overrides.
 
@@ -14,6 +14,8 @@ Parcel, cashier, and human-capital route overrides.
 | `/parcels/waiting-pickup`               | `CanCompleteOfficePickup`          |
 | `/parcels/pickup-queue/receiver`        | `CanReadReceiverPickupQueue`       |
 | `/parcels/receiver-cashier`             | `CanCreateReceiverPayments`        |
+| `/parcels/otp-approvals`                | `CanAuthorizePickupWithoutOtp`     |
+| `/parcels/customer-corrections`         | `CanCorrectParcelCustomers`        |
 | `/parcels/uncollected`                  | `CanViewReportParcelsUncollected`  |
 | `/parcels/in-transit/outgoing`          | `CanReadParcelOutgoing`            |
 | `/parcels/in-transit/incoming`          | `CanReadParcelIncoming`            |
@@ -26,6 +28,7 @@ Parcel, cashier, and human-capital route overrides.
 | `/parcels/storage-clearances/execution` | `CanExecuteParcelStorageClearance` |
 | `/parcels/receive`                      | `CanReadParcelScan`                |
 | `/parcels/delivery-reversal`            | `CanReverseParcelDelivery`         |
+| `/parcels/charge-approvals`             | `CanApproveParcelCharge`           |
 | `/parcels/financial-repair`             | `CanRepairParcelFinancialState`    |
 | `/parcels/home-delivery/dispatch`       | `CanDispatchForDelivery`           |
 | `/parcels/home-delivery/returned`       | `CanDispatchForDelivery`           |
@@ -38,6 +41,7 @@ Parcel, cashier, and human-capital route overrides.
 | `/parcels/home-delivery/address`        | `CanMarkDoorstepCalled`            |
 | `/parcels/rider/current`                | `CanReadRiderCurrentParcels`       |
 | `/parcels/rider/history`                | `CanReadRiderHistory`              |
+| `/parcels/create-other`                 | `CanCreateBookingWithParcels`      |
 | `/parcels/edit/:id`                     | `CanCreateBookingWithParcels`      |
 | `/parcels/self-service`                 | `CanReadSelfServiceBookings`       |
 | `/parcels/self-service/:id`             | `CanCompleteSelfServiceBookings`   |
@@ -62,6 +66,13 @@ non-deleted office-delivered parcels with recorded receiver payments are eligibl
 desktop support the action; mobile does not. QA: test cashier permission, missing permission,
 other company/branch, deleted parcel, and a reversed delivery; denied requests must not print.
 
+## Receiver Cashier signatures
+
+Mobile **Operations → Receiver Signatures** and the Receiver Cashier pending, capture, preview
+and confirm APIs use `CanCreateReceiverPayments` and the authenticated company and destination
+branch. Vipex Desktop reviews, confirms and prints. Confirmation requires an active cashier
+session. See [Receiver Cashier signatures](../RECEIVER_CASHIER_SIGNATURES.md).
+
 ## Parcel information edits
 
 `GET /v1/shipments/parcels/:id/details` and `GET /v1/shipments/parcels/:id/history` require
@@ -82,6 +93,19 @@ or company cannot edit the parcel. The source-branch Edit action is available on
 Parcels / Consignment, In Transit Outgoing and Super Search; receiver fields additionally need
 `CanUpdateCustomers`. Source read-workflow grants alone do not permit outgoing edits. See
 `tests/server/parcel-information-edit-access.spec.ts` and `parcel-information-edit.spec.ts`.
+
+Mobile Super Search exposes a details/name-only editor with `CanReadParcels` plus
+`CanUpdateParcels` at the source or destination branch. `CanUpdateCustomers` additionally enables
+the loaded receiver name. It sends no telephone changes. Deleted parcels, other branches and
+search-only fallback details remain read-only. This is a client gate over the existing endpoint;
+the API permissions above are unchanged. See [Mobile editing](../PARCEL_DETAILS.md#mobile-super-search-editing)
+for validation, error handling and QA scenarios.
+
+Destination change: `GET /shipments/parcels/:id/destination-options` and
+`PATCH /shipments/parcels/:id/destination` require `CanChangeParcelDestination`, company-scoped
+with no branch match, for any stage before delivery (home-delivery stages excluded).
+`CanUpdateParcels` alone does not grant it. See
+[Parcel Operations](../PARCEL_OPERATIONS.md#changing-a-parcel-destination-from-super-search).
 
 Sender customer correction: `GET /shipments/parcels/:id/sender-candidates` and
 `POST /shipments/parcels/:id/correct-sender` both require `CanUpdateParcels` **and**

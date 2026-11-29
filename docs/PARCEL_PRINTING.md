@@ -8,9 +8,94 @@ Self-service completion retains a completed-booking panel on web, desktop and mo
 **Print Sticker** and a positive whole-number copy input. It prints only the saved parcel's sticker;
 retrying a print never resubmits completion. Web/desktop retain the shared sticker module/session
 gates and routing. Mobile retains print retry and a separate usage-log retry, and can retry loading
-destination names before printing. Self-service labels with no receiver amount show **PENDING** or
-**CREDIT**, since completion itself records no sender payment. See
-[Self-Service Booking](SELF_SERVICE_BOOKING.md#payment-and-printing) for workflow and QA scenarios.
+destination names before printing. Every sticker attempt verifies the saved parcel payment state
+with the server before opening a browser/phone print dialog or submitting a desktop print job.
+See [Self-Service Booking](SELF_SERVICE_BOOKING.md#payment-and-printing) for completion workflows.
+
+### Verified sticker payment status
+
+Only **PAID**, **TO BE PAID**, and **CREDIT** can be printed, on web, desktop and mobile. Unknown,
+missing, `PENDING`, and `UNPAID` states block printing; no status defaults to **PAID**. A form's
+selected payment option or planned sender contribution is not proof of payment.
+
+After **Collect Payment** or sender confirmation succeeds on Sender Payments or the creation
+payment dialog, the first sticker/receipt print uses that completed cashier transaction. It does
+not issue a second payment-verification request. A failed collection never supplies this
+confirmation; selecting a payment option or clicking the button before success does not authorize
+printing. Full sender settlement prints PAID; a confirmed receiver balance prints TO BE PAID.
+
+Initial bookings without a completed cashier transaction and all sticker reprints request
+`GET /v1/shipments/parcels/sticker-payment` with the saved booking and tracking codes. This includes
+Consignments, outgoing In Transit, and manual duplicates from the creation receipts panel. The
+server reads a consistent snapshot of the parcel, active non-credit principal payments
+(excluding voided payments), and its posted sender credit ledger. It returns:
+
+- **PAID** only when recorded sender and receiver principal payments exactly cover the charge.
+- **TO BE PAID** with the current receiver balance only when the saved receiver allocation is
+  positive and covers the outstanding principal. An uncollected planned split contribution blocks
+  printing. The persisted allocation may already be the remaining balance after payment; it is
+  not treated as the original split to recompute a sender shortfall. Receiver payments reduce the
+  amount; full settlement becomes PAID.
+- **CREDIT** only when the saved parcel uses credit and its matching sender/parcel credit ledger
+  entry covers the charge. Selecting credit without the posted entry is insufficient.
+
+Previously confirmed parcels use their existing payment/credit records for reprinting; they do
+not need another collection or confirmation. The payment and credit totals must be correlated
+with the outer parcel ID, company and sender in the generated database query. A missing table
+qualification previously made the verifier compare a payment's parcel ID with that payment's
+own ID, returning zero paid even when the saved payment fully covered the charge. The same
+correlation fix applies to sender, receiver and credit totals across every client using the
+verification endpoint. No financial backfill or parcel/payment update is required for this fix.
+
+Unpaid sender bookings, unconfirmed split contributions, missing/zero/invalid charges, overpayment,
+inconsistent amounts, missing credit approval, deleted/cancelled parcels and unavailable payment
+verification block initial/reprinted stickers requiring that lookup. Errors are visible and retry
+rechecks the server. There is no cached/offline fallback for reprints. The first post-collection
+print uses the successful transaction as described above. A previous successful print does not
+authorize the next attempt. The returned identifiers must match the parcel being printed.
+Sticker markup is absent until verification
+succeeds; renderers also reject unknown status or inconsistent amount/status pairs.
+
+The endpoint requires authentication, a permitted booking/payment/reprint workflow, the same company
+and a source/destination branch (or company-wide parcel reader/head office), and the `sticker_print`
+company module. Mobile now enforces that company module through the same server check. Existing
+cashier-session and receipt-tax gates remain. Receipt-only printing follows its existing workflow
+and never requires sticker verification. In a combined job, a sticker verification failure does
+not suppress an otherwise valid receipt: browser, sequential desktop and parallel desktop paths
+still submit the receipt and show the sticker error.
+Verification creates no payment, booking, print-usage entry or handover; blocked stickers send no
+sticker print job and no sticker usage log. Successfully printed mobile labels retain separate usage-log retry.
+
+Original, automatic, duplicate, sequential/parallel desktop and mobile printing use these shared
+rules; the successful cashier transaction exception applies to the first web/desktop sender print.
+After payment is recorded, staff can retry from the completed-booking panel: fresh verification
+supplies the current status/receiver amount instead of the completion-time snapshot. Existing paper
+labels and older installed bundles cannot be changed by this code. Deploy the verification endpoint
+before the new web/desktop bundle and mobile build; an absent endpoint blocks updated clients.
+
+QA: print settled sender/receiver payments, full receiver-pay, settled split, and approved credit.
+Block unpaid sender completion, unsettled split, credit without ledger approval, zero/invalid charge,
+overpayment, unknown/legacy labels, deleted/cancelled and out-of-scope records, disabled module,
+network/server failure and mismatched identifiers. Void a payment between attempts and confirm the
+next attempt is blocked. Record the missing sender payment and retry without completing the booking
+again. Repeat browser, desktop original/duplicate/parallel and multiple mobile copies; verify no
+print job or usage log is created on failure and receiver balances/CS/QR remain correct on success.
+Also collect a full sender payment and a split payment on Sender Payments and Create Parcel, then
+confirm both sticker and receipt print without a secondary verification GET (including when that
+GET would fail). Confirm full receiver-pay processing prints TO BE PAID and its acknowledgement.
+Reprint after GHS 20 sender + GHS 10 receiver on a GHS 50 parcel with stored remaining balance
+GHS 20: the sticker must print TO BE PAID 20, then PAID after the remaining GHS 20 is collected.
+Repeat from Consignments, outgoing In Transit and the creation receipts panel, for browser and
+desktop. Confirm a sticker verification failure does not cancel a valid receipt in a combined job,
+and retry printing without collecting the payment again.
+Also reprint a previously confirmed GHS 40 sender-paid parcel with an existing GHS 40 payment
+and zero receiver balance: the database verifier must read GHS 40 paid and return PAID, including
+historical records with a null `processedBy`. Check receiver and approved credit records as well.
+Automated coverage includes `cashier-sticker-confirmation.spec.ts`, `sender-payment-printing.spec.ts`,
+`parcel-receipt-print-content.test.tsx`, `parcel-sticker-payment.repository.test.ts`,
+`parcel-sticker-payment.rules.test.ts`, `.service.test.ts`,
+`parcel-sticker-payment-route.spec.ts`, `sticker-payment.test.ts`,
+`thermal-sticker-template.test.tsx`, `sticker-html.test.ts` and completion sticker tests.
 
 When `callSender` is true, portrait and landscape parcel stickers print a prominent black-on-white
 `CS` mark beside the receiver block. Receiver name and phone remain visible. The mark is present
@@ -29,6 +114,30 @@ and on paper for one and multiple copies; check that the QR code and header rema
 
 ### Portrait sticker layout
 
+The free header space immediately beneath **VIP PARCEL** prints
+**Complaints: +233 27 501 9133**, **Cashier: <name>**, and **Date: <date and time>**.
+Browser/desktop stickers use the authenticated printing operator's name and the print job's
+existing issue timestamp, formatted in Ghana time. Mobile booking and self-service sticker
+attempts attach the signed-in operator and the current print-attempt time in Ghana time; retries
+refresh those details without recreating the booking. Missing issuer metadata displays `-`.
+Names are escaped in mobile HTML and React text; longer cashier names use smaller text and only
+exceptionally long names are ellipsized within the header width.
+
+The portrait artwork remains **90 × 92 mm** with its existing **22 mm** header row and unchanged
+QR footprint. No footer, extra row, margin, paper size or extra page is added. DUPLICATE remains
+inside the header beneath these details. The landscape variant keeps its 210 × 69 mm artwork
+and stacks its emblem/brand within the left column so the issuer details do not overlap routing.
+Browser/desktop paper/printer profiles, copies, payment verification and print-usage gates are
+unchanged. Mobile keeps one 90 × 92 mm page per requested copy.
+
+QA: inspect paid, credit, to-be-paid and duplicate portrait labels; check the complaints number,
+operator name and Ghana date/time below the wordmark. Repeat with a long operator name, a long
+receiver name and mobile/self-service copies. Verify the QR and parcel-details row remain visible,
+the label remains on one sheet, and two requested mobile copies produce exactly two pages. Check
+landscape header separation. Automated template/HTML and date-format tests cover the text and
+escaping; physical PDF previews check page counts, dimensions and overflow. A branch printer
+sample remains the final driver/stock check.
+
 The 90 x 92 mm portrait sticker (browser/desktop and mobile print dialog) sizes its payment
 status and receiver blocks to their content, and the destination, sender, sender telephone,
 and parcel details rows to their content, so no value is clipped by a border line. Every label
@@ -36,12 +145,18 @@ and value line has at least 1.1x line spacing and about 0.5 mm padding from the 
 receiver name prints at 5 mm for names up to 12 characters, stepping down to 4.4 mm, 3.8 mm,
 and 3.2 mm for longer names, so the receiver telephone always prints in full beneath it. The
 to-be-paid amount prints at 4 mm with space above the payment note. Location names longer than
-10 characters print smaller so two-word locations usually fit on one line. The header is 22 mm
-with a 21 mm QR code. Landscape stickers are unchanged.
+10 characters print smaller. Sticker locations always occupy a single line, truncating with an
+ellipsis when they exceed the available column width. This applies to portrait and landscape
+browser/desktop stickers (including reprints), and mobile stickers, including self-service
+completion. The saved location name remains complete. The header is 22 mm with a 21 mm QR code.
 QA: print portrait to-be-paid and paid stickers with a short receiver name (`ADU EVANS`), a
 long receiver name (23+ characters), a long sender name, a two-word location, and a long
 destination, with and without the CS mark; confirm no text touches or is cut by a border line
 on browser, desktop, and mobile output.
+Also print short, blank, and long locations such as `Suame Mbrom VIP Bus Station Behind the Goil
+Filling Station` on original/reprinted portrait and landscape stickers and mobile copies. Verify
+the location stays on one line, long names end with an ellipsis, blank names show `-`, and the
+destination, sender, telephone, and parcel details remain visible.
 
 ## QR codes and logos in print documents
 
@@ -90,6 +205,15 @@ area, with 4 mm side clearance and at least 2 mm feed clearance. This replaces t
 clockwise rotation. Paper orientation stays portrait in the driver because the artwork itself
 is rotated. Update both the web client and desktop build to apply the shared preparation.
 
+Deployment troubleshooting: desktop version **0.1.51** (published 21 September 2026) predates
+roll-paper preparation and the left-rotation fix. The production Windows update feed still
+advertised that version when checked on 19 October 2026. The hosted website can display the new
+paper-format choice inside an older installed desktop shell; saving that choice does not update
+its native printing code. An installer containing `prepareReceiptPaper` and the shared
+`prepareLandscapeReceipt` must be published, installed and restarted before testing routed output.
+Check the installed desktop version as well as the website deployment. Changing scale in printer
+preferences alone cannot add missing native roll preparation.
+
 The profile is local to web/desktop printing. Digital receipts remain A5; mobile sticker printing,
 sticker routing/copies, A4 reports, payments and permissions are unchanged. This change addresses
 the paper/layout mismatch that can leave only a strip of an A5 receipt visible on an 80 mm roll.
@@ -105,6 +229,9 @@ of unrotated text or clockwise output is acceptable. Check compact and tall rece
 sticker job; confirm only stickers receive their chosen copy count. Switch back to A5 and each
 vertical profile to verify their layouts. Test missing images, failed printer and cancellation;
 no parcel/payment is resubmitted. Automated geometry/render checks do not replace XP-80C hardware QA.
+Release QA: verify the installer was built from a commit containing both preparation functions,
+install it on a workstation running 0.1.51, restart the app and confirm its reported version has
+changed. Repeat the routed print test with the existing saved browser-style receipt preference.
 
 ## Xprinter vertical receipts
 
@@ -155,7 +282,9 @@ are backfilled in batches from customer names available when the backfill runs. 
 new printing code after the backfill completes; see the rollout steps in
 [Parcel operations](PARCEL_OPERATIONS.md).
 The receiver cashier A5 receipt shows an **Ageing storage** line when storage was collected at
-handover. Its printed total adds the actual storage payment to the receiver's to-be-paid principal
+handover. The line reflects recorded storage payments only: an approved but not yet executed
+storage clearance does not reduce it, so Receiver Cashier blocks storage collection while a
+clearance is open (see [Parcel operations](PARCEL_OPERATIONS.md#storage-fee-clearance-reconciliation)). Its printed total adds the actual storage payment to the receiver's to-be-paid principal
 payment. A previously paid parcel with only storage due still produces a receiver payment receipt
 for the storage charge through the same A5 print flow. For any receipt with storage, the server
 calculates the displayed tax components from the combined principal and storage collection using
@@ -254,6 +383,100 @@ other miscellaneous charges are excluded from the receipt total. The office conf
 retained. A missing/voided payment, missing confirmation date, failed request, or ineligible parcel
 cancels printing visibly. No payment, delivery, or tax write occurs. The existing cashier-session
 and desktop receipt-paper routing apply; mobile has no equivalent screen.
+
+### Credit printing and historical repair
+
+System Admins can now run the trace, conflict scan and guarded repair from **Technology →
+Maintenance Scripts** (`/settings/maintenance`). Enter the booking code, preview, confirm no cash
+was received, and execute. The server uses the same repair functions as the CLI and records the
+logged-in admin. See [System Maintenance Scripts](SYSTEM_MAINTENANCE.md) for role access and QA.
+
+A credit booking is a charge to the customer's account, not cash collected by the parcel cashier.
+Cashier-created credit bookings now proceed directly to Processed. A legacy CREATED credit parcel
+has zero cash due at Sender Payments; confirming and printing creates no principal payment. The
+payment service rejects principal collection for any saved CREDIT parcel before payment/tax writes,
+so stale web, desktop, mobile and direct API requests cannot repeat this error. Delivery/storage
+fee collection retains its existing rules. Credit booking requests cannot also include a sender
+payment or receiver balance. Credit repayments remain in the customer credit ledger.
+
+Credit receipt output is an acknowledgement with **PAYMENT STATUS: CREDIT**, the original amount
+charged to the sender's account, and a notice that no parcel payment was collected. It does not
+claim the recipient must pay that amount and does not print a paid tax invoice. This applies to
+A5, landscape 80 mm and vertical 58/80 mm receipt layouts. The original creation selection remains
+sticker-only for credit, while explicit receipt/reprint selections can print the acknowledgement.
+Credit stickers always use the server verifier rather than a locally fabricated PAID confirmation.
+
+Receipt reprints always reload active non-credit sender principal payments and recorded tax.
+When none exist for a CREDIT parcel, the endpoint explicitly identifies credit with zero payment
+amounts. When a genuine recorded parcel payment exists it remains evidence of payment until
+reconciled. Network/permission failures cancel receipt reprints. Customer-account repayment
+allocations are separate from parcel payment rows; these acknowledgements describe the original
+credit booking, not an account balance or an account-payment receipt.
+
+Read-only production trace on 2026-10-26 for **AO4858124I** found a GHS 50 credit charge at
+18:57:13 UTC on 2026-10-24 and a GHS 50 cash principal row at 19:00:40 UTC. The customer confirmed
+that printing created the cash row and no cash was received. That row explains the verifier's
+PAID result. Its GHS 8.33 tax item was unfiled with no posted journal, and the credit charge had no
+repayment allocation. A read-only repair dry run passed. No production repair was applied.
+The same company scan found a second credit/cash conflict, **SO2981368C**. Its cash receipt
+requires separate confirmation before repair; the presence of both records alone does not prove
+that its cash collection was erroneous.
+
+Use `scripts/trace-credit-parcel.ts <booking-or-tracking-code>` for a bounded, read-only trace.
+`--scan-company <company-id>` lists up to 200 current credit/cash conflicts with a total count;
+each candidate requires evidence that cash was not received before repair. Do not bulk-void real
+collections. Both scripts use only the configured `DATABASE_URL` and do not print its credentials.
+
+The guarded repair script needs only the booking code and defaults to a read-only
+connection/transaction. It discovers the company, the single active cash principal payment and
+the amount from the saved parcel; it checks the matching sender credit charge before any write.
+Dry run for this case:
+
+```sh
+bun run scripts/repair-credit-print-payment.ts AO4858124I
+```
+
+After reviewing that output and confirming no cash was received, apply with:
+
+```sh
+bun run scripts/repair-credit-print-payment.ts AO4858124I --apply --confirm-no-cash-received
+```
+
+Customers only provide the booking code; support runs this command with database access.
+The default audit attribution is system maintenance (`actor_user_id`, `voided_by`, and native
+tax-audit user IDs are NULL), with `executionSource: "maintenance-cli"` and
+`actorAttribution: "system-maintenance"` in audit metadata. The script never attributes the repair
+to the original cashier automatically. Operators can optionally pass `--actor-user-id COMPANY_USER_ID`
+to attribute it to a validated company user, or `--reason 'explanation'` for a custom reason.
+The earlier `--company`, `--payment-id` and `--expected-amount-psw` arguments remain optional
+constraints for operators; they are not information required from customers. A booking code
+matching multiple parcels/companies is refused until its scope can be established.
+Apply runs one serializable transaction, locks the parcel,
+payment, credit charge and tax items, soft-voids the exact cash row, excludes its unfiled tax item,
+and writes the native tax exclusion audit plus an audit record containing the original payment/tax values. It preserves transit,
+the original credit charge, and parcel balances. Repeating the same repair makes no new changes.
+Missing/mismatched company/code/amounts, extra active principal rows, credit allocations, reviewed
+or filed tax, tax periods, posted payment journals, saved daily cash confirmations, or a different
+prior void abort the transaction for Accounts review. Audit failure also rolls everything back.
+Deploy the prevention fix before running a reviewed repair, then reprint the corrected documents;
+existing paper labels and old application bundles do not change automatically.
+
+QA: create a GHS 50 credit booking and print/reprint stickers and receipts repeatedly; assert no
+cash payment or tax item is created and CREDIT remains visible. Confirm a legacy CREATED credit
+parcel without collecting cash, and submit a stale positive-amount collection request (409, no
+financial writes). Repeat paid cash, receiver-pay, split, storage and delivery-fee workflows.
+Check credit A5/landscape/58/80 mm duplicates, CS/QR, missing payments, request failures and retry.
+Automated coverage: `credit-parcel-printing.spec.tsx` and existing sticker/receipt scenarios.
+`credit-print-repair-script.spec.ts` requires `CREDIT_PRINT_REPAIR_TEST_DATABASE_URL` pointing only
+to the dedicated local `127.0.0.1/vipex_credit_print_repair_test` database; it exercises dry-run,
+booking-code-only discovery/apply, system audit attribution, ambiguous-code rejection,
+atomic repair, idempotency, unsafe-state rejection and rollback on audit failure. It refuses
+production URLs and is skipped without that explicit test URL.
+`credit-parcel-collection.spec.ts` runs the real booking and payment services with
+`CREDIT_COLLECTION_TEST=1` and `TEST_DATABASE_URL` set to an empty local
+`vipex_cashier_attribution_test` database. It verifies credit creation, rejection of the phantom
+cash request and generic principal creation, no-amount confirmation/retry, and rejection of mixed
+credit/cash booking requests. The fixture refuses other database names or remote hosts.
 
 **Existing storage-tax mismatch:** the original receiver handover flow computes a combined
 principal-plus-storage tax box for printing but does not persist that combined breakdown.
@@ -484,3 +707,30 @@ Rules:
   inside the outer border, and leaves bottom cut clearance on the 100 mm stock.
 - Test parcel-detail values at short, medium, and maximum supported lengths on both browser and
   desktop printing; no label or value may be clipped by the next row or the paper cut boundary.
+
+### Sender Payments confirmation print choices
+
+On web and desktop Sender Payments, each collection/confirmation dialog starts with
+**Print receipt** and **Print sticker** unchecked. The cashier must select at least one;
+the confirmation button and submit handler block processing when neither is selected.
+Receipt only prints the receipt (or receiver-pay acknowledgement), sticker only prints
+the sticker, and selecting both prints both after successful processing. Opening another
+confirmation resets both choices. Existing amount validation and automated MTN payment
+confirmation requirements still apply. Failed processing does not start printing.
+These choices control physical printing independently of optional digital receipt delivery;
+mobile and the Create Parcel payment dialog are unchanged.
+
+QA: Verify neither selected blocks confirmation; receipt only, sticker only, and both
+produce exactly the chosen documents; clearing both disables confirmation again; reopening
+starts unchecked; failed payment prints nothing; automated MTN still requires confirmation.
+
+Legacy zero-charge corrections remain pending until an independent staff member approves them.
+Approval sets the positive charge and CREDIT method and posts sender credit atomically. Sticker
+verification then confirms the posted charge before printing CREDIT. Customer debt repayments
+retain the booking/receipt CREDIT classification and do not create a duplicate cashier sale.
+Existing ledger adjustments remain included in sticker verification. See
+[Customer credit workflows](CUSTOMER_WALLET_CREDIT_MODULE.md).
+
+## Exempt Parcels and Staff Recipients
+
+Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.

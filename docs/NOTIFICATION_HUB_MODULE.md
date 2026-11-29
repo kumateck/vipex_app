@@ -150,7 +150,7 @@ variables are present; secrets are not returned to the client.
 
 ## Application SMS Definitions
 
-Digital receipt events (`digital_receipt_booking`, `digital_receipt_payment`, `digital_receipt_home_delivery`) appear in the definitions list and can be edited like other events. Their variables are `customerName`, `bookingCode`, `amountPaid`, `balance`, `destination`, `receiptUrl`, `branch` (destination branch), and `location` (pickup location, or drop-off address for home delivery). They are only dispatched when the `digital_receipts` module is enabled. See [Digital receipts](DIGITAL_RECEIPTS.md).
+Digital receipt events (`digital_receipt_booking`, `digital_receipt_payment`, `digital_receipt_home_delivery`) appear in the definitions list and can be edited like other events. Their variables are `customerName`, `bookingCode`, `amountPaid`, `balance`, `destination`, `receiptUrl`, `branch` (destination branch), and `location` (pickup location, or drop-off address for home delivery). They also support `locationName` and `locationPhone` for the assigned pickup location contact. They are only dispatched when the `digital_receipts` module is enabled. See [Digital receipts](DIGITAL_RECEIPTS.md).
 
 Transactional SMS actions use a central event catalog and a company-specific template override:
 
@@ -183,26 +183,27 @@ field to custom webhook providers). Ordinary queue, parcel-status, template, and
 not include `sms_type`. Account setup and password-reset OTP delivery is currently email-only.
 
 Pickup OTP delivery uses the BMS/mNotify quick-SMS endpoint with `recipient` as an array,
-`sms_type: "otp"` and the JSON boolean `is_schedule: false`, matching
-[BMS OTP documentation](https://bms.africa/otp). The OTP flag uses the provider's main wallet,
+`sms_type: "otp"` and the JSON boolean `is_schedule: false`, matching the
+[BMS quick-SMS documentation](https://readthedocs.mnotify.com/sms/quick). The OTP flag uses the provider's main wallet,
 which is billed separately from SMS credit bundles. The app's SMS-balance lookup does not
 verify that main-wallet balance. Enabling a branch's OTP requirement does not select or
-configure an SMS provider: the company still needs an active default SMS provider, an enabled
-API key and an approved sender ID.
+configure an SMS provider: the company still needs an active default SMS provider and an enabled
+API key. The sender ID must be approved for OTP and registered with the correct application/site
+URL; a regular approved SMS sender ID is not sufficient for OTP traffic.
 
 A pickup OTP request only succeeds after SMS dispatch reports provider acceptance. Missing
 configuration, no default provider, provider rejection or a dispatch exception returns HTTP 503
 and expires the newly generated undelivered OTP, so a fresh attempt is possible. The failed
 notification dispatch remains visible with its error for diagnosis. A failed forced resend does
-not invalidate a previous successfully sent OTP. Existing code expiry/verification rules and
-parcel/payment state remain unchanged. Provider acceptance is not proof of handset delivery;
+not invalidate a previous successfully sent OTP. Newly issued pickup codes expire after 10 minutes,
+and the default SMS body uses this expiry. Provider acceptance is not proof of handset delivery;
 use BMS delivery reports to investigate messages accepted but not received. `log_only` remains
 a simulation provider and does not send a real SMS.
 
 Previously, the pickup OTP endpoint discarded the SMS dispatch result and could return success
 for a failed send. This is corrected in the application source; production delivery and current
 wallet/provider settings must be checked separately. Codes created by the previous behavior
-retain their five-minute expiry or can be replaced through the existing forced-resend action.
+retain their stored expiry or can be replaced through the existing forced-resend action.
 
 QA: mock missing/default-provider/configuration errors, provider rejection and thrown transport
 errors; expect HTTP 503, failed-code expiry and no parcel/payment changes. Retry after fixing
@@ -212,7 +213,8 @@ boolean `is_schedule: false` and `sms_type: "otp"`; ordinary SMS keeps the OTP f
 Coverage: `otp-sms-delivery.test.ts` and `sms-provider-payloads.test.ts`.
 
 Reusable templates and new bulk SMS messages support `{{senderName}}`, `{{senderPhone}}`,
-`{{recipientName}}`, `{{recipientPhone}}`, `{{branch}}`, `{{location}}`, and `{{date}}`.
+`{{recipientName}}`, `{{recipientPhone}}`, `{{branch}}`, `{{location}}`, `{{locationName}}`,
+`{{locationPhone}}`, and `{{date}}`.
 Sender, branch, and location values resolve from the user dispatching the campaign; recipient values
 resolve from each audience record. A missing value resolves to an empty string. `{{companyId}}` is
 not supported. Unknown variables are rejected when a template or campaign is saved, before any
@@ -220,7 +222,7 @@ messages are dispatched. This behavior is shared by the web template editor and 
 
 QA scenarios:
 
-1. Create a bulk SMS containing all seven supported variables; verify sender details and operational
+1. Create a bulk SMS containing all nine supported variables; verify sender details and operational
    assignment come from the dispatching user and recipient details come from each audience record.
 2. Send the same template as a user without a location; verify the message is dispatched with an
    empty location value.
@@ -247,3 +249,96 @@ Flow:
 2. Agent optionally sends SMS/email to receiver (and second receiver when enabled).
 3. Dispatch records are created in `notification_dispatches`.
 4. Failed sends can be retried in Notification Hub logs.
+
+The event response includes `parcelId`, `trackingCode`, `sentCount`, `failedCount`, and
+`failures: { channel, recipientType, message }[]`. Each failed SMS/email attempt has a
+failure entry identifying the channel and main or second receiver, without returning contact
+addresses. Provider diagnostics are bounded to 500 characters and API query credentials are
+redacted. Successful sends return an empty failure list. Missing contact addresses retain the
+existing skip behavior; they do not count as provider failures.
+
+The single-parcel web Call Outcome warning (also used by desktop) displays these failure reasons
+for ten seconds. Older backend responses containing only counts show guidance to check Dispatch
+Logs. A notification failure leaves the saved outcome intact; closing the dialog and refreshing
+queues do not automatically resend the message. Bulk and mobile clients continue using their
+existing count-based feedback; the API fields are additive.
+
+### mNotify HTTP errors
+
+Quick SMS requests use the [mNotify BMS API v2 endpoint and JSON format](https://readthedocs.mnotify.com/),
+with `Accept: application/json`. HTTP 5xx responses, including HTML error pages containing
+monitoring scripts, are recorded as readable mNotify service errors. A 5xx response does not
+confirm whether the provider accepted the SMS. Check mNotify delivery reports before manually
+retrying; if service errors persist, contact mNotify support with the failure time and endpoint.
+The app makes one request and does not automatically retry billable sends. Non-5xx JSON errors
+retain their provider message with API credentials redacted, including BMS responses with a
+top-level `error` string. Safe plain-text provider reasons are also retained. HTML response
+bodies are suppressed, with their content type included in the mNotify
+fallback diagnostic. WhatsApp Graph errors use the same parser. A 403 containing no JSON or plain
+text detail confirms provider rejection but does not identify the exact account setting; check the
+active API key and approved OTP sender ID configuration in BMS before contacting support. The
+mobile/web/desktop request shape follows BMS quick-SMS documentation, but cannot override a disabled
+key or unapproved sender. This transport behavior applies to all mNotify SMS callers, including
+pickup OTPs. It does not resolve an outage or account problem at the provider, and local tests do
+not establish live delivery or deployment status.
+
+### Resending saved call outcomes
+
+On web/desktop Parcel Status (Call Receivers), enable **Include saved outcomes**, search for the
+booking, and choose **Resend Notification** from its row menu. The default queue still shows only
+uncalled assigned parcels. Including saved outcomes preserves server pagination, assignment,
+branch, search, and payment filters; contacted rows cannot be selected for another bulk outcome.
+The resend dialog shows the saved outcome read-only, defaults SMS on/email off, and optionally
+includes the saved second receiver (default on when present). At least one channel is required.
+Sending disables the controls and guards against a second click while the request is pending.
+Success closes the dialog; failed or zero-send attempts leave it open with diagnostic feedback.
+
+`POST /events/parcel-status-call/resend` requires the Notification Hub module and either
+`CanSendCallCenterNotifications` or `CanReadCallCenterParcelStatus`. It rechecks the authenticated
+company, destination branch, current call-center assignee, non-deleted parcel, call timestamp,
+and expected outcome before sending. Only saved Awaiting Pickup, Home Delivery Requested, or
+Customer Contacted outcomes are eligible. Changed, uncalled, or progressed outcomes return 409;
+missing/out-of-scope parcels return 404; missing context or both channels disabled returns 400.
+Each explicit resend creates new dispatch history and an audit entry with `isResend: true`.
+It uses current saved recipients and configured templates without updating the parcel outcome,
+call timestamp, assignments, receiver details, or payments. It is a manual new send, including
+previously successful recipients when selected, with no automatic retries. Mobile has no new
+resend control; its existing save workflow is unchanged. No migration is required.
+
+## Location name and telephone SMS variables
+
+All application SMS event definitions and bulk SMS templates expose `{{locationName}}`
+and `{{locationPhone}}`. The variable buttons are generated from the shared/event catalogs,
+including previously customized events. Existing bodies are preserved; edit a template to
+include the new tokens. Unknown variables remain rejected and OTP bodies still require `{{otp}}`.
+
+Each location has its own optional `telephone` (maximum 30 characters, stored as text to
+preserve leading zeroes and international prefixes), editable in Locations on web/desktop.
+Apply migration `0089_location_telephone` before running the updated backend; existing rows
+remain null until configured. See [location contact settings](PLATFORM_AND_ACCESS.md#location-telephone).
+There is no fallback to the branch telephone: `{{branchPhone}}` keeps its existing meaning.
+
+- Bulk/campaign SMS uses the dispatching user's assigned active location in their company/branch.
+- Call outcomes, resends, and receiver OTP use the parcel's assigned active pickup location
+  in its company/destination branch. Both receiver choices use the same location contact.
+- Queue tickets use the queue location contact. With no queue location, the existing branch-name
+  location label remains, while locationPhone is empty. A deleted or out-of-scope assigned
+  queue location rejects ticket creation before queue or SMS changes.
+- Digital receipts use the assigned pickup location name/telephone. The legacy `{{location}}`
+  still uses the receipt's pickup label or home-delivery address; `{{locationName}}` identifies
+  the pickup location even for home delivery. No assigned pickup location means empty new tokens.
+  Contact data is resolved when generating messages; the public receipt summary is unchanged.
+
+`{{location}}` remains a compatible name alias for bulk/ordinary parcel SMS. Missing location
+or telephone renders as an empty string without an unresolved token. Lookup rejects foreign,
+mismatched-branch, or deleted locations rather than using another location's contact.
+No new sending permissions or module gates are introduced. Native mobile dispatches use the
+same server variables; no native location-management or SMS-template screen is added.
+
+Validation: `tests/utils/sms-template-variables.spec.ts`, `campaign-template-values.test.ts`,
+`sms-event-definitions.test.ts`, `services/sms-location-variables.test.ts`, receipt message tests,
+and `tests/server/sms-location.spec.ts` cover catalog acceptance, rendering, saved text values,
+clearing/omission, migration idempotence and scoped lookups. Integration tests require
+`SMS_LOCATION_TEST=1 TEST_DATABASE_URL=postgres://localhost/vipex_sms_location_test` against
+that dedicated empty local database; its tables are dropped after testing. SMS dispatch tests
+mock the provider and send no real messages.

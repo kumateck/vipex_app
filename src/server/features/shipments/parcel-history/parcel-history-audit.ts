@@ -1,3 +1,4 @@
+import { mapChargeCorrectionHistory } from './parcel-charge-correction-history';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import { asRecord, humanize, joinParts, money, text } from './parcel-history-format';
@@ -53,11 +54,47 @@ export function isArrivalAudit(entry: AuditEntry) {
 }
 
 export function mapAuditEntry(entry: AuditEntry): ParcelHistoryDraft[] {
+  const chargeCorrection = mapChargeCorrectionHistory(entry);
+  if (chargeCorrection) return chargeCorrection;
   if (TABLE_SOURCED_PREFIXES.some((prefix) => entry.action.startsWith(prefix))) return [];
   const meta = asRecord(entry.metadata);
   const message = text(entry.message);
 
   switch (entry.action) {
+    case 'PARCEL_RECEIVING_OFFICE_CHANGED':
+      return [
+        draft(entry, {
+          category: 'edit',
+          title: message ?? 'Receiving office updated',
+          branchId: text(meta.branchId),
+          description: text(meta.previousReceivingOfficeName)
+            ? `Previous office: ${meta.previousReceivingOfficeName}`
+            : null,
+        }),
+      ];
+    case 'PARCEL_HANDOVER_NOTE_SAVED':
+      return [
+        draft(entry, {
+          category: 'edit',
+          title: message ?? 'Handover note saved',
+        }),
+      ];
+    case 'PARCEL_CUSTOMER_CORRECTED':
+      return [
+        draft(entry, {
+          category: 'edit',
+          title: `${humanize(String(meta.party ?? 'customer'))} corrected`,
+          description: joinParts([
+            text(asRecord(meta.previous).fullname) &&
+              `Previous customer: ${text(asRecord(meta.previous).fullname)}`,
+            text(asRecord(meta.customer).fullname) &&
+              `Customer: ${text(asRecord(meta.customer).fullname)}`,
+            text(asRecord(meta.customer).telephone) &&
+              `Telephone: ${text(asRecord(meta.customer).telephone)}`,
+            text(meta.reason) && `Reason: ${text(meta.reason)}`,
+          ]),
+        }),
+      ];
     case 'PARCEL_UPDATED': {
       const patch = asRecord(meta.patch);
       const drafts: ParcelHistoryDraft[] = [];
@@ -67,10 +104,14 @@ export function mapAuditEntry(entry: AuditEntry): ParcelHistoryDraft[] {
           draft(entry, {
             category: 'status',
             title: `Status changed to ${parcelStatusLabel(patch.status)}`,
-            description:
+            description: joinParts([
               typeof previous === 'number' && previous !== patch.status
                 ? `From ${parcelStatusLabel(previous)}`
                 : null,
+              meta.signatureCaptured === true && patch.status === ParcelStatus.DELIVERED_BY_OFFICE
+                ? `${meta.handoverTarget === 'second' ? 'Second' : 'Main'} receiver signature captured`
+                : null,
+            ]),
           }),
         );
       }

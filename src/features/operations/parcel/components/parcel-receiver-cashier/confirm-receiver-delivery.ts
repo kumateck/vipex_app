@@ -13,6 +13,7 @@ type ConfirmReceiverDeliveryArgs = {
   storagePaymentAmount: string;
   receiverDuePsw: number;
   storageOutstandingPsw: number;
+  hasOpenStorageClearance?: boolean;
   canWaiveStorageAccrual: boolean;
   handoverTarget: HandoverTarget;
   mainCardMode: CardMode;
@@ -32,6 +33,8 @@ type ConfirmReceiverDeliveryArgs = {
   destinationLocationName: string;
   isReceiverOtpRequired: boolean;
   receiverOtpVerificationToken: string;
+  otpAuthorizationId?: string;
+  requestSignature?: boolean;
   momoTransactionId?: string | null;
   addCustomerCard: (args: {
     customerId: string;
@@ -45,15 +48,22 @@ type ConfirmReceiverDeliveryArgs = {
     storageAmountCedis: number | null;
     method: number;
     confirmedBy: string;
+    requestSignature?: boolean;
+    expectedReceiverId?: string;
+    expectedSecondReceiverId?: string | null;
+    handoverTarget?: HandoverTarget;
     cardId: string | null;
     cardNumber: string | null;
     secondReceiverId: string | null;
     secondCardId: string | null;
     secondCardNumber: string | null;
     receiverOtpVerificationToken?: string;
+    otpAuthorizationId?: string;
     receiverOtpTarget?: HandoverTarget;
     momoTransactionId?: string | null;
   }) => Promise<{
+    awaitingSignature?: boolean;
+    handoverId?: string;
     payment: {
       amounts: {
         vatCedis: number;
@@ -85,6 +95,7 @@ export async function confirmReceiverDelivery({
   storagePaymentAmount,
   receiverDuePsw,
   storageOutstandingPsw,
+  hasOpenStorageClearance = false,
   canWaiveStorageAccrual,
   handoverTarget,
   mainCardMode,
@@ -104,13 +115,15 @@ export async function confirmReceiverDelivery({
   destinationLocationName,
   isReceiverOtpRequired,
   receiverOtpVerificationToken,
+  otpAuthorizationId,
+  requestSignature,
   momoTransactionId,
   addCustomerCard,
   createCustomer,
   collectReceiverAndDeliver,
 }: ConfirmReceiverDeliveryArgs) {
   if (!pickerStaffId) throw new Error('Select shelf picker staff');
-  if (isReceiverOtpRequired && !receiverOtpVerificationToken) {
+  if (isReceiverOtpRequired && !otpAuthorizationId && !receiverOtpVerificationToken) {
     throw new Error('Verify the receiver OTP before completing handover');
   }
 
@@ -124,6 +137,11 @@ export async function confirmReceiverDelivery({
     );
   }
 
+  if (hasOpenStorageClearance && storageOutstandingPsw > 0) {
+    throw new Error(
+      'A storage fee clearance for this parcel is awaiting approval or finance execution. Handover is blocked until finance executes or rejects it.',
+    );
+  }
   const storageAmount = Number(storagePaymentAmount || 0);
   if (storageOutstandingPsw > 0 && (Number.isNaN(storageAmount) || storageAmount <= 0)) {
     throw new Error(
@@ -175,6 +193,10 @@ export async function confirmReceiverDelivery({
     storageAmountCedis: storageOutstandingPsw > 0 ? storageAmount : null,
     method: Number(paymentMethod),
     confirmedBy: pickerStaffId,
+    requestSignature,
+    expectedReceiverId: selectedParcel.receiverId,
+    expectedSecondReceiverId: selectedParcel.secondReceiverId ?? null,
+    handoverTarget,
     cardId: mainCard?.cardId ?? null,
     cardNumber: mainCard?.cardNumber ?? null,
     secondReceiverId: secondReceiverId ?? null,
@@ -183,10 +205,16 @@ export async function confirmReceiverDelivery({
     // Must match the fixed 'main' target the OTP was requested/verified
     // against (see use-receiver-otp-actions.ts) — not handoverTarget, which
     // only records who physically collected the parcel.
-    receiverOtpVerificationToken: isReceiverOtpRequired ? receiverOtpVerificationToken : undefined,
+    otpAuthorizationId,
+    receiverOtpVerificationToken:
+      isReceiverOtpRequired && !otpAuthorizationId ? receiverOtpVerificationToken : undefined,
     receiverOtpTarget: isReceiverOtpRequired ? 'main' : undefined,
     momoTransactionId: momoTransactionId ?? null,
   });
+
+  if (result.awaitingSignature) {
+    return { awaitingSignature: true as const, handoverId: result.handoverId };
+  }
 
   if (receiverDuePsw > 0 && !result.payment) {
     throw new Error('Payment completed without a tax breakdown; receipt was not generated');
@@ -210,6 +238,7 @@ export async function confirmReceiverDelivery({
   const senderPaidCedis = Math.max(totalChargeCedis - receiverPaidCedis, 0);
 
   return {
+    awaitingSignature: false as const,
     receipt: buildReceiverReceiptData({
       parcel: selectedParcel,
       receivedByName,

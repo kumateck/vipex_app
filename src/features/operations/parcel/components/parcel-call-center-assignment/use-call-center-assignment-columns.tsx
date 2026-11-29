@@ -1,3 +1,5 @@
+import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
+import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +58,11 @@ export function useCallCenterAssignmentColumns({
       cell: ({ row }) => (
         <div className="space-y-1">
           <div className="font-mono font-medium">{row.original.bookingCode}</div>
+          <ParcelHandoverNoteAction
+            parcelId={row.original.id}
+            hasHandoverNote={row.original.hasHandoverNote}
+            handoverNoteCritical={row.original.handoverNoteCritical}
+          />
           <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
         </div>
       ),
@@ -88,6 +95,13 @@ export function useCallCenterAssignmentColumns({
             </div>
           ) : null}
         </div>
+      ),
+    },
+    {
+      id: 'pickupLocation',
+      header: 'Pickup Location / Office',
+      cell: ({ row }) => (
+        <ParcelPickupOffice parcel={row.original} showLabel={false} fallback="-" />
       ),
     },
     {

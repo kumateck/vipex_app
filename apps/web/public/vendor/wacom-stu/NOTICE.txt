@@ -1,0 +1,7 @@
+wgssStuSdk.js and q.js come from the Wacom STU-SigCaptX samples,
+revision 2995124b4cca315a1cffae211f4acf6a41b9e987, samples/demobuttons. Whitespace has been normalized.
+https://github.com/Wacom-Developer/stu-sdk-sigcaptx-samples/tree/2995124b4cca315a1cffae211f4acf6a41b9e987/samples/demobuttons
+
+See WACOM-LICENSE.txt and the copyright notices in the scripts. Q includes
+MIT-licensed work by Kris Kowal and Tyler Close and Apache-licensed work by
+Google Inc. See Q-LICENSE.txt and APACHE-2.0.txt.

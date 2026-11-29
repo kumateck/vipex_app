@@ -9,6 +9,7 @@ import HomeTabScreen from '../../../../../app/(app)/(tabs)/index';
 import ChatTabScreen from '../../../../../app/(app)/(tabs)/chat';
 import OperationsTabScreen from '../../../../../app/(app)/(tabs)/operations';
 import ProfileTabScreen from '../../../../../app/(app)/(tabs)/profile';
+import ParcelCreateOtherScreen from '../../../../../app/(app)/parcel-create-other';
 import ParcelCreateScreen from '../../../../../app/(app)/parcel-create';
 import SuperSearchScreen from '../../../../../app/(app)/super-search';
 import QueueScreen from '../../../../../app/(app)/queue';
@@ -26,9 +27,15 @@ import ReceiveConsignmentsScreen from '../../../../../app/(app)/receive-consignm
 import ReceiveConsignmentSessionScreen from '../../../../../app/(app)/receive-consignment/[consignmentId]';
 import SelfServiceAgentScreen from '../../../../../app/(app)/self-service';
 import CallCenterFollowUpScreen from '../../../../../app/(app)/call-center-follow-up';
+import CallCenterAssignmentNotesScreen from '../../../../../app/(app)/call-center-assignment';
+import ShelfPickerNotesScreen from '../../../../../app/(app)/shelf-picker-update';
 import ReceiveDiscrepanciesScreen from '../../../../../app/(app)/receive-discrepancies';
 import DeliveryChangeReviewScreen from '../../../../../app/(app)/delivery-change-reviews';
 import MobileCustomerDirectoryScreen from '../../../../../app/(app)/customers';
+import OfficePickupScreen from '../../../../../app/(app)/office-pickup';
+
+import ReceiverSignaturesScreen from '../../../../../app/(app)/receiver-signatures';
+import ReceiverCashierNotesScreen from '../../../../../app/(app)/receiver-cashier';
 
 const Drawer = createDrawerNavigator();
 const Tabs = createBottomTabNavigator();
@@ -126,6 +133,11 @@ export function MobileAppDrawer() {
         options={{ title: 'Create Parcel', headerShown: false }}
       />
       <Drawer.Screen
+        name="ParcelCreateOther"
+        component={ParcelCreateOtherScreen}
+        options={{ title: 'Other Customer Booking', headerShown: false }}
+      />
+      <Drawer.Screen
         name="SuperSearch"
         component={SuperSearchScreen}
         options={{ title: 'Super Search' }}
@@ -188,6 +200,16 @@ export function MobileAppDrawer() {
         options={{ title: 'Call Center Follow-up', drawerItemStyle: hidden }}
       />
       <Drawer.Screen
+        name="CallCenterAssignmentNotes"
+        component={CallCenterAssignmentNotesScreen}
+        options={{ title: 'Call Center Assignment', drawerItemStyle: hidden }}
+      />
+      <Drawer.Screen
+        name="ShelfPickerNotes"
+        component={ShelfPickerNotesScreen}
+        options={{ title: 'Shelf Picker Update', drawerItemStyle: hidden }}
+      />
+      <Drawer.Screen
         name="ReceiveDiscrepancies"
         component={ReceiveDiscrepanciesScreen}
         options={{ title: 'Receiving Discrepancies', drawerItemStyle: hidden }}
@@ -201,6 +223,21 @@ export function MobileAppDrawer() {
         name="Customers"
         component={MobileCustomerDirectoryScreen}
         options={{ title: 'Customers', drawerItemStyle: hidden }}
+      />
+      <Drawer.Screen
+        name="ReceiverCashierNotes"
+        component={ReceiverCashierNotesScreen}
+        options={{ title: 'Receiver Cashier', drawerItemStyle: hidden }}
+      />
+      <Drawer.Screen
+        name="ReceiverSignatures"
+        component={ReceiverSignaturesScreen}
+        options={{ title: 'Receiver Signatures', drawerItemStyle: hidden }}
+      />
+      <Drawer.Screen
+        name="OfficePickup"
+        component={OfficePickupScreen}
+        options={{ title: 'Waiting for Pickup', drawerItemStyle: hidden }}
       />
       <Drawer.Screen
         name="CommunicationThread"

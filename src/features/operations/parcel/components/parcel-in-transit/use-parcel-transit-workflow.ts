@@ -76,7 +76,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   }, [serverFilters]);
 
   const handleMarkAsArrived = useCallback(
-    async (parcel: ParcelSearchRow) => {
+    async (parcel: ParcelSearchRow, receivingOfficeId?: string) => {
       if (!user?.id) {
         toast.error('Your user account could not be identified');
         return;
@@ -84,6 +84,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
       await markParcelReceived({
         id: parcel.id,
         receivedBy: user.id,
+        receivingOfficeId,
         status: ParcelStatus.ARRIVED_AT_DESTINATION,
       }).unwrap();
       toast.success(`Received ${parcel.bookingCode}`);
@@ -93,6 +94,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
 
   const { data, isLoading, refetch } = useSearchParcelsQuery(query, {
     skip: !companyId || !branchId,
+    refetchOnMountOrArgChange: view === 'incoming',
   });
   const rows = data?.data ?? EMPTY_ROWS;
   const batchArrival = useIncomingParcelBatchArrival({ rows, onArrived: refetch });
@@ -102,6 +104,16 @@ export function useParcelTransitWorkflow(view: InTransitView) {
       event.preventDefault();
       const term = searchInput.trim();
       batchArrival.clearSelection();
+      if (
+        view === 'incoming' &&
+        companyId &&
+        branchId &&
+        term === (query.search ?? '') &&
+        query.page === 1
+      ) {
+        void refetch();
+        return;
+      }
       setQuery((prev) => ({
         ...prev,
         page: 1,
@@ -109,7 +121,17 @@ export function useParcelTransitWorkflow(view: InTransitView) {
         filters: serverFilters,
       }));
     },
-    [batchArrival, searchInput, serverFilters],
+    [
+      batchArrival,
+      branchId,
+      companyId,
+      query.page,
+      query.search,
+      refetch,
+      searchInput,
+      serverFilters,
+      view,
+    ],
   );
 
   const handleRequestChange = useCallback(
@@ -136,17 +158,20 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     { companyId },
     { skip: !companyId },
   );
-  const handleConfirmMarkAsArrived = useCallback(async () => {
-    if (!arrivalConfirmationParcel) return;
-    try {
-      await handleMarkAsArrived(arrivalConfirmationParcel);
-      batchArrival.removeSelection(arrivalConfirmationParcel.id);
-      await refetch();
-      setArrivalConfirmationParcel(null);
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to update parcel status');
-    }
-  }, [arrivalConfirmationParcel, batchArrival, handleMarkAsArrived, refetch]);
+  const handleConfirmMarkAsArrived = useCallback(
+    async (receivingOfficeId?: string) => {
+      if (!arrivalConfirmationParcel) return;
+      try {
+        await handleMarkAsArrived(arrivalConfirmationParcel, receivingOfficeId);
+        batchArrival.removeSelection(arrivalConfirmationParcel.id);
+        await refetch();
+        setArrivalConfirmationParcel(null);
+      } catch (error) {
+        toast.error(getApplicationErrorMessage(error, '') || 'Failed to update parcel status');
+      }
+    },
+    [arrivalConfirmationParcel, batchArrival, handleMarkAsArrived, refetch],
+  );
   const branchNameById = useMemo(
     () => new Map(branchOptions.map((branch) => [branch.id, branch.name])),
     [branchOptions],

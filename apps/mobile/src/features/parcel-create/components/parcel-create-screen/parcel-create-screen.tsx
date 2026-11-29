@@ -1,6 +1,6 @@
 import { AppScreen } from '@mobile/components/screen';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
-import { AppButton, MobileNoAccess } from '@mobile/components/ui/mobile';
+import { AppButton, AppLabel, MobileNoAccess } from '@mobile/components/ui/mobile';
 import { PaymentResponsibility } from '@mobile/constants/payment';
 import { CustomerLookupCard } from '../../customer-lookup-card';
 import { ParcelCreateHeader } from '../parcel-create-header';
@@ -13,19 +13,30 @@ import { ParcelBookingFields } from './parcel-booking-fields';
 import { StickerRetryActions } from './sticker-retry-actions';
 
 export function ParcelCreateScreen() {
+  return <ParcelCreateBookingScreen />;
+}
+
+export function ParcelCreateBookingScreen({
+  nonIndividualSender = false,
+}: {
+  nonIndividualSender?: boolean;
+}) {
   const { payment } = useLocalSearchParams<{ payment?: string }>();
   const initialPaymentResponsibility = getInitialMobilePaymentResponsibility(payment);
   return (
     <ParcelCreateForm
       key={initialPaymentResponsibility}
+      nonIndividualSender={nonIndividualSender}
       initialPaymentResponsibility={initialPaymentResponsibility}
     />
   );
 }
 function ParcelCreateForm({
   initialPaymentResponsibility,
+  nonIndividualSender,
 }: {
   initialPaymentResponsibility: MobilePaymentResponsibility;
+  nonIndividualSender: boolean;
 }) {
   const {
     canCreate,
@@ -53,6 +64,9 @@ function ParcelCreateForm({
     isLoadingBranches,
     locationOptions,
     isLoadingLocations,
+    pickupLocationError,
+    locationsFailed,
+    retryLocations,
     isSubmitting,
     printSticker,
     setPrintSticker,
@@ -61,7 +75,8 @@ function ParcelCreateForm({
     stickerPrint,
     handleSubmit,
     chargeAgent,
-  } = useParcelCreateWorkflow(initialPaymentResponsibility);
+    exemption,
+  } = useParcelCreateWorkflow(initialPaymentResponsibility, nonIndividualSender);
   if (!canCreate || isHeadOffice) {
     return (
       <AppScreen scrollable={false}>
@@ -79,7 +94,10 @@ function ParcelCreateForm({
 
   return (
     <AppScreen>
-      <ParcelCreateHeader paymentResponsibility={paymentResponsibility} />
+      <ParcelCreateHeader
+        paymentResponsibility={paymentResponsibility}
+        nonIndividualSender={nonIndividualSender}
+      />
       <CustomerLookupCard title="Sender" lookup={sender} />
       <CustomerLookupCard title="Recipient" lookup={receiver} />
       <ParcelBookingFields
@@ -93,6 +111,7 @@ function ParcelCreateForm({
         parcelValue={parcelValue}
         charge={charge}
         chargeAgent={chargeAgent}
+        exemption={exemption}
         callSender={callSender}
         paymentResponsibility={paymentResponsibility}
         printSticker={printSticker}
@@ -116,16 +135,28 @@ function ParcelCreateForm({
           if (value !== PaymentResponsibility.RECIPIENT) setPrintSticker(false);
         }}
       />
+      {destinationBranchId && pickupLocationError ? (
+        <AppLabel>{pickupLocationError}</AppLabel>
+      ) : null}
+      {locationsFailed ? (
+        <AppButton title="Retry pickup locations" variant="plain" onPress={retryLocations} />
+      ) : null}
       <AppButton
         title={
           isSubmitting
             ? 'Creating...'
-            : paymentResponsibility === PaymentResponsibility.SENDER
-              ? 'Create Paid Booking'
-              : 'Create TobePaid Booking'
+            : exemption.exemptionType != null
+              ? 'Create Exempt Booking'
+              : paymentResponsibility === PaymentResponsibility.SENDER
+                ? 'Create Paid Booking'
+                : 'Create TobePaid Booking'
         }
         onPress={() => void handleSubmit()}
-        disabled={isSubmitting}
+        disabled={
+          isSubmitting ||
+          Boolean(pickupLocationError) ||
+          (nonIndividualSender && !sender.customerId)
+        }
         loading={isSubmitting}
       />
       <StickerRetryActions

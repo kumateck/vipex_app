@@ -1,15 +1,49 @@
-import { and, asc, eq, isNull, max, sql } from 'drizzle-orm';
+import { receivingOfficeJoin } from '../shipments/parcel-receiving-office/projection';
+import { and, asc, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
-import { customers, parcels, pickupQueues } from '@/db/schemas';
+import { handoverNoteProjection } from '../shipments/handover-note/projection';
+import {
+  customers,
+  locations,
+  parcels,
+  ParcelStatus,
+  pickupQueues,
+  receivingOffices,
+} from '@/db/schemas';
 
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
+
+export async function lockPickupQueueParcelRepo(parcelId: string, executor: DbExecutor) {
+  const [parcel] = await executor
+    .select({
+      status: parcels.status,
+      pickupLocationId: parcels.pickupLocationId,
+      destinationId: parcels.destinationId,
+      hasPendingReceiverHandover: sql<boolean>`${parcels.pendingReceiverHandover} is not null`,
+    })
+    .from(parcels)
+    .where(and(eq(parcels.id, parcelId), eq(parcels.isDeleted, false)))
+    .for('update');
+  return parcel;
+}
+
+export async function lockPickupQueueNumberRepo(
+  branchId: string,
+  locationId: string | null,
+  queueDate: Date,
+  executor: DbExecutor,
+) {
+  const scope = `pickup-queue:${branchId}:${locationId ?? ''}:${queueDate.toISOString()}`;
+  await executor.execute(sql`select pg_advisory_xact_lock(hashtextextended(${scope}, 0))`);
+}
 
 export async function getPickupQueueByParcelRepo(parcelId: string, executor: DbExecutor = db) {
   const [row] = await executor
     .select()
     .from(pickupQueues)
     .where(and(eq(pickupQueues.parcelId, parcelId), isNull(pickupQueues.endedAt)))
+    .orderBy(desc(pickupQueues.queueDate), desc(pickupQueues.queuedAt), desc(pickupQueues.id))
     .limit(1);
   return row ?? null;
 }
@@ -69,22 +103,19 @@ export async function createPickupQueueRepo(
   return row ?? null;
 }
 
-export async function updatePickupQueueRepo(
-  id: string,
-  patch: Partial<typeof pickupQueues.$inferInsert>,
+export async function endOpenPickupQueuesRepo(
+  input: { parcelId: string; endedBy?: string | null },
   executor: DbExecutor = db,
 ) {
-  const [row] = await executor
+  const endedAt = new Date();
+  await executor
     .update(pickupQueues)
-    .set({ ...patch, updatedAt: new Date() })
-    .where(eq(pickupQueues.id, id))
-    .returning();
-  return row ?? null;
+    .set({ endedAt, endedBy: input.endedBy ?? null, updatedAt: endedAt })
+    .where(and(eq(pickupQueues.parcelId, input.parcelId), isNull(pickupQueues.endedAt)));
 }
 
 export async function listActivePickupQueuesForBranchRepo(
-  branchId: string,
-  paymentBucket?: string | null,
+  input: { branchId: string; paymentBucket?: string | null; queueDate?: Date },
   executor: DbExecutor = db,
 ) {
   const receiver = alias(customers, 'receiver');
@@ -112,6 +143,9 @@ export async function listActivePickupQueuesForBranchRepo(
       trackingCode: parcels.trackingCode,
       bookingCode: parcels.bookingCode,
       parcelDetails: parcels.parcelDetails,
+      ...handoverNoteProjection,
+      pickupLocationName: locations.name,
+      receivingOfficeName: receivingOffices.name,
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       chargePsw: parcels.chargePsw,
       callSender: parcels.callSender,
@@ -120,12 +154,18 @@ export async function listActivePickupQueuesForBranchRepo(
     })
     .from(pickupQueues)
     .innerJoin(parcels, eq(parcels.id, pickupQueues.parcelId))
+    .leftJoin(locations, eq(locations.id, parcels.pickupLocationId))
+    .leftJoin(receivingOffices, receivingOfficeJoin)
     .leftJoin(receiver, eq(receiver.id, parcels.receiverId))
     .where(
       and(
-        eq(pickupQueues.branchId, branchId),
+        eq(pickupQueues.branchId, input.branchId),
         isNull(pickupQueues.endedAt),
-        paymentBucket ? eq(pickupQueues.paymentBucket, paymentBucket) : undefined,
+        eq(parcels.status, ParcelStatus.AWAITING_PICKUP),
+        eq(parcels.isDeleted, false),
+        isNull(parcels.pendingReceiverHandover),
+        input.paymentBucket ? eq(pickupQueues.paymentBucket, input.paymentBucket) : undefined,
+        input.queueDate ? eq(pickupQueues.queueDate, input.queueDate) : undefined,
       ),
     )
     .orderBy(asc(pickupQueues.queuedAt), asc(pickupQueues.queueNumber));

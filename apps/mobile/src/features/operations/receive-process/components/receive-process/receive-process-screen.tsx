@@ -1,3 +1,6 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { ReceivingOfficeField } from '@mobile/features/operations/parcel-receiving-office';
+import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { AppScreen } from '@mobile/components/screen';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -21,6 +24,9 @@ export function ReceiveProcessScreen() {
   const {
     canView,
     canEdit,
+    canConfirmArrival,
+    office,
+    needsOffice,
     router,
     busy,
     parcel,
@@ -80,6 +86,17 @@ export function ReceiveProcessScreen() {
           <View style={styles.detailList}>
             <DetailRow first label="Booking" value={parcel.bookingCode} />
             <DetailRow
+              label="Pickup location"
+              value={
+                pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName) || '-'
+              }
+            />
+            <ParcelHandoverNoteAction
+              parcelId={parcel.id}
+              hasHandoverNote={parcel.hasHandoverNote}
+              handoverNoteCritical={parcel.handoverNoteCritical}
+            />
+            <DetailRow
               label="Sender"
               value={`${parcel.senderName ?? '-'} (${parcel.senderPhone ?? '-'})`}
             />
@@ -130,6 +147,13 @@ export function ReceiveProcessScreen() {
             keyboardType="number-pad"
             maxLength={PHONE_DIGITS}
           />
+          {canEdit && canConfirmArrival ? (
+            <ReceivingOfficeField
+              {...office}
+              allowAutomatic={office.options.length <= 1}
+              disabled={arriveBusy}
+            />
+          ) : null}
           {!canEdit ? (
             <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
               You have view-only access. Editing and arrival confirmation are disabled.
@@ -166,7 +190,16 @@ export function ReceiveProcessScreen() {
           <AppButton
             title={arriveBusy ? 'Updating...' : 'Confirm Arrived'}
             onPress={() => void markArrived()}
-            disabled={busy || saveBusy || arriveBusy || !canEdit}
+            disabled={
+              busy ||
+              saveBusy ||
+              arriveBusy ||
+              !canEdit ||
+              !canConfirmArrival ||
+              office.isLoading ||
+              office.isError ||
+              needsOffice
+            }
             variant="secondary"
           />
         </View>

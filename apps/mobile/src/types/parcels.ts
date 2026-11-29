@@ -1,98 +1,112 @@
-export type ParcelSearchRow = {
-  id: string;
-  companyId?: string;
-  sourceId?: string;
-  sourceName?: string | null;
-  sourceLocationId?: string | null;
-  sourceLocationName?: string | null;
-  receiverId?: string;
-  trackingCode: string;
-  bookingCode: string;
-  parcelDetails: string;
-  parcelContent?: string | null;
-  senderName?: string | null;
-  senderPhone?: string | null;
-  receiverName?: string | null;
-  receiverPhone?: string | null;
-  receiverPhone2?: string | null;
-  secondReceiverId?: string | null;
-  destinationId: string;
-  destinationName?: string | null;
-  destinationLocationId?: string | null;
-  destinationLocationName?: string | null;
-  pickupLocationName?: string | null;
-  receivedAt?: string | null;
-  callSender?: boolean;
-  callCenterAssignedToUserId?: string | null;
-  callCenterAssignedToUserName?: string | null;
-  callCenterCalledAt?: string | null;
-  status: number;
-  chargePsw?: number;
-  parcelValuePsw?: number;
-  plannedToBePaidPsw: number;
-  pickupQueueId?: string | null;
-  pickupQueueCode?: string | null;
-  pickupQueueNumber?: number | null;
-  pickupQueuedAt?: string | null;
-  riderUserId?: string | null;
-  riderName?: string | null;
-  createdBy?: string | null;
-  createdByName?: string | null;
-  isDeleted?: boolean;
-  deletedAt?: string | null;
-  storageChargePsw?: number;
-  storageChargeDays?: number;
-  storageChargeStartAt?: string | null;
-};
-
-export type PickupQueueCard = {
-  id: string;
-  branchId: string;
-  parcelId: string;
-  paymentBucket: 'SP' | 'TP' | string;
-  queueDate: string;
-  queueNumber: number;
-  queueCode: string;
-  queuedBy: string;
-  queuedAt: string;
-  trackingCode: string;
-  bookingCode: string;
-  parcelDetails: string;
-  plannedToBePaidPsw: number;
-  chargePsw: number;
-  receiverName: string | null;
-  receiverPhone: string | null;
-};
-
-export type ParcelFullDetails = {
-  parcel: {
+import type {
+  RecordedParcelOffice,
+  ParcelReceivingOffice,
+} from '@/shared/shipments/receiving-office';
+import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
+export type ParcelSearchRow = ParcelHandoverNoteIndicator &
+  ParcelReceivingOffice & {
     id: string;
+    companyId?: string;
+    sourceId?: string;
+    sourceName?: string | null;
+    sourceLocationId?: string | null;
+    sourceLocationName?: string | null;
+    receiverId?: string;
     trackingCode: string;
     bookingCode: string;
-    status: number;
-    senderId: string;
-    receiverId: string;
-    sourceId: string;
-    destinationId: string;
     parcelDetails: string;
-    parcelContent: string;
-    parcelValuePsw: number;
-    chargePsw: number;
-    plannedToBePaidPsw: number;
-    createdAt: string;
-    receivedAt: string | null;
-    confirmedAt: string | null;
-    createdBy?: string | null;
-    processedBy?: string | null;
-    receivedBy?: string | null;
-    confirmedBy?: string | null;
-    shelfPickerStaffId?: string | null;
+    parcelContent?: string | null;
+    senderName?: string | null;
+    senderPhone?: string | null;
+    receiverName?: string | null;
+    receiverPhone?: string | null;
+    receiverPhone2?: string | null;
+    secondReceiverId?: string | null;
+    destinationId: string;
+    destinationName?: string | null;
+    destinationLocationId?: string | null;
+    destinationLocationName?: string | null;
+    receivedAt?: string | null;
     callSender?: boolean;
+    callCenterAssignedToUserId?: string | null;
+    callCenterAssignedToUserName?: string | null;
+    callCenterCalledAt?: string | null;
+    status: number;
+    chargeExemptCustomerType?: number | null;
+    relatedStaffNameSnapshot?: string | null;
+    chargePsw?: number;
+    parcelValuePsw?: number;
+    plannedToBePaidPsw: number;
+    pickupQueueId?: string | null;
+    pickupQueueCode?: string | null;
+    pickupQueueNumber?: number | null;
+    pickupQueueDate?: string | null;
+    pickupQueuedAt?: string | null;
+    riderUserId?: string | null;
+    riderName?: string | null;
+    createdBy?: string | null;
+    createdByName?: string | null;
     isDeleted?: boolean;
-    deletedBy?: string | null;
     deletedAt?: string | null;
-    deleteReason?: string | null;
+    storageChargePsw?: number;
+    storageChargeDays?: number;
+    storageChargeStartAt?: string | null;
   };
+
+export type PickupQueueCard = ParcelHandoverNoteIndicator &
+  ParcelReceivingOffice & {
+    id: string;
+    branchId: string;
+    parcelId: string;
+    paymentBucket: 'SP' | 'TP' | string;
+    queueDate: string;
+    queueNumber: number;
+    queueCode: string;
+    queuedBy: string;
+    queuedAt: string;
+    trackingCode: string;
+    bookingCode: string;
+    parcelDetails: string;
+    plannedToBePaidPsw: number;
+    chargePsw: number;
+    receiverName: string | null;
+    receiverPhone: string | null;
+  };
+
+export type ParcelFullDetails = {
+  parcel: ParcelHandoverNoteIndicator &
+    ParcelReceivingOffice &
+    RecordedParcelOffice & {
+      id: string;
+      trackingCode: string;
+      bookingCode: string;
+      status: number;
+      senderId: string;
+      receiverId: string;
+      sourceId: string;
+      destinationId: string;
+      parcelDetails: string;
+      parcelContent: string;
+      parcelValuePsw: number;
+      chargeExemptCustomerType?: number | null;
+      relatedStaffNameSnapshot?: string | null;
+      chargePsw: number;
+      plannedToBePaidPsw: number;
+      createdAt: string;
+      receivedAt: string | null;
+      confirmedAt: string | null;
+      handoverNoteEditable?: boolean;
+      createdBy?: string | null;
+      processedBy?: string | null;
+      receivedBy?: string | null;
+      confirmedBy?: string | null;
+      shelfPickerStaffId?: string | null;
+      callSender?: boolean;
+      isDeleted?: boolean;
+      deletedBy?: string | null;
+      deletedAt?: string | null;
+      deleteReason?: string | null;
+    };
   /** The parcel as list/search rows show it (names, phones, payer totals, holder). */
   summary?: (ParcelSearchRow & ParcelSummaryExtras) | null;
   /** User id -> full name for every person referenced in these details. */
@@ -101,6 +115,7 @@ export type ParcelFullDetails = {
     id: string;
     queueCode: string;
     queueNumber: number;
+    queueDate?: string;
     queuedAt: string;
     paymentBucket: string;
     queuedBy?: string | null;
@@ -132,6 +147,8 @@ export type ParcelFullDetails = {
     status: string;
     dropoffAddress: string | null;
     deliveredAt: string | null;
+    chargeExemptCustomerType?: number | null;
+    relatedStaffNameSnapshot?: string | null;
     chargePsw: number;
     amountPaidPsw: number;
     mode?: number;
@@ -194,70 +211,6 @@ export type ParcelFullDetails = {
   };
 };
 
-export type RiderDoorstepRecord = {
-  deliveryId: string;
-  parcelId: string;
-  trackingCode: string;
-  bookingCode: string;
-  parcelDetails: string;
-  parcelContent?: string | null;
-  receiverName?: string | null;
-  receiverPhone?: string | null;
-  receiverId?: string;
-  secondReceiverId?: string | null;
-  secondReceiverName?: string | null;
-  secondReceiverPhone?: string | null;
-  dropoffAddress?: string | null;
-  deliveryStatus: string;
-  deliveryFeePsw?: number;
-  amountPaidPsw?: number;
-  plannedToBePaidPsw?: number;
-  outstandingPrincipalPsw?: number;
-  outstandingDeliveryFeePsw?: number;
-  riderCollectedPrincipalPsw?: number;
-  riderCollectedDeliveryFeePsw?: number;
-  riderCollectionRecordedAt?: string | null;
-  principalCollectableAtCompletionPsw?: number;
-  deliveryFeeCollectableAtCompletionPsw?: number;
-  createdAt?: string;
-  updatedAt?: string;
-};
-
-export type RiderDoorstepResponse = {
-  rows: RiderDoorstepRecord[];
-  totals: {
-    expectedDeliveryFeePsw: number;
-    expectedToBePaidPsw: number;
-    expectedTotalPsw: number;
-  };
-};
-
-export type RiderBenchmarkResponse = {
-  rider: {
-    completionRate: number;
-    returnRate: number;
-    averagePaidPsw: number;
-    unresolvedOlderThanOneDay: number;
-    completedCount: number;
-    outstandingCount: number;
-    totalKnown: number;
-  };
-  branchAverage: {
-    completionRate: number;
-    returnRate: number;
-    averagePaidPsw: number;
-    unresolvedOlderThanOneDay: number;
-    completedCount: number;
-    outstandingCount: number;
-    totalKnown: number;
-  };
-  branch: {
-    id: string;
-    ridersCount: number;
-    samples: number;
-  };
-};
-
 /** List-row fields the details `summary` adds beyond the search row mobile already uses. */
 export type ParcelSummaryExtras = {
   senderPhone2?: string | null;
@@ -283,3 +236,9 @@ export type ParcelHistoryEvent = {
   actorName: string | null;
   branchName: string | null;
 };
+
+export type {
+  RiderBenchmarkResponse,
+  RiderDoorstepRecord,
+  RiderDoorstepResponse,
+} from './parcel-rider-types';

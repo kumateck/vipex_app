@@ -7,6 +7,8 @@ export const MobilePermissionKeys = {
   CanReadSenderPickupQueue: 'CanReadSenderPickupQueue',
   CanReadReceiverPickupQueue: 'CanReadReceiverPickupQueue',
   CanReadParcels: 'CanReadParcels',
+  CanCreateReceiverPayments: 'CanCreateReceiverPayments',
+  CanCompleteOfficePickup: 'CanCompleteOfficePickup',
   CanReadRiderCurrentParcels: 'CanReadRiderCurrentParcels',
   CanReadRiderHistory: 'CanReadRiderHistory',
   CanCompleteDoorstepDelivery: 'CanCompleteDoorstepDelivery',
@@ -22,6 +24,8 @@ export const MobilePermissionKeys = {
   CanReadSelfServiceBookings: 'CanReadSelfServiceBookings',
   CanCompleteSelfServiceBookings: 'CanCompleteSelfServiceBookings',
   CanReadCallCenterParcelStatus: 'CanReadCallCenterParcelStatus',
+  CanReadCallCenterAssignment: 'CanReadCallCenterAssignment',
+  CanReadShelfPickerUpdate: 'CanReadShelfPickerUpdate',
   CanMarkDoorstepCalled: 'CanMarkDoorstepCalled',
   CanReadCustomers: 'CanReadCustomers',
   CanUpdateCustomers: 'CanUpdateCustomers',
@@ -65,6 +69,15 @@ export const canViewSenderQueueBoard = (permissions: MobilePermissions) =>
 
 export const canSearchParcelsForQueue = canViewParcelSearch;
 export const canUseQueueModule = canViewQueueScreen;
+
+export const canCaptureReceiverSignature = (permissions: MobilePermissions) =>
+  hasPermission(permissions, MobilePermissionKeys.CanCreateReceiverPayments);
+
+export const canCompleteOfficePickup = (permissions: MobilePermissions) =>
+  hasPermission(permissions, MobilePermissionKeys.CanCompleteOfficePickup);
+
+export const canViewReceiverSignatures = (permissions: MobilePermissions) =>
+  canCaptureReceiverSignature(permissions) || canCompleteOfficePickup(permissions);
 
 export const canViewRiderCurrent = (permissions: MobilePermissions) =>
   hasPermission(permissions, MobilePermissionKeys.CanReadRiderCurrentParcels);
@@ -146,9 +159,13 @@ export function canViewOperationsHub(permissions: MobilePermissions): boolean {
     canCreateParcelBooking(permissions) ||
     canViewParcelSearch(permissions) ||
     canViewQueueScreen(permissions) ||
+    canCompleteOfficePickup(permissions) ||
+    canCaptureReceiverSignature(permissions) ||
     canViewReceiveScreen(permissions) ||
     canViewSelfServiceBookings(permissions) ||
     canViewCallCenterFollowUp(permissions) ||
+    hasPermission(permissions, MobilePermissionKeys.CanReadCallCenterAssignment) ||
+    hasPermission(permissions, MobilePermissionKeys.CanReadShelfPickerUpdate) ||
     canReviewDeliveryChanges(permissions) ||
     canViewCustomers(permissions)
   );

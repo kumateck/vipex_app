@@ -2,17 +2,30 @@ import { resolveMnotifyApiRoot } from '../utils';
 import { env } from '@/server/utils/env';
 import { buildMnotifySmsPayload, type SmsType } from '../sms-provider-payloads';
 import type { DeliveryResult } from '../types';
+import { readProviderHttpError } from '../utils/provider-http-error';
 
 const DEFAULT_API_URL = 'https://api.mnotify.com/api';
 const REQUEST_TIMEOUT_MS = 15_000;
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
-function safeError(value: string, apiKey: string) {
+function redactKey(value: string, apiKey: string) {
   return value
     .replaceAll(apiKey, '[REDACTED]')
     .replaceAll(encodeURIComponent(apiKey), '[REDACTED]')
-    .replace(/([?&]key=)[^\s&"']+/gi, '$1[REDACTED]')
-    .slice(0, 500);
+    .replace(/([?&]key=)[^\s&"']+/gi, '$1[REDACTED]');
+}
+
+const safeError = (value: string, apiKey: string) => redactKey(value, apiKey).slice(0, 500);
+
+async function getHttpError(response: Response, apiKey: string) {
+  if (response.status >= 500) {
+    return `mNotify service error (HTTP ${response.status}). Delivery acceptance could not be confirmed. Check mNotify delivery reports before retrying.`;
+  }
+  const { detail, contentType } = await readProviderHttpError(response, (value) =>
+    redactKey(value, apiKey),
+  );
+  const fallback = `No error details returned${contentType ? ` (content-type: ${contentType})` : ''}. Check the provider configuration or contact mNotify support.`;
+  return safeError(`mNotify API returned ${response.status}: ${detail || fallback}`, apiKey);
 }
 
 export async function sendMnotifySms(
@@ -39,7 +52,7 @@ export async function sendMnotifySms(
     url.searchParams.set('key', apiKey);
     const response = await request(url.toString(), {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify(
         buildMnotifySmsPayload({
           recipient: input.recipient,
@@ -53,10 +66,7 @@ export async function sendMnotifySms(
     if (!response.ok)
       return {
         status: 'failed',
-        errorMessage: safeError(
-          `mNotify API returned ${response.status}: ${await response.text()}`,
-          apiKey,
-        ),
+        errorMessage: await getHttpError(response, apiKey),
       };
     let payload: {
       code?: unknown;

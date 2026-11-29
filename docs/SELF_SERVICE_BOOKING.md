@@ -95,6 +95,13 @@ already network-addressed origins remain unchanged.
 
 Public responses must minimize personal data. Phone lookup must not expose a customer directory or fuzzy-search results.
 
+For a destination branch, the public form automatically selects its first active receiving
+location and does not let the customer change it (the location-options API orders locations by
+name, then ID). The server defaults an omitted location to that first location and rejects a
+different location even if a client is modified. Branches with no receiving locations cannot
+complete the required destination step. This keeps customer self-service location choice to one
+predictable pickup point.
+
 ## Draft Data
 
 A draft can contain:
@@ -135,6 +142,15 @@ Authenticated agents use permission-controlled routes to:
 2. Open a draft and inspect its submitted details.
 3. Claim it to reserve the draft in the staff queue.
 4. Confirm or add operational details and calculate the charge.
+   The completing officer can change the draft's pickup location to any active receiving location
+   at the destination branch while entering the charge. The web form shows the location selector
+   with destination details; mobile shows it beside the charge. Changing the destination branch
+   clears the old selection and auto-selects a sole receiving location. With several options,
+   staff must select a valid location. Pickup location is required on web, desktop and mobile
+   completion; loading, failed/empty location lists, and stale/invalid choices block completion.
+   The web Complete Booking button and submit handler both enforce this requirement. Failed
+   location lookups offer **Retry pickup locations**. Completion requests always send the
+   selected location ID, never an empty or NULL fallback.
    Select **Agent who charged the parcel** from active staff at the source branch. This is an
    explicit required selection on web, desktop, and mobile; it may differ from the completing
    officer. The resulting parcel stores `chargeAgentUserId`, separate from `createdBy` and
@@ -148,7 +164,23 @@ Authenticated agents use permission-controlled routes to:
 7. Complete the draft into the normal parcel workflow.
 8. Print the resulting documents or recover through reprint if printing fails.
 
+Charge entry and self-service completion preserve the agent as creator and queue the parcel for
+sender-cashier confirmation; sticker printing does not confirm the financial transaction. When
+one of two cashiers at the same location confirms a paid, split, or fully To Be Paid parcel,
+that cashier's active session owns its report entry, including agent-created bookings. Creator
+and charge agent remain separate. No new completion input or client-side session selection is
+required. QA: complete on web/mobile, verify the pending parcel is absent from cashier reports,
+then confirm as the second cashier and verify only their session includes it. See
+[cashier ownership](CASHIER_PAYMENTS_AND_SHIFTS.md#confirmation-owns-the-to-be-paid-report).
+
 Reading drafts uses `CanReadSelfServiceBookings`. Claiming, completing, or cancelling uses `CanCompleteSelfServiceBookings`.
+
+Location QA: selecting a public destination branch automatically selects its first receiving
+location (name, then ID), with no customer location choice; a crafted request with another
+receiving location is rejected.
+Verify branches with no receiving locations cannot submit. On web and mobile, complete a draft
+and change its pickup location to another receiving location; confirm the resulting parcel keeps
+the staff-selected location. Sending-only locations must never appear or pass validation.
 
 Printing a branch entry QR code uses `CanPrintSelfServiceQrCode`. This permission is listed under
 **Branch Network Management** and can be assigned to a Branch Manager without granting branch edit
@@ -214,7 +246,7 @@ After opening (and therefore claiming) a draft, a mobile completing agent can ta
 details** to correct everything the customer entered: sender and receiver name, phone and backup
 phone, destination branch, pickup location, parcel contents and declared value. Destination
 options exclude the source branch and head office; changing the branch clears the location. The
-form validates names, ten-digit phones, a destination branch, non-blank contents and a
+form validates names, ten-digit phones, a destination branch and receiving pickup location, non-blank contents and a
 non-negative value before enabling **Save booking details**. Saving refreshes the completion
 summary and queue; charge, charge agent, CS and payment choices already entered on the
 completion form are kept. The CS switch remains on the completion form.
@@ -295,8 +327,15 @@ Printing is manual, after the officer chooses the quantity. Web/desktop reuse th
 module and cashier-session print gates and desktop printer routing; mobile uses the phone's native
 print dialog. This action prints a sticker only and creates no invoice or payment. The label uses
 the corrected contacts, chosen destination, officer-entered parcel details and final CS choice.
-Receiver/split labels show the planned receiver amount; a sender-only label shows **PENDING** or
-**CREDIT**, never a paid receipt, because completion records no sender payment.
+Printing first verifies the current saved payment state. A full receiver-pay booking can print
+**TO BE PAID** with its balance. A split booking can print only after its sender contribution is
+recorded, or after full settlement. Sender pay-now completion is blocked until payment is recorded;
+approved credit requires a posted credit ledger entry. Only **PAID**, **TO BE PAID**, and **CREDIT**
+print. Unknown, missing, `PENDING` and `UNPAID` states never print. Verification/network failures
+leave the saved booking unchanged and permit retry; no print job or usage log is created. Every
+retry fetches fresh payment data, so recording payment then retrying in the completed panel uses
+the current state rather than the completion snapshot. Mobile also requires the `sticker_print`
+company module. See [Parcel Printing](PARCEL_PRINTING.md#verified-sticker-payment-status).
 
 Failed/cancelled printing leaves the completed panel available for another print attempt without
 calling completion again. Mobile blocks invalid/unsafe copy counts and printing until destination
@@ -337,7 +376,10 @@ is held in the current screen's memory; after leaving it, use the existing parce
   verify the officer's details survive. Open a second draft and confirm the details reset to blank.
 - Complete once on each client; print 1, 2 and 25 copies and verify the same saved tracking code,
   destination, backup phones, operational details and CS mark on every copy. Verify sender pay-now,
-  receiver, split and web credit labels; no sender payment or paid receipt is created by printing.
+  receiver, split and credit states. Block unpaid sender and unsettled split completion; record the
+  sender payment and retry without re-completing the draft. Only PAID, TO BE PAID with the current
+  receiver amount, and ledger-approved CREDIT may print. Legacy PENDING, missing state and failed
+  verification must open no print dialog or desktop job and create no usage log.
 - Cancel/fail the print and retry: the same booking remains, no second completion request is sent.
   On mobile, fail destination lookup and retry, then fail usage logging and retry only that log.
   Check disabled web sticker module and cashier-without-session print gates.
@@ -408,3 +450,7 @@ normalizes names/phones/value and excludes changing request IP and server timest
 submissions do not increment the booking count or daily counters. Using **New booking** intentionally
 starts another blank parcel form with its next token; the service does not merge separate intended
 parcels merely because they have the same sender or contents.
+
+## Exempt Customer Completion
+
+Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.

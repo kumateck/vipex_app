@@ -1,6 +1,7 @@
 export type CustomerLookupResult = {
   id: string;
   fullname: string;
+  customerType?: number;
   telephone?: string | null;
   telephone2?: string | null;
 };
@@ -19,12 +20,13 @@ export type LocationOption = {
 
 export type CreateBookingWithParcelsInput = {
   senderId: string;
+  nonIndividualSender?: boolean;
   status: number;
   deferSenderCashierCompletion?: boolean;
   completeToBePaid?: boolean;
   parcels: Array<{
     destinationId: string;
-    pickupLocationId?: string | null;
+    pickupLocationId: string;
     receiverId: string;
     status: number;
     parcelDetails: string;
@@ -33,6 +35,7 @@ export type CreateBookingWithParcelsInput = {
     parcelValueCedis?: number;
     chargeCedis?: number;
     chargeAgentUserId?: string | null;
+    relatedStaffId?: string | null;
     plannedToBePaidCedis?: number;
     senderPaymentCedis?: number;
     paymentResponsibility?: number;

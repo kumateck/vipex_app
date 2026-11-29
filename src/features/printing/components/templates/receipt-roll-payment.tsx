@@ -4,8 +4,19 @@ import { receiptTaxRows } from './receipt-tax-rows';
 import { isToBePaidDeliveryReceipt } from './invoice-a5-template.utils';
 
 export function ReceiptRollPayment(props: InvoiceA5TemplateProps) {
+  if (props.isChargeExempt) return <strong>PAYMENT STATUS: EXEMPT — NO PAYMENT DUE</strong>;
   const money = props.formatMoney;
   const unpaid = isToBePaidDeliveryReceipt(props);
+  if (props.settlementMode === 'CREDIT')
+    return (
+      <>
+        <strong>PAYMENT STATUS: CREDIT</strong>
+        <ReceiptRollAmount
+          label="Amount charged to credit account"
+          value={money(props.totalChargeCedis)}
+        />
+      </>
+    );
   if (unpaid)
     return (
       <>

@@ -1,3 +1,5 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical } from 'lucide-react';
@@ -27,6 +29,11 @@ export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueu
         cell: ({ row }) => (
           <div className="space-y-1">
             <span>{row.original.bookingCode}</span>
+            <ParcelHandoverNoteAction
+              parcelId={row.original.id}
+              hasHandoverNote={row.original.hasHandoverNote}
+              handoverNoteCritical={row.original.handoverNoteCritical}
+            />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),
@@ -76,7 +83,12 @@ export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueu
         header: 'Destination',
         cell: ({ row }) => (
           <div className="leading-tight">
-            <p className="font-medium">{row.original.pickupLocationName ?? '-'}</p>
+            <p className="font-medium">
+              {pickupOfficeLabel(
+                row.original.pickupLocationName,
+                row.original.receivingOfficeName,
+              ) || '-'}
+            </p>
             <p className="text-muted-foreground text-xs">{row.original.destinationName ?? '-'}</p>
           </div>
         ),
@@ -98,7 +110,7 @@ export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueu
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="outline" className="h-8 w-8">
+              <Button size="icon" variant="outline" aria-label="Parcel actions" className="h-8 w-8">
                 <EllipsisVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

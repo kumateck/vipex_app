@@ -16,10 +16,16 @@ import {
   requireAuth,
   requirePermissions,
 } from '@/server/plugins/auth';
+import { parcelBatchHandoverRoutes } from '../parcel-batch-handover';
+import { receiverHandoverRoutes } from './receiver-handover.routes';
 import { PermissionKeys } from '@/shared/permissions/constants';
+import { receiverOtpSessionRoutes } from '../parcel-receiver-otp';
 
 export const paymentsRoutes = new Elysia({ name: 'payments' })
   .use(authPlugin)
+  .use(receiverHandoverRoutes)
+  .use(parcelBatchHandoverRoutes)
+  .use(receiverOtpSessionRoutes)
   .post(
     '/',
     async ({ body, set, user }) => {
@@ -122,7 +128,12 @@ export const paymentsRoutes = new Elysia({ name: 'payments' })
           amountCedis?: number | string | null;
           storageAmountCedis?: number | string | null;
           receiverOtpVerificationToken?: string;
+          otpAuthorizationId?: string;
           receiverOtpTarget?: 'main' | 'second';
+          requestSignature?: boolean;
+          expectedReceiverId?: string;
+          expectedSecondReceiverId?: string | null;
+          handoverTarget?: 'main' | 'second';
           momoTransactionId?: string | null;
         }),
         companyId: authUser.companyId ?? '',
@@ -142,6 +153,11 @@ export const paymentsRoutes = new Elysia({ name: 'payments' })
         secondCardNumber: t.Optional(t.Union([t.String(), t.Null()])),
         amountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         storageAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
+        requestSignature: t.Optional(t.Boolean()),
+        expectedReceiverId: t.Optional(UUID),
+        expectedSecondReceiverId: t.Optional(t.Union([UUID, t.Null()])),
+        handoverTarget: t.Optional(t.Union([t.Literal('main'), t.Literal('second')])),
+        otpAuthorizationId: t.Optional(UUID),
         receiverOtpVerificationToken: t.Optional(t.String({ minLength: 1 })),
         receiverOtpTarget: t.Optional(t.Union([t.Literal('main'), t.Literal('second')])),
         momoTransactionId: t.Optional(t.Union([UUID, t.Null()])),
@@ -180,7 +196,7 @@ export const paymentsRoutes = new Elysia({ name: 'payments' })
       }),
       detail: {
         tags: ['Payments'],
-        summary: 'Send a receiver pickup verification OTP by SMS or WhatsApp (5-minute expiry)',
+        summary: 'Send a receiver pickup verification OTP by SMS or WhatsApp (10-minute expiry)',
       },
       beforeHandle: [
         requireAuth(),

@@ -1,3 +1,4 @@
+import { sessionBranchKey, type BranchSwitchChoice } from '@/shared/auth/branch-switch';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { ENV } from '@mobile/lib/env';
 import { reportMobileErrorToDiscord } from '@mobile/lib/mobile-error-reporter';
@@ -380,11 +381,12 @@ export async function login(email: string, password: string): Promise<SessionSta
 
 export async function refreshToken(
   refreshTokenValue: string,
+  switchBranch?: BranchSwitchChoice,
 ): Promise<TokenPair & { user?: SessionState['user'] }> {
   const data = await request<{ tokens: TokenPair; user?: SessionState['user'] }>({
     path: '/auth/refresh',
     method: 'POST',
-    body: { refreshToken: refreshTokenValue },
+    body: { refreshToken: refreshTokenValue, switchBranch },
   });
 
   return {
@@ -401,13 +403,14 @@ const inFlightRefreshByToken = new Map<
 
 async function refreshTokenOnce(
   refreshTokenValue: string,
+  switchBranch?: BranchSwitchChoice,
 ): Promise<TokenPair & { user?: SessionState['user'] }> {
   const existing = inFlightRefreshByToken.get(refreshTokenValue);
   if (existing) {
     return existing;
   }
 
-  const promise = refreshToken(refreshTokenValue).finally(() => {
+  const promise = refreshToken(refreshTokenValue, switchBranch).finally(() => {
     if (inFlightRefreshByToken.get(refreshTokenValue) === promise) {
       inFlightRefreshByToken.delete(refreshTokenValue);
     }
@@ -415,6 +418,13 @@ async function refreshTokenOnce(
   inFlightRefreshByToken.set(refreshTokenValue, promise);
 
   return promise;
+}
+
+export function switchMobileSessionBranch(refreshTokenValue: string, choice: BranchSwitchChoice) {
+  if (inFlightRefreshByToken.has(refreshTokenValue)) {
+    throw new Error('Your session is renewing. Try again.');
+  }
+  return refreshTokenOnce(refreshTokenValue, choice);
 }
 
 export async function forgotPassword(email: string): Promise<void> {
@@ -463,6 +473,7 @@ export async function searchParcels(
     status?: number;
     senderPaid?: boolean;
     includeDeleted?: boolean;
+    pickupQueueTodayOnly?: boolean;
     page?: number;
     pageSize?: number;
   },
@@ -482,6 +493,7 @@ export async function searchParcels(
       status: input.status,
       senderPaid: input.senderPaid,
       includeDeleted: input.includeDeleted,
+      pickupQueueTodayOnly: input.pickupQueueTodayOnly,
     },
   });
 }
@@ -489,10 +501,12 @@ export async function searchParcels(
 export async function getParcelDetails(
   accessToken: string,
   parcelId: string,
+  input: { pickupQueueTodayOnly?: boolean } = {},
 ): Promise<ParcelFullDetails> {
   const payload = await request<unknown>({
     path: `/shipments/parcels/${parcelId}/details`,
     token: accessToken,
+    query: { pickupQueueTodayOnly: input.pickupQueueTodayOnly },
   });
   const candidate =
     typeof payload === 'object' && payload !== null && 'data' in payload
@@ -804,12 +818,15 @@ export async function createPickupQueue(
 
 export async function listPickupQueueCards(
   accessToken: string,
-  input: { branchId: string; paymentBucket?: 'SP' | 'TP' },
+  input: { branchId: string; paymentBucket?: 'SP' | 'TP'; todayOnly?: boolean },
 ): Promise<PickupQueueCard[]> {
   return request<PickupQueueCard[]>({
     path: `/pickup-queues/branch/${input.branchId}/cards`,
     token: accessToken,
-    query: input.paymentBucket ? { paymentBucket: input.paymentBucket } : undefined,
+    query: {
+      ...(input.paymentBucket ? { paymentBucket: input.paymentBucket } : {}),
+      ...(input.todayOnly ? { todayOnly: true } : {}),
+    },
   });
 }
 
@@ -1210,6 +1227,9 @@ export async function authorizedRequestWithRefresh<T>(
       accessToken: refreshed.accessToken,
       refreshToken: refreshed.refreshToken,
     };
+    if (sessionBranchKey(next.user) !== sessionBranchKey(session.user)) {
+      throw new Error('Branch changed. Reopen the screen and try again.');
+    }
     await updateSession(next);
     return run(next.accessToken!);
   }

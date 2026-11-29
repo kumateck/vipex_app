@@ -19,7 +19,11 @@ type UseParcelDesktopParallelPrintParams = {
   mode: 'sender-payment' | 'receiver-payment' | 'reprint' | 'default';
   stickerCopies: number;
   onAutoPrintComplete?: () => void;
+  onPrintBlocked?: () => void;
   stickerRef: RefObject<HTMLDivElement | null>;
+  verifyPayment: () => Promise<boolean>;
+  missingPaidTax: boolean;
+  printInvoiceOnly: () => Promise<boolean>;
 };
 
 export function useParcelDesktopParallelPrint({
@@ -32,13 +36,18 @@ export function useParcelDesktopParallelPrint({
   mode,
   stickerCopies,
   onAutoPrintComplete,
+  onPrintBlocked,
   stickerRef,
+  verifyPayment,
+  missingPaidTax,
+  printInvoiceOnly,
 }: UseParcelDesktopParallelPrintParams) {
   const [logStickerPrint] = useLogParcelStickerPrintMutation();
   return useCallback(async () => {
     if (
       mode !== 'sender-payment' ||
       !hasPrintableReceipt ||
+      missingPaidTax ||
       !isStickerPrintEnabled ||
       !canPrintForSession ||
       typeof window === 'undefined' ||
@@ -47,12 +56,17 @@ export function useParcelDesktopParallelPrint({
       return false;
     }
 
+    const { stickerPrinter, invoicePrinter } = getPrinterPreferenceMapping();
+    if (!stickerPrinter || !invoicePrinter) return false;
+    // A blocked sticker must not suppress the valid receipt for a saved payment.
+    if (!(await verifyPayment())) {
+      if (await printInvoiceOnly()) onAutoPrintComplete?.();
+      else onPrintBlocked?.();
+      return true;
+    }
     const stickerNode = stickerRef.current;
     const invoiceNode = invoiceRef.current;
     if (!stickerNode || !invoiceNode) return false;
-
-    const { stickerPrinter, invoicePrinter } = getPrinterPreferenceMapping();
-    if (!stickerPrinter || !invoicePrinter) return false;
 
     const result = await printParallelViaDesktop({
       jobs: [
@@ -112,5 +126,9 @@ export function useParcelDesktopParallelPrint({
     onAutoPrintComplete,
     stickerRef,
     stickerCopies,
+    verifyPayment,
+    onPrintBlocked,
+    missingPaidTax,
+    printInvoiceOnly,
   ]);
 }

@@ -1,3 +1,5 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical, Search } from 'lucide-react';
@@ -63,6 +65,11 @@ export function ParcelSuperSearchTable({
             <p>
               <span className="text-muted-foreground">Booking:</span> {row.original.bookingCode}
             </p>
+            <ParcelHandoverNoteAction
+              parcelId={row.original.id}
+              hasHandoverNote={row.original.hasHandoverNote}
+              handoverNoteCritical={row.original.handoverNoteCritical}
+            />
           </div>
         ),
       },
@@ -112,6 +119,12 @@ export function ParcelSuperSearchTable({
               <span className="text-muted-foreground">Receiver:</span>{' '}
               {row.original.receiverName ?? '-'}
             </p>
+            {row.original.relatedStaffNameSnapshot ? (
+              <p>
+                <span className="text-muted-foreground">Receiving staff:</span>{' '}
+                {row.original.relatedStaffNameSnapshot}
+              </p>
+            ) : null}
             <p>
               <span className="text-muted-foreground">Tel:</span>{' '}
               {[row.original.receiverPhone, row.original.receiverPhone2]
@@ -161,7 +174,10 @@ export function ParcelSuperSearchTable({
             </p>
             <p>
               <span className="text-muted-foreground">Location:</span>{' '}
-              {row.original.pickupLocationName ?? '-'}
+              {pickupOfficeLabel(
+                row.original.pickupLocationName,
+                row.original.receivingOfficeName,
+              ) || '-'}
             </p>
           </div>
         ),
@@ -197,7 +213,7 @@ export function ParcelSuperSearchTable({
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="outline" className="h-8 w-8">
+              <Button size="icon" variant="outline" aria-label="Parcel actions" className="h-8 w-8">
                 <EllipsisVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -261,7 +277,7 @@ export function ParcelSuperSearchTable({
               meta={meta ?? EMPTY_META}
               loading={loading}
               showSearch={false}
-              serverFilters={{ companyId, includeDeleted: true }}
+              serverFilters={{ companyId, includeDeleted: true, undeliveredFirst: true }}
               onRequestChange={onRequestChange}
               enableVirtualization={false}
             />

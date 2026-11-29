@@ -43,6 +43,10 @@ const EnvSchema = z.object({
   SENTRY_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
   RELEASE: z.string().optional(), // e.g., git sha
+  // Oryx Monitor (optional): errors and a heartbeat are sent only when URL and KEY are both set.
+  ERROR_MONITOR_URL: z.string().optional(),
+  ERROR_MONITOR_KEY: z.string().optional(),
+  ERROR_MONITOR_INSTANCE: z.string().optional(), // e.g. vipex-prod, vipex-dev
   DISCORD_WEBHOOK_URL: z.string().url().optional(),
   DISCORD_WEBHOOK_DEVELOPMENT: z.string().url().optional(),
   DISCORD_WEBHOOK_PRODUCTION: z.string().url().optional(),
@@ -117,7 +121,7 @@ const EnvSchema = z.object({
 
   // WhatsApp Cloud API (optional — used as a fallback when a company's
   // whatsapp provider configJson doesn't set its own values)
-  WHATSAPP_API_VERSION: z.string().default('v21.0'),
+  WHATSAPP_API_VERSION: z.string().default('v24.0'),
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),

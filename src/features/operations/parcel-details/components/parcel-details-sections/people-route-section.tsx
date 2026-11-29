@@ -1,3 +1,4 @@
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { memo } from 'react';
 import type { ParcelFullDetails } from '@/features/operations/parcel/api/parcel.api';
 import { formatWhen, joinPhones } from '../../utils/parcel-details-format';
@@ -21,7 +22,7 @@ export const PeopleRouteSection = memo(function PeopleRouteSection({
   );
   const destination = place(
     summary?.destinationName ?? branchNameById.get(parcel.destinationId),
-    summary?.pickupLocationName,
+    pickupOfficeLabel(summary?.pickupLocationName, parcel.receivingOfficeName),
   );
 
   return (
@@ -44,6 +45,9 @@ export const PeopleRouteSection = memo(function PeopleRouteSection({
               value: joinPhones(summary?.receiverPhone, summary?.receiverPhone2),
             },
             { label: 'Card', value: parcel.cardNumber },
+            parcel.relatedStaffNameSnapshot
+              ? { label: 'Receiving staff', value: parcel.relatedStaffNameSnapshot }
+              : null,
             parcel.secondReceiverId
               ? {
                   label: 'Second Receiver',

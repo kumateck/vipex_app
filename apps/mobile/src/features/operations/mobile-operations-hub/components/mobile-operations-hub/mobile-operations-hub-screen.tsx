@@ -5,7 +5,10 @@ import type { ComponentProps } from 'react';
 import { AppScreen } from '@mobile/components/screen';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
+import { PermissionKeys } from '@/shared/permissions/constants';
 import {
+  canCaptureReceiverSignature,
+  canCompleteOfficePickup,
   canCreateParcelBooking,
   canReviewDeliveryChanges,
   canUseTransitReceiveScan,
@@ -16,6 +19,7 @@ import {
   canViewParcelSearch,
   canViewQueueScreen,
   canViewSelfServiceBookings,
+  canViewReceiverSignatures,
 } from '@mobile/lib/permissions';
 import { AppCard, AppPageHeader, MobileNoAccess } from '@/components/ui/mobile';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -52,6 +56,7 @@ export function MobileOperationsHubScreen() {
   const canCreateBooking = canCreateParcelBooking(permissions);
   const canSearch = canViewParcelSearch(permissions);
   const canUseQueue = canViewQueueScreen(permissions);
+  const canDeliverPickups = canCompleteOfficePickup(permissions);
   const canScan = canUseTransitReceiveScan(permissions);
   const canReceiveConsignments = canViewIncomingConsignments(permissions);
   const canUseSelfService = canViewSelfServiceBookings(permissions);
@@ -88,6 +93,13 @@ export function MobileOperationsHubScreen() {
             href="/(app)/parcel-create?payment=recipient"
             linkLabel="Open Create TobePaid"
           />
+          <ModuleCard
+            icon="people-outline"
+            title="Other Customer Booking"
+            description="Book for Business, Family, Friends, Director, and Staff customers."
+            href="/(app)/parcel-create-other"
+            linkLabel="Open Other Customer Booking"
+          />
         </>
       ) : null}
       {canSearch ? (
@@ -106,6 +118,51 @@ export function MobileOperationsHubScreen() {
           description="Search parcels, issue queue tickets, and track queue boards."
           href="/(app)/queue"
           linkLabel="Open Queue"
+        />
+      ) : null}
+      {canDeliverPickups ? (
+        <ModuleCard
+          icon="hand-left-outline"
+          title="Waiting for Pickup"
+          description="Verify the receiver's collection OTP and hand over sender-paid parcels."
+          href="/(app)/office-pickup"
+          linkLabel="Open Pickup"
+        />
+      ) : null}
+      {permissions.includes(PermissionKeys.CanReadCallCenterAssignment) ? (
+        <ModuleCard
+          icon="call-outline"
+          title="Call Center Assignment"
+          description="Find parcels and review handover notes in the assignment queue."
+          href="/(app)/call-center-assignment"
+          linkLabel="Open Assignment Queue"
+        />
+      ) : null}
+      {permissions.includes(PermissionKeys.CanReadShelfPickerUpdate) ? (
+        <ModuleCard
+          icon="list-outline"
+          title="Shelf Picker Update"
+          description="Find parcels and review handover notes in the shelf picker queue."
+          href="/(app)/shelf-picker-update"
+          linkLabel="Open Shelf Picker Queue"
+        />
+      ) : null}
+      {canCaptureReceiverSignature(permissions) ? (
+        <ModuleCard
+          icon="cash-outline"
+          title="Receiver Cashier"
+          description="Find parcels, review handover notes, and collect payment for a batch handover."
+          href="/(app)/receiver-cashier"
+          linkLabel="Open Cashier Queue"
+        />
+      ) : null}
+      {canViewReceiverSignatures(permissions) ? (
+        <ModuleCard
+          icon="create-outline"
+          title="Receiver Signatures"
+          description="Sign for a parcel or a list requested by Receiver Cashier or Waiting for Pickup."
+          href="/(app)/receiver-signatures"
+          linkLabel="Open Receiver Signatures"
         />
       ) : null}
       {canScan ? (

@@ -617,6 +617,104 @@
       "when": 1792425137776,
       "tag": "0087_self_service_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1792497600000,
+      "tag": "0088_parcel_cashier_session_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1792713600000,
+      "tag": "0089_location_telephone",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1793026800000,
+      "tag": "0090_credit_adjustment_reference_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1793030400000,
+      "tag": "0091_parcel_charge_correction_approvals",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1793491200000,
+      "tag": "0092_customer_charge_exemptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1793577600000,
+      "tag": "0093_whatsapp_billing_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1794268800000,
+      "tag": "0094_receiver_cashier_signature",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1794398400000,
+      "tag": "0095_parcel_customer_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1794402000000,
+      "tag": "0096_parcel_handover_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1794488400000,
+      "tag": "0097_receiving_offices",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1794492000000,
+      "tag": "0098_receiving_office_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1794506400000,
+      "tag": "0099_active_session_branch",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1794700800000,
+      "tag": "0100_parcel_batch_handover",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1794960000000,
+      "tag": "0101_batch_mobile_signature",
+      "breakpoints": true
     }
   ]
 }

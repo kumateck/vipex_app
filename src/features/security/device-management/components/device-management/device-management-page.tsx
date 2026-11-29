@@ -1,3 +1,4 @@
+import { WacomCaptureButton } from '@/features/security/wacom-signature-pad';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
@@ -27,9 +28,12 @@ export function DeviceManagementPage() {
             Approve mobile and desktop app installations before staff can sign in on them.
           </p>
         </div>
-        <Button variant="outline" onClick={() => void management.refetch()}>
-          Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <WacomCaptureButton />
+          <Button variant="outline" onClick={() => void management.refetch()}>
+            Refresh
+          </Button>
+        </div>
       </div>
       <ScrollableWrapper>
         <Card>

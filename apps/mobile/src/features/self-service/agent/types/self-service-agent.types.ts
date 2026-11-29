@@ -2,6 +2,8 @@ export type SelfServiceDraft = {
   id: string;
   branchId: string;
   status: number;
+  senderCustomerType?: number;
+  receiverCustomerType?: number;
   senderFullname: string;
   senderPhone: string;
   senderPhone2: string | null;
@@ -23,10 +25,11 @@ export type SelfServiceDraft = {
 export type CompleteSelfServiceDraftInput = {
   id: string;
   destinationId: string;
-  pickupLocationId: string | null;
+  pickupLocationId: string;
   parcelDetails: string;
   chargeCedis: string;
   chargeAgentUserId?: string | null;
+  relatedStaffId?: string | null;
   paymentResponsibility: 'SENDER' | 'RECEIVER' | 'SPLIT';
   senderSettlementMode: 'PAY_NOW';
   senderPartialPaymentCedis: string | null;
@@ -52,7 +55,7 @@ export type UpdateSelfServiceDraftInput = {
   sender: SelfServiceContactInput;
   receiver: SelfServiceContactInput;
   destinationBranchId: string;
-  destinationLocationId: string | null;
+  destinationLocationId: string;
   parcelContent: string;
   parcelValueCedis: string;
 };
