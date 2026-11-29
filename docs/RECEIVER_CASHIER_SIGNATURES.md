@@ -15,7 +15,8 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
 2. In React Native, open **Operations → Receiver Signatures**. The open list refreshes when the
    request is recorded. Open the parcel, ask the customer to sign on the screen, and tap **Save
    signature**. On Windows Vipex Desktop, the cashier can instead use **Sign on Topaz** for the
-   same parcel. A signature submission records the drawing and leaves the handover pending.
+   same parcel. In Chrome or Edge on Windows and in Windows Vipex Desktop, use **Sign on Wacom**
+   for a connected STU-300. A signature submission records the drawing and leaves the handover pending.
 3. In Vipex Desktop, **Receiver Cashier → Receiver signatures** changes to **Ready to confirm**
    as soon as the signature is saved. The open dialog automatically loads the preview and enables
    **Confirm Received** when the preview is ready. Confirm when the customer has the parcel. The
@@ -27,7 +28,7 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
 The lists reconcile automatically, with a four second refresh fallback if the two clients reach
 different API processes. Users need `CanCreateReceiverPayments` and an assigned destination branch.
 Desktop confirmation requires an open cashier session. Web Receiver Cashier can initiate a
-signature request and see its status. Desktop owns confirmation and physical printing.
+signature request, capture on Wacom, and see its status. Desktop owns confirmation and physical printing.
 
 A parcel stays resumable if the pad disconnects, the customer cancels signing, or either app
 closes. Reopen it in Receiver Signatures; a new request's payment remains unposted until
@@ -137,7 +138,8 @@ review. See [recovery rules](SYSTEM_MAINTENANCE.md#recover-an-unpaid-receiver-ca
 Search by receiver telephone and select 2–20 parcels with a balance due. After one OTP is verified,
 the main receiver signs once. Confirm to record the selected payment method and deliver the
 whole selection in one transaction. It requires an active cashier session. The web and mobile
-signing pads are available, and Desktop supports Topaz. Confirmed payments remain eligible for
+signing pads are available. Windows Vipex Desktop supports Topaz, and Windows Chrome, Edge,
+and Vipex Desktop support Wacom. Confirmed payments remain eligible for
 per-parcel receipt reprint in **Receiver Cashier → Delivered**. Existing pending signatures use
 the single-parcel flow above. See [Parcel operations](PARCEL_OPERATIONS.md#hand-over-multiple-parcels).
 
@@ -187,6 +189,28 @@ and the server requires a visible stroke. The saved record ties the capture to t
 collector, capture operator, and time. Topaz's native signature string is retained with the
 image and omitted from list and preview responses. Neither capture method checks handwriting
 against a known sample. OTP verifies access to the registered receiver phone where required.
+
+## Windows Wacom STU-300 setup
+
+1. Install **Wacom STU-SigCaptX** from the [Wacom STU SDK download][wacom-setup] on the Windows
+   signing PC. Use the combined installer if the workstation also needs its Wacom driver.
+   The service uses a secure WebSocket at `wss://localhost:9000/ws`.
+2. Connect the STU-300 or STU-300/K by USB. Close Capture Analyser and PenData so Vipex can
+   open the pad. Run Wacom's PortCheck if the capture window cannot connect.
+3. Open **Settings → Device Approvals → Test Wacom signature pad**. In Chrome or Edge, allow
+   local network access if the browser prompts. Sign on the pad, check the preview, try
+   **Clear**, sign again, and choose **Use signature**. The test discards the drawing.
+4. Repeat using the updated Windows Vipex Desktop. Then try **Sign on Wacom** on a test
+   parcel in **Receiver Cashier → Receiver signatures**. For a batch, verify the OTP, pick
+   **Sign here instead** if a mobile request is open, and choose **Sign on Wacom**. Confirm
+   only after checking the preview and selected parcels.
+
+Wacom captures save a PNG marked with the `wacom` source. Pen coordinates and pressure stay
+in the capture window. Capture keeps an individual handover pending until desktop confirmation.
+Batch capture follows the existing batch confirmation rules. The Device Approvals test
+requires the existing device approvals permission and does not create a handover.
+
+[wacom-setup]: https://developer-docs.wacom.com/docs/stu-sdk/windows-sdk/sigcaptx/sigcaptx-getting-started/
 
 ## Data and failure handling
 

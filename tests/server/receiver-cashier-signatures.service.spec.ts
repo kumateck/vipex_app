@@ -4,20 +4,17 @@ import { Elysia } from 'elysia';
 import { errorHandler } from '@/server/middlewares/error-handler';
 import { paymentsRoutes } from '@/server/features/payments/routes';
 import { getReceiverReceiptReprintSvc } from '@/server/features/receipt-reprint/receiver-receipt-reprint.service';
-import { PermissionKeys } from '@/shared/permissions/constants';
 import { createTestAccessToken } from '../utils/auth-session';
 import { db } from '@/db/config';
 import {
   auditLogs,
   branches,
-  cashierSessions,
   parcels,
   payments,
   pickupQueues,
-  rolePermissions,
   receivingOffices,
 } from '@/db/schemas';
-import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
+import { ParcelStatus } from '@/db/schemas/enums';
 import { collectReceiverPaymentAndDeliverSvc } from '@/server/features/payments/service';
 import {
   captureReceiverHandoverSignature,
@@ -28,7 +25,8 @@ import {
 import { waitForReceiverHandoverChange } from '@/server/features/payments/services/receiver-handover-changes';
 import type { ReceiverHandoverPage } from '@/shared/shipments/receiver-cashier-signature';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
-import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
+import { createReceiverCashierSignatureFixture } from '../utils/receiver-cashier-signature-fixture';
+import { wacomSignature } from '../utils/wacom-signature-fixture';
 
 const app = new Elysia().use(errorHandler).group('/payments', (route) => route.use(paymentsRoutes));
 
@@ -44,64 +42,14 @@ const signatureImage = encodeHandoverSignature(
 );
 
 describe('Receiver Cashier signature handover', () => {
-  let fixture: Awaited<ReturnType<typeof createShelfPickupFixture>>;
+  let fixture: Awaited<ReturnType<typeof createReceiverCashierSignatureFixture>>;
   beforeAll(async () => {
-    fixture = await createShelfPickupFixture();
-    await db.insert(rolePermissions).values({
-      roleId: fixture.roleId,
-      companyId: fixture.companyId,
-      permission: PermissionKeys.CanCreateReceiverPayments,
-    });
-    await db
-      .update(branches)
-      .set({
-        requireReceiverOtp: false,
-        usePickupQueue: true,
-        requireReceiverCashierSignature: true,
-      })
-      .where(eq(branches.id, fixture.branchId));
-    await db.insert(cashierSessions).values({
-      cashierId: fixture.actor,
-      branchId: fixture.branchId,
-      scheduledStartTime: new Date(),
-      scheduledEndTime: new Date(Date.now() + 86_400_000),
-      status: 'ACTIVE',
-    });
+    fixture = await createReceiverCashierSignatureFixture();
   });
-
-  afterAll(async () => {
-    if (!fixture) return;
-    await db.delete(payments).where(eq(payments.companyId, fixture.companyId));
-    await db.delete(cashierSessions).where(eq(cashierSessions.cashierId, fixture.actor));
-    await db
-      .update(parcels)
-      .set({ receivingOfficeId: null })
-      .where(eq(parcels.companyId, fixture.companyId));
-    await db.delete(receivingOffices).where(eq(receivingOffices.locationId, fixture.locationId));
-    await fixture.cleanup();
-  });
-
-  async function setup() {
-    const parcel = await fixture.parcel();
-    await db.update(parcels).set({ receivedAt: new Date() }).where(eq(parcels.id, parcel.id));
-    const ticket = await fixture.ticket(parcel.id);
-    const scope = { companyId: fixture.companyId, branchId: fixture.branchId };
-    const payment = {
-      ...scope,
-      parcelId: parcel.id,
-      cashierUserId: fixture.actor,
-      amountCedis: 10,
-      method: PaymentMethod.CASH,
-      confirmedBy: fixture.oldPicker,
-      handoverTarget: 'main' as const,
-      expectedReceiverId: parcel.receiverId,
-      requestSignature: true,
-    };
-    return { parcel, ticket, scope, payment };
-  }
+  afterAll(async () => fixture?.cleanup());
 
   test('wakes the mobile list and open desktop dialog without confirming delivery', async () => {
-    const { parcel, ticket, scope, payment } = await setup();
+    const { parcel, ticket, scope, payment } = await fixture.setup();
     const [office] = await db
       .insert(receivingOffices)
       .values({
@@ -260,8 +208,45 @@ describe('Receiver Cashier signature handover', () => {
     expect(queue?.endedAt).toBeInstanceOf(Date);
   });
 
+  test.each(['browser', 'desktop'])(
+    'captures Wacom in %s and leaves payment pending',
+    async (client) => {
+      const { parcel, payment } = await fixture.setup();
+      const { handoverId } = await collectReceiverPaymentAndDeliverSvc(payment);
+      const token = await createTestAccessToken({
+        userId: fixture.actor,
+        email: `${fixture.actor}@example.test`,
+        permissions: [],
+      });
+      const post = (native?: string, signature = wacomSignature) =>
+        app.handle(
+          new Request(`http://localhost/payments/receiver-handovers/${parcel.id}/signature`, {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${token}`,
+              'content-type': 'application/json',
+              ...(native ? { 'x-vipex-client': native } : {}),
+            },
+            body: JSON.stringify({ handoverId, signature }),
+          }),
+        );
+      expect((await post('mobile')).status).toBe(403);
+      expect(
+        (await post(undefined, { ...wacomSignature, signatureImage: 'data:image/svg+xml,<svg/>' }))
+          .status,
+      ).toBe(400);
+      expect((await post(client === 'desktop' ? 'desktop' : undefined)).status).toBe(200);
+      const [row] = await db.select().from(parcels).where(eq(parcels.id, parcel.id));
+      expect(row?.pendingReceiverHandover?.capture).toMatchObject(wacomSignature);
+      expect(row?.status).toBe(ParcelStatus.AWAITING_PICKUP);
+      expect(await db.select().from(payments).where(eq(payments.parcelId, parcel.id))).toHaveLength(
+        0,
+      );
+    },
+  );
+
   test('keeps the original payment and delivery action when the branch turns signing off', async () => {
-    const { parcel, payment } = await setup();
+    const { parcel, payment } = await fixture.setup();
     await db
       .update(branches)
       .set({ requireReceiverCashierSignature: false })

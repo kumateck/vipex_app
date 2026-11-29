@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { sigWebCapturePage } from './sigweb-capture-page';
 
-export function openLocalCaptureOrigin() {
+export function openLocalCaptureOrigin(page = sigWebCapturePage) {
   const path = '/capture/' + randomUUID();
   const server = createServer((request, response) => {
     if (request.method !== 'GET' || request.url !== path) {
@@ -15,7 +15,7 @@ export function openLocalCaptureOrigin() {
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       })
-      .end(sigWebCapturePage);
+      .end(page);
   });
   return new Promise<{ url: string; close: () => void }>((resolve, reject) => {
     server.once('error', reject);

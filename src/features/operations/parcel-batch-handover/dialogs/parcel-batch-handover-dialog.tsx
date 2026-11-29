@@ -45,7 +45,7 @@ export function ParcelBatchHandoverDialog({
           key={flow.session.id}
           flow={flow}
           session={flow.session}
-          allowTopaz={cashier}
+          allowUsbPads={cashier}
         />
       ) : (
         <BatchParcelSelection flow={flow} />

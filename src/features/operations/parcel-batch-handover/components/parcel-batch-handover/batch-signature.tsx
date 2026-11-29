@@ -1,22 +1,17 @@
-import { lazy, Suspense } from 'react';
 import { Button } from '@/components/ui/button';
+import { WacomCaptureButton } from '@/features/security/wacom-signature-pad';
 import { isReceiverCashierSignature } from '@/shared/shipments/receiver-cashier-signature';
 import type { useWebBatchHandover } from '../../hooks/web';
 import { useBatchTopazSignature } from '../../hooks/web';
 import { BatchMobileSignature } from './batch-mobile-signature';
-
-const SignaturePad = lazy(() =>
-  import('@/components/ui/handover-signature-pad').then(({ HandoverSignaturePad }) => ({
-    default: HandoverSignaturePad,
-  })),
-);
+import { BatchSignaturePreview } from './batch-signature-preview';
 
 export function BatchSignature({
   flow,
-  allowTopaz,
+  allowUsbPads,
 }: {
   flow: ReturnType<typeof useWebBatchHandover>;
-  allowTopaz: boolean;
+  allowUsbPads: boolean;
 }) {
   const topaz = useBatchTopazSignature(flow.setSignature);
   const signed = flow.signature && isReceiverCashierSignature(flow.signature);
@@ -43,36 +38,18 @@ export function BatchSignature({
           </Button>
         </div>
       ) : null}
-      {flow.signature?.source === 'topaz' ? (
-        <div className="space-y-2">
-          <img
-            src={flow.signature.signatureImage}
-            alt="Captured receiver signature"
-            className="max-h-32 rounded-md border bg-white"
-          />
-          <Button
-            variant="outline"
-            disabled={disabled}
-            onClick={() => flow.setSignature(undefined)}
-          >
-            Clear signature
-          </Button>
-        </div>
-      ) : (
-        <Suspense
-          fallback={<p className="text-sm text-muted-foreground">Loading signature pad…</p>}
-        >
-          <SignaturePad
-            disabled={disabled}
-            onChange={(signatureImage) =>
-              flow.setSignature(
-                signatureImage ? { source: 'touchscreen', signatureImage } : undefined,
-              )
-            }
-          />
-        </Suspense>
+      <BatchSignaturePreview
+        signature={flow.signature}
+        disabled={disabled}
+        onChange={flow.setSignature}
+      />
+      {allowUsbPads && (
+        <WacomCaptureButton
+          disabled={disabled}
+          onCapture={(signatureImage) => flow.setSignature({ source: 'wacom', signatureImage })}
+        />
       )}
-      {allowTopaz && topaz.available ? (
+      {allowUsbPads && topaz.available ? (
         <Button variant="outline" disabled={disabled} onClick={() => void topaz.capture()}>
           Sign on Topaz
         </Button>

@@ -19,6 +19,7 @@ import { errorHandler } from '@/server/middlewares/error-handler';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
 import { createTestAccessToken } from '../utils/auth-session';
 import { createBatchSignatureFixture } from '../utils/batch-signature-fixture';
+import { wacomSignature } from '../utils/wacom-signature-fixture';
 
 const app = new Elysia()
   .use(errorHandler)
@@ -231,3 +232,41 @@ describe('desktop batch signatures captured on mobile', () => {
     }
   });
 });
+
+test.each(['browser', 'desktop'])(
+  'Receiver Cashier confirms a Wacom-signed batch from %s',
+  async (client) => {
+    const f = await createBatchSignatureFixture(true);
+    try {
+      const token = await createTestAccessToken({
+        userId: f.actor.actorId,
+        email: `${f.actor.actorId}@example.test`,
+        companyId: f.actor.companyId,
+        branchId: f.actor.branchId,
+        locationId: f.actor.locationId,
+        permissions: [],
+      });
+      const post = (native?: string) =>
+        app.handle(
+          new Request('http://localhost/payments/receiver-cashier-batch-handover/confirm', {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${token}`,
+              'content-type': 'application/json',
+              ...(native ? { 'x-vipex-client': native } : {}),
+            },
+            body: JSON.stringify({ ...f.input, paymentMethod: 'cash', signature: wacomSignature }),
+          }),
+        );
+      expect((await post('mobile')).status).toBe(403);
+      const response = await post(client === 'desktop' ? 'desktop' : undefined);
+      expect(response.status).toBe(200);
+      const [row] = await db.select().from(parcels).where(eq(parcels.id, f.input.items[0]!.id));
+      expect(row?.deliveryConfirmationSnapshot?.receiverCashierSignature).toMatchObject(
+        wacomSignature,
+      );
+    } finally {
+      await f.cleanup();
+    }
+  },
+);
