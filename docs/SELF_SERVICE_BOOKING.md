@@ -86,12 +86,12 @@ already network-addressed origins remain unchanged.
 
 ## Public Capabilities
 
-| Endpoint area   | Capability                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| Branch          | Read the branch identity needed for the booking screen.                                                       |
-| Customer lookup | Find an exact phone match and return only the limited customer identity required by the form.                 |
-| Destinations    | List allowed branch and location destinations.                                                                |
-| Draft creation  | Submit sender, receiver, destination, contents, value, call-sender preference, and explicit terms acceptance. |
+| Endpoint area   | Capability                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Branch          | Read the branch identity needed for the booking screen.                                        |
+| Customer lookup | Find an exact phone match and return only the limited customer identity required by the form.  |
+| Destinations    | List allowed destination branches. The response retains receiving locations for older clients. |
+| Draft creation  | Submit sender, receiver, destination branch, contents, value, and explicit terms acceptance.   |
 
 Public responses must minimize personal data. Phone lookup must not expose a customer directory or fuzzy-search results.
 
@@ -145,8 +145,8 @@ Authenticated agents use permission-controlled routes to:
    The completing officer can change the draft's pickup location to any active receiving location
    at the destination branch while entering the charge. The web form shows the location selector
    with destination details; mobile shows it beside the charge. Changing the destination branch
-   clears the old selection and auto-selects a sole receiving location. With several options,
-   staff must select a valid location. Pickup location is required on web, desktop and mobile
+   clears the old selection. Staff must select a valid location even when there is only one option.
+   Pickup location is required on web, desktop and mobile
    completion; loading, failed/empty location lists, and stale/invalid choices block completion.
    The web Complete Booking button and submit handler both enforce this requirement. Failed
    location lookups offer **Retry pickup locations**. Completion requests always send the
@@ -280,7 +280,6 @@ foreign/expired/completed drafts, another officer's claim, conflicting phone own
 stale edits. Save contacts after entering pricing and verify those fields stay filled. Complete
 and confirm the corrected contacts are attached to the new parcel.
 Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.spec.ts`.
-The existing completion-orchestration concurrency limitation below remains unchanged.
 
 ## Draft States
 
@@ -393,6 +392,8 @@ is held in the current screen's memory; after leaving it, use the existing parce
   the public HTTPS origin.
 - Exact phone lookup with minimal response and rate limiting.
 - New and existing sender/receiver combinations.
+- A new public draft stores the selected branch and leaves the pickup location empty, including
+  when only one receiving location exists. Staff select a location before completing the draft.
 - Concurrent claim by two agents.
 - Sender, receiver, split, pay-now, credit, and partial settlement.
 - The public form shows no CS option (parcel step and review step); a public submission that
