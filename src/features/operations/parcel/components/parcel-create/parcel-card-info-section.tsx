@@ -10,6 +10,7 @@ type ParcelCardInfoSectionProps = {
   parcelDetailsName: FieldPathByValue<ParcelBookingFormValues, string>;
   parcelContentName: FieldPathByValue<ParcelBookingFormValues, string>;
   parcelValueName: FieldPathByValue<ParcelBookingFormValues, string>;
+  homeDeliveryName: `parcels.${number}.homeDeliveryRequested`;
   callSenderName: FieldPathByValue<ParcelBookingFormValues, boolean>;
 };
 
@@ -19,6 +20,7 @@ export function ParcelCardInfoSection({
   parcelContentName,
   parcelValueName,
   callSenderName,
+  homeDeliveryName,
 }: ParcelCardInfoSectionProps) {
   return (
     <Card size="sm" className="border-muted/50 bg-muted/20 shadow-none">
@@ -94,6 +96,23 @@ export function ParcelCardInfoSection({
               Require staff to call the sender first before this parcel is given to the receiver.
             </span>
           </span>
+        </label>
+        <label
+          htmlFor={`${homeDeliveryName}-checkbox`}
+          className="flex items-center gap-3 rounded-md border p-3"
+        >
+          <Controller
+            control={control}
+            name={homeDeliveryName}
+            render={({ field }) => (
+              <Checkbox
+                id={`${homeDeliveryName}-checkbox`}
+                checked={field.value === true}
+                onCheckedChange={(value) => field.onChange(value === true)}
+              />
+            )}
+          />
+          <span className="text-sm font-medium">Home delivery</span>
         </label>
       </CardContent>
     </Card>

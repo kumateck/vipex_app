@@ -14,6 +14,8 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     senderName: string | null;
     senderPhone: string | null;
     senderPhone2: string | null;
+    callSender?: boolean;
+    homeDeliveryRequested?: boolean;
     receiverName: string | null;
     receiverPhone: string | null;
     receiverPhone2: string | null;

@@ -16,6 +16,8 @@ import {
   useGetParcelDetailsQuery,
   useLazySearchParcelsQuery,
 } from '../../api/parcel.api';
+import { ParcelSecondReceiverDialog } from '../../dialogs';
+import { useParcelSecondReceiver } from '../../hooks';
 import { PickupQueueTicketDialog } from './pickup-queue-ticket-dialog';
 import { useParcelPickupQueueColumns } from './use-parcel-pickup-queue-columns';
 
@@ -94,6 +96,7 @@ export function ParcelPickupQueuePage() {
     );
   }, [createPickupQueue, refetchParcelDetails, selectedParcel, sendSms]);
 
+  const secondReceiver = useParcelSecondReceiver(() => void refetchParcelDetails());
   return (
     <div className="w-full space-y-4 p-4">
       <ScrollableWrapper>
@@ -150,13 +153,28 @@ export function ParcelPickupQueuePage() {
         open={Boolean(selectedParcel)}
         parcel={selectedParcel}
         parcelDetails={parcelDetails}
-        isPickupQueueEnabled={isPickupQueueEnabled}
+        isPickupQueueEnabled={selectedParcel?.pickupQueueEnabled ?? isPickupQueueEnabled}
         isCreatingQueue={isCreatingQueue}
         sendSms={sendSms}
         onSendSmsChange={setSendSms}
         onClose={() => setSelectedParcel(null)}
         onGenerateQueueTicket={() => void handleGenerateQueueTicket()}
+        onSecondReceiver={
+          secondReceiver.canManage && selectedParcel
+            ? () =>
+                secondReceiver.open({
+                  id: selectedParcel.id,
+                  bookingCode: selectedParcel.bookingCode,
+                  status: selectedParcel.status,
+                  receiverName: selectedParcel.receiverName ?? null,
+                  receiverPhone: selectedParcel.receiverPhone ?? null,
+                  secondReceiverName: parcelDetails?.summary?.secondReceiverName,
+                  secondReceiverPhone: parcelDetails?.summary?.secondReceiverPhone,
+                })
+            : undefined
+        }
       />
+      {secondReceiver.parcel ? <ParcelSecondReceiverDialog state={secondReceiver} /> : null}
     </div>
   );
 }

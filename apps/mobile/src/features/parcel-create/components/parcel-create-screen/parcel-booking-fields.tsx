@@ -13,6 +13,7 @@ import { ParcelChargeAgentField } from './parcel-charge-agent-field';
 const PAYMENT_RESPONSIBILITY_OPTIONS = [
   { value: String(PaymentResponsibility.SENDER), label: 'Sender pay — complete at cashier' },
   { value: String(PaymentResponsibility.RECIPIENT), label: 'To be paid — receiver pays' },
+  { value: String(PaymentResponsibility.SPLIT), label: 'Partial payment — sender and receiver' },
 ];
 
 type ParcelBookingFieldsProps = {
@@ -25,9 +26,13 @@ type ParcelBookingFieldsProps = {
   parcelContent: string;
   parcelValue: string;
   charge: string;
+  senderPartialPayment: string;
+  onSenderPartialPaymentChange: (amount: string) => void;
   exemption: React.ComponentProps<typeof ParcelExemptionFields>['exemption'];
   chargeAgent: React.ComponentProps<typeof ParcelChargeAgentField>;
   callSender: boolean;
+  homeDeliveryRequested: boolean;
+  onHomeDeliveryChange: (value: boolean) => void;
   paymentResponsibility: MobilePaymentResponsibility;
   printSticker: boolean;
   stickerCopies: string;
@@ -55,9 +60,13 @@ export function ParcelBookingFields({
   parcelContent,
   parcelValue,
   charge,
+  senderPartialPayment,
+  onSenderPartialPaymentChange,
   exemption,
   chargeAgent,
   callSender,
+  homeDeliveryRequested,
+  onHomeDeliveryChange,
   paymentResponsibility,
   printSticker,
   stickerCopies,
@@ -159,6 +168,16 @@ export function ParcelBookingFields({
           </View>
           <Switch value={callSender} onValueChange={onCallSenderChange} />
         </View>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <AppLabel>Home delivery</AppLabel>
+          <Switch
+            accessibilityLabel="Home delivery"
+            value={homeDeliveryRequested}
+            onValueChange={onHomeDeliveryChange}
+          />
+        </View>
         {exemption.exemptionType == null ? (
           <AppSelectField
             label="Payment Responsibility"
@@ -169,6 +188,18 @@ export function ParcelBookingFields({
             options={PAYMENT_RESPONSIBILITY_OPTIONS}
             placeholder="Select who pays"
           />
+        ) : null}
+        {exemption.exemptionType == null &&
+        paymentResponsibility === PaymentResponsibility.SPLIT ? (
+          <>
+            <AppLabel>Sender portion (GHS)</AppLabel>
+            <AppInput
+              value={senderPartialPayment}
+              onChangeText={onSenderPartialPaymentChange}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+            />
+          </>
         ) : null}
         {exemption.exemptionType != null ||
         paymentResponsibility === PaymentResponsibility.RECIPIENT ? (

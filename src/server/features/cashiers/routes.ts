@@ -1,4 +1,5 @@
 import { Elysia, t } from 'elysia';
+import { receiverDelegationRoutes } from './receiver-delegation/routes';
 import { HttpStatus } from '../../utils/http-status';
 import { PaginationRequestQueryProps, UUID } from '../../schemas/common';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
@@ -21,6 +22,7 @@ import {
 
 export const cashiersRoutes = new Elysia({ name: 'cashiers' })
   .use(authPlugin)
+  .use(receiverDelegationRoutes)
   .get('/session-types', async () => listSessionTypesCtrl(), {
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadCashierSessionTypes)],
     detail: { tags: ['Cashiers'], summary: 'List cashier session types' },

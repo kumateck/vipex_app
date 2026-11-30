@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
 import { receiptPaperWidth, type VerticalReceiptPaperFormat } from '@/shared/printing';
 import { InvoiceA5Header } from './invoice-a5-header';
-import { InvoiceA5Terms } from './invoice-a5-terms';
+import { ReceiptRollTerms } from './receipt-roll-terms';
 
 export function ReceiptRollShell({
   paperFormat,
@@ -61,7 +61,7 @@ export function ReceiptRollShell({
           style={{ width: '25mm', height: '25mm' }}
         />
       </div>
-      <InvoiceA5Terms isChargeExempt={isChargeExempt} />
+      <ReceiptRollTerms isChargeExempt={isChargeExempt} />
     </div>
   );
 }

@@ -131,6 +131,7 @@ export const paymentsRoutes = new Elysia({ name: 'payments' })
           otpAuthorizationId?: string;
           receiverOtpTarget?: 'main' | 'second';
           requestSignature?: boolean;
+          receiverDelegationId?: string;
           expectedReceiverId?: string;
           expectedSecondReceiverId?: string | null;
           handoverTarget?: 'main' | 'second';
@@ -154,6 +155,7 @@ export const paymentsRoutes = new Elysia({ name: 'payments' })
         amountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         storageAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         requestSignature: t.Optional(t.Boolean()),
+        receiverDelegationId: t.Optional(UUID),
         expectedReceiverId: t.Optional(UUID),
         expectedSecondReceiverId: t.Optional(t.Union([UUID, t.Null()])),
         handoverTarget: t.Optional(t.Union([t.Literal('main'), t.Literal('second')])),

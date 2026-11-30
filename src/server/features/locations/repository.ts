@@ -19,6 +19,7 @@ export type LocationOptionRow = {
   branchId: string;
   canSend: boolean;
   canReceive: boolean;
+  usePickupQueue: boolean;
 };
 
 export async function listLocationsRepo(p: ListLocationParams) {
@@ -59,6 +60,7 @@ export async function listLocationsRepo(p: ListLocationParams) {
       telephone: locations.telephone,
       canSend: locations.canSend,
       canReceive: locations.canReceive,
+      usePickupQueue: locations.usePickupQueue,
       isDeleted: locations.isDeleted,
       createdBy: locations.createdBy,
       createdAt: locations.createdAt,
@@ -88,6 +90,7 @@ export async function getLocationRepo(id: string) {
       telephone: locations.telephone,
       canSend: locations.canSend,
       canReceive: locations.canReceive,
+      usePickupQueue: locations.usePickupQueue,
       isDeleted: locations.isDeleted,
       createdBy: locations.createdBy,
       createdAt: locations.createdAt,
@@ -123,6 +126,7 @@ export async function listLocationOptionsRepo(p: {
       telephone: locations.telephone,
       canSend: locations.canSend,
       canReceive: locations.canReceive,
+      usePickupQueue: locations.usePickupQueue,
       branchId: locations.branchId,
     })
     .from(locations)

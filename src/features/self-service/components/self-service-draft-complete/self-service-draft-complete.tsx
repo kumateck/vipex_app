@@ -136,6 +136,22 @@ export function SelfServiceDraftComplete() {
             )}
           />
 
+          <FormField
+            control={control}
+            name="parcels.0.homeDeliveryRequested"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-3 rounded-md border p-4">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value === true}
+                    onCheckedChange={(value) => field.onChange(value === true)}
+                  />
+                </FormControl>
+                <FormLabel>Home delivery</FormLabel>
+              </FormItem>
+            )}
+          />
+
           <Card size="sm" className="border-muted/50 bg-muted/20 shadow-none">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">Parcel Details</CardTitle>

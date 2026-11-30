@@ -1,7 +1,4 @@
-import {
-  isNonIndividualCustomerType,
-  resolveParcelExemptionType,
-} from '@/shared/customers/customer-types';
+import { isNonIndividualCustomerType } from '@/shared/customers/customer-types';
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -22,7 +19,7 @@ import { useParcelCreateCustomerResolver } from './use-parcel-create-customer-re
 import { useParcelCreatePrintPreference } from './use-parcel-create-print-preference';
 import { useParcelCreateSenderPayment } from './use-parcel-create-sender-payment';
 import { sanitizeNumber } from '@/lib/utils';
-import { getParcelChargeValidationError } from '@/shared/shipments/parcel-charge-policy';
+import { getParcelCreateChargeError } from './parcel-create-charge-validation';
 
 export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
   const user = useAuthStore((state) => state.user);
@@ -162,42 +159,10 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
         ),
       }));
 
-      for (let index = 0; index < values.parcels.length; index += 1) {
-        const parcel = values.parcels[index];
-        if (!parcel) continue;
-        const charge = amounts[index]?.charge ?? 0;
-        const partial = amounts[index]?.partial ?? 0;
-        const plannedToBePaid =
-          parcel.paymentResponsibility === 'RECEIVER'
-            ? charge
-            : parcel.paymentResponsibility === 'SPLIT'
-              ? Math.max(charge - partial, 0)
-              : 0;
-        const chargeValidationError = getParcelChargeValidationError({
-          chargeExemptCustomerType: resolveParcelExemptionType(
-            values.sender.customerType,
-            parcel.receiver.customerType,
-          ),
-          chargeCedis: charge,
-          plannedToBePaidCedis: plannedToBePaid,
-        });
-        if (chargeValidationError) {
-          toast.error(`Parcel ${index + 1}: ${chargeValidationError}`);
-          return;
-        }
-
-        if (parcel.paymentResponsibility === 'SPLIT') {
-          if (partial <= 0) {
-            toast.error(`Sender partial payment is required for parcel ${index + 1}`);
-            return;
-          }
-          if (partial >= charge) {
-            toast.error(
-              `Sender partial payment must be less than total charge for parcel ${index + 1}`,
-            );
-            return;
-          }
-        }
+      const chargeError = getParcelCreateChargeError(values, amounts);
+      if (chargeError) {
+        toast.error(chargeError);
+        return;
       }
 
       const status = sanitizeNumber(values.status);
@@ -224,6 +189,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
             chargeAgentUserId: parcel.chargeAgentUserId || null,
             relatedStaffId: parcel.relatedStaffId || null,
             callSender: parcel.callSender,
+            homeDeliveryRequested: parcel.homeDeliveryRequested,
             senderPaymentCedis: 0,
             plannedToBePaidCedis:
               parcel.paymentResponsibility === 'RECEIVER'
@@ -242,7 +208,13 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
       }).unwrap();
 
       const receipt: ReceiptSummary = {
-        ...buildParcelCreateReceipt({ response, values, amounts, branchOptions }),
+        ...buildParcelCreateReceipt({
+          response,
+          values,
+          amounts,
+          branchOptions,
+          sourceBranchName: user?.branch?.name,
+        }),
         senderId: resolvedSenderId,
       };
       // A cashier who can collect sender payments is always offered the chance to

@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { memo } from 'react';
@@ -28,6 +29,10 @@ export const PickupSummaryCard = memo(function PickupSummaryCard({
   return (
     <AppCard>
       <Text style={[pickupStyles.title, { color: theme.colors.text }]}>{parcel.trackingCode}</Text>
+      <ParcelInstructions
+        callSender={parcel.callSender}
+        homeDeliveryRequested={parcel.homeDeliveryRequested}
+      />
       <Line label="Booking" value={parcel.bookingCode} />
       <ParcelHandoverNoteAction
         parcelId={parcel.id}

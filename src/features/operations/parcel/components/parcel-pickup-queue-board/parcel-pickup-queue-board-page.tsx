@@ -9,6 +9,10 @@ import { useGetBranchOperationsSettingsQuery } from '@/features/branches/api/bra
 import { useAuthStore } from '@/stores/auth-store';
 import { useListPickupQueueCardsQuery } from '../../api/parcel.api';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelSecondReceiverDialog } from '../../dialogs';
+import { useParcelSecondReceiver } from '../../hooks';
+import { QueueBoardCardActions } from './queue-board-card-actions';
 import { CallSenderBadge } from '../call-sender-badge';
 import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
 
@@ -48,6 +52,9 @@ export function ParcelPickupQueueBoardPage({
     { skip: !branchId || !isPickupQueueEnabled, pollingInterval: 5000 },
   );
 
+  const refresh = () => void refetch();
+  const secondReceiver = useParcelSecondReceiver(refresh);
+  const nextId = queueCards.find((card) => !card.holdComment)?.id;
   return (
     <ScrollableWrapper>
       <div className="w-full space-y-4 p-4">
@@ -70,10 +77,10 @@ export function ParcelPickupQueueBoardPage({
         {!isPickupQueueEnabled ? (
           <Card>
             <CardContent className="p-6 text-sm text-muted-foreground">
-              This branch has not enabled pickup queue yet.
+              No receiving location in this branch has enabled pickup queues.
               <div className="mt-3">
-                <Button variant="outline" size="sm" onClick={() => navigate('/branches')}>
-                  Open Branch Settings
+                <Button variant="outline" size="sm" onClick={() => navigate('/locations')}>
+                  Open Locations
                 </Button>
               </div>
             </CardContent>
@@ -90,8 +97,11 @@ export function ParcelPickupQueueBoardPage({
 
         {isPickupQueueEnabled ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {queueCards.map((card, index) => (
-              <Card key={card.id} className={index === 0 ? 'border-primary shadow-sm' : undefined}>
+            {queueCards.map((card) => (
+              <Card
+                key={card.id}
+                className={card.id === nextId ? 'border-primary shadow-sm' : undefined}
+              >
                 <CardHeader>
                   <div className="flex items-center justify-between gap-3">
                     <div>
@@ -105,13 +115,15 @@ export function ParcelPickupQueueBoardPage({
                         <p className="text-sm font-medium text-muted-foreground">
                           {card.receiverName ?? 'Unknown Receiver'}
                         </p>
-                        {card.callSender ? (
-                          <CallSenderBadge className="h-5 px-1.5 text-[10px]" />
-                        ) : null}
+                        {card.callSender ? <CallSenderBadge /> : null}
                       </div>
                     </div>
-                    <Badge variant={index === 0 ? 'default' : 'secondary'}>
-                      {index === 0 ? 'Next to Call' : 'Waiting'}
+                    <Badge variant={card.id === nextId ? 'default' : 'secondary'}>
+                      {card.holdComment
+                        ? 'On hold'
+                        : card.id === nextId
+                          ? 'Next to Call'
+                          : 'Waiting'}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -141,12 +153,29 @@ export function ParcelPickupQueueBoardPage({
                   <p>
                     <strong>Queued At:</strong> {formatDateTime(card.queuedAt)}
                   </p>
+                  <QueueBoardCardActions
+                    card={card}
+                    onSaved={refresh}
+                    onSecondReceiver={
+                      secondReceiver.canManage
+                        ? () =>
+                            secondReceiver.open({
+                              id: card.parcelId,
+                              bookingCode: card.bookingCode,
+                              status: card.parcelStatus ?? ParcelStatus.AWAITING_PICKUP,
+                              receiverName: card.receiverName,
+                              receiverPhone: card.receiverPhone,
+                            })
+                        : undefined
+                    }
+                  />
                 </CardContent>
               </Card>
             ))}
           </div>
         ) : null}
       </div>
+      {secondReceiver.parcel ? <ParcelSecondReceiverDialog state={secondReceiver} /> : null}
     </ScrollableWrapper>
   );
 }

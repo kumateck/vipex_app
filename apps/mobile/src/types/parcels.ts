@@ -14,10 +14,18 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator &
     receiverId?: string;
     trackingCode: string;
     bookingCode: string;
+    returnTag?: string | null;
+    returnChargePsw?: number;
+    consignmentCode?: string | null;
+    outstandingPrincipalPsw?: number;
+    currentHolderLocationName?: string | null;
+    currentHolderWarehouseName?: string | null;
+    currentHolderBranchName?: string | null;
     parcelDetails: string;
     parcelContent?: string | null;
     senderName?: string | null;
     senderPhone?: string | null;
+    senderPhone2?: string | null;
     receiverName?: string | null;
     receiverPhone?: string | null;
     receiverPhone2?: string | null;
@@ -28,6 +36,8 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator &
     destinationLocationName?: string | null;
     receivedAt?: string | null;
     callSender?: boolean;
+    pickupQueueEnabled?: boolean;
+    homeDeliveryRequested?: boolean;
     callCenterAssignedToUserId?: string | null;
     callCenterAssignedToUserName?: string | null;
     callCenterCalledAt?: string | null;
@@ -62,6 +72,10 @@ export type PickupQueueCard = ParcelHandoverNoteIndicator &
     queueDate: string;
     queueNumber: number;
     queueCode: string;
+    holdComment?: string | null;
+    parcelStatus?: number;
+    callSender?: boolean;
+    homeDeliveryRequested?: boolean;
     queuedBy: string;
     queuedAt: string;
     trackingCode: string;
@@ -83,6 +97,7 @@ export type ParcelFullDetails = {
       status: number;
       senderId: string;
       receiverId: string;
+      secondReceiverId?: string | null;
       sourceId: string;
       destinationId: string;
       parcelDetails: string;
@@ -101,7 +116,11 @@ export type ParcelFullDetails = {
       receivedBy?: string | null;
       confirmedBy?: string | null;
       shelfPickerStaffId?: string | null;
+      returnTag?: string | null;
+      returnChargePsw?: number;
       callSender?: boolean;
+      pickupQueueEnabled?: boolean;
+      homeDeliveryRequested?: boolean;
       isDeleted?: boolean;
       deletedBy?: string | null;
       deletedAt?: string | null;

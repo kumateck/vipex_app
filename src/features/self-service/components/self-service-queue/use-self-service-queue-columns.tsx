@@ -8,12 +8,14 @@ import type { SelfServiceDraft } from '../../api/self-service-agent.api';
 
 export function useSelfServiceQueueColumns(input: {
   canComplete: boolean;
+  userId?: string;
   isClaiming: boolean;
   onComplete: (draft: SelfServiceDraft) => void;
   onView: (draft: SelfServiceDraft) => void;
 }) {
   return useMemo<ColumnDef<SelfServiceDraft>[]>(
     () => [
+      { accessorKey: 'id', header: 'Booking code' },
       ...(['sender', 'receiver'] as const).map(
         (role): ColumnDef<SelfServiceDraft> => ({
           id: role,
@@ -71,7 +73,8 @@ export function useSelfServiceQueueColumns(input: {
             <Button size="sm" variant="outline" onClick={() => input.onView(row.original)}>
               View / Edit
             </Button>
-            {input.canComplete ? (
+            {input.canComplete &&
+            (!row.original.claimedBy || row.original.claimedBy === input.userId) ? (
               <Button
                 size="sm"
                 disabled={input.isClaiming}
@@ -84,6 +87,6 @@ export function useSelfServiceQueueColumns(input: {
         ),
       },
     ],
-    [input.canComplete, input.isClaiming, input.onComplete, input.onView],
+    [input.canComplete, input.userId, input.isClaiming, input.onComplete, input.onView],
   );
 }

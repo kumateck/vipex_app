@@ -15,6 +15,6 @@ export type RiderDeliveryChangeTarget = Pick<
 
 export type RiderDeliveryChangeInput = {
   requestedDropoffAddress: string;
-  requestedDeliveryFeeCedis: string;
+  additionalDeliveryFeeCedis: string;
   reason: string;
 };

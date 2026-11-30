@@ -41,9 +41,11 @@ export function useParcelCreateWorkflow(
   const [parcelContent, setParcelContent] = useState('');
   const [parcelValue, setParcelValue] = useState('');
   const [charge, setCharge] = useState('');
+  const [senderPartialPayment, setSenderPartialPayment] = useState('');
   const [chargeAgentUserId, setChargeAgentUserId] = useState('');
   const chargeAgents = useParcelChargeAgents('booking', canCreate && !isHeadOffice);
   const [callSender, setCallSender] = useState(false);
+  const [homeDeliveryRequested, setHomeDeliveryRequested] = useState(false);
   const [paymentResponsibility, setPaymentResponsibility] = useState<MobilePaymentResponsibility>(
     initialPaymentResponsibility,
   );
@@ -82,8 +84,10 @@ export function useParcelCreateWorkflow(
     setParcelContent('');
     setParcelValue('');
     setCharge('');
+    setSenderPartialPayment('');
     setChargeAgentUserId('');
     setCallSender(false);
+    setHomeDeliveryRequested(false);
     setPaymentResponsibility(initialPaymentResponsibility);
     setPrintSticker(false);
     setStickerCopies('1');
@@ -103,9 +107,11 @@ export function useParcelCreateWorkflow(
     parcelContent,
     parcelValue,
     charge,
+    senderPartialPayment,
     chargeAgentUserId,
     chargeAgents,
     callSender,
+    homeDeliveryRequested,
     paymentResponsibility,
     branchOptions,
     locationOptions,
@@ -143,8 +149,12 @@ export function useParcelCreateWorkflow(
     setParcelValue,
     charge,
     setCharge,
+    senderPartialPayment,
+    setSenderPartialPayment,
     callSender,
+    homeDeliveryRequested,
     setCallSender,
+    setHomeDeliveryRequested,
     paymentResponsibility,
     setPaymentResponsibility,
     branchOptions,

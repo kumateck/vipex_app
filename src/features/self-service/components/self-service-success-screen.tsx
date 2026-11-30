@@ -5,12 +5,14 @@ import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 type SelfServiceSuccessScreenProps = {
   branchName: string;
   bookingsCompleted: number;
+  bookingCode?: string;
   onNewBooking?: () => void;
 };
 
 export function SelfServiceSuccessScreen({
   branchName,
   bookingsCompleted,
+  bookingCode,
   onNewBooking,
 }: SelfServiceSuccessScreenProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -46,6 +48,11 @@ export function SelfServiceSuccessScreen({
             A staff member at {branchName} will review the parcel, confirm the price, and contact
             you to complete the booking.
           </p>
+          {bookingCode ? (
+            <p className="mt-5 break-all text-sm text-white">
+              Booking code <strong>{bookingCode}</strong>
+            </p>
+          ) : null}
           <p className="mt-6 text-sm text-white/65">
             {bookingsCompleted} of 10 bookings used for this scan.
           </p>

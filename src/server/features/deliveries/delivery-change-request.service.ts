@@ -17,7 +17,8 @@ export async function requestDeliveryChangeSvc(input: {
   parcelId: string;
   riderUserId: string;
   requestedDropoffAddress: string;
-  requestedDeliveryFeeCedis: number | string;
+  requestedDeliveryFeeCedis?: number | string;
+  additionalDeliveryFeeCedis?: number | string;
   reason: string;
 }) {
   const context = await getDeliveryChangeContextByParcelRepo(input.parcelId);
@@ -33,35 +34,54 @@ export async function requestDeliveryChangeSvc(input: {
 
   const address = input.requestedDropoffAddress.trim();
   const reason = input.reason.trim();
-  const feeInput = String(input.requestedDeliveryFeeCedis).trim();
-  if (!feeInput) throw BadRequest('Enter the new delivery fee');
-  const feeCedis = Number(feeInput);
+  if (
+    input.additionalDeliveryFeeCedis !== undefined &&
+    input.requestedDeliveryFeeCedis !== undefined
+  ) {
+    throw BadRequest('Provide one delivery fee amount');
+  }
+  const additional = input.additionalDeliveryFeeCedis !== undefined;
+  const feeInput = String(
+    input.additionalDeliveryFeeCedis ?? input.requestedDeliveryFeeCedis ?? '',
+  ).trim();
+  const amountCedis = Number(feeInput);
+  if (!feeInput || !Number.isFinite(amountCedis) || amountCedis < 0)
+    throw BadRequest(
+      additional ? 'Enter a valid additional delivery fee' : 'Enter a valid delivery fee',
+    );
+  const enteredPsw = Number(toPesewas(amountCedis));
+  const chargePsw = additional ? context.currentChargePsw + enteredPsw : enteredPsw;
+  if (!Number.isSafeInteger(chargePsw)) throw BadRequest('Invalid total delivery fee');
   const feeValidationError = getParcelChargeValidationError({
     chargeExemptCustomerType: context.chargeExemptCustomerType,
-    chargeCedis: feeCedis,
+    chargeCedis: chargePsw / 100,
     plannedToBePaidCedis: 0,
   });
   if (feeValidationError) throw BadRequest(feeValidationError);
-  const chargePsw = Number(toPesewas(feeCedis));
   if (address.length < 3) throw BadRequest('Enter the new delivery address');
   if (reason.length < 3) throw BadRequest('Enter a reason for the change');
-  if (chargePsw < 0) throw BadRequest('Delivery fee cannot be negative');
   if (address === context.currentDropoffAddress?.trim() && chargePsw === context.currentChargePsw) {
     throw BadRequest('The address and delivery fee have not changed');
   }
 
-  await updateDeliveryChangeRequestRepo(context.deliveryId, {
-    changeRequestStatus: 'PENDING',
-    requestedDropoffAddress: address,
-    requestedChargePsw: chargePsw,
-    changeRequestReason: reason,
-    changeRequestedBy: input.riderUserId,
-    changeRequestedAt: new Date(),
-    changeReviewedBy: null,
-    changeReviewedAt: null,
-    changeReviewNote: null,
-    updatedAt: new Date(),
-  });
+  const requested = await updateDeliveryChangeRequestRepo(
+    context.deliveryId,
+    context.currentChargePsw,
+    input.riderUserId,
+    {
+      changeRequestStatus: 'PENDING',
+      requestedDropoffAddress: address,
+      requestedChargePsw: chargePsw,
+      changeRequestReason: reason,
+      changeRequestedBy: input.riderUserId,
+      changeRequestedAt: new Date(),
+      changeReviewedBy: null,
+      changeReviewedAt: null,
+      changeReviewNote: null,
+      updatedAt: new Date(),
+    },
+  );
+  if (!requested) throw Conflict('Delivery changed. Refresh and try again.');
   await recordAuditLog({
     companyId: context.companyId,
     actorUserId: input.riderUserId,
@@ -69,7 +89,14 @@ export async function requestDeliveryChangeSvc(input: {
     entityId: context.deliveryId,
     action: 'DELIVERY_CHANGE_REQUESTED',
     message: 'Rider requested a delivery address and fee change',
-    metadata: { address, chargePsw, reason, parcelId: input.parcelId },
+    metadata: {
+      address,
+      chargePsw,
+      previousChargePsw: context.currentChargePsw,
+      additionalChargePsw: chargePsw - context.currentChargePsw,
+      reason,
+      parcelId: input.parcelId,
+    },
   });
   return { id: context.deliveryId };
 }

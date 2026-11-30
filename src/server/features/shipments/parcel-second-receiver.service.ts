@@ -1,5 +1,6 @@
 import { BadRequest, Conflict } from '../../utils/http-error';
 import { recordAuditLog } from '../audit/logger';
+import { findCustomerNameByExactTelephoneRepo } from '../customers/customer-repositories';
 import { findOrCreateCustomerSvc } from '../customers/service';
 import {
   getSecondReceiverCandidateRepo,
@@ -42,6 +43,14 @@ async function applyChange(
   if (!saved) throw Conflict('Parcel changed while saving; reload and try again');
 }
 
+export async function lookupParcelSecondReceiverSvc(input: ActorContext & { telephone: string }) {
+  const parcel = await loadCandidate(input);
+  const customer = await findCustomerNameByExactTelephoneRepo(input);
+  if (!customer) return { fullname: null };
+  assertNotMainReceiver(parcel, customer.id);
+  return { fullname: customer.fullname };
+}
+
 export async function setParcelSecondReceiverSvc(
   input: ActorContext & { fullname: string; telephone: string },
 ) {
@@ -49,12 +58,14 @@ export async function setParcelSecondReceiverSvc(
   const parcel = await loadCandidate(input);
 
   // An existing customer with this telephone is reused as-is (same as the call outcome flow).
-  const customer = await findOrCreateCustomerSvc({
-    companyId: input.companyId,
-    fullname,
-    telephone,
-    createdBy: input.actorUserId,
-  });
+  const customer =
+    (await findCustomerNameByExactTelephoneRepo({ companyId: input.companyId, telephone })) ??
+    (await findOrCreateCustomerSvc({
+      companyId: input.companyId,
+      fullname,
+      telephone,
+      createdBy: input.actorUserId,
+    }));
   assertNotMainReceiver(parcel, customer.id);
   const changed = customer.id !== parcel.secondReceiverId;
   if (!changed) return { id: parcel.id, secondReceiverId: customer.id, changed };

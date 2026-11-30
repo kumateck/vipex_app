@@ -3,10 +3,7 @@ import { useWatch, type Control } from 'react-hook-form';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { sanitizeString } from '@/lib/utils';
-import {
-  useListSelfServiceDestinationBranchesQuery,
-  useListSelfServiceDestinationLocationsQuery,
-} from '../api/self-service-public.api';
+import { useListSelfServiceDestinationBranchesQuery } from '../api/self-service-public.api';
 import { SelfServiceStageShell } from './self-service-stage-shell';
 import type {
   SelfServiceBookingFormValues,
@@ -72,22 +69,13 @@ export function SelfServiceReviewStage({
 }: SelfServiceReviewStageProps) {
   const values = useWatch({ control });
   const destinationBranchId = sanitizeString(values.destinationBranchId);
-  const destinationLocationId = sanitizeString(values.destinationLocationId);
 
   const { data: branchOptions = [] } = useListSelfServiceDestinationBranchesQuery(
     { sourceBranchId: branchId, sessionToken },
     { skip: !branchId || !sessionToken },
   );
-  const { data: locationOptions = [] } = useListSelfServiceDestinationLocationsQuery(
-    { sourceBranchId: branchId, destinationBranchId, sessionToken },
-    { skip: !branchId || !destinationBranchId || !sessionToken },
-  );
-
   const destinationBranchName =
     branchOptions.find((branch) => branch.id === destinationBranchId)?.name ?? '—';
-  const destinationLocationName =
-    locationOptions.find((location) => location.id === destinationLocationId)?.name ?? '—';
-
   return (
     <SelfServiceStageShell
       title="Review your booking"
@@ -116,7 +104,6 @@ export function SelfServiceReviewStage({
 
         <ReviewSection title="Destination" onEdit={() => onEdit('destination')}>
           <ReviewRow label="Branch" value={destinationBranchName} />
-          <ReviewRow label="Location" value={destinationLocationName} />
         </ReviewSection>
 
         <ReviewSection title="Parcel" onEdit={() => onEdit('parcel')}>

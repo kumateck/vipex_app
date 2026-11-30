@@ -28,6 +28,7 @@ export async function listParcelsRepo(
 ): Promise<{
   data: (ParcelRow & {
     bookingCreatedAt: Date | null;
+    sourceName: string | null;
     destinationName: string | null;
     consignmentId: string | null;
     consignmentCode: string | null;
@@ -135,6 +136,8 @@ export async function listParcelsRepo(
       bookingId: parcels.bookingId,
       bookingCode: parcels.bookingCode,
       trackingCode: parcels.trackingCode,
+      returnTag: parcels.returnTag,
+      returnChargePsw: parcels.returnChargePsw,
       senderId: parcels.senderId,
       senderNameSnapshot: senderName,
       receiverId: parcels.receiverId,
@@ -155,6 +158,9 @@ export async function listParcelsRepo(
       secondCardId: parcels.secondCardId,
       secondCardNumber: parcels.secondCardNumber,
       pickupLocationId: parcels.pickupLocationId,
+      pickupQueueEnabled: sql<boolean>`coalesce(${pl.usePickupQueue} and ${pl.canReceive}
+        and not ${pl.isDeleted} and ${pl.companyId} = ${parcels.companyId}
+        and ${pl.branchId} = ${parcels.destinationId}, false)`,
       ...receivingOfficeProjection,
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       outstandingPrincipalPsw: outstandingPrincipalPsw.mapWith(Number),
@@ -170,6 +176,7 @@ export async function listParcelsRepo(
       method: parcels.method,
       taxReportConfirmation: parcels.taxReportConfirmation,
       callSender: parcels.callSender,
+      homeDeliveryRequested: parcels.homeDeliveryRequested,
       isDeleted: parcels.isDeleted,
       deletedBy: parcels.deletedBy,
       deletedAt: parcels.deletedAt,

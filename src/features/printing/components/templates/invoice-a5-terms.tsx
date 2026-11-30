@@ -1,7 +1,4 @@
-const RECEIPT_TERMS = [
-  'Parcels not collected within two weeks will incur a daily storage fee of GH₵2.',
-  'Information collected will be used only for the intended purpose and handled in accordance with applicable data protection requirements.',
-] as const;
+import { RECEIPT_TERMS } from './receipt-terms-copy';
 
 export function InvoiceA5Terms({ isChargeExempt = false }: { isChargeExempt?: boolean } = {}) {
   const terms = isChargeExempt

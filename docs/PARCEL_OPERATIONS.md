@@ -223,7 +223,7 @@ route or API payload is introduced.
 ### Shelf pickup reassignment
 
 Pickup ticket history follows daily uniqueness: one active ticket per parcel and queue date,
-and one queue number per branch/location/date. Ended tickets and tickets on different dates can
+and a branch-wide serial for tickets issued on the same Ghana calendar day. The historical database index continues to protect branch/location/date numbers. Ended tickets and tickets on different dates can
 share a parcel. The legacy lifetime key `pickup_queues_parcel_uq` conflicts with this behavior
 and causes duplicate-key failures in the reassignment history tests. Migration `0011` originally
 removed it, but some databases retained it after their migration ledger advanced.
@@ -1620,7 +1620,7 @@ an older pickup-queue assignment is used only when the parcel-level value is abs
 
 This workflow is supported whether `usePickupQueue` is enabled or disabled. A missing parcel fails
 with not found, and a failed write must not report success. The web and desktop clients share this
-behavior; mobile does not currently expose the shelf-picker update page.
+behavior. Mobile Shelf Picker Update shows the current queue code and lets authorized staff assign or replace the shelf picker.
 
 Last-mile delivery includes dispatch, rider assignment, current deliveries, delivery history, rider change requests, and real-time updates. Mobile riders operate on assignments available to their authenticated account and branch scope.
 
@@ -2048,3 +2048,69 @@ starts unchecked; failed payment prints nothing; automated MTN still requires co
 ## Customer Charge Exemptions
 
 Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.
+
+## Booking options and parcel labels
+
+New bookings identify the active source branch with a stable two-letter prefix. Where available,
+the prefix uses the first two letters of the branch name, such as TA for Tamale and TE for Techiman.
+The server assigns unused alternatives for collisions, reserving other branches' natural prefixes.
+An assigned prefix stays with the branch through renames. Existing booking codes stay valid.
+
+On web and mobile, staff can select **Home delivery** during regular parcel creation and staff
+self-service completion. The booking flag is saved separately from status. Single and bulk
+receiving still record arrival, the receiving office and the receiver responsible for the scan.
+The flagged parcel then starts in Home Delivery Requested, ready for the address and fee to be
+entered. Other parcels enter Arrived at Destination. CS is a separate call-sender instruction.
+Sender and receiver names and telephones stay with their respective customer records.
+
+Mobile booking accepts a split whose sender share is above zero and below the total. The sender
+cashier collects that share using the existing deferred payment flow. The receiver balance is the
+remainder after the sender share. Both amounts are calculated in pesewas.
+
+## Location pickup queues and shelf work
+
+Enable **Use pickup queue** under Locations for each receiving site. Migration
+`0102_parcel_booking_and_location_queues` copies the former branch opt-in to its existing active
+receiving locations. New locations default to disabled. The server uses the parcel's assigned
+receiving location for ticket requirements. Branch operation settings indicate whether any
+receiving location has opted in.
+
+Tickets follow the Ghana operational day, starting at midnight UTC. Paid tickets use
+`P-MM-DD-serial`. To-be-paid tickets use `T-MM-DD-serial`. The serial is padded to three digits
+and starts over each day at the branch. The same parcel can receive a fresh ticket when the date
+changes. Generating it ends the prior open ticket and retains the old record. Same-day requests
+reuse an open ticket for the same location. A pickup office, location and original issue date
+remain available on their respective records.
+
+On web and mobile, add a second receiver from the ticket preview or the queue board. The picker
+and hold actions on the board update the current ticket's parcel or hold state. Holding a ticket
+requires a comment, moves the ticket out of the next-to-call position, and blocks applicable
+handover until staff resume it. Shelf Picker Update shows the current ticket code. The existing
+shelf-picker permission and destination branch/location staff validation still apply. Use Find
+Customer to reuse an exact primary or backup telephone match, or enter the name for a new contact.
+
+QA should exercise two locations at one branch with different settings, start a fresh operational
+day, issue a new paid and to-be-paid ticket, compare SMS and both boards, and assign a shelf picker.
+For a held ticket, check both the board and the handover rejection, then resume it. For second
+receivers, verify that the lookup reuses an existing customer and that a new number can be saved
+with a name.
+
+## Return tags and rider handover
+
+Return to Source records an additional return charge in pesewas. Staff may leave the charge blank
+or zero, and exempt parcels require zero. A stable, searchable return tag identifies the return.
+Both the original source and the receiving branch can print the same return label. The listed
+charge is a return instruction. The return action creates no cashier payment and keeps the
+original parcel tracking and transport balances.
+
+The rider's delivery-change form shows the current fee, proposed surcharge and new total. The
+server adds the surcharge to the current recorded fee and saves the proposed address and total for
+branch approval. Pending changes continue to block handover. An older client's replacement-total
+input remains supported.
+
+For rider handover, the assigned rider first sends a six-digit OTP to the selected receiver on
+file and verifies it, then captures the signature. The token is scoped to the assigned rider,
+parcel and selected receiver and is consumed at successful handover. If a second receiver will
+sign, authorized staff can add that contact before the rider requests the code. Verify on web and
+mobile that expired, wrong-target and wrong-rider tokens fail, a verified code enables the
+signature, and reconnecting the parcel to another rider requires new verification.

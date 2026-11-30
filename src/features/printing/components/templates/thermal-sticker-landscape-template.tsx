@@ -12,6 +12,8 @@ export function ThermalStickerLandscapeTemplate({
   receiverName,
   receiverTelephones,
   callSender,
+  homeDeliveryRequested,
+  sourceBranchName,
   destinationBranchName,
   destinationLocationName,
   parcelContent,
@@ -73,6 +75,7 @@ export function ThermalStickerLandscapeTemplate({
             label="Destination"
             primary={destinationBranchName}
             secondary={destinationLocationName}
+            sourceBranchName={sourceBranchName}
           />
           <SenderBlock senderName={senderName} senderTelephones={senderTelephones} />
           <ParcelStack parcelContent={parcelContent} parcelDetails={parcelDetails} />
@@ -82,7 +85,7 @@ export function ThermalStickerLandscapeTemplate({
       <aside
         style={{
           display: 'grid',
-          gridTemplateRows: hasToBePaid ? '19mm 1fr' : '11mm 1fr',
+          gridTemplateRows: 'auto 1fr',
           alignItems: 'start',
           justifyItems: 'center',
           minWidth: 0,
@@ -99,11 +102,17 @@ export function ThermalStickerLandscapeTemplate({
             display: 'grid',
             placeItems: 'center',
             textAlign: 'center',
-            padding: '0 1mm',
+            padding: '1.5mm 1mm',
+            minHeight: hasToBePaid ? '19mm' : '11mm',
           }}
         >
           <div>
             <div>{statusLabel}</div>
+            {homeDeliveryRequested ? (
+              <strong style={{ display: 'block', marginTop: '0.8mm', fontSize: '3.5mm' }}>
+                HOME DELIVERY
+              </strong>
+            ) : null}
             {statusAmountLabel ? (
               <div style={{ marginTop: '0.8mm', fontSize: '4.7mm' }}>{statusAmountLabel}</div>
             ) : null}
@@ -172,6 +181,7 @@ function ReceiverHeader({
           placeItems: 'center',
           overflow: 'hidden',
           fontSize: receiverNameFontSize,
+          paddingInline: callSender ? '12mm' : undefined,
           fontWeight: 800,
           lineHeight: 0.95,
           overflowWrap: 'anywhere',

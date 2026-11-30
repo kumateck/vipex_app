@@ -7,6 +7,7 @@ export type CreateBookingWithParcelsInput = {
   parcels: Array<{
     destinationId: string;
     pickupLocationId?: string | null;
+    pickupQueueEnabled?: boolean;
     receiverId: string;
     relatedStaffId?: string | null;
     chargeAgentUserId?: string | null;
@@ -21,6 +22,7 @@ export type CreateBookingWithParcelsInput = {
     senderPaymentMethod?: number;
     paymentResponsibility?: number;
     callSender?: boolean;
+    homeDeliveryRequested?: boolean;
   }>;
 };
 
@@ -39,6 +41,7 @@ export type CreateBookingWithParcelsResponse = {
 export type SenderCashierParcel = {
   id: string;
   sourceId?: string;
+  sourceName?: string | null;
   sourceLocationId?: string | null;
   sourceLocationName?: string | null;
   senderId: string;
@@ -46,6 +49,7 @@ export type SenderCashierParcel = {
   destinationId: string;
   destinationName?: string | null;
   pickupLocationId: string | null;
+  pickupQueueEnabled?: boolean;
   pickupLocationName?: string | null;
   receivingOfficeName?: string | null;
   bookingCode: string;
@@ -67,6 +71,7 @@ export type SenderCashierParcel = {
   method?: number;
   status: number;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
   createdAt: string;
   currentHolderType?: number | null;
   currentHolderBranchId?: string | null;
@@ -94,6 +99,8 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator & {
   sourceLocationName?: string | null;
   destinationId: string;
   destinationName?: string | null;
+  returnTag?: string | null;
+  returnChargePsw?: number;
   consignmentId?: string | null;
   consignmentCode?: string | null;
   consignmentSerialForDay?: number | null;
@@ -118,6 +125,7 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator & {
   secondCardId: string | null;
   secondCardNumber: string | null;
   pickupLocationId: string | null;
+  pickupQueueEnabled?: boolean;
   pickupLocationName?: string | null;
   receivingOfficeId?: string | null;
   receivingOfficeName?: string | null;
@@ -131,6 +139,7 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator & {
   shelfPickerStaffId: string | null;
   taxReportConfirmation: boolean;
   callSender: boolean;
+  homeDeliveryRequested?: boolean;
   isDeleted: boolean;
   deletedBy: string | null;
   deletedAt: string | null;

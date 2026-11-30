@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ReceivingOfficeField } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
@@ -83,6 +84,10 @@ export function ReceiveProcessScreen() {
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Parcel Overview</Text>
             <AppStatusChip label={parcel.status} />
           </View>
+          <ParcelInstructions
+            callSender={parcel.callSender}
+            homeDeliveryRequested={parcel.homeDeliveryRequested}
+          />
           <View style={styles.detailList}>
             <DetailRow first label="Booking" value={parcel.bookingCode} />
             <DetailRow

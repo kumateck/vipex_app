@@ -38,6 +38,7 @@ function buildFormValues(draft?: SelfServiceDraft): ParcelBookingFormValues {
         senderSettlementMode: 'PAY_NOW',
         senderPartialPayment: '',
         callSender: draft?.callSender ?? false,
+        homeDeliveryRequested: false,
         receiver: {
           customerType: draft?.receiverCustomerType,
           telephone: draft?.receiverPhone ?? '',
@@ -53,6 +54,7 @@ function buildFormValues(draft?: SelfServiceDraft): ParcelBookingFormValues {
 export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefined) {
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id ?? null;
+  const sourceBranchName = useAuthStore((state) => state.user?.branch?.name);
   const userBranchId = user?.branch?.id ?? '';
 
   const { data: branchOptions = [] } = useListBranchOptionsQuery(
@@ -150,33 +152,6 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
     clearErrors('parcels.0.destinationLocationId');
   }, [clearErrors, destinationBranchId, setValue]);
 
-  useEffect(() => {
-    if (
-      !destinationBranchId ||
-      isLoadingLocations ||
-      locationsFailed ||
-      locationOptions.length !== 1 ||
-      destinationLocationId
-    ) {
-      return;
-    }
-    const firstReceivingLocation = locationOptions[0];
-    if (!firstReceivingLocation) return;
-    setValue('parcels.0.destinationLocationId', firstReceivingLocation.id, { shouldDirty: true });
-    setValue('parcels.0.destinationLocationName', firstReceivingLocation.name, {
-      shouldDirty: true,
-    });
-    clearErrors('parcels.0.destinationLocationId');
-  }, [
-    clearErrors,
-    destinationBranchId,
-    destinationLocationId,
-    isLoadingLocations,
-    locationsFailed,
-    locationOptions,
-    setValue,
-  ]);
-
   const locationPlaceholder = !destinationBranchId
     ? 'Select destination branch first'
     : isLoadingLocations
@@ -187,6 +162,7 @@ export function useSelfServiceDraftCompleteForm(draft: SelfServiceDraft | undefi
 
   return {
     form,
+    sourceBranchName,
     control,
     clearErrors,
     setValue,

@@ -9,12 +9,17 @@ import { getDeliveryByParcelRepo, updateDeliveryRepo } from './repository';
 import { hasPendingDeliveryChangeRequestRepo } from './delivery-change-request.repository';
 import { getParcelPaymentSettlement } from '@/server/features/shipments/parcel-payment-settlement';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '@/server/features/shipments/parcel-delivery-reconciliation-guard';
+import {
+  assertReceiverOtpVerifiedSvc,
+  consumeReceiverOtpTokenSvc,
+} from '../parcel-receiver-otp/service';
 import { validateRiderSecondReceiver, auditRiderSecondReceiver } from './rider-second-receiver';
 
 export type RiderHandoverInput = {
   parcelId: string;
   riderUserId: string;
   signatureImage: string;
+  receiverOtpVerificationToken: string;
   principalAmountCedis?: number | string | null;
   deliveryFeeAmountCedis?: number | string | null;
   secondReceiverId?: string | null;
@@ -51,11 +56,21 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
     if (await hasPendingDeliveryChangeRequestRepo(delivery.id, tx)) {
       throw Conflict('Delivery address and fee change request is awaiting review');
     }
+    const target = input.handoverTarget ?? 'main';
     const secondReceiver = await validateRiderSecondReceiver(
       tx,
       parcel,
       input.secondReceiverId,
-      input.handoverTarget,
+      target,
+    );
+    const verified = await assertReceiverOtpVerifiedSvc(
+      {
+        parcelId: input.parcelId,
+        targetReceiver: target,
+        verificationToken: input.receiverOtpVerificationToken,
+        deliveryRiderId: input.riderUserId,
+      },
+      tx,
     );
     const secondReceiverChanged = Boolean(
       secondReceiver && secondReceiver.id !== parcel.secondReceiverId,
@@ -124,13 +139,8 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       tx,
     );
 
-    await auditRiderSecondReceiver(
-      tx,
-      parcel,
-      input.riderUserId,
-      secondReceiver,
-      input.handoverTarget,
-    );
+    await consumeReceiverOtpTokenSvc(verified.id, tx);
+    await auditRiderSecondReceiver(tx, parcel, input.riderUserId, secondReceiver, target);
     return { id: delivery.id };
   });
 }

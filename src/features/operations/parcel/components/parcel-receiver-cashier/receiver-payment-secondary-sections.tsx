@@ -51,7 +51,7 @@ export function ReceiverPaymentSecondarySections({
         </div>
       ) : null}
 
-      {context.isPickupQueueEnabled ? (
+      {(dialog.selectedParcel?.pickupQueueEnabled ?? context.isPickupQueueEnabled) ? (
         <div className="space-y-3 rounded-md border p-3">
           <div>
             <Label>Pickup Queue</Label>

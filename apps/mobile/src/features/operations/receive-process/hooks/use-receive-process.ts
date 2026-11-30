@@ -146,7 +146,11 @@ export function useReceiveProcess() {
       await withAuth((token) =>
         receiveIncomingParcel(token, parcelId, office.officeId || undefined),
       );
-      notifySuccess(`Parcel ${parcel.bookingCode} marked ARRIVED_AT_DESTINATION.`);
+      notifySuccess(
+        parcel.homeDeliveryRequested
+          ? `Parcel ${parcel.bookingCode} received and moved to Home Delivery.`
+          : `Parcel ${parcel.bookingCode} received at the destination.`,
+      );
       void hapticSuccess();
       router.replace('/(app)/receive');
     } catch (err) {

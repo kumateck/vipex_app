@@ -19,6 +19,7 @@ export function toCreateLocationPayload(
     ...(input.telephone !== undefined ? { telephone: input.telephone?.trim() || null } : {}),
     canSend: input.canSend ?? true,
     canReceive: input.canReceive ?? true,
+    ...(input.usePickupQueue !== undefined ? { usePickupQueue: input.usePickupQueue } : {}),
     branchId,
     companyId: context.companyId,
     createdBy: context.createdBy,
@@ -31,5 +32,6 @@ export function toUpdateLocationPayload(input: LocationMutationInput): LocationU
     ...(input.telephone !== undefined ? { telephone: input.telephone?.trim() || null } : {}),
     ...(input.canSend !== undefined ? { canSend: input.canSend } : {}),
     ...(input.canReceive !== undefined ? { canReceive: input.canReceive } : {}),
+    ...(input.usePickupQueue !== undefined ? { usePickupQueue: input.usePickupQueue } : {}),
   };
 }

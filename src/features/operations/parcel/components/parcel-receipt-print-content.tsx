@@ -70,6 +70,8 @@ export function ParcelReceiptPrintContent({
     receiverTelephone: data.receiverTelephone,
     receiverTelephone2: data.receiverTelephone2,
     callSender: data.callSender,
+    homeDeliveryRequested: data.homeDeliveryRequested,
+    sourceBranchName: data.sourceBranchName,
     paymentStatusLabel: payment?.status,
     destinationBranchName: data.destinationBranchName,
     destinationLocationName: data.destinationLocationName,

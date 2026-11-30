@@ -7,3 +7,4 @@ export * from './ScannerView';
 export * from './SignaturePad';
 export { CustomerSignaturePad } from './customer-signature-pad';
 export * from './StatCard';
+export { ParcelInstructions } from './parcel-instructions';

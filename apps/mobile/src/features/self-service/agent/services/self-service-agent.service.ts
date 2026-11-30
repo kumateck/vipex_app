@@ -12,6 +12,9 @@ export const listSelfServiceDrafts = (token: string) =>
 export const claimSelfServiceDraft = (token: string, id: string) =>
   mobileApiPost<SelfServiceDraft>({ path: `/self-service/drafts/${id}/claim`, token, body: {} });
 
+export const releaseSelfServiceDraft = (token: string, id: string) =>
+  mobileApiPost<SelfServiceDraft>({ path: `/self-service/drafts/${id}/unclaim`, token, body: {} });
+
 export function completeSelfServiceDraft(token: string, input: CompleteSelfServiceDraftInput) {
   const { id, ...body } = input;
   return mobileApiPost<CompleteSelfServiceDraftResponse>({

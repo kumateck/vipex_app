@@ -15,6 +15,7 @@ import {
   getVerifiedOtpByTokenRepo,
   incrementOtpAttemptsRepo,
   markOtpVerifiedRepo,
+  renewRiderOtpRepo,
   type PhoneSlot,
   type TargetReceiver,
 } from './repository';
@@ -84,9 +85,10 @@ export async function requestReceiverOtpSvc(input: {
   force?: boolean;
   phoneSlot?: PhoneSlot;
   channel?: OtpDeliveryChannel;
+  deliveryRiderId?: string;
 }) {
   const channel = input.channel ?? 'sms';
-  await assertOfficePickupParcel(input.parcelId);
+  if (!input.deliveryRiderId) await assertOfficePickupParcel(input.parcelId);
   if (channel === 'whatsapp') await assertWhatsAppAvailable(input.companyId);
   const { phone, name, branch, location, locationPhone } = await resolveTargetPhone(
     input.companyId,
@@ -95,7 +97,9 @@ export async function requestReceiverOtpSvc(input: {
     input.phoneSlot,
   );
 
-  const existing = await getActiveParcelReceiverOtpRepo(input.parcelId, input.targetReceiver);
+  const existing = input.deliveryRiderId
+    ? null
+    : await getActiveParcelReceiverOtpRepo(input.parcelId, input.targetReceiver);
   if (existing && !input.force) {
     throw Conflict(
       `An active OTP already exists and expires at ${existing.expiresAt.toISOString()}. Use force=true to resend.`,
@@ -106,7 +110,7 @@ export async function requestReceiverOtpSvc(input: {
   const otpHash = await hashOtp(input.parcelId, otp);
   const expiresAt = new Date(Date.now() + RECEIVER_OTP_EXPIRY_MINUTES * 60_000);
 
-  const created = await createParcelReceiverOtpRepo({
+  const values = {
     companyId: input.companyId,
     branchId: input.branchId,
     parcelId: input.parcelId,
@@ -116,7 +120,10 @@ export async function requestReceiverOtpSvc(input: {
     otpHash,
     expiresAt,
     createdBy: input.requestedBy,
-  });
+  };
+  const created = input.deliveryRiderId
+    ? await renewRiderOtpRepo({ ...values, deliveryRiderId: input.deliveryRiderId })
+    : await createParcelReceiverOtpRepo(values);
 
   if (!created) throw Conflict('Unable to create OTP right now. Please retry.');
 
@@ -158,9 +165,14 @@ export async function verifyReceiverOtpSvc(input: {
   parcelId: string;
   targetReceiver: TargetReceiver;
   otp: string;
+  deliveryRiderId?: string;
 }) {
-  const active = await getActiveParcelReceiverOtpRepo(input.parcelId, input.targetReceiver);
-  if (!active) {
+  const active = await getActiveParcelReceiverOtpRepo(
+    input.parcelId,
+    input.targetReceiver,
+    input.deliveryRiderId,
+  );
+  if (!active || active.companyId !== input.companyId) {
     throw Conflict('No active OTP found. Please request a new one.');
   }
   if (active.attempts >= active.maxAttempts) {
@@ -175,7 +187,11 @@ export async function verifyReceiverOtpSvc(input: {
 
   const verificationToken = generateOpaqueToken(24);
   const verificationTokenExpiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
-  await markOtpVerifiedRepo(active.id, { verificationToken, verificationTokenExpiresAt });
+  const verified = await markOtpVerifiedRepo(active.id, {
+    verificationToken,
+    verificationTokenExpiresAt,
+  });
+  if (!verified) throw Conflict('OTP changed or expired. Request a new code.');
 
   return {
     verificationToken,
@@ -184,7 +200,12 @@ export async function verifyReceiverOtpSvc(input: {
 }
 
 export async function assertReceiverOtpVerifiedSvc(
-  input: { parcelId: string; targetReceiver: TargetReceiver; verificationToken: string },
+  input: {
+    parcelId: string;
+    targetReceiver: TargetReceiver;
+    verificationToken: string;
+    deliveryRiderId?: string;
+  },
   executor?: Parameters<typeof getVerifiedOtpByTokenRepo>[3],
 ) {
   const verified = await getVerifiedOtpByTokenRepo(
@@ -192,6 +213,7 @@ export async function assertReceiverOtpVerifiedSvc(
     input.targetReceiver,
     input.verificationToken,
     executor,
+    input.deliveryRiderId,
   );
   if (!verified) {
     throw Unauthorized('Receiver OTP verification required or expired. Please re-verify.');

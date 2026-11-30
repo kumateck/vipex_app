@@ -160,10 +160,11 @@ export function useQueueManagement() {
 
   const canIssueSelectedQueue =
     selectedParcel?.status === ParcelStatus.AWAITING_PICKUP &&
+    selectedParcel.pickupQueueEnabled !== false &&
     !(selectedDetails
       ? isQueueDateToday(
-          selectedDetails.pickupQueue?.queueDate,
-          selectedDetails.pickupQueue?.queuedAt,
+          selectedDetails.pickupQueue?.endedAt ? null : selectedDetails.pickupQueue?.queueDate,
+          selectedDetails.pickupQueue?.endedAt ? null : selectedDetails.pickupQueue?.queuedAt,
         )
       : isQueueDateToday(selectedParcel.pickupQueueDate, selectedParcel.pickupQueuedAt));
 

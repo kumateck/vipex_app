@@ -33,6 +33,7 @@ type ParcelReceiptActionsProps = {
   showSelectionMenu?: boolean;
   stickerCopies?: number;
   stickerOnly?: boolean;
+  receiverDelegationReceipt?: boolean;
   onAutoPrintComplete?: () => void;
 };
 export function ParcelReceiptActions({
@@ -44,6 +45,7 @@ export function ParcelReceiptActions({
   showSelectionMenu = false,
   stickerCopies = 1,
   stickerOnly = false,
+  receiverDelegationReceipt = false,
   onAutoPrintComplete: onPrintComplete,
 }: ParcelReceiptActionsProps) {
   const { hasPrinted, onAutoPrintComplete } = useParcelPrintCompletion(onPrintComplete);
@@ -52,7 +54,8 @@ export function ParcelReceiptActions({
   const isCashier = cashierType !== null && cashierType !== undefined;
   const { data: activeSession, isLoading: isLoadingActiveSession } =
     useGetCurrentActiveSessionQuery(undefined, { skip: !isCashier });
-  const canPrintForSession = !isCashier || !!activeSession;
+  const canPrintForSession =
+    !isCashier || !!activeSession || (mode === 'receiver-payment' && receiverDelegationReceipt);
   const { isStickerPrintEnabled, isLoadingStickerPrintModule } = useStickerPrintModule();
   const stickerRef = useRef<HTMLDivElement>(null);
   const desktopStickerRef = useRef<HTMLDivElement>(null);

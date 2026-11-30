@@ -39,3 +39,5 @@ export * from './management-daily-briefs';
 // export * from './shifts';
 export * from './parcel-charge-corrections';
 export * from './receiving-offices';
+
+export * from './receiver-cashier-delegates';

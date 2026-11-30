@@ -49,7 +49,7 @@ export async function confirmBatchHandover(actor: BatchActor, input: BatchConfir
     )
       throw BadRequest('Capture a valid receiver signature');
 
-    const [members, branch] = await Promise.all([
+    const [members] = await Promise.all([
       getBatchMembers(actor, input, tx),
       getBatchBranch(actor, tx),
       cashier
@@ -73,7 +73,7 @@ export async function confirmBatchHandover(actor: BatchActor, input: BatchConfir
       await completeBatchParcel(
         actor,
         member,
-        { method, associateId: input.associateId, usePickupQueue: branch.usePickupQueue, batch },
+        { method, associateId: input.associateId, batch },
         tx,
       );
     }

@@ -17,14 +17,13 @@ import { PermissionKeys } from '@/shared/permissions/constants';
 import { createShelfPickupFixture } from './shelf-pickup-fixture';
 
 export async function createBatchSignatureFixture(cashier: boolean) {
-  const fixture = await createShelfPickupFixture();
+  const fixture = await createShelfPickupFixture({ usePickupQueue: true });
   const telephone = `024${Date.now().toString().slice(-7)}`;
   const workflow = cashier ? ('receiver-cashier' as const) : ('office-pickup' as const);
   await db.update(customers).set({ telephone }).where(eq(customers.companyId, fixture.companyId));
   await db
     .update(branches)
     .set({
-      usePickupQueue: true,
       requirePickupOtp: true,
       requireReceiverOtp: true,
       requireReceiverCashierSignature: true,

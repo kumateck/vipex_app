@@ -6,6 +6,7 @@ import {
   claimSelfServiceDraft,
   completeSelfServiceDraft,
   listSelfServiceDrafts,
+  releaseSelfServiceDraft,
   updateSelfServiceDraft,
 } from '../services/self-service-agent.service';
 import type {
@@ -17,7 +18,7 @@ import type {
 import { filterSelfServiceDrafts } from '../utils';
 
 export function useSelfServiceAgent(canRead: boolean, canComplete: boolean) {
-  const { withAuth } = useAuth();
+  const { withAuth, session } = useAuth();
   const [drafts, setDrafts] = useState<SelfServiceDraft[]>([]);
   const [selected, setSelected] = useState<SelfServiceDraft | null>(null);
   const [completedBooking, setCompletedBooking] = useState<CompletedSelfServiceBooking | null>(
@@ -80,6 +81,27 @@ export function useSelfServiceAgent(canRead: boolean, canComplete: boolean) {
     }
   }, [canComplete, load, selected, withAuth]);
 
+  const release = async () => {
+    if (
+      !selected ||
+      selected.claimedBy !== (session.user?.sub ?? session.user?.id) ||
+      !canComplete ||
+      saving
+    )
+      return;
+    setSaving(true);
+    try {
+      const released = await withAuth((token) => releaseSelfServiceDraft(token, selected.id));
+      setDrafts((items) => items.map((draft) => (draft.id === released.id ? released : draft)));
+      setSelected(null);
+      notifySuccess('Another agent can now claim this booking.', 'Draft unclaimed');
+    } catch (error) {
+      notifyError('Could not unclaim draft', getMobileErrorMessage(error, '') || 'Try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const complete = useCallback(
     async (input: CompleteSelfServiceDraftInput) => {
       if (!canComplete || !selected || selected.id !== input.id) return null;
@@ -136,6 +158,7 @@ export function useSelfServiceAgent(canRead: boolean, canComplete: boolean) {
     load,
     open,
     claim,
+    release,
     complete,
     updateDraft,
   };

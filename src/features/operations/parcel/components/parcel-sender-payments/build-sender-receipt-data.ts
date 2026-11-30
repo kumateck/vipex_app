@@ -40,6 +40,8 @@ export function buildSenderReceiptData({
     bookingCode: parcel.bookingCode,
     trackingCode: parcel.trackingCode,
     callSender: parcel.callSender,
+    homeDeliveryRequested: parcel.homeDeliveryRequested,
+    sourceBranchName: parcel.sourceName,
     parcelDetails: parcel.parcelDetails,
     parcelContent: parcel.parcelContent,
     parcelValueCedis: Number(parcel.parcelValuePsw ?? 0) / 100,

@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { deliveries, parcels, users } from '@/db/schemas';
 
@@ -66,13 +66,23 @@ export function listPendingDeliveryChangesForBranchRepo(branchId: string) {
 
 export async function updateDeliveryChangeRequestRepo(
   deliveryId: string,
+  expectedChargePsw: number,
+  riderUserId: string,
   patch: Partial<typeof deliveries.$inferInsert>,
   executor: DbExecutor = db,
 ) {
   const [row] = await executor
     .update(deliveries)
     .set(patch)
-    .where(eq(deliveries.id, deliveryId))
+    .where(
+      and(
+        eq(deliveries.id, deliveryId),
+        eq(deliveries.riderUserId, riderUserId),
+        eq(deliveries.chargePsw, expectedChargePsw),
+        eq(deliveries.status, 'DISPATCHED'),
+        sql`${deliveries.changeRequestStatus} is distinct from 'PENDING'`,
+      ),
+    )
     .returning({ id: deliveries.id });
   return row ?? null;
 }

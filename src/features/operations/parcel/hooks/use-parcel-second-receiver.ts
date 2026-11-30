@@ -5,6 +5,7 @@ import { isTenDigitPhone, normalizePhoneDigits, phoneLengthMessage } from '@/lib
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useAuthStore } from '@/stores/auth-store';
 import {
+  useLazyLookupParcelSecondReceiverQuery,
   useRemoveParcelSecondReceiverMutation,
   useSetParcelSecondReceiverMutation,
 } from '../api/parcel-second-receiver.api';
@@ -27,6 +28,7 @@ export function useParcelSecondReceiver(onSaved: () => void) {
   const [fullname, setFullname] = useState('');
   const [telephone, setTelephone] = useState('');
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [lookupCustomer, { isFetching: lookupBusy }] = useLazyLookupParcelSecondReceiverQuery();
   const [setSecondReceiver, { isLoading: isSetting }] = useSetParcelSecondReceiverMutation();
   const [removeSecondReceiver, { isLoading: isRemoving }] = useRemoveParcelSecondReceiverMutation();
 
@@ -48,6 +50,16 @@ export function useParcelSecondReceiver(onSaved: () => void) {
     [onSaved],
   );
 
+  const lookup = async () => {
+    if (!parcel || !isTenDigitPhone(telephone)) return;
+    try {
+      const { fullname: found } = await lookupCustomer({ id: parcel.id, telephone }).unwrap();
+      setFullname(found ?? '');
+      if (!found) toast.info('No customer found. Enter the second receiver name.');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Customer lookup failed'));
+    }
+  };
   const save = useCallback(async () => {
     if (!parcel) return;
     const name = fullname.trim();
@@ -98,6 +110,8 @@ export function useParcelSecondReceiver(onSaved: () => void) {
     isSaving: isSetting || isRemoving,
     open,
     close,
+    lookup,
+    lookupBusy,
     save,
     remove,
   };

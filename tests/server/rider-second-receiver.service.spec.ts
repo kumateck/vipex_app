@@ -39,6 +39,7 @@ describe('rider handover second receiver', () => {
       parcelId,
       riderUserId,
       secondReceiverId,
+      receiverOtpVerificationToken: 'invalid',
       signatureImage: 'data:image/png;base64,signed',
       deliveryFeeAmountCedis: 0,
     });
@@ -66,6 +67,11 @@ describe('rider handover second receiver', () => {
       parcelId,
       riderUserId: fixture.oldPicker,
       handoverTarget: 'second',
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(
+        parcelId,
+        fixture.oldPicker,
+        'second',
+      ),
       secondReceiverId: saved.secondReceiverId,
       signatureImage: 'data:image/png;base64,signed',
     });
@@ -102,6 +108,7 @@ describe('rider handover second receiver', () => {
         parcelId,
         riderUserId: fixture.oldPicker,
         handoverTarget: 'second',
+        receiverOtpVerificationToken: 'invalid',
         secondReceiverId: first.secondReceiverId,
         signatureImage: 'data:image/png;base64,signed',
       }),
@@ -117,6 +124,7 @@ describe('rider handover second receiver', () => {
         parcelId,
         riderUserId: fixture.oldPicker,
         handoverTarget: 'second',
+        receiverOtpVerificationToken: 'invalid',
         secondReceiverId: second.secondReceiverId,
         signatureImage: 'data:image/png;base64,signed',
       }),
@@ -131,6 +139,7 @@ describe('rider handover second receiver', () => {
       parcelId,
       riderUserId: fixture.oldPicker,
       handoverTarget: 'main',
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(parcelId, fixture.oldPicker),
       signatureImage: 'data:image/png;base64,main-signature',
     });
     expect((await getParcelRepo(parcelId))?.secondReceiverId).toBe(saved.secondReceiverId);
@@ -144,6 +153,20 @@ describe('rider handover second receiver', () => {
         ),
       );
     expect(audit[0]?.metadata).toMatchObject({ handoverTarget: 'main' });
+  });
+  test('rejects an OTP token issued for a different rider before saving the signature', async () => {
+    const parcelId = await fixture.parcel();
+    const token = await fixture.verifyRiderOtp(parcelId, fixture.newPicker);
+    await expect(
+      doorToDoorRiderGivenToCustomerSvc({
+        parcelId,
+        riderUserId: fixture.oldPicker,
+        receiverOtpVerificationToken: token,
+        handoverTarget: 'main',
+        signatureImage: 'data:image/png;base64,signed',
+      }),
+    ).rejects.toThrow('OTP verification required');
+    expect((await getDeliveryByParcelRepo(parcelId))?.signatureImage).toBeNull();
   });
   test('rejects the main receiver and inactive customers without completing delivery', async () => {
     const parcelId = await fixture.parcel();

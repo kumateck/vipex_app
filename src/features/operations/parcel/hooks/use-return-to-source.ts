@@ -5,10 +5,12 @@ import { useReturnParcelToSourceMutation } from '../api/parcel.api';
 
 export function useReturnToSource(parcelId: string | null, onClose: () => void) {
   const [reason, setReason] = useState('');
+  const [charge, setCharge] = useState('');
   const [returnToSource, { isLoading }] = useReturnParcelToSourceMutation();
 
   const close = () => {
     setReason('');
+    setCharge('');
     onClose();
   };
 
@@ -20,7 +22,11 @@ export function useReturnToSource(parcelId: string | null, onClose: () => void) 
       return;
     }
     try {
-      await returnToSource({ id: parcelId, reason: note }).unwrap();
+      await returnToSource({
+        id: parcelId,
+        reason: note,
+        returnChargeCedis: charge.trim() || undefined,
+      }).unwrap();
       toast.success('Return to source recorded');
       close();
     } catch (error) {
@@ -28,5 +34,5 @@ export function useReturnToSource(parcelId: string | null, onClose: () => void) 
     }
   };
 
-  return { reason, setReason, isLoading, close, submit };
+  return { reason, setReason, charge, setCharge, isLoading, close, submit };
 }

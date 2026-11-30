@@ -45,10 +45,8 @@ export const selfServiceBookingDrafts = pgTable(
       () => customers.id,
     ),
 
-    // Customer-picked destination, same options the agent create-parcel form
-    // uses (branches/locations). Nullable in schema but required by app
-    // validation at submission; the agent can still change it on completion
-    // if the customer picked the wrong one.
+    // The customer selects a branch; agents select the receiving location during completion.
+    // Existing drafts may already carry a receiving location.
     destinationBranchId: varchar('destination_branch_id', { length: 25 }).references(
       () => branches.id,
     ),

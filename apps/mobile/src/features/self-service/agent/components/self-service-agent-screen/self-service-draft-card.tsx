@@ -15,6 +15,9 @@ export function SelfServiceDraftCard({ draft, disabled, opening, onPress }: Prop
           <Text style={[styles.title, { color: theme.colors.text }]}>{draft.parcelContent}</Text>
           <AppStatusChip label={opening ? 'Opening…' : draft.claimedBy ? 'Claimed' : 'Available'} />
         </View>
+        <Text selectable style={[styles.meta, { color: theme.colors.textSubtle }]}>
+          Booking code {draft.id}
+        </Text>
         <Text style={[styles.text, { color: theme.colors.textMuted }]}>
           Sender: {draft.senderFullname} · {draft.senderPhone}
         </Text>

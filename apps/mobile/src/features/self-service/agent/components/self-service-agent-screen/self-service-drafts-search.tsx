@@ -20,7 +20,7 @@ export const SelfServiceDraftsSearch = memo(function SelfServiceDraftsSearch(pro
       <TextInput
         value={props.value}
         onChangeText={props.onChange}
-        placeholder="Search sender or receiver name or phone"
+        placeholder="Booking code, sender or receiver"
         placeholderTextColor={theme.colors.inputPlaceholder}
         autoCorrect={false}
         autoCapitalize="none"

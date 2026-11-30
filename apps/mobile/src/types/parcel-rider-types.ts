@@ -7,6 +7,8 @@ export type RiderDoorstepRecord = {
   parcelContent?: string | null;
   receiverName?: string | null;
   receiverPhone?: string | null;
+  callSender?: boolean;
+  homeDeliveryRequested?: boolean;
   receiverId?: string;
   secondReceiverId?: string | null;
   secondReceiverName?: string | null;

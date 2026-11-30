@@ -8,14 +8,10 @@ export function CallSenderBadge({ className }: { className?: string }) {
       <TooltipTrigger asChild>
         <Badge
           className={cn(
-            'gap-1 border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+            'h-7 border-amber-500 bg-amber-300 px-2.5 text-sm font-black text-amber-950',
             className,
           )}
         >
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-75" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
-          </span>
           CS
         </Badge>
       </TooltipTrigger>

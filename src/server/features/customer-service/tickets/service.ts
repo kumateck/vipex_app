@@ -1,3 +1,5 @@
+import { db } from '@/db/config';
+import { createTicketWithAttachments } from './attachments';
 import type {
   CustomerServiceTicketsCreateInput,
   CustomerServiceTicketsItem,
@@ -15,10 +17,16 @@ export async function listCustomerServiceTicketsSvc(
 export async function createCustomerServiceTicketsSvc(
   input: CustomerServiceTicketsCreateInput,
 ): Promise<CustomerServiceTicketsItem> {
-  if (!input.subject && !input.description && !input.trackingCode && !input.bookingCode) {
-    throw BadRequest(
-      'Provide at least one ticket detail (subject, description, tracking code, or booking code)',
-    );
+  if (
+    !input.subject?.trim() &&
+    !input.description?.trim() &&
+    !input.trackingCode &&
+    !input.bookingCode &&
+    !input.attachments?.length
+  ) {
+    throw BadRequest('Provide a ticket detail or attachment');
   }
-  return createCustomerServiceTicketsRepo(input);
+  return input.attachments?.length
+    ? createTicketWithAttachments(input, input.attachments)
+    : db.transaction((tx) => createCustomerServiceTicketsRepo(input, tx));
 }

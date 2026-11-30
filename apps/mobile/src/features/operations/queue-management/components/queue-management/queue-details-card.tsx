@@ -1,5 +1,7 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton, AppCard, AppStatusChip } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -10,6 +12,7 @@ import { QueueDetailRow } from './queue-detail-row';
 
 type QueueDetailsCardProps = {
   parcel: ParcelSearchRow;
+  children?: ReactNode;
   details: ParcelFullDetails | null;
   canIssueQueue: boolean;
   canIssueTicket: boolean;
@@ -26,6 +29,10 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
   return (
     <AppCard>
       <Text style={[styles.title, { color: theme.colors.text }]}>Parcel details</Text>
+      <ParcelInstructions
+        callSender={props.parcel.callSender}
+        homeDeliveryRequested={props.parcel.homeDeliveryRequested}
+      />
       <View style={styles.list}>
         <QueueDetailRow label="Booking" value={props.parcel.bookingCode} first />
         {props.parcel.pickupLocationName || props.parcel.receivingOfficeName ? (
@@ -84,6 +91,7 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
           ))}
         </View>
       ) : null}
+      {props.children}
       <View style={styles.actions}>
         <View style={styles.primaryAction}>
           <AppButton

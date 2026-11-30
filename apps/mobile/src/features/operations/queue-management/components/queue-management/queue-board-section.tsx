@@ -4,6 +4,7 @@ import { QueueCard } from '@mobile/components/courier';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { PickupQueueCard } from '@mobile/types/parcels';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
+import { QueueParcelActions } from '../queue-parcel-actions';
 import { QueueEmptyState } from './queue-empty-state';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
   emptyMessage: string;
   cards: PickupQueueCard[];
   loading: boolean;
+  onSaved: () => void;
   onCopy: (queueCode: string) => void;
   onShare: (card: PickupQueueCard) => void;
 };
@@ -41,12 +43,20 @@ export function QueueBoardSection(props: Props) {
       ) : (
         <View style={styles.list}>
           {props.cards.map((card) => (
-            <QueueCard
-              key={card.id}
-              card={card}
-              onCopy={() => props.onCopy(card.queueCode)}
-              onShare={() => props.onShare(card)}
-            />
+            <View key={card.id}>
+              <QueueCard
+                card={card}
+                onCopy={() => props.onCopy(card.queueCode)}
+                onShare={() => props.onShare(card)}
+              >
+                <QueueParcelActions
+                  parcelId={card.parcelId}
+                  queueId={card.id}
+                  holdComment={card.holdComment}
+                  onSaved={props.onSaved}
+                />
+              </QueueCard>
+            </View>
           ))}
         </View>
       )}

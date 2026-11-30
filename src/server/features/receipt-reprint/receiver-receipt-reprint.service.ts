@@ -58,6 +58,8 @@ export async function getReceiverReceiptReprintSvc(
             bookingCode: summary.bookingCode,
             trackingCode: summary.trackingCode,
             callSender: summary.callSender,
+            homeDeliveryRequested: summary.homeDeliveryRequested,
+            sourceName: summary.sourceName,
             parcelDetails: summary.parcelDetails,
             parcelContent: summary.parcelContent,
             parcelValuePsw: summary.parcelValuePsw,
