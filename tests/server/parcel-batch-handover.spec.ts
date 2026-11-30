@@ -50,7 +50,7 @@ const signature = { source: 'touchscreen' as const, signatureImage };
 describe('batch parcel handover', () => {
   let fixture: Awaited<ReturnType<typeof createShelfPickupFixture>>;
   beforeAll(async () => {
-    fixture = await createShelfPickupFixture();
+    fixture = await createShelfPickupFixture({ usePickupQueue: true });
     await db
       .update(customers)
       .set({ telephone: '+233 24 123 4567' })
@@ -58,7 +58,6 @@ describe('batch parcel handover', () => {
     await db
       .update(branches)
       .set({
-        usePickupQueue: true,
         requirePickupOtp: true,
         requireReceiverOtp: true,
         requireReceiverCashierSignature: true,

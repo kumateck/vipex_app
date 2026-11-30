@@ -5,6 +5,7 @@ import {
   completeSelfServiceDraftSvc,
   getSelfServiceDraftSvc,
   listSelfServiceDraftsSvc,
+  releaseSelfServiceDraftSvc,
   type CompleteSelfServiceDraftInput,
 } from './drafts.service';
 
@@ -16,6 +17,9 @@ export const getSelfServiceDraftCtrl = (id: string, agentUser: AuthUser) =>
 
 export const claimSelfServiceDraftCtrl = (id: string, agentUser: AuthUser) =>
   claimSelfServiceDraftSvc(id, agentUser);
+
+export const releaseSelfServiceDraftCtrl = (id: string, agentUser: AuthUser) =>
+  releaseSelfServiceDraftSvc(id, agentUser);
 
 export const completeSelfServiceDraftCtrl = (
   id: string,

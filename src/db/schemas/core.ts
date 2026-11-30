@@ -44,6 +44,7 @@ export const branches = pgTable(
     address: varchar('address', { length: 255 }),
     email: varchar('email', { length: 255 }),
     usePickupQueue: boolean('use_pickup_queue').notNull().default(false),
+    bookingCodePrefix: varchar('booking_code_prefix', { length: 2 }),
     requirePickupOtp: boolean('require_pickup_otp').notNull().default(true),
     requireReceiverOtp: boolean('require_receiver_otp').notNull().default(true),
     requireReceiverCashierSignature: boolean('require_receiver_cashier_signature')
@@ -58,6 +59,10 @@ export const branches = pgTable(
   },
   (t) => ({
     byCompany: index('branches_company_idx').on(t.companyId),
+    byBookingCodePrefix: uniqueIndex('branches_company_booking_code_prefix_uq').on(
+      t.companyId,
+      t.bookingCodePrefix,
+    ),
     uqCompanyLowerName: uniqueIndex('branches_company_lower_name_uq').on(
       t.companyId,
       sql`lower(${t.name})`,
@@ -82,6 +87,7 @@ export const locations = pgTable(
     telephone: varchar('telephone', { length: 30 }),
     canSend: boolean('can_send').notNull().default(true),
     canReceive: boolean('can_receive').notNull().default(true),
+    usePickupQueue: boolean('use_pickup_queue').notNull().default(false),
     isDeleted: boolean('is_deleted').notNull().default(false),
     createdBy: varchar('created_by', { length: 25 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: false }).notNull().defaultNow(),

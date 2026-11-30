@@ -72,7 +72,7 @@ export function useParcelReceiverCashierWorkflow() {
     cashierLocationId,
     selectedParcel,
     query,
-    isPickupQueueEnabled,
+    isPickupQueueEnabled: selectedParcel?.pickupQueueEnabled ?? isPickupQueueEnabled,
   });
   const {
     cardOptions,

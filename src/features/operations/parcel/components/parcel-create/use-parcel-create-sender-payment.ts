@@ -130,6 +130,8 @@ function buildPendingParcelFromDetails(
     bookingCode: details.parcel.bookingCode,
     trackingCode: details.parcel.trackingCode,
     callSender: details.parcel.callSender,
+    homeDeliveryRequested: details.parcel.homeDeliveryRequested ?? fallback.homeDeliveryRequested,
+    sourceBranchName: details.summary?.sourceName ?? fallback.sourceBranchName,
     parcelDetails: details.parcel.parcelDetails,
     parcelContent: details.parcel.parcelContent,
     parcelValueCedis: Number(details.parcel.parcelValuePsw ?? 0) / 100,

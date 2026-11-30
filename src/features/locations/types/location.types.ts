@@ -6,6 +6,7 @@ export interface Location {
   telephone?: string | null;
   canSend?: boolean;
   canReceive?: boolean;
+  usePickupQueue?: boolean;
   branchId: string;
   branch?: {
     id: string;
@@ -29,6 +30,7 @@ export interface LocationMutationInput {
   telephone?: string | null;
   canSend?: boolean;
   canReceive?: boolean;
+  usePickupQueue?: boolean;
   branchId?: string;
 }
 
@@ -42,4 +44,5 @@ export interface LocationUpdatePayload {
   telephone?: string | null;
   canSend?: boolean;
   canReceive?: boolean;
+  usePickupQueue?: boolean;
 }

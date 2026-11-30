@@ -19,6 +19,15 @@ const invalidatesTags = [
 
 export const parcelSecondReceiverApi = api.injectEndpoints({
   endpoints: (builder) => ({
+    lookupParcelSecondReceiver: builder.query<
+      { fullname: string | null },
+      { id: string; telephone: string }
+    >({
+      query: ({ id, telephone }) => ({
+        url: `/shipments/parcels/${id}/second-receiver/lookup`,
+        params: { telephone },
+      }),
+    }),
     setParcelSecondReceiver: builder.mutation<
       SetParcelSecondReceiverResponse,
       SetParcelSecondReceiverInput
@@ -40,5 +49,8 @@ export const parcelSecondReceiverApi = api.injectEndpoints({
   }),
 });
 
-export const { useSetParcelSecondReceiverMutation, useRemoveParcelSecondReceiverMutation } =
-  parcelSecondReceiverApi;
+export const {
+  useLazyLookupParcelSecondReceiverQuery,
+  useSetParcelSecondReceiverMutation,
+  useRemoveParcelSecondReceiverMutation,
+} = parcelSecondReceiverApi;

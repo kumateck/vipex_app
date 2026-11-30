@@ -11,12 +11,14 @@ export function buildSelfServiceCompletionReceipt({
   input,
   response,
   destinationBranchName,
+  sourceBranchName,
   destinationLocationName,
 }: {
   draft: SelfServiceDraft;
   input: CompleteSelfServiceDraftInput;
   response: CompleteSelfServiceDraftResponse;
   destinationBranchName: string;
+  sourceBranchName?: string;
   destinationLocationName: string;
 }): ReceiptPrintData | null {
   const parcel = response.parcels[0];
@@ -28,6 +30,8 @@ export function buildSelfServiceCompletionReceipt({
     parcelDetails: input.parcelDetails,
     parcelContent: draft.parcelContent,
     callSender: input.callSender ?? draft.callSender,
+    homeDeliveryRequested: input.homeDeliveryRequested,
+    sourceBranchName,
     senderName: draft.senderFullname,
     senderTelephone: draft.senderPhone,
     senderTelephone2: draft.senderPhone2,

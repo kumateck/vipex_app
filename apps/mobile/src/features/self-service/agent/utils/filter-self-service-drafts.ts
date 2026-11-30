@@ -1,16 +1,22 @@
 import type { SelfServiceDraft } from '../types';
 
-const digitsOnly = (value: string) => value.replace(/\D/g, '');
+const reference = (value: string) => value.trim().toLowerCase().replace(/^#/, '');
+
+const phoneDigits = (value: string) => value.replace(/\D/g, '').replace(/^(?:00)?233(?=\d)/, '0');
 
 // Matches sender/receiver names (case-insensitive) and phones (ignoring spaces,
 // dashes and other punctuation, so "024 811" finds 0248111128).
 export function filterSelfServiceDrafts(drafts: SelfServiceDraft[], search: string) {
-  const text = search.trim().toLowerCase();
+  const text = reference(search);
   if (!text) return drafts;
-  const digits = digitsOnly(text);
+  const digits = /[a-z]/i.test(text) ? '' : phoneDigits(text);
   return drafts.filter((draft) => {
-    const names = [draft.senderFullname, draft.receiverFullname];
-    if (names.some((name) => name.toLowerCase().includes(text))) return true;
+    if (reference(draft.id).includes(text)) return true;
+    if (
+      draft.senderFullname.toLowerCase().includes(text) ||
+      draft.receiverFullname.toLowerCase().includes(text)
+    )
+      return true;
     if (!digits) return false;
     const phones = [
       draft.senderPhone,
@@ -18,6 +24,6 @@ export function filterSelfServiceDrafts(drafts: SelfServiceDraft[], search: stri
       draft.receiverPhone,
       draft.receiverPhone2,
     ];
-    return phones.some((phone) => (phone ? digitsOnly(phone).includes(digits) : false));
+    return phones.some((phone) => (phone ? phoneDigits(phone).includes(digits) : false));
   });
 }

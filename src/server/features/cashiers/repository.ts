@@ -189,8 +189,9 @@ export async function closeSessionRepo(
     typeof cashierSessions.$inferInsert,
     'actualEndTime' | 'closingBalancePsw' | 'status'
   >,
+  executor: DbExecutor = db,
 ): Promise<{ id: string } | null> {
-  const [row] = await db
+  const [row] = await executor
     .update(cashierSessions)
     .set(patch)
     .where(eq(cashierSessions.id, id))

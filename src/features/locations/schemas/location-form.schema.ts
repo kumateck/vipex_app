@@ -7,6 +7,7 @@ export const createLocationSchema = z.object({
   telephone: z.string().trim().max(30, 'Telephone must be at most 30 characters'),
   canSend: z.boolean(),
   canReceive: z.boolean(),
+  usePickupQueue: z.boolean(),
   branchId: nonEmpty255,
 });
 
@@ -15,6 +16,7 @@ export const editLocationSchema = z.object({
   telephone: z.string().trim().max(30, 'Telephone must be at most 30 characters'),
   canSend: z.boolean(),
   canReceive: z.boolean(),
+  usePickupQueue: z.boolean(),
 });
 
 export type CreateLocationFormValues = z.infer<typeof createLocationSchema>;

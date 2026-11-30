@@ -68,6 +68,8 @@ export const parcels = pgTable(
       .references(() => bookings.id),
     bookingCode: varchar('booking_code', { length: 255 }).notNull(),
     trackingCode: varchar('tracking_code', { length: 255 }).notNull(),
+    returnTag: varchar('return_tag', { length: 28 }),
+    returnChargePsw: bigint('return_charge_psw', { mode: 'number' }).notNull().default(0),
 
     senderId: varchar('sender_id', { length: 25 })
       .notNull()
@@ -126,6 +128,7 @@ export const parcels = pgTable(
     shelfPickerStaffId: varchar('shelf_picker_staff_id', { length: 25 }).references(() => users.id),
     taxReportConfirmation: boolean('tax_report_confirmation').notNull().default(false),
     callSender: boolean('call_sender').notNull().default(false),
+    homeDeliveryRequested: boolean('home_delivery_requested').notNull().default(false),
     isDeleted: boolean('is_deleted').notNull().default(false),
     deletedBy: varchar('deleted_by', { length: 25 }).references(() => users.id),
     deletedAt: timestamp('deleted_at', { withTimezone: false }),
@@ -159,6 +162,7 @@ export const parcels = pgTable(
       )`,
     ),
     byBookingCode: index('parcels_booking_code_idx').on(t.bookingCode),
+    byReturnTag: uniqueIndex('parcels_return_tag_uq').on(t.returnTag),
     uqTrackingPerCompany: uniqueIndex('parcels_company_tracking_uq').on(
       t.companyId,
       t.trackingCode,

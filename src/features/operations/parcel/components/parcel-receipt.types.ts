@@ -6,6 +6,8 @@ export type ReceiptPrintData = {
   bookingCode: string;
   trackingCode: string;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
+  sourceBranchName?: string | null;
   stickerStatusLabel?: StickerPaymentStatus;
   settlementMode?: 'CREDIT';
   /** Supplied only after a successful cashier collect/confirm request. */

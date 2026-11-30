@@ -22,18 +22,16 @@ export async function completeBatchParcel(
   {
     method,
     associateId,
-    usePickupQueue,
     batch,
   }: {
     method: PaymentMethod | undefined;
     associateId: string | undefined;
-    usePickupQueue: boolean;
     batch: BatchCapture;
   },
   tx: DbExecutor,
 ) {
   const { parcel } = member;
-  const current = await checkBatchQuote(actor, member, usePickupQueue, tx);
+  const current = await checkBatchQuote(actor, member, tx);
   const confirmedBy = current.associate ?? associateId;
   if (!confirmedBy) throw BadRequest('Select a parcel associate for unassigned parcels');
   if (!current.associate) {

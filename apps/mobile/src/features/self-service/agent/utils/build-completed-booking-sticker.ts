@@ -22,6 +22,7 @@ export function buildCompletedBookingSticker(
     destinationLocation,
     parcelDetails: input.parcelDetails,
     callSender: input.callSender ?? draft.callSender,
+    homeDeliveryRequested: input.homeDeliveryRequested,
     amountCedis: payment.receiverToPayCedis,
     copies,
   };

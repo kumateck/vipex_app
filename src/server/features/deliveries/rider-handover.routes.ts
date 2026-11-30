@@ -2,10 +2,12 @@ import { Elysia, t } from 'elysia';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { UUID } from '@/server/schemas/common';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
+import { riderOtpRoutes } from './rider-otp.routes';
 import { ddReturnToOfficeCtrl, ddRiderGivenCtrl } from './controller';
 
 export const riderHandoverRoutes = new Elysia({ name: 'rider-handover' })
   .use(authPlugin)
+  .use(riderOtpRoutes)
   .post(
     '/dd/:parcelId/rider-given',
     async ({ params, body, user }) => {
@@ -14,6 +16,7 @@ export const riderHandoverRoutes = new Elysia({ name: 'rider-handover' })
         parcelId: params.parcelId,
         riderUserId: actor.sub,
         signatureImage: body.signatureImage,
+        receiverOtpVerificationToken: body.receiverOtpVerificationToken,
         principalAmountCedis: body.principalAmountCedis,
         deliveryFeeAmountCedis: body.deliveryFeeAmountCedis,
         secondReceiverId: body.secondReceiverId,
@@ -29,6 +32,7 @@ export const riderHandoverRoutes = new Elysia({ name: 'rider-handover' })
       body: t.Object({
         riderUserId: UUID,
         signatureImage: t.String({ minLength: 10 }),
+        receiverOtpVerificationToken: t.String({ minLength: 1, maxLength: 64 }),
         principalAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         deliveryFeeAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         handoverTarget: t.Optional(t.Union([t.Literal('main'), t.Literal('second')])),

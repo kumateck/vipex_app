@@ -56,7 +56,11 @@ function ParcelCreateForm({
     setParcelValue,
     charge,
     setCharge,
+    senderPartialPayment,
+    setSenderPartialPayment,
     callSender,
+    homeDeliveryRequested,
+    setHomeDeliveryRequested,
     setCallSender,
     paymentResponsibility,
     setPaymentResponsibility,
@@ -110,9 +114,13 @@ function ParcelCreateForm({
         parcelContent={parcelContent}
         parcelValue={parcelValue}
         charge={charge}
+        senderPartialPayment={senderPartialPayment}
+        onSenderPartialPaymentChange={setSenderPartialPayment}
         chargeAgent={chargeAgent}
         exemption={exemption}
         callSender={callSender}
+        homeDeliveryRequested={homeDeliveryRequested}
+        onHomeDeliveryChange={setHomeDeliveryRequested}
         paymentResponsibility={paymentResponsibility}
         printSticker={printSticker}
         stickerCopies={stickerCopies}
@@ -149,7 +157,9 @@ function ParcelCreateForm({
               ? 'Create Exempt Booking'
               : paymentResponsibility === PaymentResponsibility.SENDER
                 ? 'Create Paid Booking'
-                : 'Create TobePaid Booking'
+                : paymentResponsibility === PaymentResponsibility.SPLIT
+                  ? 'Create Partial Payment Booking'
+                  : 'Create TobePaid Booking'
         }
         onPress={() => void handleSubmit()}
         disabled={

@@ -5,6 +5,7 @@ import { Forbidden } from '@/server/utils/http-error';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { MAX_HANDOVER_SIGNATURE_LENGTH } from '@/shared/shipments/handover-signature';
 import { readNativeClient } from '../auth/device-headers';
+import { cancelDelegatedReceiverHandover } from './services/receiver-handover/cancel-delegated';
 import { waitForReceiverHandoverChange } from './services/receiver-handover-changes';
 import {
   captureReceiverHandoverSignature,
@@ -72,6 +73,12 @@ export const receiverHandoverRoutes = new Elysia({ name: 'receiver-handovers' })
       return captureReceiverHandoverSignature({ ...scope(user as AuthUser), ...params, ...body });
     },
     { beforeHandle: gate, params, body: t.Object({ handoverId: UUID, signature }) },
+  )
+  .post(
+    '/receiver-handovers/:parcelId/cancel-delegated',
+    ({ params, body, user }) =>
+      cancelDelegatedReceiverHandover({ ...scope(user!), ...params, ...body }),
+    { beforeHandle: gate, params, body: t.Object({ handoverId: UUID }) },
   )
   .post(
     '/receiver-handovers/:parcelId/confirm',

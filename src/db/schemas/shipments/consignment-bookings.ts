@@ -173,6 +173,8 @@ export const pickupQueues = pgTable(
     queueNumber: integer('queue_number').notNull(),
     queueCode: varchar('queue_code', { length: 32 }).notNull(),
     pickerStaffId: varchar('picker_staff_id', { length: 25 }).references(() => users.id),
+    holdComment: varchar('hold_comment', { length: 500 }),
+    heldBy: varchar('held_by', { length: 25 }).references(() => users.id),
     idCardTypeId: varchar('id_card_type_id', { length: 25 }).references(() => cards.id),
     idCardNumber: varchar('id_card_number', { length: 255 }),
     queuedBy: varchar('queued_by', { length: 25 })

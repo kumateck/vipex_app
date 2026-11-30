@@ -9,7 +9,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ReactSignature } from '@/components/ui/react-signature';
-import { PHONE_DIGITS, limitPhoneDigits } from '@/lib/phone';
+import type { RiderDeliveryOtp } from '../../hooks/use-rider-delivery-otp';
+import { RiderDeliveryOtpFields } from './rider-delivery-otp-fields';
 import {
   Select,
   SelectContent,
@@ -41,10 +42,6 @@ type DeliveryHandoverDialogProps = {
   onSecondNewCardTypeIdChange: (value: string) => void;
   secondNewCardNumber: string;
   onSecondNewCardNumberChange: (value: string) => void;
-  secondNewName: string;
-  onSecondNewNameChange: (value: string) => void;
-  secondNewPhone: string;
-  onSecondNewPhoneChange: (value: string) => void;
   cardOptions: Array<{ id: string; name: string }>;
   mainReceiverCards: Array<{ id: string; cardName?: string | null; cardNumber: string }>;
   secondReceiverCards: Array<{ id: string; cardName?: string | null; cardNumber: string }>;
@@ -52,6 +49,7 @@ type DeliveryHandoverDialogProps = {
   isUploadingSignature: boolean;
   onClose: () => void;
   onConfirm: () => Promise<void>;
+  otp: RiderDeliveryOtp;
 };
 export function DeliveryHandoverDialog({
   selected,
@@ -74,10 +72,6 @@ export function DeliveryHandoverDialog({
   onSecondNewCardTypeIdChange,
   secondNewCardNumber,
   onSecondNewCardNumberChange,
-  secondNewName,
-  onSecondNewNameChange,
-  secondNewPhone,
-  onSecondNewPhoneChange,
   cardOptions,
   mainReceiverCards,
   secondReceiverCards,
@@ -85,6 +79,7 @@ export function DeliveryHandoverDialog({
   isUploadingSignature,
   onClose,
   onConfirm,
+  otp,
 }: DeliveryHandoverDialogProps) {
   return (
     <Dialog open={Boolean(selected)} onOpenChange={(open) => (!open ? onClose() : null)}>
@@ -179,6 +174,7 @@ export function DeliveryHandoverDialog({
               <Label>Who Received</Label>
               <Select
                 value={handoverTarget}
+                disabled={otp.busy}
                 onValueChange={(v) => onHandoverTargetChange(v as HandoverTarget)}
               >
                 <SelectTrigger>
@@ -186,30 +182,13 @@ export function DeliveryHandoverDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="main">Main Receiver</SelectItem>
-                  <SelectItem value="second">Second Receiver</SelectItem>
+                  <SelectItem value="second" disabled={!selected.secondReceiverId}>
+                    Second Receiver
+                  </SelectItem>
                 </SelectContent>
               </Select>
               {handoverTarget === 'second' ? (
                 <div className="space-y-3">
-                  {!selected.secondReceiverId ? (
-                    <div className="grid gap-2 md:grid-cols-2">
-                      <Input
-                        value={secondNewName}
-                        onChange={(event) => onSecondNewNameChange(event.target.value)}
-                        placeholder="Second receiver full name"
-                      />
-                      <Input
-                        value={secondNewPhone}
-                        onChange={(event) =>
-                          onSecondNewPhoneChange(limitPhoneDigits(event.target.value))
-                        }
-                        placeholder="Second receiver telephone"
-                        inputMode="numeric"
-                        autoComplete="tel"
-                        maxLength={PHONE_DIGITS}
-                      />
-                    </div>
-                  ) : null}
                   <Select
                     value={secondCardMode}
                     onValueChange={(v) => onSecondCardModeChange(v as CardMode)}
@@ -273,17 +252,23 @@ export function DeliveryHandoverDialog({
               ) : null}
             </div>
 
-            <div className="space-y-2">
-              <Label>Receiver Signature</Label>
-              <ReactSignature onChange={onSignatureImageChange} />
-            </div>
+            <RiderDeliveryOtpFields otp={otp} />
+            {otp.token ? (
+              <div className="space-y-2">
+                <Label>Receiver Signature</Label>
+                <ReactSignature key={otp.token} onChange={onSignatureImageChange} />
+              </div>
+            ) : null}
           </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={() => void onConfirm()} disabled={isConfirming || isUploadingSignature}>
+          <Button
+            onClick={() => void onConfirm()}
+            disabled={isConfirming || isUploadingSignature || !otp.token}
+          >
             {isUploadingSignature
               ? 'Uploading Signature...'
               : isConfirming

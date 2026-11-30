@@ -5,6 +5,7 @@ import { UUID } from '../../../schemas/common';
 import { listParcelsCtrl } from '../parcels.controller';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { reverseParcelDeliverySvc } from '../parcel-delivery-reversal.service';
+import { getReturnStickerSvc } from '../return-sticker.service';
 import { returnParcelToSourceSvc } from '../return-to-source.service';
 import { emptyParcelList } from './helpers';
 import { MAX_HANDOVER_SIGNATURE_LENGTH } from '@/shared/shipments/handover-signature';
@@ -92,6 +93,18 @@ export const routes = new Elysia({ name: 'parcel-delivery-actions' })
       detail: { tags: ['Shipments'], summary: 'Reverse a parcel delivery confirmation' },
     },
   )
+  .get(
+    '/:id/return-sticker',
+    ({ params, user }) => getReturnStickerSvc(params.id, user as AuthUser),
+    {
+      params: t.Object({ id: UUID }),
+      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadParcels)],
+      detail: {
+        tags: ['Shipments'],
+        summary: 'Get the return sticker for a parcel at either branch',
+      },
+    },
+  )
   .post(
     '/:id/return-to-source',
     async ({ params, body, user }) => {
@@ -102,11 +115,17 @@ export const routes = new Elysia({ name: 'parcel-delivery-actions' })
         branchId: authUser.branchId ?? '',
         actorUserId: authUser.sub,
         reason: body.reason,
+        returnChargeCedis: body.returnChargeCedis,
       });
     },
     {
       params: t.Object({ id: UUID }),
-      body: t.Object({ reason: t.String({ minLength: 5, maxLength: 500 }) }),
+      body: t.Object({
+        reason: t.String({ minLength: 5, maxLength: 500 }),
+        returnChargeCedis: t.Optional(
+          t.Union([t.String({ maxLength: 15 }), t.Number({ minimum: 0 })]),
+        ),
+      }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanUpdateParcels)],
       detail: { tags: ['Shipments'], summary: 'Record return to source branch' },
     },

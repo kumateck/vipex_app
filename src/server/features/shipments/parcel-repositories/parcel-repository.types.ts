@@ -31,6 +31,8 @@ export type ParcelRow = ParcelHandoverNoteIndicator & {
   bookingId: string;
   bookingCode: string;
   trackingCode: string;
+  returnTag?: string | null;
+  returnChargePsw?: number;
   senderId: string;
   senderNameSnapshot: string;
   receiverId: string;
@@ -50,6 +52,7 @@ export type ParcelRow = ParcelHandoverNoteIndicator & {
   secondCardId: string | null;
   secondCardNumber: string | null;
   pickupLocationId: string | null;
+  pickupQueueEnabled: boolean;
   receivingOfficeId?: string | null;
   receivingOfficeName?: string | null;
   recordedReceivingOfficeId?: string | null;
@@ -60,6 +63,7 @@ export type ParcelRow = ParcelHandoverNoteIndicator & {
   shelfPickerStaffId: string | null;
   taxReportConfirmation: boolean;
   callSender: boolean;
+  homeDeliveryRequested: boolean;
   isDeleted: boolean;
   deletedBy: string | null;
   deletedAt: Date | null;

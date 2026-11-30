@@ -59,7 +59,9 @@ export async function markIncomingParcelsArrivedRepo(
     .set({
       receivedBy: input.receivedBy,
       receivedAt: input.receivedAt,
-      status: ParcelStatus.ARRIVED_AT_DESTINATION,
+      status: sql<number>`case when ${parcels.homeDeliveryRequested}
+        then ${ParcelStatus.HOME_DELIVERY_REQUESTED}::smallint
+        else ${ParcelStatus.ARRIVED_AT_DESTINATION}::smallint end`,
       updatedAt: input.receivedAt,
       receivingOfficeId: sql`case ${sql.join(
         input.resolvedLocations.map(

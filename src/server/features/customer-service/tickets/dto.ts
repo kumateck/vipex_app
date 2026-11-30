@@ -1,3 +1,5 @@
+import type { TicketAttachmentInput } from './attachment-rules';
+
 export type CustomerServiceTicketsListInput = {
   companyId: string;
   status?: string;
@@ -7,6 +9,7 @@ export type CustomerServiceTicketsListInput = {
 export type CustomerServiceTicketsCreateInput = {
   companyId: string;
   userId: string;
+  attachments?: TicketAttachmentInput[];
   conversationId?: string | null;
   channel?: string | null;
   priority?: string | null;

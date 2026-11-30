@@ -17,7 +17,7 @@ import {
 import { ParcelStatus, UserStatus } from '@/db/schemas/enums';
 import { PermissionKeys } from '@/shared/permissions/constants';
 
-export async function createShelfPickupFixture() {
+export async function createShelfPickupFixture({ usePickupQueue = false } = {}) {
   const companyId = createId(),
     branchId = createId(),
     roleId = createId();
@@ -30,9 +30,14 @@ export async function createShelfPickupFixture() {
     .insert(companies)
     .values({ id: companyId, name: companyId, type: 'test', code: companyId, createdBy: actor });
   await db.insert(branches).values({ id: branchId, companyId, name: branchId, createdBy: actor });
-  await db
-    .insert(locations)
-    .values({ id: locationId, companyId, branchId, name: locationId, createdBy: actor });
+  await db.insert(locations).values({
+    id: locationId,
+    companyId,
+    branchId,
+    name: locationId,
+    createdBy: actor,
+    usePickupQueue,
+  });
   await db.insert(roles).values({ id: roleId, companyId, name: roleId, createdBy: actor });
   await db
     .insert(rolePermissions)
@@ -74,6 +79,7 @@ export async function createShelfPickupFixture() {
         parcelDetails: 'Shelf fixture',
         parcelContent: 'Documents',
         status: ParcelStatus.AWAITING_PICKUP,
+        pickupLocationId: usePickupQueue ? locationId : null,
         shelfPickerStaffId: pickerStaffId,
         chargePsw: 1000,
         plannedToBePaidPsw: 1000,

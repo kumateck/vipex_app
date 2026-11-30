@@ -734,3 +734,22 @@ Existing ledger adjustments remain included in sticker verification. See
 ## Exempt Parcels and Staff Recipients
 
 Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.
+
+## Frontline sticker and POS receipt layouts
+
+In portrait and landscape parcel stickers, the source branch receives its own prominent line
+when known. Home-delivery parcels include a bold **HOME DELIVERY** instruction. CS prints as
+a larger, high-contrast badge beside the receiver section. The receiver name and phone remain
+the actual receiver's details regardless of CS. Web, desktop and mobile use the same parcel flags.
+
+Staff at either end of a shipment can reprint its sticker from the canonical parcel record.
+The print retrieves current customer details, uses the existing sticker module and payment checks,
+and marks the label **DUPLICATE**. The separate **Print return sticker** action uses the stored
+return tag, direction and charge. Its QR contains the return tag for internal lookup.
+
+The 58 mm and 80 mm POS receipts place the two disclaimer lines directly beneath Terms and
+Conditions, grouping the three lines as one print block. A5 receipts keep their existing templates.
+
+QA covers CS with different sender and receiver names and phones, long names and branch labels,
+home delivery, sender and destination reprints after a name correction, and repeat return-label
+printing. Verify the disclaimer on both POS widths and compare with the A5 layout.

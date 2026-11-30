@@ -11,6 +11,7 @@ import {
   completeSelfServiceDraftCtrl,
   getSelfServiceDraftCtrl,
   listSelfServiceDraftsCtrl,
+  releaseSelfServiceDraftCtrl,
 } from './agent.controller';
 
 export const selfServiceAgentRoutes = new Elysia({ name: 'self-service-agent' })
@@ -60,6 +61,18 @@ export const selfServiceAgentRoutes = new Elysia({ name: 'self-service-agent' })
     },
   )
   .post(
+    '/drafts/:id/unclaim',
+    ({ params, user }) => releaseSelfServiceDraftCtrl(params.id, user!),
+    {
+      params: t.Object({ id: UUID }),
+      beforeHandle: [
+        requireAuth(),
+        requirePermissions(PermissionKeys.CanCompleteSelfServiceBookings),
+      ],
+      detail: { tags: ['Self-Service'], summary: 'Release your self-service draft claim' },
+    },
+  )
+  .post(
     '/drafts/:id/complete',
     async ({ params, body, user }) => completeSelfServiceDraftCtrl(params.id, body, user!),
     {
@@ -79,6 +92,7 @@ export const selfServiceAgentRoutes = new Elysia({ name: 'self-service-agent' })
           t.Union([t.Number({ minimum: 0 }), t.String(), t.Null()]),
         ),
         callSender: t.Optional(t.Boolean()),
+        homeDeliveryRequested: t.Optional(t.Boolean()),
         chargeAgentUserId: t.Optional(t.Union([UUID, t.Null()])),
         relatedStaffId: t.Optional(t.Union([UUID, t.Null()])),
       }),

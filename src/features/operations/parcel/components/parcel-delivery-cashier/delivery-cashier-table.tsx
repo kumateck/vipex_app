@@ -80,9 +80,7 @@ export function DeliveryCashierTable({
             <div>
               <div className="flex items-center gap-1.5">
                 <div>{row.original.receiverName ?? '-'}</div>
-                {row.original.callSender ? (
-                  <CallSenderBadge className="h-5 px-1.5 text-[10px]" />
-                ) : null}
+                {row.original.callSender ? <CallSenderBadge /> : null}
               </div>
               <div className="text-xs text-muted-foreground">
                 {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}

@@ -40,6 +40,30 @@ export function ParcelSecondReceiverDialog({ state }: { state: ParcelSecondRecei
           </DialogHeader>
 
           <div className="space-y-2">
+            <Label htmlFor="parcel-second-receiver-phone">Second Receiver Telephone</Label>
+            <Input
+              id="parcel-second-receiver-phone"
+              value={state.telephone}
+              onChange={(event) => state.setTelephone(limitPhoneDigits(event.target.value))}
+              placeholder="Telephone number"
+              autoFocus
+              disabled={state.lookupBusy}
+              inputMode="numeric"
+              autoComplete="tel"
+              maxLength={PHONE_DIGITS}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={state.telephone.length !== PHONE_DIGITS || state.lookupBusy || isSaving}
+              onClick={() => void state.lookup()}
+            >
+              Find customer
+            </Button>
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="parcel-second-receiver-name">Second Receiver Name</Label>
             <Input
               id="parcel-second-receiver-name"
@@ -47,25 +71,8 @@ export function ParcelSecondReceiverDialog({ state }: { state: ParcelSecondRecei
               onChange={(event) => state.setFullname(event.target.value)}
               placeholder="Full name"
               maxLength={255}
-              autoFocus
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="parcel-second-receiver-phone">Second Receiver Telephone</Label>
-            <Input
-              id="parcel-second-receiver-phone"
-              value={state.telephone}
-              onChange={(event) => state.setTelephone(limitPhoneDigits(event.target.value))}
-              placeholder="Telephone number"
-              inputMode="numeric"
-              autoComplete="tel"
-              maxLength={PHONE_DIGITS}
-            />
-            <p className="text-xs text-muted-foreground">
-              If this telephone already belongs to a customer, that customer is used.
-            </p>
-          </div>
-
           {state.confirmingRemove ? <ParcelSecondReceiverRemoveConfirm state={state} /> : null}
 
           <DialogFooter className="gap-2 sm:justify-between">

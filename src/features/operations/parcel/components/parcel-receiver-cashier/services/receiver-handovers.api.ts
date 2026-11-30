@@ -32,8 +32,19 @@ const receiverHandoversApi = api.injectEndpoints({
         body,
       }),
     }),
+    cancelDelegatedReceiverHandover: builder.mutation<{ id: string }, HandoverKey>({
+      query: ({ parcelId, ...body }) => ({
+        url: `/payments/receiver-handovers/${parcelId}/cancel-delegated`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_result, _error, { parcelId }) => [
+        { type: 'Bookings', id: 'LIST' },
+        { type: 'Bookings', id: parcelId },
+      ],
+    }),
     confirmReceiverHandover: builder.mutation<
-      { id: string; alreadyConfirmed: boolean },
+      { id: string; alreadyConfirmed: boolean; delegatedReceiverPayment?: boolean },
       HandoverKey
     >({
       query: ({ parcelId, ...body }) => ({
@@ -54,4 +65,5 @@ export const {
   useWatchReceiverHandoversMutation,
   useCaptureReceiverHandoverMutation,
   useConfirmReceiverHandoverMutation,
+  useCancelDelegatedReceiverHandoverMutation,
 } = receiverHandoversApi;

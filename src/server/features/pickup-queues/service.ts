@@ -1,12 +1,13 @@
 import { ParcelStatus } from '@/db/schemas/enums';
 import { db } from '@/db/config';
 import type { pickupQueues } from '@/db/schemas';
-import { Conflict, NotFound } from '@/server/utils/http-error';
+import { Conflict, Forbidden, NotFound } from '@/server/utils/http-error';
 import { getBranchSvc } from '../branches/service';
 import { getLocationSvc } from '../locations/service';
 import { getParcelSvc } from '../shipments/parcels.service';
 import { sendPickupQueueNotificationSvc } from '../notification-hub/service';
-import { getPickupQueueDate } from './queue-date';
+import { formatPickupQueueCode, getPickupQueueDate } from './queue-date';
+import { isPickupQueueEnabledAtLocation } from './location-settings';
 import {
   createPickupQueueRepo,
   getNextPickupQueueNumberRepo,
@@ -18,69 +19,6 @@ import {
 } from './repository';
 
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
-
-const CROCKFORD_BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const DATE_CODE_EPOCH_UTC = Date.UTC(2025, 10, 14); // 2025-11-14
-
-const LOCATION_CODE_OVERRIDES: Record<string, string> = {
-  'anloga junction': 'AN',
-  circle: 'CI',
-  asafo: 'AS',
-  'race course': 'RC',
-  'vip bus terminal': 'VT',
-};
-
-function toTypeCode(paymentBucket: 'SP' | 'TP') {
-  return paymentBucket === 'SP' ? 'S' : 'T';
-}
-
-function normalizeLocationName(name: string) {
-  return name.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-function toLocationCode(name: string) {
-  const normalized = normalizeLocationName(name);
-  const override = LOCATION_CODE_OVERRIDES[normalized];
-  if (override) return override;
-
-  const cleaned = normalized
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!cleaned) return 'XX';
-
-  const firstToken = cleaned.split(' ')[0] ?? '';
-  const fromFirstToken = firstToken.toUpperCase().slice(0, 2);
-  if (fromFirstToken.length === 2) return fromFirstToken;
-  return `${fromFirstToken}X`.slice(0, 2);
-}
-
-function encodeCrockfordBase32(value: number) {
-  if (!Number.isInteger(value) || value < 0) {
-    throw new Error('Crockford Base32 value must be a non-negative integer');
-  }
-
-  const high = Math.floor(value / 32);
-  const low = value % 32;
-  return `${CROCKFORD_BASE32_ALPHABET[high]}${CROCKFORD_BASE32_ALPHABET[low]}`;
-}
-
-function toDateCode(queueDate: Date) {
-  const daysSinceEpoch = Math.floor((queueDate.getTime() - DATE_CODE_EPOCH_UTC) / 86_400_000);
-  if (daysSinceEpoch < 0 || daysSinceEpoch > 1023) {
-    throw Conflict('Queue date is outside supported date-code range');
-  }
-  return encodeCrockfordBase32(daysSinceEpoch);
-}
-
-function formatQueueCode(input: {
-  paymentBucket: 'SP' | 'TP';
-  locationName: string;
-  queueDate: Date;
-  queueNumber: number;
-}) {
-  return `${toTypeCode(input.paymentBucket)}${toLocationCode(input.locationName)}-${toDateCode(input.queueDate)}${String(input.queueNumber).padStart(3, '0')}`;
-}
 
 function mapPickupQueue(queue: typeof pickupQueues.$inferSelect) {
   return {
@@ -96,12 +34,19 @@ function mapPickupQueue(queue: typeof pickupQueues.$inferSelect) {
 export async function createPickupQueueSvc(input: {
   parcelId: string;
   queuedBy: string;
+  scope?: { companyId: string | null; branchId: string | null };
   pickerStaffId?: string | null;
   idCardTypeId?: string | null;
   idCardNumber?: string | null;
   sendSms?: boolean;
 }) {
   const parcel = await getParcelSvc(input.parcelId);
+  if (
+    input.scope &&
+    (parcel.companyId !== input.scope.companyId || parcel.destinationId !== input.scope.branchId)
+  ) {
+    throw Forbidden('Issue pickup queue tickets at the destination branch');
+  }
   if (parcel.status !== ParcelStatus.AWAITING_PICKUP) {
     throw Conflict('Queue tickets can only be created for parcels awaiting pickup');
   }
@@ -110,10 +55,6 @@ export async function createPickupQueueSvc(input: {
   }
 
   const branch = await getBranchSvc(parcel.destinationId);
-  if (!branch.usePickupQueue) {
-    throw Conflict('This branch is not using pickup queue');
-  }
-
   const paymentBucket = Number(parcel.plannedToBePaidPsw ?? 0) > 0 ? 'TP' : 'SP';
   const queueLocationId = parcel.pickupLocationId ?? null;
   const queueLocation = queueLocationId ? await getLocationSvc(queueLocationId) : null;
@@ -126,7 +67,8 @@ export async function createPickupQueueSvc(input: {
     throw Conflict(
       'The assigned queue location is no longer active in this company and destination branch',
     );
-  const queueLocationName = queueLocation?.name ?? branch.name;
+  if (!queueLocation) throw Conflict('Assign a pickup location before issuing a queue ticket');
+  const queueLocationName = queueLocation.name;
 
   const { ticket, created } = await db.transaction(async (tx) => {
     const current = await lockPickupQueueParcelRepo(parcel.id, tx);
@@ -143,27 +85,24 @@ export async function createPickupQueueSvc(input: {
     ) {
       throw Conflict('The pickup location changed. Refresh the parcel and try again.');
     }
+    if (!(await isPickupQueueEnabledAtLocation(parcel, tx)))
+      throw Conflict('This receiving location is not using pickup queues');
     const queueDate = getPickupQueueDate();
     const lookup = { parcelId: parcel.id, queueDate };
     const existing = await getPickupQueueByParcelAndDateRepo(lookup, tx);
-    if (existing) return { ticket: existing, created: false };
+    if (existing?.locationId === queueLocationId) return { ticket: existing, created: false };
 
-    await lockPickupQueueNumberRepo(parcel.destinationId, queueLocationId, queueDate, tx);
+    await endOpenPickupQueuesRepo({ parcelId: parcel.id }, tx);
+    await lockPickupQueueNumberRepo(parcel.destinationId, null, queueDate, tx);
     const queueNumber = await getNextPickupQueueNumberRepo(
       {
         branchId: parcel.destinationId,
-        locationId: queueLocationId,
         queueDate,
       },
       tx,
     );
 
-    const queueCode = formatQueueCode({
-      paymentBucket,
-      locationName: queueLocationName,
-      queueDate,
-      queueNumber,
-    });
+    const queueCode = formatPickupQueueCode(paymentBucket, queueDate, queueNumber);
 
     const ticket = await createPickupQueueRepo(
       {
@@ -210,7 +149,17 @@ export async function endPickupQueueForParcelSvc(
   await endOpenPickupQueuesRepo(input, executor);
 }
 
-export async function listActivePickupQueuesForBranchSvc(branchId: string) {
+async function assertPickupQueueBranchScope(branchId: string, companyId: string | null) {
+  if (!companyId || (await getBranchSvc(branchId)).companyId !== companyId) {
+    throw NotFound('Branch not found');
+  }
+}
+
+export async function listActivePickupQueuesForBranchSvc(
+  branchId: string,
+  companyId?: string | null,
+) {
+  if (companyId !== undefined) await assertPickupQueueBranchScope(branchId, companyId);
   const rows = await listActivePickupQueuesForBranchRepo({
     branchId,
     queueDate: getPickupQueueDate(),
@@ -220,9 +169,13 @@ export async function listActivePickupQueuesForBranchSvc(branchId: string) {
 
 export async function listActivePickupQueueCardsForBranchSvc(input: {
   branchId: string;
+  companyId?: string | null;
   paymentBucket?: 'SP' | 'TP' | null;
   todayOnly?: boolean;
 }) {
+  if (input.companyId !== undefined) {
+    await assertPickupQueueBranchScope(input.branchId, input.companyId);
+  }
   const rows = await listActivePickupQueuesForBranchRepo({
     branchId: input.branchId,
     paymentBucket: input.paymentBucket ?? null,
@@ -231,6 +184,9 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
 
   return rows.map((row) => ({
     ...mapPickupQueue(row),
+    parcelStatus: row.parcelStatus,
+    callSender: row.callSender,
+    homeDeliveryRequested: row.homeDeliveryRequested,
     hasHandoverNote: row.hasHandoverNote,
     handoverNoteCritical: row.handoverNoteCritical,
     trackingCode: row.trackingCode,
@@ -245,11 +201,11 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
   }));
 }
 
-export async function getPickupQueueByParcelSvc(parcelId: string) {
+export async function getPickupQueueByParcelSvc(parcelId: string, companyId: string | null) {
   const queue = await getPickupQueueByParcelAndDateRepo({
     parcelId,
     queueDate: getPickupQueueDate(),
   });
-  if (!queue) throw NotFound('Pickup queue not found');
+  if (!queue || queue.companyId !== companyId) throw NotFound('Pickup queue not found');
   return mapPickupQueue(queue);
 }

@@ -15,6 +15,8 @@ export type CreateBookingWithParcelsBody = {
     destinationId: string;
     pickupLocationId?: string | null;
     receiverId: string;
+    senderNameSnapshot?: string;
+    receiverNameSnapshot?: string;
     status: number;
     parcelDetails: string;
     parcelContent: string;
@@ -31,6 +33,7 @@ export type CreateBookingWithParcelsBody = {
     relatedStaffId?: string | null;
     branchId: string;
     callSender?: boolean;
+    homeDeliveryRequested?: boolean;
   }>;
 };
 

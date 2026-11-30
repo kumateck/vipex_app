@@ -57,12 +57,14 @@ export function useSelfServiceDraftCompleteWorkflow() {
             ? sanitizeString(parcel.senderPartialPayment).replace(/,/g, '')
             : null,
         callSender: parcel.callSender,
+        homeDeliveryRequested: parcel.homeDeliveryRequested,
       };
       const response = await completeDraft(input).unwrap();
       setReceipt(
         buildSelfServiceCompletionReceipt({
           draft,
           input,
+          sourceBranchName: formState.sourceBranchName,
           response,
           destinationBranchName:
             formState.destinationBranchOptions.find((branch) => branch.id === input.destinationId)

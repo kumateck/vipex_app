@@ -1,3 +1,4 @@
+import { ComplaintTicketEntry } from '@mobile/features/operations/complaint-tickets';
 import { Link } from '@mobile/navigation/router-compat';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -76,6 +77,7 @@ export function MobileOperationsHubScreen() {
   return (
     <AppScreen>
       <AppPageHeader title="Operations" subtitle="Quick access to core workflow modules." />
+      <ComplaintTicketEntry />
 
       {canCreateBooking ? (
         <>

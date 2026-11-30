@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { MAX_TICKET_ATTACHMENTS, MAX_TICKET_ATTACHMENT_BYTES } from './attachment-rules';
 
 export const CustomerServiceTicketsIdParamSchema = t.Object({
   id: t.String({ minLength: 1 }),
@@ -10,6 +11,18 @@ export const CustomerServiceTicketsListQuerySchema = t.Object({
 });
 
 export const CustomerServiceTicketsCreateBodySchema = t.Object({
+  attachments: t.Optional(
+    t.Array(
+      t.Object({
+        fileName: t.String({ minLength: 1, maxLength: 255 }),
+        dataUrl: t.String({
+          minLength: 20,
+          maxLength: Math.ceil(MAX_TICKET_ATTACHMENT_BYTES / 3) * 4 + 80,
+        }),
+      }),
+      { maxItems: MAX_TICKET_ATTACHMENTS },
+    ),
+  ),
   conversationId: t.Optional(t.Union([t.String({ minLength: 1 }), t.Null()])),
   channel: t.Optional(t.Union([t.String({ minLength: 1, maxLength: 30 }), t.Null()])),
   priority: t.Optional(t.Union([t.String({ minLength: 1, maxLength: 20 }), t.Null()])),

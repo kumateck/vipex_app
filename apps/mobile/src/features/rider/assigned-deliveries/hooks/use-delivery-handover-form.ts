@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
+import { useRiderDeliveryOtp } from './use-rider-delivery-otp';
 import type { DeliveryHandoverInput } from '../types';
 import {
   getOutstandingDeliveryFeePsw,
@@ -20,7 +21,9 @@ export function useDeliveryHandoverForm(
     (getOutstandingDeliveryFeePsw(delivery) / 100).toFixed(2),
   );
   const [target, setTarget] = useState<'main' | 'second'>('main');
-  const signatureKey = `${target}:${delivery.secondReceiverId ?? ''}`;
+  const receiverKey = `${target}:${delivery.secondReceiverId ?? ''}`;
+  const otp = useRiderDeliveryOtp(delivery.parcelId, target, receiverKey);
+  const signatureKey = `${receiverKey}:${otp.token ?? ''}`;
   const signatureImage = signature.key === signatureKey ? signature.image : '';
   const setSignatureImage = useCallback(
     (image: string) => {
@@ -36,13 +39,20 @@ export function useDeliveryHandoverForm(
     Number.isFinite(deliveryFeeAmountCedis) &&
     principalAmountCedis >= 0 &&
     deliveryFeeAmountCedis >= 0;
-  const canSubmit = Boolean(signatureImage) && amountsValid && !receiver.error && !busy;
+  const canSubmit =
+    Boolean(signatureImage) &&
+    amountsValid &&
+    !receiver.error &&
+    Boolean(otp.token) &&
+    !busy &&
+    !otp.busy;
   const changeReceiver = (update: () => void) => {
     update();
     setSignatureImage('');
   };
 
   return {
+    otp,
     principal,
     setPrincipal,
     deliveryFee,
@@ -62,9 +72,10 @@ export function useDeliveryHandoverForm(
       setTarget: (value: 'main' | 'second') => changeReceiver(() => setTarget(value)),
     },
     confirm: () => {
-      if (canSubmit)
+      if (canSubmit && otp.token)
         onConfirm({
           signatureImage,
+          receiverOtpVerificationToken: otp.token,
           principalAmountCedis,
           deliveryFeeAmountCedis,
           ...receiver.input,

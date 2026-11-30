@@ -111,13 +111,13 @@ export const parcelApiPart1 = api.injectEndpoints({
       invalidatesTags: (_result, _error) => [{ type: 'Bookings', id: 'LIST' }],
     }),
     returnParcelToSource: builder.mutation<
-      { id: string; status: number },
-      { id: string; reason: string }
+      { id: string; status: number; returnTag: string; returnChargePsw: number },
+      { id: string; reason: string; returnChargeCedis?: string }
     >({
-      query: ({ id, reason }) => ({
+      query: ({ id, ...body }) => ({
         url: `/shipments/parcels/${id}/return-to-source`,
         method: 'POST',
-        body: { reason },
+        body,
       }),
       invalidatesTags: (_result, _error, { id }) => [
         { type: 'Bookings', id: 'LIST' },

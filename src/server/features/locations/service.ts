@@ -44,6 +44,7 @@ export async function createLocationSvc(input: {
   createdBy: string;
   canSend?: boolean;
   canReceive?: boolean;
+  usePickupQueue?: boolean;
 }) {
   const contact = telephonePatch(input.telephone);
   const dup = await findLocationByNameRepo(input.branchId, input.name);
@@ -55,6 +56,7 @@ export async function createLocationSvc(input: {
       isDeleted: false,
       canSend: input.canSend ?? true,
       canReceive: input.canReceive ?? true,
+      usePickupQueue: input.usePickupQueue ?? false,
     });
     return { id: row?.id ?? dup.id };
   }
@@ -63,7 +65,13 @@ export async function createLocationSvc(input: {
 }
 export async function updateLocationSvc(
   id: string,
-  patch: { name?: string; telephone?: string | null; canSend?: boolean; canReceive?: boolean },
+  patch: {
+    name?: string;
+    telephone?: string | null;
+    canSend?: boolean;
+    canReceive?: boolean;
+    usePickupQueue?: boolean;
+  },
 ) {
   const cur = await getLocationRepo(id);
   if (!cur) throw NotFound('Location not found');

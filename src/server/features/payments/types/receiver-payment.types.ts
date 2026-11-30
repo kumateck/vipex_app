@@ -19,6 +19,7 @@ export type ReceiverPaymentInput = ReceiverOtpExceptionInput & {
   receiverOtpTarget?: 'main' | 'second';
   momoTransactionId?: string | null;
   requestSignature?: boolean;
+  receiverDelegationId?: string;
   expectedReceiverId?: string;
   expectedSecondReceiverId?: string | null;
   handoverTarget?: 'main' | 'second';
