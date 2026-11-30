@@ -22,6 +22,7 @@ export interface LocationOption {
   branchId: string;
   canSend: boolean;
   canReceive: boolean;
+  usePickupQueue?: boolean;
 }
 
 export const locationsApi = api.injectEndpoints({
@@ -47,6 +48,7 @@ export const locationsApi = api.injectEndpoints({
         search?: string;
         canSend?: boolean;
         canReceive?: boolean;
+        usePickupQueue?: boolean;
         includeDeleted?: boolean;
       } | void
     >({

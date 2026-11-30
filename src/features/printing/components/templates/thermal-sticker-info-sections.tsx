@@ -5,10 +5,12 @@ export function InfoBlock({
   label,
   primary,
   secondary,
+  sourceBranchName,
 }: {
   label: string;
   primary?: string | null;
   secondary?: string | null;
+  sourceBranchName?: string | null;
 }) {
   return (
     <section style={{ minWidth: 0, borderRight: '0.25mm solid #111', padding: '1.2mm 1.6mm' }}>
@@ -41,6 +43,19 @@ export function InfoBlock({
       >
         {secondary || '-'}
       </div>
+      {sourceBranchName ? (
+        <div style={{ marginTop: '1.2mm', fontSize: '2.4mm', fontWeight: 800 }}>
+          SOURCE BRANCH
+          <div
+            style={{
+              fontSize: landscapePrimaryFontSize(sourceBranchName),
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {sourceBranchName}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

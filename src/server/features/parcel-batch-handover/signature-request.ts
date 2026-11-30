@@ -38,12 +38,12 @@ export async function validateSignatureMembers(
   selection: Parameters<typeof getBatchMembers>[1],
   tx: DbExecutor,
 ) {
-  const [members, branch] = await Promise.all([
+  const [members] = await Promise.all([
     getBatchMembers(actor, selection, tx),
     getBatchBranch(actor, tx),
   ]);
   // Eligibility reads share the transaction connection and follow the sorted parcel locks.
-  for (const member of members) await checkBatchQuote(actor, member, branch.usePickupQueue, tx);
+  for (const member of members) await checkBatchQuote(actor, member, tx);
   return members;
 }
 

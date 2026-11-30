@@ -25,7 +25,14 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
     formState: { errors },
   } = useForm<LocationFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', telephone: '', branchId: '', canSend: true, canReceive: true },
+    defaultValues: {
+      name: '',
+      telephone: '',
+      branchId: '',
+      canSend: true,
+      canReceive: true,
+      usePickupQueue: false,
+    },
     mode: 'onSubmit',
   });
 
@@ -36,10 +43,18 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
         telephone: initialData.telephone ?? '',
         canSend: initialData.canSend ?? true,
         canReceive: initialData.canReceive ?? true,
+        usePickupQueue: initialData.usePickupQueue ?? false,
       });
       return;
     }
-    reset({ name: '', telephone: '', branchId: '', canSend: true, canReceive: true });
+    reset({
+      name: '',
+      telephone: '',
+      branchId: '',
+      canSend: true,
+      canReceive: true,
+      usePickupQueue: false,
+    });
   }, [initialData, mode, reset]);
 
   const submit = async (values: LocationFormValues) => {
@@ -51,6 +66,7 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
         branchId: normalized.branchId as string,
         canSend: values.canSend,
         canReceive: values.canReceive,
+        usePickupQueue: values.usePickupQueue,
       });
       return;
     }
@@ -59,6 +75,7 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
       telephone: values.telephone,
       canSend: values.canSend,
       canReceive: values.canReceive,
+      usePickupQueue: values.usePickupQueue,
     });
   };
 

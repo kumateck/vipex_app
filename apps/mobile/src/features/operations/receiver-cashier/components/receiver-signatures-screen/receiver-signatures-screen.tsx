@@ -50,7 +50,7 @@ export function ReceiverSignaturesScreen() {
         <AppInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Tracking, booking, or collector name"
+          placeholder="Booking, tracking, name, or phone"
           accessibilityLabel="Search receiver signatures"
           maxLength={100}
           returnKeyType="search"
@@ -83,20 +83,27 @@ export function ReceiverSignaturesScreen() {
         <Text style={{ color: theme.colors.textMuted }}>Loading signatures…</Text>
       ) : null}
       {page?.rows.length === 0 ? (
-        <Text style={{ color: theme.colors.textMuted }}>No matching parcels at this branch.</Text>
+        <Text style={{ color: theme.colors.textMuted }}>
+          {submittedSearch
+            ? 'No signature request matches this search. Ask the cashier to verify OTP and choose Request Signature in Receiver Cashier. A parcel whose delivery was reversed needs a new request.'
+            : 'No signature requests at this branch.'}
+        </Text>
       ) : null}
       {page?.rows.map((row) => (
         <AppCard key={row.handoverId}>
-          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
-            {row.trackingCode} · {row.bookingCode}
+          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>{row.bookingCode}</Text>
+          <Text style={{ color: theme.colors.text }}>
+            {row.receiverName || 'Receiver'}
+            {row.receiverTelephone ? ` · ${row.receiverTelephone}` : ''}
           </Text>
+          <Text style={{ color: theme.colors.textMuted }}>{row.parcelDetails}</Text>
           <ParcelHandoverNoteAction
             parcelId={row.id}
             hasHandoverNote={row.hasHandoverNote}
             handoverNoteCritical={row.handoverNoteCritical}
           />
           <Text style={{ color: theme.colors.textMuted }}>
-            {row.collectorName} · Associate: {row.associateName}
+            Collector: {row.collectorName} · Associate: {row.associateName}
           </Text>
           <PickupOfficeText
             location={row.pickupLocationName}

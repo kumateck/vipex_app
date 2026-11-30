@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -49,6 +50,11 @@ export function ParcelSearchResultCard({
         </View>
       </View>
 
+      <ParcelInstructions
+        callSender={parcel.callSender}
+        homeDeliveryRequested={parcel.homeDeliveryRequested}
+      />
+
       <View style={[styles.route, { backgroundColor: theme.colors.cardMuted }]}>
         <Ionicons name="navigate-outline" size={16} color={theme.colors.secondary} />
         <Text numberOfLines={2} style={[styles.routeText, { color: theme.colors.text }]}>
@@ -69,7 +75,7 @@ export function ParcelSearchResultCard({
           </Text>
         </View>
         <Text style={[styles.phone, { color: theme.colors.textMuted }]}>
-          {parcel.senderPhone ?? '—'}
+          {[parcel.senderPhone, parcel.senderPhone2].filter(Boolean).join(' / ') || '—'}
         </Text>
       </View>
       <View style={styles.personRow}>
@@ -81,10 +87,41 @@ export function ParcelSearchResultCard({
           </Text>
         </View>
         <Text style={[styles.phone, { color: theme.colors.textMuted }]}>
-          {parcel.receiverPhone ?? '—'}
+          {[parcel.receiverPhone, parcel.receiverPhone2].filter(Boolean).join(' / ') || '—'}
         </Text>
       </View>
 
+      <View style={{ gap: 4 }}>
+        <Text selectable style={[styles.meta, { color: theme.colors.textMuted }]}>
+          Tracking {parcel.trackingCode}
+        </Text>
+        {parcel.returnTag ? (
+          <Text selectable style={[styles.meta, { color: theme.colors.textMuted }]}>
+            Return tag {parcel.returnTag}
+          </Text>
+        ) : null}
+        {parcel.consignmentCode ? (
+          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+            Consignment {parcel.consignmentCode}
+          </Text>
+        ) : null}
+        {parcel.currentHolderWarehouseName ||
+        parcel.currentHolderLocationName ||
+        parcel.currentHolderBranchName ? (
+          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+            Current holder{' '}
+            {parcel.currentHolderWarehouseName ??
+              parcel.currentHolderLocationName ??
+              parcel.currentHolderBranchName}
+          </Text>
+        ) : null}
+        {typeof parcel.outstandingPrincipalPsw === 'number' &&
+        parcel.outstandingPrincipalPsw > 0 ? (
+          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+            Outstanding principal GHS {(parcel.outstandingPrincipalPsw / 100).toFixed(2)}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.metaRow}>
         <Ionicons name="cube-outline" size={16} color={theme.colors.textSubtle} />
         <Text style={[styles.meta, { color: theme.colors.textMuted }]}>

@@ -1,10 +1,11 @@
-import { BadRequest, Conflict } from '../../../utils/http-error';
+import { BadRequest, Conflict, Forbidden } from '../../../utils/http-error';
 import { parcels, pickupQueues, branches } from '@/db/schemas';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { and, eq, isNull } from 'drizzle-orm';
 import { updateParcelRepo } from '../../shipments/parcels.repository';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../../shipments/parcel-delivery-reconciliation-guard';
 import { endPickupQueueForParcelSvc } from '../../pickup-queues/service';
+import { isPickupQueueEnabledAtLocation } from '../../pickup-queues/location-settings';
 import { getPickupQueueDate } from '../../pickup-queues/queue-date';
 import {
   assertReceiverOtpVerifiedSvc,
@@ -15,6 +16,8 @@ import {
   resolveReceiverOtpException,
 } from '../../parcel-receiver-otp/exception';
 import type { DeliveryConfirmationSnapshot } from '@/shared/shipments/delivery-confirmation-snapshot';
+import { requireActiveReceiverDelegation } from '../../cashiers/receiver-delegation/service';
+import { recordReceiverDelegationWork } from '../../cashiers/receiver-delegation/handover';
 import { prepareReceiverHandover } from './prepare-receiver-handover';
 import type { ReceiverPaymentInput } from '../types/receiver-payment.types';
 import { settleReceiverPayments } from './settle-receiver-payments';
@@ -38,6 +41,7 @@ export async function processReceiverPayment(
   const [beforeDelivery] = await tx
     .select({
       status: parcels.status,
+      pickupLocationId: parcels.pickupLocationId,
       isDeleted: parcels.isDeleted,
       receiverId: parcels.receiverId,
       pending: parcels.pendingReceiverHandover,
@@ -82,7 +86,23 @@ export async function processReceiverPayment(
     )
     .for('share');
   if (!destinationBranch) throw BadRequest('Destination branch not found');
-  const needsSignature = Boolean(batch || destinationBranch.requireReceiverCashierSignature);
+  const delegation = input.receiverDelegationId
+    ? await requireActiveReceiverDelegation(
+        {
+          id: input.receiverDelegationId,
+          delegateId: input.cashierUserId,
+          companyId: input.companyId,
+          branchId: input.branchId,
+        },
+        tx,
+      )
+    : undefined;
+  if (delegation && (batch || input.otpAuthorizationId))
+    throw BadRequest('Verify the receiver OTP for the delegated handover');
+  const needsSignature = Boolean(
+    batch || delegation || destinationBranch.requireReceiverCashierSignature,
+  );
+  const needsOtp = Boolean(delegation || destinationBranch.requireReceiverOtp);
   const approvalScope = input.otpAuthorizationId
     ? await validateExceptionCollector(input, beforeDelivery, tx)
     : null;
@@ -113,7 +133,7 @@ export async function processReceiverPayment(
         input.expectedSecondReceiverId !== beforeDelivery.secondReceiverId))
   )
     throw Conflict('The receiver changed. Reopen the parcel before processing payment.');
-  if (destinationBranch.requireReceiverOtp && !approval && !batch) {
+  if (needsOtp && !approval && !batch) {
     if (
       !input.receiverOtpVerificationToken ||
       !input.receiverOtpTarget ||
@@ -129,10 +149,16 @@ export async function processReceiverPayment(
       },
       tx,
     );
+    if (delegation && verifiedOtp.createdBy !== delegation.delegateId)
+      throw Forbidden('Request and verify a new OTP as the assigned delegate');
     await consumeReceiverOtpTokenSvc(verifiedOtp.id, tx);
   }
   const [activeQueue] = await tx
-    .select({ id: pickupQueues.id })
+    .select({
+      id: pickupQueues.id,
+      locationId: pickupQueues.locationId,
+      holdComment: pickupQueues.holdComment,
+    })
     .from(pickupQueues)
     .where(
       and(
@@ -143,13 +169,20 @@ export async function processReceiverPayment(
       ),
     )
     .limit(1);
-  if (destinationBranch.usePickupQueue && !activeQueue) {
+  if (
+    (await isPickupQueueEnabledAtLocation(beforeDelivery, tx)) &&
+    (!activeQueue || activeQueue.locationId !== beforeDelivery.pickupLocationId)
+  ) {
     throw Conflict('Create a pickup queue ticket before processing receiver payment');
   }
+  if (activeQueue?.holdComment) throw Conflict('Resume this pickup queue ticket before handover');
   await assertNoOpenParcelReconciliationCaseForDelivery(input.parcelId, tx);
   const { payment, storagePayment, storageAfter, receiptTaxBreakdown, paymentPlan } =
     needsSignature && !batch
-      ? await prepareReceiverPaymentPlan(input, tx)
+      ? await prepareReceiverPaymentPlan(
+          { ...input, cashierUserId: delegation?.ownerId ?? input.cashierUserId },
+          tx,
+        )
       : { ...(await settleReceiverPayments(input, tx)), paymentPlan: undefined };
   const snapshot: DeliveryConfirmationSnapshot = {
     parcelStatus: beforeDelivery.status,
@@ -174,21 +207,17 @@ export async function processReceiverPayment(
       ? { receiverCashierReceiptTax: receiptTaxBreakdown }
       : {}),
   };
+  const preserveSecond = needsSignature && (input.handoverTarget === 'main' || Boolean(delegation));
   const handoverFields = {
-    secondReceiverId:
-      needsSignature && input.handoverTarget === 'main'
-        ? beforeDelivery.secondReceiverId
-        : (input.secondReceiverId ?? null),
-    cardId: input.cardId ?? null,
-    cardNumber: input.cardNumber ?? null,
-    secondCardId:
-      needsSignature && input.handoverTarget === 'main'
-        ? beforeDelivery.secondCardId
-        : (input.secondCardId ?? null),
-    secondCardNumber:
-      needsSignature && input.handoverTarget === 'main'
-        ? beforeDelivery.secondCardNumber
-        : (input.secondCardNumber ?? null),
+    secondReceiverId: preserveSecond
+      ? beforeDelivery.secondReceiverId
+      : (input.secondReceiverId ?? null),
+    cardId: input.cardId ?? (delegation ? beforeDelivery.cardId : null),
+    cardNumber: input.cardNumber ?? (delegation ? beforeDelivery.cardNumber : null),
+    secondCardId: preserveSecond ? beforeDelivery.secondCardId : (input.secondCardId ?? null),
+    secondCardNumber: preserveSecond
+      ? beforeDelivery.secondCardNumber
+      : (input.secondCardNumber ?? null),
   };
   const prepared = needsSignature
     ? await prepareReceiverHandover(
@@ -201,7 +230,8 @@ export async function processReceiverPayment(
           receiverId: beforeDelivery.receiverId,
           secondReceiverId: handoverFields.secondReceiverId,
           storageAccruedPsw: storageAfter.accruedPsw,
-          otpVerified: Boolean(batch || (destinationBranch.requireReceiverOtp && !approval)),
+          otpVerified: Boolean(batch || (needsOtp && !approval)),
+          delegation,
           paymentPlan,
           snapshot,
         },
@@ -243,6 +273,15 @@ export async function processReceiverPayment(
       tx,
     );
   }
+
+  if (pending)
+    await recordReceiverDelegationWork(
+      pending,
+      input.parcelId,
+      input.cashierUserId,
+      'prepared',
+      tx,
+    );
 
   if (approvalScope && approval) {
     await recordReceiverOtpException(tx, approvalScope, input.cashierUserId, approval);

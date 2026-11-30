@@ -11,6 +11,7 @@ import { db } from '@/db/config';
 import { handoverNoteEditable, handoverNoteProjection } from '../handover-note/projection';
 import {
   parcels,
+  locations,
   receivingOffices,
   customers,
   users,
@@ -42,6 +43,8 @@ export async function getParcelRepo(
       bookingId: parcels.bookingId,
       bookingCode: parcels.bookingCode,
       trackingCode: parcels.trackingCode,
+      returnTag: parcels.returnTag,
+      returnChargePsw: parcels.returnChargePsw,
       senderId: parcels.senderId,
       senderNameSnapshot: sql<string>`coalesce(nullif(btrim(${parcels.senderNameSnapshot}), ''), ${sender.fullname}, '')`,
       receiverId: parcels.receiverId,
@@ -66,6 +69,9 @@ export async function getParcelRepo(
       secondCardId: parcels.secondCardId,
       secondCardNumber: parcels.secondCardNumber,
       pickupLocationId: parcels.pickupLocationId,
+      pickupQueueEnabled: sql<boolean>`coalesce(${locations.usePickupQueue} and ${locations.canReceive}
+        and not ${locations.isDeleted} and ${locations.companyId} = ${parcels.companyId}
+        and ${locations.branchId} = ${parcels.destinationId}, false)`,
       ...receivingOfficeProjection,
       recordedReceivingOfficeId: recordedOffice.id,
       recordedReceivingOfficeName: recordedOffice.name,
@@ -75,6 +81,7 @@ export async function getParcelRepo(
       shelfPickerStaffId: parcels.shelfPickerStaffId,
       taxReportConfirmation: parcels.taxReportConfirmation,
       callSender: parcels.callSender,
+      homeDeliveryRequested: parcels.homeDeliveryRequested,
       isDeleted: parcels.isDeleted,
       deletedBy: parcels.deletedBy,
       deletedAt: parcels.deletedAt,
@@ -93,6 +100,7 @@ export async function getParcelRepo(
     .leftJoin(sender, eq(parcels.senderId, sender.id))
     .leftJoin(receiver, eq(parcels.receiverId, receiver.id))
     .leftJoin(secondReceiver, eq(parcels.secondReceiverId, secondReceiver.id))
+    .leftJoin(locations, eq(locations.id, parcels.pickupLocationId))
     .leftJoin(receivingOffices, receivingOfficeJoin)
     .leftJoin(recordedOffice, recordedOfficeJoin)
     .where(eq(parcels.id, id))

@@ -1,6 +1,9 @@
 # Approved file-size exemptions for >300 line files
 # One path per line. Keep this list temporary and shrink it over time.
 
+# Unmodified third-party Wacom and Q scripts
+apps/web/public/vendor/wacom-stu/q.js
+apps/web/public/vendor/wacom-stu/wgssStuSdk.js
 apps/desktop/src/main.ts
 apps/mobile/app/(app)/(tabs)/communication.tsx
 apps/mobile/app/(app)/communication/thread/[threadId].tsx

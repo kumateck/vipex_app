@@ -27,10 +27,10 @@ const receiverTelephone = '0240000000';
 describe('signed office pickup', () => {
   let fixture: Awaited<ReturnType<typeof createShelfPickupFixture>>;
   beforeAll(async () => {
-    fixture = await createShelfPickupFixture();
+    fixture = await createShelfPickupFixture({ usePickupQueue: true });
     await db
       .update(branches)
-      .set({ requirePickupOtp: true, usePickupQueue: true })
+      .set({ requirePickupOtp: true })
       .where(eq(branches.id, fixture.branchId));
   });
   afterAll(async () => {

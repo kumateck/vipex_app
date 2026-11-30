@@ -14,6 +14,8 @@ export function ThermalStickerPortraitTemplate({
   receiverName,
   receiverTelephones,
   callSender,
+  homeDeliveryRequested,
+  sourceBranchName,
   destinationBranchName,
   destinationLocationName,
   parcelDetails,
@@ -99,6 +101,11 @@ export function ThermalStickerPortraitTemplate({
           >
             {statusLabel}
           </div>
+          {homeDeliveryRequested ? (
+            <strong style={{ display: 'block', fontSize: '4mm', lineHeight: 1 }}>
+              HOME DELIVERY
+            </strong>
+          ) : null}
           {statusAmountLabel ? (
             <div style={{ marginTop: '0.3mm', fontSize: '4mm', fontWeight: 900, lineHeight: 1.1 }}>
               {statusAmountLabel}
@@ -140,7 +147,7 @@ export function ThermalStickerPortraitTemplate({
         <div
           style={{
             minWidth: 0,
-            padding: '0 4.5mm',
+            padding: callSender ? '0 12mm' : '0 4.5mm',
             fontSize: receiverNameFontSize,
             fontWeight: 900,
             lineHeight: 1.1,
@@ -164,11 +171,16 @@ export function ThermalStickerPortraitTemplate({
         style={{
           minHeight: 0,
           display: 'grid',
-          gridTemplateRows: 'auto auto auto minmax(0, 1fr)',
+          gridTemplateRows: sourceBranchName
+            ? 'auto auto auto auto minmax(0, 1fr)'
+            : 'auto auto auto minmax(0, 1fr)',
           gap: 0,
           overflow: 'hidden',
         }}
       >
+        {sourceBranchName ? (
+          <StickerRow label="Source branch" value={sourceBranchName} align="center" emphasis />
+        ) : null}
         <DestinationRow branch={destinationBranchName} location={destinationLocationName} />
         <StickerRow label="Sender" value={senderName} align="center" emphasis />
         <StickerRow label="Sender Tel" value={senderTelephones} align="center" emphasis />

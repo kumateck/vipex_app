@@ -15,7 +15,8 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
 2. In React Native, open **Operations → Receiver Signatures**. The open list refreshes when the
    request is recorded. Open the parcel, ask the customer to sign on the screen, and tap **Save
    signature**. On Windows Vipex Desktop, the cashier can instead use **Sign on Topaz** for the
-   same parcel. A signature submission records the drawing and leaves the handover pending.
+   same parcel. In Chrome or Edge on Windows and in Windows Vipex Desktop, use **Sign on Wacom**
+   for a connected STU-300. A signature submission records the drawing and leaves the handover pending.
 3. In Vipex Desktop, **Receiver Cashier → Receiver signatures** changes to **Ready to confirm**
    as soon as the signature is saved. The open dialog automatically loads the preview and enables
    **Confirm Received** when the preview is ready. Confirm when the customer has the parcel. The
@@ -27,7 +28,7 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
 The lists reconcile automatically, with a four second refresh fallback if the two clients reach
 different API processes. Users need `CanCreateReceiverPayments` and an assigned destination branch.
 Desktop confirmation requires an open cashier session. Web Receiver Cashier can initiate a
-signature request and see its status. Desktop owns confirmation and physical printing.
+signature request, capture on Wacom, and see its status. Desktop owns confirmation and physical printing.
 
 A parcel stays resumable if the pad disconnects, the customer cancels signing, or either app
 closes. Reopen it in Receiver Signatures; a new request's payment remains unposted until
@@ -38,25 +39,66 @@ off affects future requests. Existing pending parcels still require a signature 
 
 ### Find and continue an interrupted handover
 
+Receiver Cashier on web and Desktop has three tabs at the top of the page: **Awaiting Pickup**
+(parcels needing collection, **Hand over multiple parcels**, and the single-parcel signatures
+section when the branch requires signatures or a request is pending), **Receiver signatures**,
+and **Delivered** (receipt reprint). These tabs replace the former status dropdown.
+
+The **Receiver signatures** tab is always shown, even when the branch setting is off and the list
+is empty. It has two lists, each marked **Awaiting signature** or **Ready to confirm**:
+
+- **Multiple-parcel signatures**: Receiver Cashier batch requests at the active branch, showing
+  the receiver name and telephone, the parcel count, and each parcel's booking code and parcel
+  details. It refreshes every four seconds and follows the main search. Confirmation stays in the
+  **Hand over multiple parcels** dialog that started the request.
+- **Single-parcel signatures**: each pending handover shows its booking code, receiver name
+  (parcel snapshot, else current customer name), receiver telephone, parcel details, collector,
+  associate and pickup office, with **Open handover** / **Review signature**.
+
+Internal IDs are never shown. Mobile Receiver Signatures uses the same booking code, receiver,
+telephone and parcel details on single-parcel cards. Batch cards show each booking code and
+parcel details. `GET /payments/receiver-handovers` rows now include `receiverName`,
+`receiverTelephone` and `parcelDetails`.
+
 On web and Desktop, the main **Receiver Cashier → Awaiting Pickup → Search** searches both
 parcels needing collection and the **Receiver signatures** section. Search once by booking or
-tracking code, sender/receiver name, collector name, or either contact phone number. Pending
+tracking code, sender/receiver/second receiver name, collector name, or the primary/secondary
+phone of the sender, main receiver, second receiver or collector. Pending
 requests appear in Receiver signatures even when their principal balance is zero or the branch
 has since disabled signature requirements. Search changes reset the pending list to its first
 page. The pending request stays out of the ordinary payment table to prevent a second collection.
+
+### Continue after a delivery reversal or a lost request
+
+**Receiver signatures** lists only parcels with a pending request. A parcel has none when the
+request was never sent or when its delivery was confirmed and then reversed (for example for a
+wrong printout): the reversal voids the receiver payment, restores the balance and status
+Awaiting Pickup, and the earlier handover and signature are not reused. Such a parcel is under
+**Awaiting Pickup**. If a search in the **Receiver signatures** tab matches parcels that still need
+collection, the tab shows how many and a **Show in Awaiting Pickup** button that keeps the search.
+Open the parcel there, verify a new OTP where required and choose **Request Signature**; the new
+request then appears on mobile Receiver Signatures, and Desktop confirms it as usual. The new
+payment belongs to the confirming cashier; the voided payment remains voided.
+
+Mobile **Receiver Signatures** search accepts booking/tracking codes, names and phones. When a
+search finds no pending request, mobile explains that the cashier must first verify OTP and choose
+Request Signature, and that a reversed delivery needs a new request.
 
 Any cashier with `CanCreateReceiverPayments` at the same destination branch can reopen the request;
 it is not filtered by the initiating cashier, session, pickup location, or request date. An open
 ticket referenced by the request remains valid across days. Desktop confirmation uses the final
 cashier's active session, even if the initiating cashier's session has closed. Receiver Signatures
 on mobile uses the same expanded search endpoint; mobile captures the signature and Desktop
-confirms receipt. The Delivered filter remains for delivered receipts only.
+confirms receipt. The Delivered tab remains for delivered receipts only.
 
 If required OTP is unavailable before preparation, no payment or pending handover is created.
 The parcel remains in the ordinary collection flow; another cashier can search and complete it
 later with valid OTP (or an authorized OTP exception) and a current ticket where required. A
 saved request still rechecks its payment/storage balances and original open ticket at confirmation;
 changed storage accrual, charges, receiver, or an ended ticket must be resolved before completion.
+A storage fee clearance request opened for the parcel (pending approval, approved for finance, or
+returned for review) also blocks preparation and confirmation while storage is outstanding; see
+[Parcel operations](PARCEL_OPERATIONS.md#storage-fee-clearance-reconciliation).
 Search does not bypass these guards or rewrite earlier payments. See the
 [23 November incident investigation](incidents/2026-11-23-interrupted-receiver-handovers.md).
 
@@ -96,11 +138,15 @@ review. See [recovery rules](SYSTEM_MAINTENANCE.md#recover-an-unpaid-receiver-ca
 Search by receiver telephone and select 2–20 parcels with a balance due. After one OTP is verified,
 the main receiver signs once. Confirm to record the selected payment method and deliver the
 whole selection in one transaction. It requires an active cashier session. The web and mobile
-signing pads are available, and Desktop supports Topaz. Confirmed payments remain eligible for
+signing pads are available. Windows Vipex Desktop supports Topaz, and Windows Chrome, Edge,
+and Vipex Desktop support Wacom. Confirmed payments remain eligible for
 per-parcel receipt reprint in **Receiver Cashier → Delivered**. Existing pending signatures use
 the single-parcel flow above. See [Parcel operations](PARCEL_OPERATIONS.md#hand-over-multiple-parcels).
 
-For a desktop-initiated batch, verify its OTP, then choose **Request signature on mobile**.
+For a desktop-initiated batch, verify its OTP. The dialog then automatically publishes the
+signature request to mobile (once per OTP verification) and shows "Waiting for one signature".
+**Sign here instead** cancels it and shows the local pad; **Request signature on mobile** sends
+it again. A failed automatic request shows its error and the local pad stays available.
 On Android or iOS, open **Operations → Receiver Signatures**. The **Multiple-parcel signatures**
 section shows one request with every selected booking and tracking code. Review the list, choose
 **Sign for N parcels**, and save one drawing. The desktop dialog checks for the signature every
@@ -144,6 +190,28 @@ collector, capture operator, and time. Topaz's native signature string is retain
 image and omitted from list and preview responses. Neither capture method checks handwriting
 against a known sample. OTP verifies access to the registered receiver phone where required.
 
+## Windows Wacom STU-300 setup
+
+1. Install **Wacom STU-SigCaptX** from the [Wacom STU SDK download][wacom-setup] on the Windows
+   signing PC. Use the combined installer if the workstation also needs its Wacom driver.
+   The service uses a secure WebSocket at `wss://localhost:9000/ws`.
+2. Connect the STU-300 or STU-300/K by USB. Close Capture Analyser and PenData so Vipex can
+   open the pad. Run Wacom's PortCheck if the capture window cannot connect.
+3. Open **Settings → Device Approvals → Test Wacom signature pad**. In Chrome or Edge, allow
+   local network access if the browser prompts. Sign on the pad, check the preview, try
+   **Clear**, sign again, and choose **Use signature**. The test discards the drawing.
+4. Repeat using the updated Windows Vipex Desktop. Then try **Sign on Wacom** on a test
+   parcel in **Receiver Cashier → Receiver signatures**. For a batch, verify the OTP, pick
+   **Sign here instead** if a mobile request is open, and choose **Sign on Wacom**. Confirm
+   only after checking the preview and selected parcels.
+
+Wacom captures save a PNG marked with the `wacom` source. Pen coordinates and pressure stay
+in the capture window. Capture keeps an individual handover pending until desktop confirmation.
+Batch capture follows the existing batch confirmation rules. The Device Approvals test
+requires the existing device approvals permission and does not create a handover.
+
+[wacom-setup]: https://developer-docs.wacom.com/docs/stu-sdk/windows-sdk/sigcaptx/sigcaptx-getting-started/
+
 ## Data and failure handling
 
 Migration `0094_receiver_cashier_signature` adds the branch setting and a private pending handover
@@ -184,9 +252,29 @@ An existing delivery reversal clears the active delivery snapshot.
   ticket if needed, and complete with another authorized cashier. Confirm historical paid requests
   reuse their payments and new requests post exactly once against the final cashier.
 - Automated resumption/search coverage: `tests/server/receiver-handover-resumption.spec.ts`.
+- Confirm a signed handover, reverse the delivery, then search Receiver Cashier by booking code
+  and by the second receiver's phone. In the Receiver signatures tab the search shows the
+  Awaiting Pickup notice and **Show in Awaiting Pickup** keeps the search. Request a new signature,
+  sign on mobile and confirm on Desktop: exactly one active receiver payment (the confirming
+  cashier's) remains and the reversed payment stays voided. On mobile, search a code with no
+  pending request and verify the "ask the cashier to Request Signature" message. Automated:
+  `tests/server/reversed-receiver-handover-resumption.spec.ts` and
+  `awaiting-pickup-matches-notice.test.tsx`.
+- Open Receiver Cashier at a branch with **Require Receiver Cashier signature** off and no pending
+  requests. The **Awaiting Pickup**, **Receiver signatures** and **Delivered** tabs are visible;
+  **Receiver signatures** shows the empty list instead of hiding it. Create a pending request and
+  verify it appears in both Awaiting Pickup and the Receiver signatures tab with its booking code,
+  receiver name, telephone and parcel details, and no internal ID. Start a batch mobile request
+  and verify it appears under Multiple-parcel signatures with every booking code and parcel
+  details, then changes to Ready to confirm after mobile signing. Switching tabs keeps
+  the tabs in place, and Delivered hides batch handover and the pending list.
+- Verify a batch OTP on web/Desktop and do not press **Request signature on mobile**. The request
+  must appear in mobile Receiver Signatures automatically. **Sign here instead** must not
+  republish it until the button is pressed or a new OTP is verified. Automated coverage:
+  `tests/utils/batch-mobile-signature-auto-request.spec.tsx`.
 
-- Start a two-parcel batch on desktop in each workflow and request mobile signing after OTP
-  verification. Find it on Android and iOS using the second parcel's booking/tracking code.
+- Start a two-parcel batch on desktop in each workflow and verify the OTP (the mobile request is
+  sent automatically). Find it on Android and iOS using the second parcel's booking/tracking code.
   Review all members, save one signature and verify the open desktop preview updates. Confirm
   once and verify both parcels record that batch and mobile capture operator, with one payment
   per cashier parcel. An unselected third parcel must stay Awaiting Pickup.

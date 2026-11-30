@@ -1,5 +1,5 @@
 import { useParcelChargeExemption } from '@mobile/features/parcel-create/hooks/use-parcel-charge-exemption';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { CompleteSelfServiceDraftInput, SelfServiceDraft } from '../types';
 import {
   useParcelChargeAgents,
@@ -16,9 +16,14 @@ export function useSelfServiceCompletionForm(
   const { session } = useAuth();
   const companyId = session.user?.company?.id ?? session.user?.companyId;
   const [parcelDetails, setParcelDetails] = useState('');
+  const [homeDeliveryRequested, setHomeDeliveryRequested] = useState(false);
   const [chargeCedis, setChargeCedis] = useState('');
   const [chargeAgentUserId, setChargeAgentUserId] = useState('');
-  const [pickupLocationId, setPickupLocationId] = useState(draft.destinationLocationId ?? '');
+  const [locationSelection, setLocationSelection] = useState<{
+    branchId: string;
+    storedLocationId: string | null;
+    id: string;
+  } | null>(null);
   const chargeAgents = useParcelChargeAgents('self-service', canComplete);
   const [paymentResponsibility, setPaymentResponsibility] = useState<
     'SENDER' | 'RECEIVER' | 'SPLIT'
@@ -45,19 +50,20 @@ export function useSelfServiceCompletionForm(
     locationsFailed,
     retryLocations,
   } = useReceivingLocationOptions(companyId, destinationId, canComplete);
-  useEffect(() => {
-    setPickupLocationId(draft.destinationLocationId ?? '');
-  }, [draft.id, draft.destinationBranchId, draft.destinationLocationId]);
-
-  useEffect(() => {
-    if (
-      locationsLoading ||
-      locationsFailed ||
-      locationOptions.some((location) => location.id === pickupLocationId)
-    )
-      return;
-    setPickupLocationId(locationOptions.length === 1 ? locationOptions[0]!.id : '');
-  }, [locationOptions, locationsLoading, locationsFailed, pickupLocationId]);
+  const selectedLocationId =
+    locationSelection?.branchId === destinationId &&
+    locationSelection.storedLocationId === draft.destinationLocationId
+      ? locationSelection.id
+      : (draft.destinationLocationId ?? '');
+  const pickupLocationId = locationOptions.some(({ id }) => id === selectedLocationId)
+    ? selectedLocationId
+    : '';
+  const setPickupLocationId = (id: string) =>
+    setLocationSelection({
+      branchId: destinationId,
+      storedLocationId: draft.destinationLocationId,
+      id,
+    });
   const locationError = getRequiredPickupLocationError({
     destinationId,
     pickupLocationId,
@@ -93,6 +99,7 @@ export function useSelfServiceCompletionForm(
       senderPartialPaymentCedis:
         paymentResponsibility === 'SPLIT' ? senderPartialPaymentCedis : null,
       callSender,
+      homeDeliveryRequested,
     });
   };
   return {
@@ -114,6 +121,8 @@ export function useSelfServiceCompletionForm(
     setSenderPartialPaymentCedis,
     callSender,
     setCallSender,
+    homeDeliveryRequested,
+    setHomeDeliveryRequested,
     valid,
     submit,
     chargeAgent: {

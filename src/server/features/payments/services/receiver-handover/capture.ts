@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { parcels } from '@/db/schemas';
-import { BadRequest } from '@/server/utils/http-error';
+import { BadRequest, Forbidden } from '@/server/utils/http-error';
 import {
   isReceiverCashierSignature,
   type ReceiverCashierSignature,
@@ -16,6 +16,12 @@ export async function captureReceiverHandoverSignature(
   const result = await db.transaction(async (tx) => {
     const parcel = await lockParcel(input, tx);
     const pending = getPending(parcel, input.handoverId);
+    if (
+      pending.delegation &&
+      input.actorId !== pending.delegation.delegateId &&
+      input.actorId !== pending.delegation.ownerId
+    )
+      throw Forbidden('Only the receiver cashier or assigned delegate can capture this signature');
     if (pending.capture) return { id: parcel.id, signedAt: pending.capture.capturedAt };
     const capturedAt = new Date().toISOString();
     await tx

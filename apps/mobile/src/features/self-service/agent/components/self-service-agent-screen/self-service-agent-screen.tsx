@@ -53,6 +53,8 @@ export function SelfServiceAgentScreen() {
           draft={workflow.selected}
           saving={workflow.saving}
           canComplete={canComplete}
+          ownsClaim={workflow.selected.claimedBy === (session.user?.sub ?? session.user?.id)}
+          onRelease={workflow.release}
           onBack={() => workflow.setSelected(null)}
           onClaim={workflow.claim}
           onComplete={workflow.complete}

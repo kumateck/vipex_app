@@ -3,4 +3,5 @@ export {
   useWatchReceiverHandoversMutation,
   useCaptureReceiverHandoverMutation,
   useConfirmReceiverHandoverMutation,
+  useCancelDelegatedReceiverHandoverMutation,
 } from './receiver-handovers.api';

@@ -1,5 +1,7 @@
+import { ParcelInstructions } from './parcel-instructions';
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton, AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -8,11 +10,12 @@ import { mobileTypography } from '@mobile/theme/layout';
 
 type QueueCardProps = {
   card: PickupQueueCard;
+  children?: ReactNode;
   onCopy?: () => void;
   onShare?: () => void;
 };
 
-export function QueueCard({ card, onCopy, onShare }: QueueCardProps) {
+export function QueueCard({ card, onCopy, onShare, children }: QueueCardProps) {
   const { theme } = useAppearance();
   return (
     <AppCard>
@@ -24,6 +27,10 @@ export function QueueCard({ card, onCopy, onShare }: QueueCardProps) {
       <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
         Booking: {card.bookingCode}
       </Text>
+      <ParcelInstructions
+        callSender={card.callSender}
+        homeDeliveryRequested={card.homeDeliveryRequested}
+      />
       <PickupOfficeText
         location={card.pickupLocationName}
         office={card.receivingOfficeName}
@@ -41,6 +48,7 @@ export function QueueCard({ card, onCopy, onShare }: QueueCardProps) {
         {onCopy ? <AppButton title="Copy" onPress={onCopy} variant="secondary" /> : null}
         {onShare ? <AppButton title="Share" onPress={onShare} variant="secondary" /> : null}
       </View>
+      {children}
     </AppCard>
   );
 }

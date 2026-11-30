@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
+import { Conflict } from '@/server/utils/http-error';
 import { parcelReceiverOtps } from '@/db/schemas';
 
 type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -28,9 +29,47 @@ export async function createParcelReceiverOtpRepo(values: typeof parcelReceiverO
   return row ?? null;
 }
 
+export async function renewRiderOtpRepo(
+  values: typeof parcelReceiverOtps.$inferInsert & { deliveryRiderId: string },
+) {
+  return db.transaction(async (tx) => {
+    const scope = `rider-otp:${values.parcelId}:${values.deliveryRiderId}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${scope}, 0))`);
+    const riderScope = and(
+      eq(parcelReceiverOtps.parcelId, values.parcelId),
+      eq(parcelReceiverOtps.deliveryRiderId, values.deliveryRiderId),
+    );
+    const now = new Date();
+    const [recent] = await tx
+      .select({ id: parcelReceiverOtps.id })
+      .from(parcelReceiverOtps)
+      .where(and(riderScope, gt(parcelReceiverOtps.createdAt, new Date(now.getTime() - 60_000))))
+      .limit(1);
+    if (recent) throw Conflict('Wait 60 seconds before sending another delivery OTP.');
+    await tx
+      .update(parcelReceiverOtps)
+      .set({ expiresAt: now, verificationToken: null, verificationTokenExpiresAt: null })
+      .where(
+        and(
+          riderScope,
+          sql`(${parcelReceiverOtps.expiresAt} > ${now.toISOString()}::timestamp or ${parcelReceiverOtps.verificationToken} is not null)`,
+        ),
+      );
+    const [row] = await tx.insert(parcelReceiverOtps).values(values).returning();
+    return row ?? null;
+  });
+}
+
+function otpRiderScope(riderId?: string) {
+  return riderId
+    ? eq(parcelReceiverOtps.deliveryRiderId, riderId)
+    : isNull(parcelReceiverOtps.deliveryRiderId);
+}
+
 export async function getActiveParcelReceiverOtpRepo(
   parcelId: string,
   targetReceiver: TargetReceiver,
+  riderId?: string,
 ) {
   const [row] = await db
     .select()
@@ -42,6 +81,7 @@ export async function getActiveParcelReceiverOtpRepo(
         isNull(parcelReceiverOtps.verifiedAt),
         gt(parcelReceiverOtps.expiresAt, new Date()),
         isNull(parcelReceiverOtps.batchScope),
+        otpRiderScope(riderId),
         currentReceiverPhone,
       ),
     )
@@ -72,7 +112,15 @@ export async function markOtpVerifiedRepo(
       verificationToken: input.verificationToken,
       verificationTokenExpiresAt: input.verificationTokenExpiresAt,
     })
-    .where(eq(parcelReceiverOtps.id, id))
+    .where(
+      and(
+        eq(parcelReceiverOtps.id, id),
+        gt(parcelReceiverOtps.expiresAt, new Date()),
+        isNull(parcelReceiverOtps.verifiedAt),
+        sql`${parcelReceiverOtps.attempts} < ${parcelReceiverOtps.maxAttempts}`,
+        currentReceiverPhone,
+      ),
+    )
     .returning();
 
   return row ?? null;
@@ -83,8 +131,9 @@ export async function getVerifiedOtpByTokenRepo(
   targetReceiver: TargetReceiver,
   token: string,
   executor: DbExecutor = db,
+  riderId?: string,
 ) {
-  const [row] = await executor
+  const query = executor
     .select()
     .from(parcelReceiverOtps)
     .where(
@@ -94,12 +143,14 @@ export async function getVerifiedOtpByTokenRepo(
         eq(parcelReceiverOtps.verificationToken, token),
         gt(parcelReceiverOtps.verificationTokenExpiresAt, new Date()),
         isNull(parcelReceiverOtps.batchScope),
+        otpRiderScope(riderId),
         currentReceiverPhone,
       ),
     )
     .orderBy(desc(parcelReceiverOtps.createdAt))
     .limit(1);
 
+  const [row] = await (riderId ? query.for('update') : query);
   return row ?? null;
 }
 

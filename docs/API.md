@@ -225,7 +225,12 @@ it, or `null`), `userNames` (user ID to full name for every person referenced), 
 returns `{ events }`, oldest first, each `{ id, occurredAt, category, title, description,
 actorName, branchName }`. Both require `CanReadParcels` and return 404 for a parcel outside the
 caller's company. Details were not company-checked before October 2026. See
-[Parcel details and history](PARCEL_DETAILS.md).
+[Parcel details and history](PARCEL_DETAILS.md). Details also return `openStorageClearance`
+(`{ id, status }` or `null`): the parcel's storage clearance request that is still Pending
+Approval, Approved for Finance, or Returned for Review. While it is set and storage is
+outstanding, receiver payment collection, signature-handover preparation and signed-handover
+confirmation return HTTP 409 for any storage collection (see
+[Parcel operations](PARCEL_OPERATIONS.md#storage-fee-clearance-reconciliation)).
 
 `GET /v1/shipments/parcels/:id/receipt-reprint-tax` returns the summed, non-voided sender
 principal payment and recorded tax amounts for a receipt reprint, or `null` when no such payment
@@ -256,10 +261,13 @@ for the existing original-storage-tax mismatch and QA scenarios.
 
 Parcel list/search responses include the ageing snapshot fields `storageChargePsw`,
 `storageChargeDays`, `storageChargeStartAt`, `isParcelAgeingEligible`, and `isParcelAged` when
-the row is eligible for storage accrual, including aged-warehouse parcels. `storageChargePsw` is the currently accrued storage fee
-in pesewas and is used by web and mobile search results to show the storage-fee indicator. It is
-informational; outstanding collection continues to use the server-side cashier eligibility and
-settlement rules, including recorded storage payments and waivers.
+the row is eligible for storage accrual, including aged-warehouse parcels. Since 26 Nov 2026
+`storageChargePsw` is the storage still owed in pesewas: the accrual minus non-voided storage
+payments and executed clearances (waivers). The gross accrual is returned as `storageAccruedPsw`.
+Web and mobile search results show the storage-fee indicator from `storageChargePsw`, so it
+disappears once a clearance is executed or storage is paid. Screens labelled "Accrued" (Receiver
+Cashier, Uncollected, clearance parcel search) show `storageAccruedPsw`. Collection still uses the
+server-side cashier eligibility and settlement rules.
 
 Storage fee clearance reconciliation uses the parcel prefix `/v1/shipments/parcels`:
 
@@ -299,7 +307,7 @@ Shelf picker operations are available under `/v1/shipments/parcels`:
 
 - `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns the paginated Awaiting
   Pickup list for the authenticated company and destination branch. The response includes
-  `usePickupQueue` and each row’s `pickupQueueNumber` from its latest active ticket, or `null`.
+  `usePickupQueue` and each row’s `pickupQueueNumber` and `pickupQueueCode` from today’s active ticket, or `null`.
   With queues enabled and no search term, the list includes only parcels with active tickets.
   Searches can also find parcels without one. An unavailable branch returns an empty list
   with `usePickupQueue: false`.
@@ -383,7 +391,10 @@ without `--apply` to check for remaining rows. Names already lost before backfil
 recovered from current customer records. The capture trigger rejects a missing, blank, or
 cross-company customer name on a new parcel or receiver change.
 Parcel list search matches the stored sender, main receiver, and second receiver names with
-case-insensitive partial matching; both total count and page rows use the same filter.
+case-insensitive partial matching; both total count and page rows use the same filter. It also
+matches sender, main receiver and second receiver primary/secondary phones (second receiver phones
+added 27 Nov 2026), so Receiver Cashier and Waiting for Pickup find a parcel by the collector who
+is present.
 For a legacy parcel whose name snapshot is null or blank, parcel list, detail, rider delivery,
 pickup queue, consignment receiving, discrepancy, and report responses temporarily display
 the linked customer's current name, and list search matches that name.
@@ -643,15 +654,25 @@ retry behavior, permissions and deployment requirements.
 `GET /v1/pickup-queues/branch/:branchId/cards?paymentBucket=TP|SP&todayOnly=true` returns active
 queue cards for the Ghana calendar day (midnight UTC). Both queue boards default to today;
 `todayOnly=false` includes earlier open tickets for eligible parcels on the cards endpoint.
+Branch queue reads and parcel ticket reads require the requesting user's company to match the
+branch or ticket. Requests outside that company return 404.
 Parcel lists for Awaiting Pickup and details for awaiting parcels default to today's open ticket.
 Other list/search requests can set `pickupQueueTodayOnly=true` to restrict queue fields while
 retaining unqueued search results. General parcel lists return at most one queue row per parcel;
 the dedicated reassignment list can still find a picker recorded on a legacy active ticket.
 
-Issue a new ticket if the parcel was unserved on a prior day. Repeat requests for an eligible
-parcel return the existing ticket for today. Queue-enabled office pickup and receiver payment
-require today's open ticket and return HTTP 409 if it is missing. A receiver payment already
-awaiting signature retains its original ticket for confirmation, even across midnight.
+Use `POST /v1/pickup-queues` with `CanCreatePickupQueue` at the parcel's destination branch.
+The assigned receiving location must have `usePickupQueue` enabled. Repeat requests return
+the existing ticket for today at that location. A new ticket ends previously open tickets for the
+parcel and issues `P-MM-DD-serial` or `T-MM-DD-serial`. Locations expose `usePickupQueue` on
+read and accept it on create and update under their existing permissions.
+
+`PATCH /v1/pickup-queues/:id/hold` accepts `{ comment }` with a nonblank comment up to 500
+characters. Pass null to resume. It requires `CanCreatePickupQueue` and an active ticket for
+today at the authenticated destination branch. Office pickup and receiver payment require
+today's open, unheld ticket when the parcel's receiving location uses queues. A missing or
+held ticket returns 409. A receiver payment already awaiting signature retains its original ticket
+for confirmation, including across midnight.
 
 ## Receiver Pickup OTP
 
@@ -697,7 +718,8 @@ requires an active cashier session to send an OTP and confirm.
 `items` is an array of 2–20 unique `{ id, receiverId, principalPsw, storagePsw }` quotes from
 the search response. `channel` is `sms` or `whatsapp`. The signature accepts
 `{ source: 'touchscreen', signatureImage }` on all clients. Receiver Cashier also accepts
-`{ source: 'topaz', signatureImage, sigString }` from Desktop. Receiver Cashier requires
+`{ source: 'topaz', signatureImage, sigString }` from Desktop and
+`{ source: 'wacom', signatureImage }` from the browser or Desktop. Receiver Cashier requires
 `paymentMethod` (`cash`, `telecel`, or `airtel`). Office pickup collects zero payment.
 Search and proof responses use `Cache-Control: no-store`.
 
@@ -725,10 +747,16 @@ requests with already-posted payments confirm without another charge. See
 [request/confirmation responses and validation](api/IDENTITY_AND_OPERATIONS.md).
 
 `GET /v1/payments/receiver-handovers` also matches sender/receiver names and primary/secondary
-contact phones, plus saved/current collector names and phones. The main web/Desktop Receiver
+contact phones, the second receiver's name and phones, plus saved/current collector names and
+phones. The main web/Desktop Receiver
 Cashier search includes this pending list, so another authorized cashier at the destination
 branch can find an earlier handover. Requests are not restricted to the initiating operator or
 day; financial, signature and ticket confirmation guards remain enforced.
+Each row also returns `receiverName` (parcel snapshot, else current customer name),
+`receiverTelephone` (current primary phone, nullable) and `parcelDetails` so clients can show the
+booking code and receiver instead of internal IDs. Web/Desktop Receiver Cashier also reads
+`GET /v1/payments/batch-handover-signatures` (filtered to `receiver-cashier` rows) for its
+Multiple-parcel signatures list.
 
 For a legacy pending handover whose original cash collection did not physically occur, System
 Admin can preview `recover-unpaid-receiver-handover` through `POST /v1/maintenance/runs` with
@@ -774,6 +802,16 @@ permissions and company/branch scope come from authentication, not the request b
 is exposed on Processed Parcels / Consignment, In Transit Outgoing and Super Search on web/desktop.
 Third branches and other companies remain rejected. See
 [Parcel Operations](PARCEL_OPERATIONS.md#correcting-a-receiver-from-a-parcel).
+
+Parcel destination change uses `GET /shipments/parcels/:id/destination-options` (returns
+`restriction`, `phase` (`pre_dispatch`, `in_transit`, `forward`), current `sourceId`/`destinationId`/`pickupLocationId` and active branches with
+receiving-enabled locations; branches are empty when restricted) and
+`PATCH /shipments/parcels/:id/destination` with `destinationId`, optional `pickupLocationId`,
+`expectedDestinationId`, `expectedPickupLocationId` and a 5–500 character `reason`. Both require
+`CanChangeParcelDestination` and are scoped to the authenticated company. Responses: `404` outside
+the company, `409` for delivered/home-delivery/return statuses, a pending Receiver Cashier signature, open reconciliation or storage clearance, paid/waived storage on a forward, or stale expected values, `400` for
+the source branch, inactive branch or invalid/ambiguous pickup location. Success returns
+`{ id, changed }`. See [Parcel Operations](PARCEL_OPERATIONS.md#changing-a-parcel-destination-from-super-search).
 
 Source-branch sender reassociation now uses `GET /shipments/parcels/:id/sender-candidates` and
 `POST /shipments/parcels/:id/correct-sender`, guarded by both parcel/customer-update permissions.
@@ -876,3 +914,55 @@ Parcel responses expose `chargeExemptCustomerType`, `relatedStaffId` and
 with `amountCedis: 0` and an optional `relatedStaffNameSnapshot`. New column migration `0092`
 is required before backend rollout. Old clients need updating to create/print exempt parcels.
 See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete contract and QA.
+
+## Parcel booking, returns and rider handover updates
+
+- `POST /v1/self-service/drafts/:id/unclaim` requires `CanCompleteSelfServiceBookings` and the
+  current claim holder. It returns the updated available draft. A stale or wrong owner receives 409. Completion requires the claim holder and a valid `pickupLocationId`; booking creation and
+  the final draft write are atomic.
+- Standard booking parcels and agent self-service completion accept `homeDeliveryRequested`,
+  defaulting to false. Parcel details and lists return this flag. Receiving a flagged parcel
+  saves Home Delivery Requested as part of the normal arrival transaction.
+- `GET /v1/shipments/parcels/:id/second-receiver/lookup?telephone=...` reuses the destination
+  branch and `CanManageParcelSecondReceiver` checks. Pass ten digits. It returns `{ fullname }`
+  with null for no match or 409 if the match is the parcel's main receiver.
+- `POST /v1/shipments/parcels/:id/return-to-source` accepts optional `returnChargeCedis` and
+  returns the saved `returnTag` and `returnChargePsw`. `GET /v1/shipments/parcels/:id/return-sticker`
+  requires `CanReadParcels`, the sticker module, and an authenticated source or destination
+  branch. Return tags are valid internal parcel search terms.
+- `POST /v1/deliveries/dd/:parcelId/otp/request` sends an OTP for `targetReceiver`.
+  `POST /v1/deliveries/dd/:parcelId/otp/verify` accepts the same target plus the six-digit
+  `otp`, and returns a short-lived verification token. Both use
+  `CanCompleteDoorstepDelivery` and require the authenticated rider's dispatched assignment.
+  The handover POST requires `receiverOtpVerificationToken` and consumes it on success.
+- Rider delivery change requests accept `additionalDeliveryFeeCedis` to add to the saved fee.
+  Existing clients can continue sending the replacement `requestedDeliveryFeeCedis`. Supply
+  one field. Branch approval applies the new address and total.
+
+### Receiver cashier delegation
+
+`GET /v1/cashiers/receiver-delegation` returns eligible cashiers, current assignments and the
+authenticated cashier's delegated work report at the active branch. `POST` accepts
+`{ delegateId, mode }` with `assist` or `cover`, and `DELETE /:id` ends an assignment.
+They require `CanCreateReceiverPayments` and an active receiver or full cashier.
+
+`POST /v1/payments/collect-receiver-and-deliver` accepts `receiverDelegationId` from the
+assigned delegate. It requires a verified OTP requested by that delegate and creates a pending
+signed handover. `POST /v1/payments/receiver-handovers/:parcelId/confirm` continues to require
+Vipex Desktop. In Assist, only the session owner can confirm. In Cover, the assigned delegate
+can also confirm during the assignment. The original cashier's session receives the payment.
+The original cashier can cancel a pending handover at
+`POST /v1/payments/receiver-handovers/:parcelId/cancel-delegated` with `{ handoverId }`.
+The session close endpoint returns 409 while a delegated handover is pending.
+
+### Customer Service complaint attachments
+
+`POST /v1/customer-service/tickets` accepts an optional `attachments` array with `fileName`
+and a base64 `dataUrl` per file. Maximum limits are five files, 5 MB for each file and
+12 MB for the full attachment set. Supported types are common photo and audio formats.
+The ticket and attachment records are committed together after storing the files.
+
+`GET /v1/customer-service/tickets/availability` checks the current company's Customer Service
+module. `GET /v1/customer-service/tickets/:id/attachments` lists attachment metadata, and
+`GET /v1/customer-service/tickets/:id/attachments/:attachmentId` serves the private file.
+Both attachment endpoints require authentication and the company's enabled module.

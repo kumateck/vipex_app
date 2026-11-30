@@ -102,11 +102,15 @@ export function LocationForm(props: LocationFormProps) {
                   ) : null}
                 </Field>
               ) : null}
-              {(['canSend', 'canReceive'] as const).map((name) => (
+              {Object.entries({
+                canSend: 'Sends parcels',
+                canReceive: 'Receives parcels',
+                usePickupQueue: 'Use pickup queue',
+              } as const).map(([name, label]) => (
                 <Controller
                   key={name}
                   control={control}
-                  name={name}
+                  name={name as 'canSend' | 'canReceive' | 'usePickupQueue'}
                   render={({ field }) => (
                     <Field orientation="horizontal" className="gap-3">
                       <Checkbox
@@ -114,9 +118,7 @@ export function LocationForm(props: LocationFormProps) {
                         checked={field.value}
                         onCheckedChange={(value) => field.onChange(value === true)}
                       />
-                      <FieldLabel htmlFor={name}>
-                        {name === 'canSend' ? 'Sends parcels' : 'Receives parcels'}
-                      </FieldLabel>
+                      <FieldLabel htmlFor={name}>{label}</FieldLabel>
                     </Field>
                   )}
                 />

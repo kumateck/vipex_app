@@ -59,6 +59,7 @@ describe('delivery fees across rider returns', () => {
     await doorToDoorRiderGivenToCustomerSvc({
       parcelId,
       riderUserId: fixture.newPicker,
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(parcelId, fixture.newPicker),
       signatureImage: 'data:image/png;base64,test',
       deliveryFeeAmountCedis: '25.00',
     });
@@ -95,10 +96,12 @@ describe('delivery fees across rider returns', () => {
       deliveryFeePsw: 2500,
       outstandingDeliveryFeePsw: 1500,
     });
+    const verificationToken = await fixture.verifyRiderOtp(parcelId, fixture.newPicker);
     await expect(
       doorToDoorRiderGivenToCustomerSvc({
         parcelId,
         riderUserId: fixture.newPicker,
+        receiverOtpVerificationToken: verificationToken,
         signatureImage: 'signature',
         deliveryFeeAmountCedis: '25.00',
       }),
@@ -106,6 +109,7 @@ describe('delivery fees across rider returns', () => {
     await doorToDoorRiderGivenToCustomerSvc({
       parcelId,
       riderUserId: fixture.newPicker,
+      receiverOtpVerificationToken: verificationToken,
       signatureImage: 'signature',
       deliveryFeeAmountCedis: '15.00',
     });

@@ -106,7 +106,12 @@ describe('self-service persisted continuation', () => {
       .from(selfServiceBookingDrafts)
       .where(eq(selfServiceBookingDrafts.companyId, fixture.companyId));
     expect(rows).toHaveLength(10);
-    expect(rows.every((row) => row.destinationLocationId === destinationLocationId)).toBe(true);
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        destinationBranchId: destinationId,
+        destinationLocationId: null,
+      });
+    }
     expect(await getCacheStore().get('rl:self-service-draft:phone:0551112222')).toBe('10');
     const firstToken = tokens[0]!;
     const original = await publicSubmit(firstToken);

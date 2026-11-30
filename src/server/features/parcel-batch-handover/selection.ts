@@ -55,7 +55,7 @@ export function availableParcelScope(actor: BatchActor) {
 
 export async function getBatchBranch(actor: BatchActor, tx?: DbExecutor) {
   const query = (tx ?? db)
-    .select({ usePickupQueue: branches.usePickupQueue })
+    .select({ id: branches.id })
     .from(branches)
     .where(
       and(

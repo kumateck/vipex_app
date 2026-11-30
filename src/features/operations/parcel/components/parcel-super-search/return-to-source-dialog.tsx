@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useReturnToSource } from '../../hooks';
@@ -19,7 +20,7 @@ export function ReturnToSourceDialog({
   parcel: ReturnParcel | null;
   onClose: () => void;
 }) {
-  const { reason, setReason, isLoading, close, submit } = useReturnToSource(
+  const { reason, setReason, charge, setCharge, isLoading, close, submit } = useReturnToSource(
     parcel?.id ?? null,
     onClose,
   );
@@ -42,6 +43,16 @@ export function ReturnToSourceDialog({
             onChange={(event) => setReason(event.target.value)}
             maxLength={500}
             rows={3}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="return-charge">Additional return charge (GHS)</Label>
+          <Input
+            id="return-charge"
+            inputMode="decimal"
+            placeholder="0.00"
+            value={charge}
+            onChange={(event) => setCharge(event.target.value)}
           />
         </div>
         <DialogFooter>

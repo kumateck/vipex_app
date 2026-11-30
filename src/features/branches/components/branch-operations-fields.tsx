@@ -9,12 +9,6 @@ type BranchOperationsFieldsProps = {
 
 const SETTINGS = [
   {
-    name: 'usePickupQueue' as const,
-    id: 'use-pickup-queue',
-    title: 'Use pickup queue',
-    description: 'Require queue ticket generation before parcel handover at this branch.',
-  },
-  {
     name: 'requirePickupOtp' as const,
     id: 'require-pickup-otp',
     title: 'Require pickup OTP',

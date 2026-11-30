@@ -1,6 +1,7 @@
 import type { parcels } from '@/db/schemas';
 import { db } from '@/db/config';
 import { Conflict } from '@/server/utils/http-error';
+import { isPickupQueueEnabledAtLocation } from '../pickup-queues/location-settings';
 import { getPickupQueueDate } from '../pickup-queues/queue-date';
 import {
   getPickupQueueByParcelAndDateRepo,
@@ -11,15 +12,18 @@ import { getParcelStorageSettlementSvc } from '../shipments/parcel-services/stor
 import type { DbExecutor } from '../shipments/parcel-repositories/parcel-repository.types';
 import type { BatchActor, getBatchMembers } from './selection';
 
-type Parcel = Pick<typeof parcels.$inferSelect, 'id' | 'shelfPickerStaffId'>;
+type Parcel = Pick<
+  typeof parcels.$inferSelect,
+  'id' | 'shelfPickerStaffId' | 'companyId' | 'destinationId' | 'pickupLocationId'
+>;
 type Member = Awaited<ReturnType<typeof getBatchMembers>>[number];
 
 export async function getBatchEligibility(
   actor: BatchActor,
   parcel: Parcel,
-  usePickupQueue: boolean,
   executor: DbExecutor = db,
 ) {
+  const usePickupQueue = await isPickupQueueEnabledAtLocation(parcel, executor);
   const [payment, storage, queue] = await Promise.all([
     getParcelPaymentSettlement(parcel.id, executor),
     getParcelStorageSettlementSvc(parcel.id, executor),
@@ -42,11 +46,14 @@ export async function getBatchEligibility(
   const hasInvalidBalance = principalPsw < 0 || payment.outstandingPsw !== principalPsw;
   const blockedReason = hasInvalidBalance
     ? 'The parcel balance needs review.'
-    : usePickupQueue && queue?.branchId !== actor.branchId
+    : usePickupQueue &&
+        (queue?.branchId !== actor.branchId || queue.locationId !== parcel.pickupLocationId)
       ? 'Issue a pickup ticket for today first.'
-      : !associate && !actor.locationId
-        ? 'An assigned location is required to select a shelf picker.'
-        : null;
+      : usePickupQueue && queue?.holdComment
+        ? 'Resume this pickup queue ticket before handover.'
+        : !associate && !actor.locationId
+          ? 'An assigned location is required to select a shelf picker.'
+          : null;
   return {
     principalPsw,
     storagePsw,
@@ -60,10 +67,9 @@ export async function getBatchEligibility(
 export async function checkBatchQuote(
   actor: BatchActor,
   { parcel, quote }: Member,
-  usePickupQueue: boolean,
   executor?: DbExecutor,
 ) {
-  const current = await getBatchEligibility(actor, parcel, usePickupQueue, executor);
+  const current = await getBatchEligibility(actor, parcel, executor);
   if (
     !current.matchesWorkflow ||
     current.principalPsw !== quote.principalPsw ||

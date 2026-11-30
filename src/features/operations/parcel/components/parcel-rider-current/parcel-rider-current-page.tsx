@@ -1,10 +1,8 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { isTenDigitPhone, normalizePhoneDigits, phoneLengthMessage } from '@/lib/phone';
 import {
   useAddCustomerCardMutation,
-  useResolveSecondReceiverMutation,
   useListCardOptionsQuery,
   useListCustomerCardsQuery,
 } from '@/features/customers/api';
@@ -20,6 +18,7 @@ import {
   useRiderGivenParcelToCustomerMutation,
   useRiderReturnParcelToOfficeMutation,
 } from '../../api/parcel.api';
+import { useRiderDeliveryOtp } from '../../hooks/use-rider-delivery-otp';
 import { DeliveryHandoverDialog } from './delivery-handover-dialog';
 import { RiderCurrentTable } from './rider-current-table';
 import type { CardMode, HandoverTarget } from './types';
@@ -41,8 +40,7 @@ export function ParcelRiderCurrentPage() {
   const [secondExistingCardRecordId, setSecondExistingCardRecordId] = useState('');
   const [secondNewCardTypeId, setSecondNewCardTypeId] = useState('');
   const [secondNewCardNumber, setSecondNewCardNumber] = useState('');
-  const [secondNewName, setSecondNewName] = useState('');
-  const [secondNewPhone, setSecondNewPhone] = useState('');
+  const otp = useRiderDeliveryOtp(selected?.parcelId, handoverTarget);
 
   const { data } = useListRiderDoorstepParcelsQuery(
     { riderUserId, mode: 'current' },
@@ -59,7 +57,6 @@ export function ParcelRiderCurrentPage() {
   );
 
   const [addCustomerCard] = useAddCustomerCardMutation();
-  const [resolveSecondReceiver] = useResolveSecondReceiverMutation();
   const [uploadImage, { isLoading: isUploadingSignature }] = useUploadImageMutation();
   const [riderGiven, { isLoading: isConfirming }] = useRiderGivenParcelToCustomerMutation();
   const [riderReturned, { isLoading: isReturning }] = useRiderReturnParcelToOfficeMutation();
@@ -77,8 +74,7 @@ export function ParcelRiderCurrentPage() {
     setSecondExistingCardRecordId('');
     setSecondNewCardTypeId('');
     setSecondNewCardNumber('');
-    setSecondNewName('');
-    setSecondNewPhone('');
+    otp.reset();
   };
 
   const handleReturn = async (row: RiderDoorstepRecord) => {
@@ -115,7 +111,7 @@ export function ParcelRiderCurrentPage() {
   }
 
   const onConfirm = async () => {
-    if (!selected) return;
+    if (!selected || !otp.token) return;
     if (!signatureImage) {
       toast.error('Receiver signature is required');
       return;
@@ -142,25 +138,10 @@ export function ParcelRiderCurrentPage() {
         newCardNumber: mainNewCardNumber,
       });
 
-      let secondReceiverId = selected.secondReceiverId;
+      const secondReceiverId = handoverTarget === 'second' ? selected.secondReceiverId : null;
       let secondCard: { cardId: string; cardNumber: string } | null = null;
 
-      if (handoverTarget === 'second') {
-        if (!secondReceiverId) {
-          const fullname = secondNewName.trim();
-          const telephone = normalizePhoneDigits(secondNewPhone);
-          if (!fullname || !telephone) {
-            toast.error('Second receiver name and telephone are required');
-            return;
-          }
-          if (!isTenDigitPhone(telephone)) {
-            toast.error(phoneLengthMessage('Second receiver telephone'));
-            return;
-          }
-          const created = await resolveSecondReceiver({ fullname, telephone }).unwrap();
-          secondReceiverId = created.id;
-        }
-
+      if (secondReceiverId) {
         secondCard = await resolveCardForCustomer({
           customerId: secondReceiverId,
           mode: secondCardMode,
@@ -175,6 +156,8 @@ export function ParcelRiderCurrentPage() {
         parcelId: selected.parcelId,
         riderUserId,
         signatureImage: signatureUrl,
+        receiverOtpVerificationToken: otp.token,
+        handoverTarget,
         secondReceiverId: secondReceiverId ?? null,
         cardId: mainCard?.cardId ?? null,
         cardNumber: mainCard?.cardNumber ?? null,
@@ -217,7 +200,12 @@ export function ParcelRiderCurrentPage() {
         selected={selected}
         onSignatureImageChange={setSignatureImage}
         handoverTarget={handoverTarget}
-        onHandoverTargetChange={setHandoverTarget}
+        onHandoverTargetChange={(target) => {
+          setHandoverTarget(target);
+          setSignatureImage(undefined);
+          otp.reset();
+        }}
+        otp={otp}
         mainCardMode={mainCardMode}
         onMainCardModeChange={setMainCardMode}
         mainExistingCardRecordId={mainExistingCardRecordId}
@@ -234,10 +222,6 @@ export function ParcelRiderCurrentPage() {
         onSecondNewCardTypeIdChange={setSecondNewCardTypeId}
         secondNewCardNumber={secondNewCardNumber}
         onSecondNewCardNumberChange={setSecondNewCardNumber}
-        secondNewName={secondNewName}
-        onSecondNewNameChange={setSecondNewName}
-        secondNewPhone={secondNewPhone}
-        onSecondNewPhoneChange={setSecondNewPhone}
         cardOptions={cardOptions}
         mainReceiverCards={mainReceiverCards}
         secondReceiverCards={secondReceiverCards}

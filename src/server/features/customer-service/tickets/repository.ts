@@ -48,10 +48,13 @@ export async function listCustomerServiceTicketsRepo(
 
 export async function createCustomerServiceTicketsRepo(
   input: CustomerServiceTicketsCreateInput,
+  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+  id?: string,
 ): Promise<CustomerServiceTicketsItem> {
-  const [created] = await db
+  const [created] = await executor
     .insert(csTickets)
     .values({
+      id,
       companyId: input.companyId,
       conversationId: input.conversationId ?? null,
       status: 'new',
@@ -88,7 +91,7 @@ export async function createCustomerServiceTicketsRepo(
     });
   if (!created) throw new Error('Failed to create ticket');
 
-  await db.insert(csTicketEvents).values({
+  await executor.insert(csTicketEvents).values({
     ticketId: created.id,
     eventType: 'ticket_created',
     eventNote: 'Ticket created',

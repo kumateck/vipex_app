@@ -10,6 +10,7 @@ import {
 } from 'electron';
 import { lookup } from 'node:dns/promises';
 import { registerTopazCaptureHandler } from './signature/topaz-signature';
+import { registerWacomCaptureHandler } from './signature/wacom-signature';
 import { getPrintOptions } from './printing/print-options';
 import { prepareReceiptPaper } from './printing/receipt-paper';
 import { preparePrintAssets } from './printing/print-assets';
@@ -713,6 +714,10 @@ async function validateRequestedPrinter(request: PrintHtmlRequest) {
 }
 
 function registerIpcHandlers() {
+  registerWacomCaptureHandler(
+    () => mainWindow,
+    () => activeDesktopBaseUrl ?? (!app.isPackaged ? DEV_WEB_BASE_URL : null),
+  );
   registerTopazCaptureHandler(
     () => mainWindow,
     () => activeDesktopBaseUrl ?? (!app.isPackaged ? DEV_WEB_BASE_URL : null),

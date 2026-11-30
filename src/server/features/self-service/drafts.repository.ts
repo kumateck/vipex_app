@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from 'drizzle-orm';
+import { and, eq, inArray, lt, gt } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { selfServiceBookingDrafts } from '@/db/schemas';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
@@ -60,19 +60,52 @@ export async function claimSelfServiceDraftRepo(input: {
         eq(selfServiceBookingDrafts.id, input.id),
         eq(selfServiceBookingDrafts.companyId, input.companyId),
         eq(selfServiceBookingDrafts.status, SelfServiceDraftStatus.PENDING),
+        gt(selfServiceBookingDrafts.expiresAt, new Date()),
       ),
     )
     .returning();
   return row ?? null;
 }
 
-export async function markSelfServiceDraftCompletedRepo(input: {
+export async function releaseSelfServiceDraftRepo(input: {
   id: string;
-  completedBy: string;
-  bookingId: string;
-  parcelId: string;
+  companyId: string;
+  claimedBy: string;
+  expectedUpdatedAt: Date;
 }) {
   const [row] = await db
+    .update(selfServiceBookingDrafts)
+    .set({
+      status: SelfServiceDraftStatus.PENDING,
+      claimedBy: null,
+      claimedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(selfServiceBookingDrafts.id, input.id),
+        eq(selfServiceBookingDrafts.companyId, input.companyId),
+        eq(selfServiceBookingDrafts.status, SelfServiceDraftStatus.CLAIMED),
+        eq(selfServiceBookingDrafts.claimedBy, input.claimedBy),
+        eq(selfServiceBookingDrafts.updatedAt, input.expectedUpdatedAt),
+        gt(selfServiceBookingDrafts.expiresAt, new Date()),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}
+
+export async function markSelfServiceDraftCompletedRepo(
+  input: {
+    id: string;
+    completedBy: string;
+    bookingId: string;
+    parcelId: string;
+    expectedUpdatedAt: Date;
+  },
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+) {
+  const [row] = await tx
     .update(selfServiceBookingDrafts)
     .set({
       status: SelfServiceDraftStatus.COMPLETED,
@@ -82,7 +115,15 @@ export async function markSelfServiceDraftCompletedRepo(input: {
       parcelId: input.parcelId,
       updatedAt: new Date(),
     })
-    .where(eq(selfServiceBookingDrafts.id, input.id))
+    .where(
+      and(
+        eq(selfServiceBookingDrafts.id, input.id),
+        eq(selfServiceBookingDrafts.status, SelfServiceDraftStatus.CLAIMED),
+        eq(selfServiceBookingDrafts.claimedBy, input.completedBy),
+        eq(selfServiceBookingDrafts.updatedAt, input.expectedUpdatedAt),
+        gt(selfServiceBookingDrafts.expiresAt, new Date()),
+      ),
+    )
     .returning();
   return row ?? null;
 }
@@ -92,6 +133,8 @@ export async function cancelSelfServiceDraftRepo(input: {
   companyId: string;
   cancelledBy: string;
   reason: string;
+  expectedStatus: number;
+  expectedUpdatedAt: Date;
 }) {
   const [row] = await db
     .update(selfServiceBookingDrafts)
@@ -106,6 +149,8 @@ export async function cancelSelfServiceDraftRepo(input: {
       and(
         eq(selfServiceBookingDrafts.id, input.id),
         eq(selfServiceBookingDrafts.companyId, input.companyId),
+        eq(selfServiceBookingDrafts.status, input.expectedStatus),
+        eq(selfServiceBookingDrafts.updatedAt, input.expectedUpdatedAt),
       ),
     )
     .returning();

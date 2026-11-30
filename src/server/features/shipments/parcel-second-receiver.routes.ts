@@ -4,6 +4,7 @@ import { PermissionKeys } from '@/shared/permissions/constants';
 import { UUID } from '../../schemas/common';
 import {
   removeParcelSecondReceiverSvc,
+  lookupParcelSecondReceiverSvc,
   setParcelSecondReceiverSvc,
 } from './parcel-second-receiver.service';
 
@@ -21,6 +22,20 @@ const guard = [requireAuth(), requirePermissions(PermissionKeys.CanManageParcelS
 
 export const parcelSecondReceiverRoutes = new Elysia({ name: 'parcel-second-receiver' })
   .use(authPlugin)
+  .get(
+    '/:id/second-receiver/lookup',
+    ({ params, query, user }) =>
+      lookupParcelSecondReceiverSvc({
+        ...actorContext(params.id, user),
+        telephone: query.telephone,
+      }),
+    {
+      params: t.Object({ id: UUID }),
+      query: t.Object({ telephone: t.String({ pattern: '^\\d{10}$' }) }),
+      beforeHandle: guard,
+      detail: { tags: ['Shipments'], summary: 'Look up a second receiver by telephone' },
+    },
+  )
   .put(
     '/:id/second-receiver',
     ({ params, body, user }) =>

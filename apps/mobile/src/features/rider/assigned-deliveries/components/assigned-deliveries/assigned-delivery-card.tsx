@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -47,6 +48,10 @@ export const AssignedDeliveryCard = memo(function AssignedDeliveryCard({
         </View>
       </View>
 
+      <ParcelInstructions
+        callSender={delivery.callSender}
+        homeDeliveryRequested={delivery.homeDeliveryRequested}
+      />
       <View style={styles.personRow}>
         <View style={[styles.avatar, { backgroundColor: `${theme.colors.secondary}18` }]}>
           <Ionicons name="person-outline" size={19} color={theme.colors.secondary} />

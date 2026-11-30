@@ -266,3 +266,30 @@ Required correction:
 - A loaded Full Cashier report can switch between Sender-only, Receiver-only, Delivery-only, and
   all-module results without another request; summaries, To Be Paid visibility, tables, and print
   output follow the selected module, and a new load resets to all modules.
+
+## Receiver cashier delegation
+
+In mobile Receiver Cashier, open **Receiver delegation** to assign an active receiver or full
+cashier at your branch and location. The assignment belongs to the original cashier's active
+session. A cashier can only have one active receiver assignment at a time. Ending the assignment
+or closing the original session stops further preparation.
+
+The assigned cashier can use **Prepare for** in the receiver queue to verify the parcel OTP,
+select the parcel associate and payment method, and request and capture the collector's signature.
+Both modes leave payment and handover pending while the delegate is in the mobile app.
+
+- **Assist** lets the original cashier review the signature, confirm the handover and print the
+  receipt in Vipex Desktop.
+- **Cover** also lets the assigned cashier confirm and print from Vipex Desktop while the original
+  cashier's session and the assignment are active. The original cashier can still confirm.
+
+A successful confirmation posts the receiver payment to the original cashier. The owner can view
+prepared and collected parcel records in **View delegation report**, including the delegate,
+booking code, timestamp and amount. Revoking an assignment leaves the session owner able to finish
+a handover that has already been signed. Finish or cancel pending delegated handovers before
+closing the cashier session. The original cashier can cancel a pending handover before payment
+is posted.
+
+QA covers branch and role rejection, both modes, mobile OTP and signature capture, no mobile
+confirmation, a cover delegate without a separate cashier session, assignment expiry, and the
+original cashier's session and delegation report both showing the collected amount.

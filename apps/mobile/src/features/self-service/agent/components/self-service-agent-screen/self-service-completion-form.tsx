@@ -24,6 +24,8 @@ type Props = {
   saving: boolean;
   canComplete: boolean;
   onBack: () => void;
+  ownsClaim: boolean;
+  onRelease: () => Promise<void>;
   onClaim: () => Promise<void>;
   onComplete: (input: CompleteSelfServiceDraftInput) => Promise<unknown>;
   onUpdateDraft: (input: UpdateSelfServiceDraftInput) => Promise<boolean>;
@@ -39,6 +41,8 @@ export function SelfServiceCompletionForm({
   draft,
   saving,
   canComplete,
+  ownsClaim,
+  onRelease,
   onBack,
   onClaim,
   onComplete,
@@ -63,18 +67,20 @@ export function SelfServiceCompletionForm({
     setSenderPartialPaymentCedis,
     callSender,
     setCallSender,
+    homeDeliveryRequested,
+    setHomeDeliveryRequested,
     valid,
     submit,
     chargeAgent,
     exemption,
-  } = useSelfServiceCompletionForm(draft, canComplete, onComplete);
+  } = useSelfServiceCompletionForm(draft, canComplete && ownsClaim, onComplete);
 
   return (
     <>
       <SelfServiceDraftSummary
         draft={draft}
         saving={saving}
-        canEdit={canComplete && Boolean(draft.claimedBy)}
+        canEdit={canComplete && ownsClaim}
         onUpdateDraft={onUpdateDraft}
       />
 
@@ -89,8 +95,18 @@ export function SelfServiceCompletionForm({
           </Text>
           <AppButton title="Claim draft" loading={saving} onPress={() => void onClaim()} />
         </AppCard>
+      ) : !ownsClaim ? (
+        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+          Another agent is working on this booking.
+        </Text>
       ) : (
         <AppCard>
+          <AppButton
+            title="Unclaim draft"
+            variant="plain"
+            disabled={saving}
+            onPress={() => void onRelease()}
+          />
           <AppLabel>Parcel details</AppLabel>
           <AppInput
             value={parcelDetails}
@@ -130,6 +146,16 @@ export function SelfServiceCompletionForm({
               </Text>
             </View>
             <Switch value={callSender} onValueChange={setCallSender} />
+          </View>
+          <View style={styles.callSenderRow}>
+            <View style={styles.callSenderText}>
+              <AppLabel>Home delivery</AppLabel>
+            </View>
+            <Switch
+              accessibilityLabel="Home delivery"
+              value={homeDeliveryRequested}
+              onValueChange={setHomeDeliveryRequested}
+            />
           </View>
           {exemption.exemptionType == null ? (
             <AppSelectField

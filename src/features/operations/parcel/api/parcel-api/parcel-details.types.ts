@@ -48,7 +48,11 @@ export type ParcelFullDetails = {
       method: number;
       shelfPickerStaffId: string | null;
       taxReportConfirmation: boolean;
+      returnTag?: string | null;
+      returnChargePsw?: number;
       callSender: boolean;
+      pickupQueueEnabled?: boolean;
+      homeDeliveryRequested?: boolean;
       isDeleted: boolean;
       deletedBy: string | null;
       deletedAt: string | null;
@@ -156,9 +160,12 @@ export type ParcelFullDetails = {
   dispositionActions: ParcelDispositionActionRow[];
   storageWaivers: ParcelStorageWaiverRow[];
   storageSettlement: ParcelStorageSettlement;
+  /** Clearance request still awaiting approval, finance execution, or requester review. */
+  openStorageClearance?: { id: string; status: number } | null;
 };
 
 export type PickupQueueRecord = {
+  holdComment?: string | null;
   id: string;
   companyId: string;
   branchId: string;
@@ -179,8 +186,9 @@ export type PickupQueueRecord = {
   updatedAt: string;
 };
 
-export type PickupQueueCard = PickupQueueRecord &
-  ParcelReceivingOffice &
+export type PickupQueueCard = PickupQueueRecord & {
+  parcelStatus?: number;
+} & ParcelReceivingOffice &
   ParcelHandoverNoteIndicator & {
     trackingCode: string;
     bookingCode: string;
@@ -191,6 +199,7 @@ export type PickupQueueCard = PickupQueueRecord &
     relatedStaffNameSnapshot?: string | null;
     chargePsw: number;
     callSender: boolean;
+    homeDeliveryRequested?: boolean;
     receiverName: string | null;
     receiverPhone: string | null;
   };
@@ -228,6 +237,7 @@ export type RiderDoorstepRecord = {
   receiverPhone: string | null;
   secondReceiverId: string | null;
   callSender: boolean;
+  homeDeliveryRequested?: boolean;
   createdAt: string;
   updatedAt: string;
 };

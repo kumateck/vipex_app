@@ -129,7 +129,7 @@ export async function runApiDiagnostics(): Promise<{
 
 type RequestOptions = {
   path: string;
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   token?: string | null;
   query?: Record<string, string | number | boolean | null | undefined>;
@@ -339,6 +339,10 @@ export function mobileApiPost<T>(input: {
     token: input.token,
     body: input.body,
   });
+}
+
+export function mobileApiPut<T>(input: { path: string; token: string; body: unknown }): Promise<T> {
+  return request<T>({ ...input, method: 'PUT' });
 }
 
 export function mobileApiPatch<T>(input: {

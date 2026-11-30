@@ -12,6 +12,8 @@ function toReceiptData(parcel: ParcelSearchRow): ReceiptPrintData {
     bookingCode: parcel.bookingCode,
     trackingCode: parcel.trackingCode,
     callSender: parcel.callSender,
+    homeDeliveryRequested: parcel.homeDeliveryRequested,
+    sourceBranchName: parcel.sourceName,
     parcelDetails: parcel.parcelDetails,
     parcelContent: parcel.parcelContent,
     parcelValueCedis: Math.max(parcel.parcelValuePsw ?? 0, 0) / 100,

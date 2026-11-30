@@ -69,7 +69,6 @@ export function useSelfServiceGuidedFlow(
           customerId: values.receiver.customerId || null,
         },
         destinationBranchId: values.destinationBranchId,
-        destinationLocationId: values.destinationLocationId || null,
         parcelContent: values.parcelContent.trim(),
         parcelValueCedis,
         termsAccepted: true,

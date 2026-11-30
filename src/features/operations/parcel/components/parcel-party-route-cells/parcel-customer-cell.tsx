@@ -17,7 +17,7 @@ export const ParcelCustomerCell = memo(function ParcelCustomerCell({
       <div className="leading-tight">
         <div className="flex items-center gap-1.5">
           <p className="font-medium">{parcel.receiverName ?? '-'}</p>
-          {parcel.callSender ? <CallSenderBadge className="h-5 px-1.5 text-[10px]" /> : null}
+          {parcel.callSender ? <CallSenderBadge /> : null}
         </div>
         <p className="text-muted-foreground text-xs">
           {phones(parcel.receiverPhone, parcel.receiverPhone2)}
@@ -29,6 +29,7 @@ export const ParcelCustomerCell = memo(function ParcelCustomerCell({
           {phones(parcel.senderPhone, parcel.senderPhone2)}
         </p>
       </div>
+      {parcel.homeDeliveryRequested ? <p className="text-sm font-bold">Home delivery</p> : null}
       <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
     </div>
   );

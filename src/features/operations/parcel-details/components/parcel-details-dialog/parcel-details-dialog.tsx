@@ -1,3 +1,7 @@
+import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
+import { ParcelSecondReceiverAction } from './parcel-second-receiver-action';
+import { ParcelReturnSticker } from './parcel-return-sticker';
+import { ParcelStickerReprint } from './parcel-sticker-reprint';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +51,8 @@ export function ParcelDetailsDialog({
             {details ? (
               <Badge variant="secondary">{parcelStatusLabel(details.parcel.status)}</Badge>
             ) : null}
+            {details?.parcel.callSender ? <CallSenderBadge /> : null}
+            {details?.parcel.homeDeliveryRequested ? <Badge>Home delivery</Badge> : null}
           </DialogTitle>
           <DialogDescription>
             {details ? `Tracking ${details.parcel.trackingCode}` : 'Loading parcel details...'}
@@ -79,6 +85,9 @@ export function ParcelDetailsDialog({
                 }
               />
             ) : null}
+            <ParcelStickerReprint details={details} />
+            <ParcelReturnSticker parcel={details.parcel} />
+            <ParcelSecondReceiverAction details={details} onSaved={() => void view.retry()} />
             {renderBanner?.(details)}
             <ParcelDetailsTabs
               key={details.parcel.id}

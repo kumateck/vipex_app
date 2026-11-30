@@ -28,6 +28,7 @@ export async function listParcelsRepo(
 ): Promise<{
   data: (ParcelRow & {
     bookingCreatedAt: Date | null;
+    sourceName: string | null;
     destinationName: string | null;
     consignmentId: string | null;
     consignmentCode: string | null;
@@ -73,6 +74,7 @@ export async function listParcelsRepo(
     senderPaidPrincipalPsw: number;
     receiverPaidPrincipalPsw: number;
     outstandingDeliveryFeePsw: number;
+    settledStoragePsw: number;
   })[];
   totalRecords: number;
 }> {
@@ -102,6 +104,8 @@ export async function listParcelsRepo(
     receiverPaidPrincipalPsw,
     paidDeliveryFeePsw,
     outstandingPrincipalPsw,
+    paidStoragePsw,
+    waivedStoragePsw,
   } = context;
   const { orderBy, pickupQueueJoin, whereClause } = createParcelListOrder(p, context);
   let countQuery = executor.select({ c: count() }).from(parcels).$dynamic();
@@ -132,6 +136,8 @@ export async function listParcelsRepo(
       bookingId: parcels.bookingId,
       bookingCode: parcels.bookingCode,
       trackingCode: parcels.trackingCode,
+      returnTag: parcels.returnTag,
+      returnChargePsw: parcels.returnChargePsw,
       senderId: parcels.senderId,
       senderNameSnapshot: senderName,
       receiverId: parcels.receiverId,
@@ -152,12 +158,17 @@ export async function listParcelsRepo(
       secondCardId: parcels.secondCardId,
       secondCardNumber: parcels.secondCardNumber,
       pickupLocationId: parcels.pickupLocationId,
+      pickupQueueEnabled: sql<boolean>`coalesce(${pl.usePickupQueue} and ${pl.canReceive}
+        and not ${pl.isDeleted} and ${pl.companyId} = ${parcels.companyId}
+        and ${pl.branchId} = ${parcels.destinationId}, false)`,
       ...receivingOfficeProjection,
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       outstandingPrincipalPsw: outstandingPrincipalPsw.mapWith(Number),
       paidPrincipalPsw: paidPrincipalPsw.mapWith(Number),
       senderPaidPrincipalPsw: senderPaidPrincipalPsw.mapWith(Number),
       receiverPaidPrincipalPsw: receiverPaidPrincipalPsw.mapWith(Number),
+      // Storage already paid or cleared (executed waivers); subtracted from the accrual.
+      settledStoragePsw: sql<number>`${paidStoragePsw} + ${waivedStoragePsw}`.mapWith(Number),
       outstandingDeliveryFeePsw:
         sql<number>`greatest(coalesce(${deliveries.chargePsw}, 0) - ${paidDeliveryFeePsw}, 0)`.mapWith(
           Number,
@@ -165,6 +176,7 @@ export async function listParcelsRepo(
       method: parcels.method,
       taxReportConfirmation: parcels.taxReportConfirmation,
       callSender: parcels.callSender,
+      homeDeliveryRequested: parcels.homeDeliveryRequested,
       isDeleted: parcels.isDeleted,
       deletedBy: parcels.deletedBy,
       deletedAt: parcels.deletedAt,

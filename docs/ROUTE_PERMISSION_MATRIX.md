@@ -20,6 +20,12 @@ relinking and the latter for profile/name/telephone edits. These grants authoriz
 within the authenticated company until handover/delivery confirmation. They add no module gate
 or automatic role grants. See [Parcel Customer Corrections](PARCEL_CUSTOMER_CORRECTIONS.md).
 
+`GET /v1/shipments/parcels/:id/destination-options` and `PATCH /v1/shipments/parcels/:id/destination`
+require `CanChangeParcelDestination` and authorize any parcel within the authenticated company
+(no branch match). The web/desktop **Change Destination** action in Super Search uses the same
+grant. No module gate or automatic role grant is added. See
+[Parcel Operations](PARCEL_OPERATIONS.md#changing-a-parcel-destination-from-super-search).
+
 `/settings/maintenance` and `/v1/maintenance/*` are restricted to the **System Admin role**, not
 a grantable permission. Navigation and page guard use the role name; each API call rechecks the
 active user and non-deleted role in the database and scopes operations/history to that company.
@@ -107,6 +113,7 @@ Each listed route is guarded by its exact override permission. Routes without an
 `CanApproveRegisteredDevices`; path access also admits `CanUpdateUsers` so the page can apply the
 temporary head-office fallback, which the page and API enforce. It does not require the
 `device_verification` module, so devices can be approved before verification is enabled. `/users/devices` redirects to `/settings/devices`.
+The local Wacom pad test uses the same page permission.
 See [Native Device Registration](DEVICE_REGISTRATION.md).
 
 `/settings/whatsapp` (WhatsApp Settings) requires `CanReadCompanyProfile` and the
@@ -242,3 +249,19 @@ role grants in the authenticated company; request bodies cannot supply a custome
 No extra booking approval is introduced. Employee lookup does not require HR directory or user
 management permissions and exposes only employee ID/name/number. Exemption cannot be removed
 through charge correction or payment permissions. See [current rules](CUSTOMER_CHARGE_EXEMPTIONS.md).
+
+## Frontline parcel changes
+
+| Operation                                                              | Permission and scope                                                                         |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Release self-service draft                                             | `CanCompleteSelfServiceBookings`, current claim holder at the originating branch             |
+| Enable pickup queue at a location                                      | `CanCreateLocations` or `CanUpdateLocations`                                                 |
+| Issue, hold or resume a pickup queue ticket                            | `CanCreatePickupQueue`, authenticated parcel destination branch                              |
+| Update a shelf picker from mobile Shelf Picker Update or a queue board | `CanUpdateParcelShelfPicker`                                                                 |
+| Look up or set a second receiver                                       | `CanManageParcelSecondReceiver`, authenticated parcel destination branch                     |
+| Print a return sticker                                                 | `CanReadParcels`, `sticker_print` enabled, authenticated parcel source or destination branch |
+| Request or verify a rider delivery OTP                                 | `CanCompleteDoorstepDelivery`, assigned rider for the dispatched parcel                      |
+
+Receiver cashier delegation and its report require `CanCreateReceiverPayments`. Assignment is
+limited to active Receiver or Full cashiers. Delegated handover confirmation is desktop-only, and
+the server verifies the delegation mode and original cashier's session.

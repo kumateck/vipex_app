@@ -36,10 +36,11 @@ describe('home delivery return to main office for pickup', () => {
     actorUserId: fixture.actor,
     permissions: allPermissions,
   });
-  const handover = (parcelId: string) =>
+  const handover = async (parcelId: string) =>
     doorToDoorRiderGivenToCustomerSvc({
       parcelId,
       riderUserId: fixture.oldPicker,
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(parcelId, fixture.oldPicker),
       signatureImage: 'data:image/png;base64,mistaken',
       deliveryFeeAmountCedis: '15.00',
     });
@@ -198,6 +199,7 @@ describe('home delivery return to main office for pickup', () => {
     await doorToDoorRiderGivenToCustomerSvc({
       parcelId,
       riderUserId: fixture.oldPicker,
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(parcelId, fixture.oldPicker),
       signatureImage: 'data:image/png;base64,test',
     });
     const results = await Promise.allSettled([

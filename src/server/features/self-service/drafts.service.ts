@@ -25,7 +25,9 @@ import {
   getSelfServiceDraftRepo,
   listSelfServiceDraftsForBranchRepo,
   markSelfServiceDraftCompletedRepo,
+  releaseSelfServiceDraftRepo,
 } from './drafts.repository';
+import { validateSelfServiceDestinationSvc } from './destination.service';
 import { resolveCompletedCallSender } from './draft-completion-call-sender';
 
 export async function listSelfServiceDraftsSvc(agentUser: AuthUser) {
@@ -65,6 +67,18 @@ export async function claimSelfServiceDraftSvc(id: string, agentUser: AuthUser) 
   return withDraftCustomerTypes(claimed);
 }
 
+export async function releaseSelfServiceDraftSvc(id: string, agentUser: AuthUser) {
+  const draft = await getOwnedDraft(id, agentUser);
+  const released = await releaseSelfServiceDraftRepo({
+    id,
+    companyId: draft.companyId,
+    claimedBy: agentUser.sub,
+    expectedUpdatedAt: draft.updatedAt,
+  });
+  if (!released) throw Conflict('Only the current claim holder can unclaim this draft');
+  return withDraftCustomerTypes(released);
+}
+
 export type CompleteSelfServiceDraftInput = {
   destinationId: string;
   pickupLocationId?: string | null;
@@ -74,6 +88,7 @@ export type CompleteSelfServiceDraftInput = {
   senderSettlementMode: 'PAY_NOW' | 'CREDIT';
   senderPartialPaymentCedis?: number | string | null;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
   chargeAgentUserId?: string | null;
   relatedStaffId?: string | null;
 };
@@ -84,15 +99,16 @@ export async function completeSelfServiceDraftSvc(
   agentUser: AuthUser,
 ) {
   const draft = await getOwnedDraft(id, agentUser);
-  if (
-    draft.status !== SelfServiceDraftStatus.PENDING &&
-    draft.status !== SelfServiceDraftStatus.CLAIMED
-  ) {
-    throw Conflict('Draft is not in a completable state');
+  if (draft.status !== SelfServiceDraftStatus.CLAIMED || draft.claimedBy !== agentUser.sub) {
+    throw Conflict('Claim this draft before completing it');
   }
-  if (draft.branchId === agentInput.destinationId) {
-    throw BadRequest('Destination branch cannot be the same as the source branch');
-  }
+  if (!agentInput.pickupLocationId) throw BadRequest('Select a receiving location');
+  const destination = await validateSelfServiceDestinationSvc({
+    sourceBranchId: draft.branchId,
+    companyId: draft.companyId,
+    destinationBranchId: agentInput.destinationId,
+    destinationLocationId: agentInput.pickupLocationId,
+  });
 
   // A customerId already on the draft means the customer-facing phone lookup
   // found an exact match at submission time - attach that record directly
@@ -161,8 +177,10 @@ export async function completeSelfServiceDraftSvc(
     parcels: [
       {
         destinationId: agentInput.destinationId,
-        pickupLocationId: agentInput.pickupLocationId ?? null,
+        pickupLocationId: destination.destinationLocationId,
         receiverId,
+        senderNameSnapshot: draft.senderFullname,
+        receiverNameSnapshot: draft.receiverFullname,
         status: ParcelStatus.CREATED,
         parcelDetails: agentInput.parcelDetails,
         parcelContent: draft.parcelContent,
@@ -177,26 +195,37 @@ export async function completeSelfServiceDraftSvc(
         cashierUserId: agentUser.sub,
         branchId: draft.branchId,
         callSender: resolveCompletedCallSender(draft.callSender, agentInput.callSender),
+        homeDeliveryRequested: agentInput.homeDeliveryRequested,
       },
     ],
   };
 
-  const created = await createBookingWithParcelsSvc(body);
-  const parcel = created.parcels[0];
-  if (!parcel) throw Conflict('Failed to create parcel from draft');
+  return createBookingWithParcelsSvc(body, async (created, tx) => {
+    const parcel = created.parcels[0];
+    if (!parcel?.id) throw Conflict('Failed to create parcel from draft');
 
-  await markSelfServiceDraftCompletedRepo({
-    id: draft.id,
-    completedBy: agentUser.sub,
-    bookingId: created.bookingId,
-    parcelId: parcel.id,
+    const completed = await markSelfServiceDraftCompletedRepo(
+      {
+        id: draft.id,
+        completedBy: agentUser.sub,
+        bookingId: created.bookingId,
+        parcelId: parcel.id,
+        expectedUpdatedAt: draft.updatedAt,
+      },
+      tx,
+    );
+    if (!completed) throw Conflict('The draft changed. Refresh and try again.');
   });
-
-  return created;
 }
 
 export async function cancelSelfServiceDraftSvc(id: string, reason: string, agentUser: AuthUser) {
-  await getOwnedDraft(id, agentUser);
+  const draft = await getOwnedDraft(id, agentUser);
+  if (
+    draft.status !== SelfServiceDraftStatus.PENDING &&
+    (draft.status !== SelfServiceDraftStatus.CLAIMED || draft.claimedBy !== agentUser.sub)
+  ) {
+    throw Conflict('Only available drafts or drafts you claimed can be cancelled');
+  }
   const trimmedReason = reason.trim();
   if (!trimmedReason) throw BadRequest('Cancellation reason is required');
   const cancelled = await cancelSelfServiceDraftRepo({
@@ -204,8 +233,10 @@ export async function cancelSelfServiceDraftSvc(id: string, reason: string, agen
     companyId: agentUser.companyId!,
     cancelledBy: agentUser.sub,
     reason: trimmedReason,
+    expectedStatus: draft.status,
+    expectedUpdatedAt: draft.updatedAt,
   });
-  if (!cancelled) throw NotFound('Draft not found');
+  if (!cancelled) throw Conflict('The draft changed. Refresh and try again.');
   return cancelled;
 }
 

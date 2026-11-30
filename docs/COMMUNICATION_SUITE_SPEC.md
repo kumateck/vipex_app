@@ -400,3 +400,20 @@ Track by branch/location/team:
 2. Internal text communication remains ERP-native for control and audit
 3. Customer communication is ticket-centered, not free-form only
 4. Upward communication requires approval unless explicit override permission exists
+
+## Mobile complaint ticket attachments
+
+Operations shows **Create complaint ticket** when the company has the Customer Service module.
+A staff member can describe a complaint, identify a booking, attach photos, attach existing
+voice recordings from Files, or combine these. The form supports up to five photos or audio files,
+up to 5 MB each and 12 MB total. Native file picking requires a mobile build that includes the
+attachment picker.
+
+A successful submission creates the ticket, its creation event and the attachment records
+together. The server validates allowed photo/audio MIME types and sizes. If storage or ticket
+creation fails, the form retains the user's input for retry and staged uploads are removed
+where storage is available. Attachment downloads require an authenticated company account
+with the Customer Service module, and use the complaint's attachment endpoint.
+
+QA covers photo-only, audio-only and mixed submissions, a cancelled file selection, size and
+type rejection, an unavailable storage service, and attachment access from another company.

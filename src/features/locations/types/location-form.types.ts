@@ -28,4 +28,5 @@ export type LocationFormValues = {
   branchId?: string;
   canSend: boolean;
   canReceive: boolean;
+  usePickupQueue: boolean;
 };

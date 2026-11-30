@@ -86,21 +86,21 @@ already network-addressed origins remain unchanged.
 
 ## Public Capabilities
 
-| Endpoint area   | Capability                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| Branch          | Read the branch identity needed for the booking screen.                                                       |
-| Customer lookup | Find an exact phone match and return only the limited customer identity required by the form.                 |
-| Destinations    | List allowed branch and location destinations.                                                                |
-| Draft creation  | Submit sender, receiver, destination, contents, value, call-sender preference, and explicit terms acceptance. |
+| Endpoint area   | Capability                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Branch          | Read the branch identity needed for the booking screen.                                        |
+| Customer lookup | Find an exact phone match and return only the limited customer identity required by the form.  |
+| Destinations    | List allowed destination branches. The response retains receiving locations for older clients. |
+| Draft creation  | Submit sender, receiver, destination branch, contents, value, and explicit terms acceptance.   |
 
 Public responses must minimize personal data. Phone lookup must not expose a customer directory or fuzzy-search results.
 
-For a destination branch, the public form automatically selects its first active receiving
-location and does not let the customer change it (the location-options API orders locations by
-name, then ID). The server defaults an omitted location to that first location and rejects a
-different location even if a client is modified. Branches with no receiving locations cannot
-complete the required destination step. This keeps customer self-service location choice to one
-predictable pickup point.
+Customers choose a destination branch. The submission confirmation shows a booking code that
+staff can search in the branch draft list. New submissions leave the receiving location empty.
+The server still accepts the first active receiving location from older public clients when they
+send it explicitly. At completion, staff must select a valid receiving location, including when
+the destination has only one. If no active receiving location exists, staff must choose a different
+destination or update the location configuration before completion.
 
 ## Draft Data
 
@@ -145,8 +145,8 @@ Authenticated agents use permission-controlled routes to:
    The completing officer can change the draft's pickup location to any active receiving location
    at the destination branch while entering the charge. The web form shows the location selector
    with destination details; mobile shows it beside the charge. Changing the destination branch
-   clears the old selection and auto-selects a sole receiving location. With several options,
-   staff must select a valid location. Pickup location is required on web, desktop and mobile
+   clears the old selection. Staff must select a valid location even when there is only one option.
+   Pickup location is required on web, desktop and mobile
    completion; loading, failed/empty location lists, and stale/invalid choices block completion.
    The web Complete Booking button and submit handler both enforce this requirement. Failed
    location lookups offer **Retry pickup locations**. Completion requests always send the
@@ -173,14 +173,11 @@ required. QA: complete on web/mobile, verify the pending parcel is absent from c
 then confirm as the second cashier and verify only their session includes it. See
 [cashier ownership](CASHIER_PAYMENTS_AND_SHIFTS.md#confirmation-owns-the-to-be-paid-report).
 
-Reading drafts uses `CanReadSelfServiceBookings`. Claiming, completing, or cancelling uses `CanCompleteSelfServiceBookings`.
+Reading drafts uses `CanReadSelfServiceBookings`. Claiming, releasing, completing, or cancelling uses `CanCompleteSelfServiceBookings`. Staff can also select **Home delivery** during charge entry. The setting is saved on the parcel and sends it to the home-delivery queue on arrival.
 
-Location QA: selecting a public destination branch automatically selects its first receiving
-location (name, then ID), with no customer location choice; a crafted request with another
-receiving location is rejected.
-Verify branches with no receiving locations cannot submit. On web and mobile, complete a draft
-and change its pickup location to another receiving location; confirm the resulting parcel keeps
-the staff-selected location. Sending-only locations must never appear or pass validation.
+Location QA covers public submission without a location, staff completion blocked until a location
+is selected, and rejection of a sending-only location or a location attached to another branch.
+Check selection and validation on web, desktop and mobile.
 
 Printing a branch entry QR code uses `CanPrintSelfServiceQrCode`. This permission is listed under
 **Branch Network Management** and can be assigned to a Branch Manager without granting branch edit
@@ -234,10 +231,9 @@ kept; the destination is still chosen on the completion form. Saved corrections 
 summary, queue and customer caches, and completion uses the corrected contents and value.
 Editing preserves an in-progress charge, charge-agent selection, payment responsibility and
 destination on the completion form.
-The public customer form remains unchanged.
 
 On mobile, **Self-Service Bookings** has a search field above the draft cards. It filters the
-already-loaded branch list on the device (no server search) by sender or receiver name
+already-loaded branch list on the device by the submission booking code, sender or receiver name
 (case-insensitive) and by any sender/receiver primary or backup phone, ignoring spaces and
 dashes, so `024 811` finds `0248111128`. A search with no match shows "No self-service bookings
 match your search"; an empty branch queue keeps the original empty message.
@@ -284,7 +280,6 @@ foreign/expired/completed drafts, another officer's claim, conflicting phone own
 stale edits. Save contacts after entering pricing and verify those fields stay filled. Complete
 and confirm the corrected contacts are attached to the new parcel.
 Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.spec.ts`.
-The existing completion-orchestration concurrency limitation below remains unchanged.
 
 ## Draft States
 
@@ -296,12 +291,14 @@ The existing completion-orchestration concurrency limitation below remains uncha
 | Cancelled | Intentionally closed without conversion.                     |
 | Expired   | No longer valid because the allowed time elapsed.            |
 
-Claim and completion operations must be concurrency-safe. A second agent must receive an explicit conflict rather than create a duplicate booking.
+The claim holder can tap **Unclaim draft** on mobile. The draft returns to Available and retains its
+saved details and original expiry. Unsaved charge-entry fields belong to the current form.
+Another agent can open and claim it after refreshing the list.
 
-Implementation limitation: the claim transition is conditional, but completion currently accepts
-pending or claimed drafts without checking the claim owner. It commits the booking before marking
-the draft completed. Concurrency-safe completion above is a requirement, not a current guarantee;
-charge-agent attribution does not resolve that existing limitation.
+The server checks that the completing or releasing agent holds the current claim. Booking creation
+and the draft's completed status commit together. A conflicting edit, expiry, release or
+completion rejects the stale operation. QA should race two claims, race release against completion,
+and verify that a losing completion creates no parcel. Test the completion owner on web and mobile.
 
 ## Security and Abuse Controls
 
@@ -395,6 +392,8 @@ is held in the current screen's memory; after leaving it, use the existing parce
   the public HTTPS origin.
 - Exact phone lookup with minimal response and rate limiting.
 - New and existing sender/receiver combinations.
+- A new public draft stores the selected branch and leaves the pickup location empty, including
+  when only one receiving location exists. Staff select a location before completing the draft.
 - Concurrent claim by two agents.
 - Sender, receiver, split, pay-now, credit, and partial settlement.
 - The public form shows no CS option (parcel step and review step); a public submission that

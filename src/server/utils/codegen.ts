@@ -2,7 +2,7 @@
  * Code generation utilities (no moment.js).
  * Formats:
  *  - Tracking code: FirstChar(MMM) + 7 digits (1-9) + 3 letters (A-Z) e.g., "O1234567ABC"
- *  - Booking code: FirstChar(branch) + FirstChar(MMM) + 7 digits (1-9) + 1 letter (A-Z) e.g., "KO1234567A"
+ *  - Booking code: BranchPrefix + FirstChar(MMM) + 7 digits (1-9) + 1 letter (A-Z) e.g., "KUO1234567A"
  *
  * All functions are fully typed and dependency-free.
  */
@@ -61,13 +61,10 @@ export function generateTrackingCode(at: Date = new Date()): string {
 
 /**
  * Booking code format:
- *  FirstChar(branch) + FirstChar(MMM) + 7 digits (1-9) + 1 letter (A-Z)
- *  Example (branch "Kumasi", October): "KO1234567A"
+ *  BranchPrefix + FirstChar(MMM) + 7 digits (1-9) + 1 letter (A-Z)
+ *  Example (branch "Kumasi", October): "KUO1234567A"
  */
-export function generateBookingCode(branch: string, at: Date = new Date()): string {
-  const b = firstChar(branch);
+export function generateBookingCode(branchPrefix: string, at: Date = new Date()): string {
   const m = firstChar(monthAbbrev(at));
-  // Fallback if branch provided is empty/whitespace
-  const branchInitial = b || 'X';
-  return branchInitial + m + getUniqueDigits(7) + getAlphabets(1);
+  return branchPrefix + m + getUniqueDigits(7) + getAlphabets(1);
 }

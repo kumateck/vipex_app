@@ -20,6 +20,7 @@ import { parseAmount } from '../utils';
 import type { ParcelCreateSubmitState } from './use-parcel-create-workflow';
 export function useParcelBookingSubmit({
   nonIndividualSender,
+  session,
   withAuth,
   companyId,
   userBranchId,
@@ -32,9 +33,11 @@ export function useParcelBookingSubmit({
   parcelContent,
   parcelValue,
   charge,
+  senderPartialPayment,
   chargeAgentUserId,
   chargeAgents,
   callSender,
+  homeDeliveryRequested,
   paymentResponsibility,
   branchOptions,
   locationOptions,
@@ -81,6 +84,19 @@ export function useParcelBookingSubmit({
     const chargeAmount = isExempt ? 0 : parseAmount(charge);
     if (chargeAmount === null || (!isExempt && chargeAmount <= 0))
       return notifyError('Invalid charge', 'Enter a valid charge amount.');
+    const partial = parseAmount(senderPartialPayment);
+    if (
+      !isExempt &&
+      paymentResponsibility === PaymentResponsibility.SPLIT &&
+      (partial === null ||
+        Math.round(partial * 100) < 1 ||
+        Math.round(partial * 100) >= Math.round(chargeAmount * 100))
+    ) {
+      return notifyError(
+        'Invalid partial payment',
+        'Enter a sender amount above zero and below the total charge.',
+      );
+    }
     const valueAmount = parseAmount(parcelValue) ?? 0;
     const copies = Number(stickerCopies);
     if (
@@ -130,9 +146,11 @@ export function useParcelBookingSubmit({
               chargeAgentUserId: isExempt ? null : chargeAgentUserId,
               relatedStaffId: exemption.relatedStaffId || null,
               callSender,
+              homeDeliveryRequested,
               ...buildMobileParcelPaymentPlan(
                 isExempt ? PaymentResponsibility.SENDER : paymentResponsibility,
                 chargeAmount,
+                partial ?? 0,
               ),
             },
           ],
@@ -155,6 +173,10 @@ export function useParcelBookingSubmit({
           parcelDetails: parcelDetails.trim(),
           amountCedis: paymentResponsibility === PaymentResponsibility.RECIPIENT ? chargeAmount : 0,
           callSender,
+          homeDeliveryRequested,
+          sourceBranch:
+            session.user?.branch?.name ??
+            branchOptions.find((branch) => branch.id === userBranchId)?.name,
           copies,
         };
         printCompleted = await stickerPrint.print(sticker);

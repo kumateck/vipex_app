@@ -10,8 +10,9 @@ import { settleReceiverPayments } from '../settle-receiver-payments';
 export async function settlePendingReceiverPayments(
   parcelId: string,
   pending: PendingReceiverHandover,
-  actorId: string,
+  cashierId: string,
   tx: DbExecutor,
+  actorId = cashierId,
 ) {
   const plan = pending.paymentPlan;
   // Historical requests already have real payments. Never collect those again.
@@ -20,7 +21,7 @@ export async function settlePendingReceiverPayments(
     companyId: pending.companyId,
     branchId: pending.branchId,
     parcelId,
-    cashierUserId: actorId,
+    cashierUserId: cashierId,
     confirmedBy: pending.associateId,
     method: plan.method,
     amountCedis: (plan.principalPsw / 100).toFixed(2),
@@ -62,6 +63,8 @@ export async function settlePendingReceiverPayments(
           method: plan.method,
           amountCedis: payment!.amounts.grossCedis,
           paymentRequestedBy: pending.requestedBy,
+          creditedCashierId: cashierId,
+          cashierSessionId: pending.delegation?.sessionId,
         },
       })),
     );

@@ -1,6 +1,8 @@
+import { ParcelInstructions } from './parcel-instructions';
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
 import { AppButton, AppCard, AppStatusChip } from '@mobile/components/ui';
@@ -11,6 +13,9 @@ type ParcelCardData = ParcelHandoverNoteIndicator & {
   id?: string;
   bookingCode: string;
   parcelDetails: string;
+  callSender?: boolean;
+  homeDeliveryRequested?: boolean;
+  pickupQueueCode?: string | null;
   senderName?: string | null;
   senderPhone?: string | null;
   receiverName?: string | null;
@@ -23,11 +28,17 @@ type ParcelCardData = ParcelHandoverNoteIndicator & {
 
 type ParcelCardProps = {
   parcel: ParcelCardData;
+  children?: ReactNode;
   onPress?: () => void;
   actionLabel?: string;
 };
 
-export function ParcelCard({ parcel, onPress, actionLabel = 'Open Parcel' }: ParcelCardProps) {
+export function ParcelCard({
+  parcel,
+  onPress,
+  actionLabel = 'Open Parcel',
+  children,
+}: ParcelCardProps) {
   const { theme } = useAppearance();
   const routeText =
     [parcel.senderName ?? '-', parcel.receiverName ?? '-'].filter(Boolean).join(' → ') || '-';
@@ -52,6 +63,15 @@ export function ParcelCard({ parcel, onPress, actionLabel = 'Open Parcel' }: Par
         style={[styles.route, { color: theme.colors.textMuted }]}
       />
       <AppStatusChip label={parcel.status} />
+      <ParcelInstructions
+        callSender={parcel.callSender}
+        homeDeliveryRequested={parcel.homeDeliveryRequested}
+      />
+      {parcel.pickupQueueCode ? (
+        <Text style={[styles.bookingCode, { color: theme.colors.text }]}>
+          Queue {parcel.pickupQueueCode}
+        </Text>
+      ) : null}
       {parcel.id ? (
         <ParcelHandoverNoteAction
           parcelId={parcel.id}
@@ -66,6 +86,7 @@ export function ParcelCard({ parcel, onPress, actionLabel = 'Open Parcel' }: Par
         <Text style={[styles.deleted, { color: theme.colors.danger }]}>Deleted Record</Text>
       ) : null}
       {onPress ? <AppButton title={actionLabel} onPress={onPress} variant="secondary" /> : null}
+      {children}
     </AppCard>
   );
 }
