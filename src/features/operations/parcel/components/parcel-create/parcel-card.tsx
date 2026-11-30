@@ -238,6 +238,7 @@ export function ParcelCard({
                 parcelContentName={parcelContentName}
                 parcelValueName={parcelValueName}
                 callSenderName={callSenderName}
+                homeDeliveryName={`parcels.${index}.homeDeliveryRequested`}
               />
               <ParcelCardChargeSection
                 index={index}

@@ -62,6 +62,7 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
           senderPaymentMethod?: number;
           paymentResponsibility?: number;
           callSender?: boolean;
+          homeDeliveryRequested?: boolean;
           chargeAgentUserId?: string | null;
           relatedStaffId?: string | null;
         }>;
@@ -133,6 +134,7 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
               ]),
             ),
             callSender: t.Optional(t.Boolean()),
+            homeDeliveryRequested: t.Optional(t.Boolean()),
             chargeAgentUserId: t.Optional(t.Union([UUID, t.Null()])),
             relatedStaffId: t.Optional(t.Union([UUID, t.Null()])),
           }),

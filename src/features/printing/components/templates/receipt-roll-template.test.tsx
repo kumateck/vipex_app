@@ -53,7 +53,9 @@ describe('vertical roll receipts', () => {
       expect(html).toContain('Test Receiver');
       expect(html).toContain('TEST-123');
       expect(html).toContain('DUPLICATE');
-      expect(html).toContain('TERMS AND CONDITIONS');
+      expect(html).toMatch(/TERMS AND CONDITIONS<\/div><div data-pos-disclaimer="true"/);
+      expect(html).toContain('Parcels not collected within two weeks');
+      expect(html).toContain('Information collected will be used only for the intended purpose');
       expect(html).toContain('Parcel tracking QR code');
       expect(html).toContain(`data-receipt-paper="${paperFormat}"`);
       expect(html).toContain(paperFormat === 'xprinter-58mm' ? 'width:58mm' : 'width:80mm');

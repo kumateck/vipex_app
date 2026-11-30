@@ -52,6 +52,7 @@ export function SelfServiceBookingForm({
       <SelfServiceSuccessScreen
         branchName={branchName}
         bookingsCompleted={submission.bookingsCompleted}
+        bookingCode={submission.draftId}
         onNewBooking={submission.nextSession ? onNewBooking : undefined}
       />
     );

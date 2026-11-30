@@ -24,6 +24,10 @@ const MIME_EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'audio/aac': 'aac',
+  'audio/x-m4a': 'm4a',
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'audio/mpeg': 'mp3',
@@ -76,6 +80,7 @@ export async function uploadImageDataUrl(input: {
   folder: string;
   dataUrl: string;
   fileName?: string | null;
+  private?: boolean;
 }) {
   const startedAt = Date.now();
   logger.info('[minio] uploadImageDataUrl:start', {
@@ -102,7 +107,7 @@ export async function uploadImageDataUrl(input: {
           Body: buffer,
           ContentType: contentType,
           ContentLength: buffer.length,
-          CacheControl: 'public, max-age=31536000, immutable',
+          CacheControl: input.private ? 'private, no-store' : 'public, max-age=31536000, immutable',
         }),
       ),
       'PutObject',

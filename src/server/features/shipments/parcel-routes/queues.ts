@@ -20,6 +20,7 @@ import {
   repairParcelFinancialStateSvc,
 } from '../parcel-financial-repair.service';
 import { emptyParcelList } from './helpers';
+import { hasPickupQueueLocations } from '../../pickup-queues/location-settings';
 export const routes = new Elysia({ name: 'parcel-queues' })
   .use(authPlugin)
   .use(parcelCreditChargeRoutes)
@@ -133,7 +134,8 @@ export const routes = new Elysia({ name: 'parcel-queues' })
       if (!branch || branch.isDeleted || branch.companyId !== user.companyId)
         return emptyParcelList(query);
       const search = query.search?.trim();
-      if (!search && !branch.usePickupQueue) return emptyParcelList(query);
+      if (!search && !(await hasPickupQueueLocations(branch.companyId, branch.id)))
+        return emptyParcelList(query);
       return listParcelsCtrl({
         page: query.page,
         pageSize: query.pageSize,
@@ -172,7 +174,7 @@ export const routes = new Elysia({ name: 'parcel-queues' })
       if (!branch || branch.companyId !== authUser.companyId || branch.isDeleted) {
         return { ...emptyParcelList(query), usePickupQueue: false };
       }
-      const usePickupQueue = branch.usePickupQueue;
+      const usePickupQueue = await hasPickupQueueLocations(branch.companyId, branch.id);
       const queuedOnly = usePickupQueue && !query.search?.trim();
       const list = await listParcelsCtrl({
         page: query.page,
@@ -182,7 +184,8 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         filters: {
           companyId: authUser.companyId,
           destinationId: authUser.branchId,
-          status: 5,
+          status: ParcelStatus.AWAITING_PICKUP,
+          pickupQueueTodayOnly: true,
           shelfPickerAssignmentOrder: true,
           hasPickupQueue: queuedOnly ? true : undefined,
         },
@@ -216,6 +219,7 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         requireAuth(),
         requireAnyPermissions(
           PermissionKeys.CanReadShelfPickerUpdate,
+          PermissionKeys.CanCreateReceiverPayments,
           PermissionKeys.CanUpdateParcelShelfPicker,
         ),
       ],

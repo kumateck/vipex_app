@@ -39,6 +39,7 @@ export type CompleteSelfServiceDraftInput = {
   senderSettlementMode: 'PAY_NOW' | 'CREDIT';
   senderPartialPaymentCedis?: number | string | null;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
 };
 
 export type CompleteSelfServiceDraftResponse = {

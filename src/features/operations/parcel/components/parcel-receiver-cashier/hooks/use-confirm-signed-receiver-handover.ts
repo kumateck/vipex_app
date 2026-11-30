@@ -16,6 +16,7 @@ export function useConfirmSignedReceiverHandover(
   const locked = useRef(false);
   const [saving, setSaving] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [delegatedReceiverPayment, setDelegatedReceiverPayment] = useState(false);
 
   const submit = async () => {
     if (locked.current || !row?.signedAt) return;
@@ -25,6 +26,7 @@ export function useConfirmSignedReceiverHandover(
     try {
       const result = await confirm({ parcelId: row.id, handoverId: row.handoverId }).unwrap();
       confirmed = true;
+      setDelegatedReceiverPayment(result.delegatedReceiverPayment === true);
       setFinished(true);
       if (result.alreadyConfirmed) {
         toast.info('This parcel was already confirmed. Use Delivered to reprint.');
@@ -51,5 +53,5 @@ export function useConfirmSignedReceiverHandover(
     }
   };
 
-  return { submit, saving, finished, receipt, delivery };
+  return { submit, saving, finished, receipt, delivery, delegatedReceiverPayment };
 }

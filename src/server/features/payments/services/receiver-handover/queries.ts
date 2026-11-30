@@ -45,6 +45,9 @@ export async function listReceiverHandovers(
       collectorName: sql<string>`${parcels.pendingReceiverHandover}->>'collectorName'`,
       associateName: sql<string>`${parcels.pendingReceiverHandover}->>'associateName'`,
       requestedAt: sql<string>`${parcels.pendingReceiverHandover}->>'requestedAt'`,
+      delegation: sql<
+        PendingReceiverHandoverRow['delegation']
+      >`${parcels.pendingReceiverHandover}->'delegation'`,
       signedAt: sql<string | null>`${parcels.pendingReceiverHandover}->'capture'->>'capturedAt'`,
     })
     .from(parcels)

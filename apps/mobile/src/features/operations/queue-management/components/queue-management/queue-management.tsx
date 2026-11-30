@@ -2,6 +2,7 @@ import { AppScreen } from '@mobile/components/screen';
 import { MobileNoAccess } from '@mobile/components/ui';
 import { useQueueManagement } from '../../hooks/use-queue-management';
 import { QueueBoardSection } from './queue-board-section';
+import { QueueParcelActions } from '../queue-parcel-actions';
 import { QueueDetailsCard } from './queue-details-card';
 import { QueueHeader } from './queue-header';
 import { QueueOverview } from './queue-overview';
@@ -51,7 +52,16 @@ export function QueueManagement() {
           issuing={queue.queueingParcelId === queue.selectedParcel.id}
           onIssue={() => void queue.issueSelectedTicket()}
           onClose={queue.closeDetails}
-        />
+        >
+          <QueueParcelActions
+            key={queue.selectedParcel.id}
+            parcelId={queue.selectedParcel.id}
+            receiverOnly
+            onSaved={() => {
+              if (queue.selectedParcel) void queue.selectParcel(queue.selectedParcel);
+            }}
+          />
+        </QueueDetailsCard>
       ) : null}
       {queue.access.canReadReceiverBoard ? (
         <QueueBoardSection
@@ -60,6 +70,7 @@ export function QueueManagement() {
           emptyMessage="No active receiver queue tickets right now."
           cards={queue.receiverQueueCards}
           loading={queue.loadingBoards}
+          onSaved={() => void queue.refreshBoards()}
           onCopy={queue.copyQueueCode}
           onShare={(card) => void queue.shareQueueCard(card)}
         />
@@ -71,6 +82,7 @@ export function QueueManagement() {
           emptyMessage="No sender-paid parcels are waiting for pickup."
           cards={queue.waitingPickupQueueCards}
           loading={queue.loadingBoards}
+          onSaved={() => void queue.refreshBoards()}
           onCopy={queue.copyQueueCode}
           onShare={(card) => void queue.shareQueueCard(card)}
         />

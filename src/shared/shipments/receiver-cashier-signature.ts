@@ -1,5 +1,6 @@
 import { isHandoverSignature, MAX_HANDOVER_SIGNATURE_LENGTH } from './handover-signature';
 import type { ParcelHandoverNoteIndicator } from './parcel-handover-note';
+import type { ReceiverHandoverDelegation } from './receiver-cashier-delegation';
 import type { ParcelReceivingOffice } from './receiving-office';
 
 export type ReceiverCashierSignature =
@@ -19,6 +20,7 @@ export type PendingReceiverHandoverRow = ParcelHandoverNoteIndicator &
     associateName: string;
     requestedAt: string;
     signedAt: string | null;
+    delegation?: ReceiverHandoverDelegation | null;
     receiverId: string;
   };
 

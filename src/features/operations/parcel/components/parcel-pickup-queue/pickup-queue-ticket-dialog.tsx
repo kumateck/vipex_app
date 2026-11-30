@@ -21,17 +21,8 @@ type PickupQueueTicketDialogProps = {
   onSendSmsChange: (checked: boolean) => void;
   onClose: () => void;
   onGenerateQueueTicket: () => void;
+  onSecondReceiver?: () => void;
 };
-
-function toLocalDateKey(value?: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function PickupQueueTicketDialog({
   open,
@@ -43,11 +34,13 @@ export function PickupQueueTicketDialog({
   onSendSmsChange,
   onClose,
   onGenerateQueueTicket,
+  onSecondReceiver,
 }: PickupQueueTicketDialogProps) {
-  const queueDateKey = toLocalDateKey(parcelDetails?.pickupQueue?.queuedAt);
-  const todayDateKey = toLocalDateKey(new Date().toISOString());
-  const hasQueueForToday = Boolean(queueDateKey && todayDateKey && queueDateKey === todayDateKey);
-
+  const ticket = parcelDetails?.pickupQueue;
+  const today = new Date().toISOString().slice(0, 10);
+  const hasQueueForToday = Boolean(
+    ticket && !ticket.endedAt && ticket.queueDate.slice(0, 10) === today,
+  );
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => (!nextOpen ? onClose() : null)}>
       <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
@@ -75,19 +68,15 @@ export function PickupQueueTicketDialog({
               </p>
             </div>
 
-            {parcelDetails?.pickupQueue ? (
+            {ticket && hasQueueForToday ? (
               <div className="rounded-md border bg-muted/40 p-6 text-center">
                 <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
                   Queue Ticket
                 </p>
-                <p className="mt-4 text-7xl font-black tracking-tight">
-                  {parcelDetails.pickupQueue.queueCode}
-                </p>
-                <p className="mt-3 text-lg text-muted-foreground">
-                  Queue #{parcelDetails.pickupQueue.queueNumber}
-                </p>
+                <p className="mt-4 text-7xl font-black tracking-tight">{ticket.queueCode}</p>
+                <p className="mt-3 text-lg text-muted-foreground">Queue #{ticket.queueNumber}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Generated {formatDateTime(parcelDetails.pickupQueue.queuedAt)}
+                  Generated {formatDateTime(ticket.queuedAt)}
                 </p>
               </div>
             ) : (
@@ -109,6 +98,11 @@ export function PickupQueueTicketDialog({
           </div>
         )}
         <DialogFooter>
+          {onSecondReceiver ? (
+            <Button type="button" variant="outline" onClick={onSecondReceiver}>
+              Add or change second receiver
+            </Button>
+          ) : null}
           <Button variant="outline" type="button" onClick={onClose}>
             Close
           </Button>

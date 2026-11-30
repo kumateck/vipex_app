@@ -25,9 +25,11 @@ export function useOfficePickupHandover(input: {
   isWhatsAppAvailable: boolean;
   onFinished: () => void;
 }) {
-  const { context, isPickupOtpRequired, isPickupQueueEnabled, onFinished } = input;
+  const { context, isPickupOtpRequired, onFinished } = input;
+  const branchQueueEnabled = input.isPickupQueueEnabled;
   const { withAuth } = useAuth();
   const [parcel, setParcel] = useState<PickupParcel | null>(null);
+  const isPickupQueueEnabled = parcel?.pickupQueueEnabled ?? branchQueueEnabled;
   const [resources, setResources] = useState<PickupResources | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -66,7 +68,7 @@ export function useOfficePickupHandover(input: {
       setLoading(true);
       try {
         const loaded = await withAuth((token) =>
-          loadPickupResources(token, next, context, isPickupQueueEnabled),
+          loadPickupResources(token, next, context, next.pickupQueueEnabled ?? branchQueueEnabled),
         );
         if (id !== loadRequest.current) return;
         setResources(loaded);
@@ -82,15 +84,7 @@ export function useOfficePickupHandover(input: {
         if (id === loadRequest.current) setLoading(false);
       }
     },
-    [
-      context,
-      isPickupQueueEnabled,
-      resetApproval,
-      resetFor,
-      restoreOtp,
-      setPickerStaffId,
-      withAuth,
-    ],
+    [context, branchQueueEnabled, resetApproval, resetFor, restoreOtp, setPickerStaffId, withAuth],
   );
 
   const close = useCallback(() => {

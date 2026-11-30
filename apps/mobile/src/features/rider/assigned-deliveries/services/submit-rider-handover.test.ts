@@ -2,7 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import { submitRiderHandover } from './submit-rider-handover';
 import type { DeliveryHandoverInput } from '../types';
 
-const base = { signatureImage: 'signed', principalAmountCedis: 10, deliveryFeeAmountCedis: 5 };
+const base = {
+  signatureImage: 'signed',
+  receiverOtpVerificationToken: 'verified',
+  principalAmountCedis: 10,
+  deliveryFeeAmountCedis: 5,
+};
 describe('submit selected rider handover', () => {
   for (const handover of [
     { ...base, handoverTarget: 'main' },

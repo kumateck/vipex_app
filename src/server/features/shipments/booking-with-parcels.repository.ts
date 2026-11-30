@@ -3,7 +3,7 @@ import {
   assertBookingLocationCapabilitiesRepo,
   resolveReceivingPickupLocationsRepo,
 } from '../locations';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
   bookings,
@@ -14,12 +14,11 @@ import {
   Payer,
   CashierType,
   PaymentMethod,
-  users,
-  branches,
   CustomerCreditSourceType,
   CustomerCreditTransactionType,
 } from '@/db/schemas';
 import { sanitizeString } from '@/lib/utils';
+import { getBranchBookingPrefix } from './booking-services/branch-booking-prefix';
 import { generateBookingCode, generateTrackingCode } from '@/server/utils/codegen';
 import { assertParcelChargeAgentsRepo } from './parcel-charge-agents.repository';
 
@@ -49,6 +48,8 @@ export type CreateBookingWithParcelsInput = {
     destinationId: string;
     pickupLocationId?: string | null;
     receiverId: string;
+    senderNameSnapshot?: string;
+    receiverNameSnapshot?: string;
     status: number; // initial parcel status
     parcelDetails: string;
     parcelContent: string;
@@ -66,6 +67,7 @@ export type CreateBookingWithParcelsInput = {
     relatedStaffId?: string | null;
     processedBy?: string | null;
     branchId: string; // branch taking the cash
+    homeDeliveryRequested?: boolean;
     callSender?: boolean; // sender must be called before parcel is given to receiver
   }>;
 };
@@ -77,31 +79,16 @@ export type CreateBookingWithParcelsOutput = {
   payments: CreatedPaymentRef[];
 };
 
+export type FinalizeBooking = (
+  booking: CreateBookingWithParcelsOutput,
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+) => Promise<void>;
+
 function getErrorCode(error: unknown, depth = 0): string | undefined {
   if (!error || typeof error !== 'object' || depth > 6) return undefined;
   const err = error as { code?: unknown; cause?: unknown };
   if (typeof err.code === 'string' && err.code.length > 0) return err.code;
   return getErrorCode(err.cause, depth + 1);
-}
-
-// Fetch authenticated cashier's branch name (used for booking code initial)
-async function getCashierBranchName(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  userId: string,
-): Promise<string> {
-  const uAlias = users;
-  const bAlias = branches;
-  const [row] = await tx
-    .select({ branchName: bAlias.name })
-    .from(uAlias)
-    .innerJoin(bAlias, eq(bAlias.id, uAlias.branchId))
-    .where(eq(uAlias.id, userId))
-    .limit(1);
-  if (!row || !row.branchName) {
-    // Fallback initial handled by generator; return empty string
-    return '';
-  }
-  return row.branchName;
 }
 
 async function isTrackingTaken(
@@ -142,6 +129,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
     covid: number;
     totalTax: number;
   },
+  finalize?: FinalizeBooking,
 ): Promise<CreateBookingWithParcelsOutput> {
   return db.transaction(async (tx) => {
     await assertBookingExemptionsUnchanged(input, tx);
@@ -152,8 +140,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       tx,
     );
     await assertParcelChargeAgentsRepo(input, tx);
-    // Get branch name from authenticated cashier (createdBy)
-    const branchName = await getCashierBranchName(tx, input.createdBy);
+    const branchPrefix = await getBranchBookingPrefix(tx, input.companyId, input.sourceId);
 
     const bookingCreatedAt = new Date();
     // Generate or use provided booking code
@@ -176,7 +163,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       const relatedStaff = await resolveReceivingStaff(input.companyId, p, tx);
       const tracking = await createUniqueTrackingCode(tx, input.companyId);
 
-      const code = generateBookingCode(branchName, bookingCreatedAt);
+      const code = generateBookingCode(branchPrefix, bookingCreatedAt);
 
       const baseParcelInsert = {
         companyId: input.companyId,
@@ -188,6 +175,8 @@ export async function createBookingWithParcelsAndPaymentsRepo(
         trackingCode: tracking,
         senderId: input.senderId,
         receiverId: p.receiverId,
+        senderNameSnapshot: p.senderNameSnapshot,
+        receiverNameSnapshot: p.receiverNameSnapshot,
         status: p.status,
         parcelDetails: p.parcelDetails,
         parcelContent: p.parcelContent,
@@ -198,6 +187,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
         plannedToBePaidPsw: p.plannedToBePaidPsw ?? 0,
         method: p.method,
         callSender: p.callSender ?? false,
+        homeDeliveryRequested: p.homeDeliveryRequested ?? false,
         createdBy: input.createdBy,
         chargeAgentUserId: p.chargeAgentUserId ?? null,
         processedBy: p.processedBy ?? null,
@@ -279,10 +269,12 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       }
     }
 
-    return {
+    const booking = {
       bookingId: sanitizeString(b?.id),
       parcels: createdParcels,
       payments: createdPayments,
     };
+    await finalize?.(booking, tx);
+    return booking;
   });
 }

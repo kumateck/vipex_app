@@ -29,6 +29,7 @@ export const parcelReceiverOtps = pgTable(
     phone: varchar('phone', { length: 32 }).notNull(),
     channel: varchar('channel', { length: 16 }).notNull().default('sms'), // 'sms' | 'whatsapp'
     batchScope: varchar('batch_scope', { length: 96 }),
+    deliveryRiderId: varchar('delivery_rider_id', { length: 25 }).references(() => users.id),
     batchCompletedAt: timestamp('batch_completed_at', { withTimezone: false }),
     batchSignatureRequest: jsonb('batch_signature_request').$type<BatchSignatureRequest>(),
     otpHash: varchar('otp_hash', { length: 64 }).notNull(),

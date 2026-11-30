@@ -1,3 +1,6 @@
+import { QueueParcelActions } from '@mobile/features/operations/queue-management';
+import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
+import { ParcelInstructions } from '@mobile/components/courier';
 import { ParcelOfficeEditor } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { ParcelInformationEditAction } from '@mobile/features/super-search/parcel-information-editor';
@@ -11,6 +14,9 @@ import { useAuth } from '@mobile/providers/auth-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { canViewParcelSearch } from '@mobile/lib/permissions';
 import { useParcelHistory, useParcelRecordDetails } from '../../hooks';
+import { ParcelReturnActions } from '../parcel-return-actions';
+import { ParcelStickerReprint } from '../parcel-sticker-reprint';
+import { ParcelStatus } from '@mobile/constants/parcel-status';
 import { ParcelDetailsHeader } from '../parcel-details-header';
 import { ParcelDetailTabs, type ParcelDetailTab } from '../parcel-detail-tabs';
 import { ParcelTabContent } from './parcel-tab-content';
@@ -86,6 +92,26 @@ export function ParcelRecordDetailsScreen() {
       }}
     >
       <ParcelDetailsHeader bookingCode={bookingCode ?? row?.bookingCode} />
+      <ParcelInstructions
+        callSender={details.parcel.callSender ?? row?.callSender}
+        homeDeliveryRequested={details.parcel.homeDeliveryRequested ?? row?.homeDeliveryRequested}
+      />
+      {hasCanonicalDetails ? (
+        <ParcelReturnActions
+          parcel={details.parcel}
+          onSaved={() => {
+            void load();
+            void history.reload();
+          }}
+        />
+      ) : null}
+      {hasCanonicalDetails &&
+      details.summary &&
+      !details.parcel.isDeleted &&
+      details.parcel.status !== ParcelStatus.CANCELLED &&
+      (branchId === details.parcel.sourceId || branchId === details.parcel.destinationId) ? (
+        <ParcelStickerReprint parcel={details.parcel} summary={details.summary} />
+      ) : null}
       {hasCanonicalDetails ? (
         <ParcelInformationEditAction
           key={details.parcel.id}
@@ -106,6 +132,19 @@ export function ParcelRecordDetailsScreen() {
             details.parcel.handoverNoteEditable &&
             (branchId === details.parcel.sourceId || branchId === details.parcel.destinationId)
           }
+          onSaved={() => {
+            void load();
+            void history.reload();
+          }}
+        />
+      ) : null}
+      {hasCanonicalDetails &&
+      !details.parcel.isDeleted &&
+      branchId === details.parcel.destinationId &&
+      canEditSecondReceiver(details.parcel.status) ? (
+        <QueueParcelActions
+          parcelId={details.parcel.id}
+          receiverOnly
           onSaved={() => {
             void load();
             void history.reload();

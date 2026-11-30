@@ -6,6 +6,7 @@ import {
   createBookingWithParcelsAndPaymentsRepo,
   type CreateBookingWithParcelsInput,
   type CreateBookingWithParcelsOutput,
+  type FinalizeBooking,
 } from '../booking-with-parcels.repository';
 import { ParcelStatus, PaymentMethod } from '@/db/schemas';
 import { assertActiveSessionSvc } from '../../cashiers/service';
@@ -18,6 +19,7 @@ import { normalizeParcels } from './normalize-booking';
 
 export async function createBookingWithParcelsSvc(
   body: CreateBookingWithParcelsBody,
+  finalize?: FinalizeBooking,
 ): Promise<CreateBookingWithParcelsOutput> {
   if (
     !body.senderId ||
@@ -152,6 +154,8 @@ export async function createBookingWithParcelsSvc(
         destinationId: p.destinationId,
         pickupLocationId: p.pickupLocationId ?? null,
         receiverId: p.receiverId,
+        senderNameSnapshot: p.senderNameSnapshot,
+        receiverNameSnapshot: p.receiverNameSnapshot,
         status,
         parcelDetails: p.parcelDetails,
         parcelContent: p.parcelContent,
@@ -170,22 +174,27 @@ export async function createBookingWithParcelsSvc(
         processedBy: status === ParcelStatus.PROCESSED ? p.cashierUserId : null,
         branchId: p.branchId,
         callSender: p.callSender ?? false,
+        homeDeliveryRequested: p.homeDeliveryRequested ?? false,
       };
     }),
   };
 
-  const created = await createBookingWithParcelsAndPaymentsRepo(input, (psw) => {
-    const t = computeGhanaTaxesFromPesewas(BigInt(psw));
-    return {
-      principal: Number(t.principal),
-      net: Number(t.net),
-      vat: Number(t.vat),
-      getfund: Number(t.getfund),
-      nhil: Number(t.nhil),
-      covid: Number(t.covid),
-      totalTax: Number(t.totalTax),
-    };
-  });
+  const created = await createBookingWithParcelsAndPaymentsRepo(
+    input,
+    (psw) => {
+      const t = computeGhanaTaxesFromPesewas(BigInt(psw));
+      return {
+        principal: Number(t.principal),
+        net: Number(t.net),
+        vat: Number(t.vat),
+        getfund: Number(t.getfund),
+        nhil: Number(t.nhil),
+        covid: Number(t.covid),
+        totalTax: Number(t.totalTax),
+      };
+    },
+    finalize,
+  );
 
   await recordAuditLog({
     companyId: body.companyId,

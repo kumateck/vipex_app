@@ -26,7 +26,7 @@ export function SelfServiceQueue() {
               columns={columns}
               loading={state.isLoading}
               error={state.error}
-              searchPlaceholder="Search sender, receiver, phone, parcel content or status..."
+              searchPlaceholder="Search booking code, sender, receiver, phone or parcel content"
               emptyMessage="No pending self-service bookings for your branch."
               enableVirtualization={false}
             />
@@ -37,7 +37,10 @@ export function SelfServiceQueue() {
         <SelfServiceDraftDialog
           key={`${state.selectedDraft.id}:${state.selectedDraft.updatedAt}`}
           draft={state.selectedDraft}
-          canEdit={state.canComplete}
+          canEdit={
+            state.canComplete &&
+            (!state.selectedDraft.claimedBy || state.selectedDraft.claimedBy === state.userId)
+          }
           onClose={state.onClose}
         />
       ) : null}

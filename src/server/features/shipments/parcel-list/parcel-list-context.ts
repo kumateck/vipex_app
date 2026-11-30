@@ -36,7 +36,13 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.destinationId) whereParts.push(eq(parcels.destinationId, p.destinationId));
   const parcelCode = p.parcelCode?.trim();
   if (parcelCode) {
-    whereParts.push(or(eq(parcels.trackingCode, parcelCode), eq(parcels.bookingCode, parcelCode)));
+    whereParts.push(
+      or(
+        eq(parcels.trackingCode, parcelCode),
+        eq(parcels.bookingCode, parcelCode),
+        eq(parcels.returnTag, parcelCode.toUpperCase()),
+      ),
+    );
   }
   if (p.shelfPickerAssigned)
     whereParts.push(

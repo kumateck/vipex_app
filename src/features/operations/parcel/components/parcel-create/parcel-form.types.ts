@@ -25,6 +25,7 @@ export type ParcelFormValues = {
   senderSettlementMode: SenderSettlementMode;
   senderPartialPayment: string;
   callSender: boolean;
+  homeDeliveryRequested?: boolean;
   receiver: CustomerFormValues;
 };
 
@@ -45,6 +46,8 @@ export type ReceiptSummary = {
     bookingCode: string;
     trackingCode: string;
     callSender?: boolean;
+    homeDeliveryRequested?: boolean;
+    sourceBranchName?: string | null;
     settlementMode?: 'CREDIT';
     parcelDetails: string;
     parcelContent?: string | null;

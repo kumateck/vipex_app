@@ -90,9 +90,7 @@ export function ParcelUncollectedPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5 leading-tight">
             <p>{row.original.receiverName ?? '-'}</p>
-            {row.original.callSender ? (
-              <CallSenderBadge className="h-5 px-1.5 text-[10px]" />
-            ) : null}
+            {row.original.callSender ? <CallSenderBadge /> : null}
           </div>
         ),
       },

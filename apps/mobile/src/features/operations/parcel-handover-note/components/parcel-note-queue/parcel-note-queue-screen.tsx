@@ -1,8 +1,14 @@
 import { useState } from 'react';
+import {
+  ReceiverDelegationPanel,
+  useReceiverDelegation,
+  DelegatedHandoverDialog,
+} from '@mobile/features/operations/receiver-cashier';
 import { MobileReceiverCashierBatchHandover } from '@mobile/features/operations/parcel-batch-handover';
 import { Text, View } from 'react-native';
 import { AppButton, AppInput, AppPageHeader, MobileNoAccess } from '@mobile/components/ui/mobile';
 import { AppScreen } from '@mobile/components/screen';
+import { QueueParcelActions } from '@mobile/features/operations/queue-management';
 import { ParcelCard } from '@mobile/components/courier';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -32,6 +38,9 @@ export function ParcelNoteQueueScreen({ queue }: { queue: NoteQueue }) {
   const { permission, title } = queueDetails[queue];
   const allowed = Boolean(session.user?.permissions?.includes(permission));
   const state = useNoteQueue(queue, allowed);
+  const delegation = useReceiverDelegation(queue === 'receiver-cashier-queue' && allowed);
+  const [delegatedParcel, setDelegatedParcel] = useState<string | null>(null);
+  const assignment = delegation.data?.workingFor[0];
   const batchBranch =
     queue === 'receiver-cashier-queue'
       ? (session.user?.branch?.id ?? session.user?.branchId)
@@ -60,6 +69,7 @@ export function ParcelNoteQueueScreen({ queue }: { queue: NoteQueue }) {
         title={title}
         subtitle="Search parcels in this workflow and review their handover notes."
       />
+      <ReceiverDelegationPanel delegation={delegation} />
       {batchBranch ? (
         <AppButton
           title="Hand over multiple parcels"
@@ -84,8 +94,33 @@ export function ParcelNoteQueueScreen({ queue }: { queue: NoteQueue }) {
         <Text style={{ color: theme.colors.textMuted }}>No matching parcels.</Text>
       ) : null}
       {state.result?.data.map((parcel) => (
-        <ParcelCard key={parcel.id} parcel={parcel} />
+        <ParcelCard key={parcel.id} parcel={parcel}>
+          {queue === 'receiver-cashier-queue' && assignment ? (
+            <AppButton
+              title={`Prepare for ${assignment.ownerName}`}
+              variant="secondary"
+              onPress={() => setDelegatedParcel(parcel.id)}
+            />
+          ) : null}
+          {queue === 'shelf-picker' ? (
+            <QueueParcelActions parcelId={parcel.id} onSaved={state.refresh} />
+          ) : null}
+        </ParcelCard>
       ))}
+      {delegatedParcel && assignment ? (
+        <DelegatedHandoverDialog
+          key={delegatedParcel}
+          parcelId={delegatedParcel}
+          delegationId={assignment.id}
+          ownerName={assignment.ownerName}
+          onClose={() => setDelegatedParcel(null)}
+          onSaved={() => {
+            setDelegatedParcel(null);
+            state.refresh();
+            void delegation.refresh();
+          }}
+        />
+      ) : null}
       {state.query.page > 1 || state.result?.meta.hasNextPage ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <AppButton

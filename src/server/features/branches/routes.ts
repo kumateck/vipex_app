@@ -1,4 +1,5 @@
 import { Elysia, t } from 'elysia';
+import { hasPickupQueueLocations } from '../pickup-queues/location-settings';
 import { HttpStatus } from '../../utils/http-status';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -69,7 +70,7 @@ export const branchesRoutes = new Elysia({ name: 'branches' })
 
       return {
         id: branch.id,
-        usePickupQueue: branch.usePickupQueue,
+        usePickupQueue: await hasPickupQueueLocations(branch.companyId, branch.id),
         requirePickupOtp: branch.requirePickupOtp,
         requireReceiverOtp: branch.requireReceiverOtp,
         requireReceiverCashierSignature: branch.requireReceiverCashierSignature,

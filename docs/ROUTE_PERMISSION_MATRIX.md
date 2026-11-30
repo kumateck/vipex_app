@@ -248,3 +248,19 @@ role grants in the authenticated company; request bodies cannot supply a custome
 No extra booking approval is introduced. Employee lookup does not require HR directory or user
 management permissions and exposes only employee ID/name/number. Exemption cannot be removed
 through charge correction or payment permissions. See [current rules](CUSTOMER_CHARGE_EXEMPTIONS.md).
+
+## Frontline parcel changes
+
+| Operation                                                              | Permission and scope                                                                         |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Release self-service draft                                             | `CanCompleteSelfServiceBookings`, current claim holder at the originating branch             |
+| Enable pickup queue at a location                                      | `CanCreateLocations` or `CanUpdateLocations`                                                 |
+| Issue, hold or resume a pickup queue ticket                            | `CanCreatePickupQueue`, authenticated parcel destination branch                              |
+| Update a shelf picker from mobile Shelf Picker Update or a queue board | `CanUpdateParcelShelfPicker`                                                                 |
+| Look up or set a second receiver                                       | `CanManageParcelSecondReceiver`, authenticated parcel destination branch                     |
+| Print a return sticker                                                 | `CanReadParcels`, `sticker_print` enabled, authenticated parcel source or destination branch |
+| Request or verify a rider delivery OTP                                 | `CanCompleteDoorstepDelivery`, assigned rider for the dispatched parcel                      |
+
+Receiver cashier delegation and its report require `CanCreateReceiverPayments`. Assignment is
+limited to active Receiver or Full cashiers. Delegated handover confirmation is desktop-only, and
+the server verifies the delegation mode and original cashier's session.

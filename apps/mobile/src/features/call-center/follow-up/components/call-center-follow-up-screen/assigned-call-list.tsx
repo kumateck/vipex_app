@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { StyleSheet, Text, View } from 'react-native';
@@ -56,6 +57,10 @@ export function AssignedCallList(props: Props) {
               </View>
               <ContactState contacted={Boolean(parcel.callCenterCalledAt)} />
             </View>
+            <ParcelInstructions
+              callSender={parcel.callSender}
+              homeDeliveryRequested={parcel.homeDeliveryRequested}
+            />
             <ParcelHandoverNoteAction
               parcelId={parcel.id}
               hasHandoverNote={parcel.hasHandoverNote}

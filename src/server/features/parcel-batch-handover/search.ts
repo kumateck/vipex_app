@@ -25,7 +25,7 @@ export async function searchBatchParcels(
   input: { telephone: string; after?: string },
 ): Promise<BatchPickupPage> {
   const telephone = batchTelephone(input.telephone);
-  const [branch, staff, candidates] = await Promise.all([
+  const [, staff, candidates] = await Promise.all([
     getBatchBranch(actor),
     actor.locationId
       ? db
@@ -43,6 +43,7 @@ export async function searchBatchParcels(
         bookingCode: parcels.bookingCode,
         parcelDetails: parcels.parcelDetails,
         shelfPickerStaffId: parcels.shelfPickerStaffId,
+        pickupLocationId: parcels.pickupLocationId,
         pickupLocationName: locations.name,
         receivingOfficeName: receivingOffices.name,
         ...handoverNoteProjection,
@@ -74,12 +75,14 @@ export async function searchBatchParcels(
   ]);
   const page = candidates.slice(0, PAGE_SIZE);
   const checked = await Promise.all(
-    page.map(async ({ shelfPickerStaffId, ...row }) => {
-      const current = await getBatchEligibility(
-        actor,
-        { id: row.id, shelfPickerStaffId },
-        branch.usePickupQueue,
-      );
+    page.map(async ({ shelfPickerStaffId, pickupLocationId, ...row }) => {
+      const current = await getBatchEligibility(actor, {
+        id: row.id,
+        shelfPickerStaffId,
+        pickupLocationId,
+        companyId: actor.companyId,
+        destinationId: actor.branchId,
+      });
       return current.matchesWorkflow
         ? {
             ...row,

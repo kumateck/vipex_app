@@ -6,6 +6,10 @@ import {
   getStoredObjectResponse,
   uploadImageDataUrl,
 } from '@/server/services/storage/minio';
+import {
+  PRIVATE_TICKET_OBJECT_PREFIX,
+  TICKET_ATTACHMENT_MODEL,
+} from '../customer-service/tickets/attachment-rules';
 import { BadRequest, NotFound } from '@/server/utils/http-error';
 import { logger as devLogger } from '@/server/utils/logger';
 import { createUploadRepo, deleteUploadRepo, getUploadRepo, listUploadsRepo } from './repository';
@@ -43,6 +47,8 @@ export async function createUploadSvc(input: {
   const modelType = normalizeModelSegment(input.modelType);
   const modelId = input.modelId.trim();
   const fileName = input.fileName.trim();
+  if (modelType === TICKET_ATTACHMENT_MODEL)
+    throw BadRequest('Upload complaint attachments when creating the ticket');
   if (!modelType) throw BadRequest('modelType is required');
   if (!modelId) throw BadRequest('modelId is required');
   if (!fileName) throw BadRequest('fileName is required');
@@ -132,6 +138,7 @@ export async function listUploadsSvc(input: {
 }) {
   const modelType = normalizeModelSegment(input.modelType);
   const modelId = input.modelId.trim();
+  if (modelType === TICKET_ATTACHMENT_MODEL) throw NotFound('Uploads not found');
   if (!modelType || !modelId) throw BadRequest('modelType and modelId are required');
   return listUploadsRepo({ companyId: input.companyId, modelType, modelId });
 }
@@ -142,7 +149,8 @@ export async function deleteUploadSvc(input: {
   actorUserId: string;
 }) {
   const existing = await getUploadRepo(input.uploadId, input.companyId);
-  if (!existing) throw NotFound('Upload not found');
+  if (!existing || existing.modelType === TICKET_ATTACHMENT_MODEL)
+    throw NotFound('Upload not found');
 
   await db.transaction(async (tx) => {
     const deleted = await deleteUploadRepo(input.uploadId, input.companyId, tx);
@@ -168,4 +176,10 @@ export async function deleteUploadSvc(input: {
   return { id: input.uploadId };
 }
 
-export const getUploadObjectSvc = getStoredObjectResponse;
+export function getUploadObjectSvc(key: string) {
+  if (
+    key.split('/').some((segment) => segment.toLowerCase().startsWith(PRIVATE_TICKET_OBJECT_PREFIX))
+  )
+    throw NotFound('Upload not found');
+  return getStoredObjectResponse(key);
+}

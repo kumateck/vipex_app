@@ -19,6 +19,7 @@ function toLocationDto(l: {
   telephone: string | null;
   canSend: boolean;
   canReceive: boolean;
+  usePickupQueue: boolean;
   isDeleted: boolean;
   createdBy: string;
   createdAt: Date | string | null;
@@ -33,6 +34,7 @@ function toLocationDto(l: {
     telephone: l.telephone,
     canSend: l.canSend,
     canReceive: l.canReceive,
+    usePickupQueue: l.usePickupQueue,
     isDeleted: !!l.isDeleted,
     createdBy: l.createdBy,
     createdAt:
@@ -95,6 +97,7 @@ export async function listLocationOptionsCtrl(filters: {
     branchId: row.branchId,
     canSend: row.canSend,
     canReceive: row.canReceive,
+    usePickupQueue: row.usePickupQueue,
   }));
 }
 

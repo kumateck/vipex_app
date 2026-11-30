@@ -238,7 +238,8 @@ export function ReceiverPaymentDeliveryDialog({
                   (context.isReceiverOtpRequired && !dialog.otpVerified && !approval) ||
                   (dialog.paymentMethod === String(PaymentMethod.MTN) &&
                     !dialog.momoTransactionId) ||
-                  (context.isPickupQueueEnabled && !dialog.hasPickupQueue)
+                  ((dialog.selectedParcel?.pickupQueueEnabled ?? context.isPickupQueueEnabled) &&
+                    !dialog.hasPickupQueue)
                 }
               >
                 {dialog.isLoading

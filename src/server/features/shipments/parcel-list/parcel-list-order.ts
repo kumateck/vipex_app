@@ -66,6 +66,7 @@ export function createParcelListOrder(
   const pickupQueueJoin = currentQueueOnly
     ? and(
         eq(pickupQueues.parcelId, parcels.id),
+        eq(pickupQueues.locationId, parcels.pickupLocationId),
         eq(pickupQueues.queueDate, getPickupQueueDate(now)),
         isNull(pickupQueues.endedAt),
       )
@@ -84,6 +85,7 @@ export function createParcelListOrder(
                 or(
                   ilike(parcels.bookingCode, `%${p.search}%`),
                   ilike(parcels.relatedStaffNameSnapshot, `%${p.search}%`),
+                  ilike(parcels.returnTag, `%${p.search}%`),
                   ilike(parcels.trackingCode, `%${p.search}%`),
                   ilike(senderName, `%${p.search}%`),
                   ilike(s.telephone, `%${p.search}%`),

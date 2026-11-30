@@ -1,5 +1,6 @@
 import { toPesewas } from '@/server/utils/gh-money';
 import { BadRequest, Forbidden, NotFound } from '../../utils/http-error';
+import { lockReceiverDelegationSessionForClose } from './receiver-delegation/session-guard';
 import { recordAuditLog } from '../audit/logger';
 
 import {
@@ -140,7 +141,10 @@ export async function closeSessionSvc(
       input.closingBalanceCedis != null ? Number(toPesewas(input.closingBalanceCedis)) : 0,
     status: 'COMPLETED',
   };
-  const updated = await closeSessionRepo(id, patch);
+  const updated = await db.transaction(async (tx) => {
+    await lockReceiverDelegationSessionForClose(id, tx);
+    return closeSessionRepo(id, patch, tx);
+  });
   if (!updated) throw NotFound('Session not found');
   await recordAuditLog({
     companyId: input.companyId ?? null,

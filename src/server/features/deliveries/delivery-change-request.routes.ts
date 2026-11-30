@@ -25,13 +25,15 @@ export const deliveryChangeRequestRoutes = new Elysia({ name: 'delivery-change-r
         riderUserId: (user as AuthUser).sub,
         requestedDropoffAddress: body.requestedDropoffAddress,
         requestedDeliveryFeeCedis: body.requestedDeliveryFeeCedis,
+        additionalDeliveryFeeCedis: body.additionalDeliveryFeeCedis,
         reason: body.reason,
       }),
     {
       params: t.Object({ parcelId: UUID }),
       body: t.Object({
         requestedDropoffAddress: t.String({ minLength: 3, maxLength: 255 }),
-        requestedDeliveryFeeCedis: t.Union([t.Number(), t.String()]),
+        requestedDeliveryFeeCedis: t.Optional(t.Union([t.Number(), t.String()])),
+        additionalDeliveryFeeCedis: t.Optional(t.Union([t.Number(), t.String()])),
         reason: t.String({ minLength: 3, maxLength: 500 }),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanCompleteDoorstepDelivery)],

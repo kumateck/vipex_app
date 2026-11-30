@@ -40,6 +40,7 @@ export type CreateBookingWithParcelsInput = {
     senderPaymentCedis?: number;
     paymentResponsibility?: number;
     callSender?: boolean;
+    homeDeliveryRequested?: boolean;
   }>;
 };
 

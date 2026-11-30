@@ -1,6 +1,15 @@
+import { createId } from '@paralleldrive/cuid2';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { cashierSessions, deliveries, parcels, payments, users } from '@/db/schemas';
+import {
+  cashierSessions,
+  customers,
+  deliveries,
+  parcelReceiverOtps,
+  parcels,
+  payments,
+  users,
+} from '@/db/schemas';
 import {
   CashierType,
   DeliveryMode,
@@ -67,11 +76,46 @@ export async function createRiderReturnFeeFixture() {
     return row.id;
   };
 
+  const verifyRiderOtp = async (
+    parcelId: string,
+    riderUserId: string,
+    targetReceiver: 'main' | 'second' = 'main',
+  ) => {
+    const [parcel] = await db.select().from(parcels).where(eq(parcels.id, parcelId));
+    const receiverId = targetReceiver === 'second' ? parcel?.secondReceiverId : parcel?.receiverId;
+    if (!receiverId) throw new Error('No receiver available for test verification');
+    const [receiver] = await db
+      .select({ telephone: customers.telephone })
+      .from(customers)
+      .where(eq(customers.id, receiverId));
+    const phone = receiver?.telephone ?? '0245550100';
+    if (!receiver?.telephone)
+      await db.update(customers).set({ telephone: phone }).where(eq(customers.id, receiverId));
+    const token = createId();
+    const expiresAt = new Date(Date.now() + 600_000);
+    await db.insert(parcelReceiverOtps).values({
+      companyId: base.companyId,
+      branchId: base.branchId,
+      parcelId,
+      targetReceiver,
+      phone,
+      otpHash: 'fixture',
+      expiresAt,
+      verifiedAt: new Date(),
+      deliveryRiderId: riderUserId,
+      verificationToken: token,
+      verificationTokenExpiresAt: expiresAt,
+      createdBy: riderUserId,
+    });
+    return token;
+  };
+
   const cleanup = async () => {
     const rows = await db
       .select({ id: parcels.id })
       .from(parcels)
       .where(eq(parcels.companyId, base.companyId));
+    await db.delete(parcelReceiverOtps).where(eq(parcelReceiverOtps.companyId, base.companyId));
     await db.delete(payments).where(eq(payments.companyId, base.companyId));
     if (rows.length)
       await db.delete(deliveries).where(
@@ -83,5 +127,5 @@ export async function createRiderReturnFeeFixture() {
     await db.delete(cashierSessions).where(eq(cashierSessions.cashierId, base.actor));
     await base.cleanup();
   };
-  return { ...base, parcel, cleanup };
+  return { ...base, parcel, verifyRiderOtp, cleanup };
 }

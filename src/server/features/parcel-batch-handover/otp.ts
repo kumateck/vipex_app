@@ -31,7 +31,7 @@ const OTP_TTL_MS = RECEIVER_OTP_EXPIRY_MINUTES * 60_000;
 export async function requestBatchOtp(actor: BatchActor, input: BatchOtpRequest) {
   const batchScope = await batchSelectionKey(actor, input);
   const phone = batchTelephone(input.telephone);
-  const [branch, members, whatsapp] = await Promise.all([
+  const [, members, whatsapp] = await Promise.all([
     getBatchBranch(actor),
     getBatchMembers(actor, input),
     input.channel === 'whatsapp' ? getWhatsAppAvailabilitySvc(actor.companyId) : null,
@@ -41,7 +41,7 @@ export async function requestBatchOtp(actor: BatchActor, input: BatchOtpRequest)
   ]);
   if (whatsapp && (!whatsapp.moduleEnabled || !whatsapp.configured))
     throw BadRequest('WhatsApp is unavailable. Send the OTP by SMS.');
-  await Promise.all(members.map((member) => checkBatchQuote(actor, member, branch.usePickupQueue)));
+  await Promise.all(members.map((member) => checkBatchQuote(actor, member)));
   const first = members[0]!;
   const recipients = await getParcelRecipientsRepo(actor.companyId, first.parcel.id);
   if (!recipients) throw NotFound('The first selected parcel is no longer available');

@@ -423,3 +423,25 @@ unchanged and no duplicate customer or premature booking should be created.
 - Change the sender profile to Individual after selecting it. Saving the stale selection
   must fail without creating a booking. The regular Parcel Create flow can still book for
   an Individual sender.
+
+## Parcel handover and booking checks
+
+- Open a self-service draft by its submission code or by either customer's name or phone. Release
+  the claim and confirm a different agent can claim it. Try completing the first agent's stale form.
+- Create a mobile split booking and collect only the sender share at Sender Cashier. Check the
+  remaining receiver balance. Enable home delivery on a second booking and verify that receiving
+  routes it to the home-delivery address queue.
+- Print CS and home-delivery stickers and confirm different sender and receiver numbers are
+  preserved. Reprint from source and destination after correcting the receiver. Check that a
+  returned parcel keeps its original tracking code and reprints the same return tag.
+- Issue a queue ticket before and after midnight Ghana time. Check location-level enablement,
+  new code, Shelf Picker visibility, second receiver phone lookup, hold comment and resume.
+- On an assigned delivery, request a surcharge and changed address. Approve it and verify the
+  new total. Request and verify an OTP before collecting the signature. Try a token from another
+  rider or receiver.
+- From Operations, create a complaint with a photo and a saved audio file. Verify the ticket
+  and both files can be retrieved by Customer Service. Repeat with each type separately.
+  Check file picker cancel, unsupported media, oversized files and a failed upload.
+- In Receiver Cashier, delegate a parcel to another receiver cashier in Assist and Cover.
+  Verify OTP and save the signature from mobile. Confirm and print in Vipex Desktop, then
+  check the original owner's session amount and the report's delegate name.

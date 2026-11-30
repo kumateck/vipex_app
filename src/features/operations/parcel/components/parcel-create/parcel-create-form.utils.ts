@@ -15,6 +15,7 @@ export const createEmptyParcel = (): ParcelFormValues => ({
   senderSettlementMode: 'PAY_NOW',
   senderPartialPayment: '',
   callSender: false,
+  homeDeliveryRequested: false,
   receiver: {
     telephone: '',
     telephone2: '',

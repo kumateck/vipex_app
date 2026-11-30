@@ -132,6 +132,8 @@ export async function listActivePickupQueuesForBranchRepo(
       queueNumber: pickupQueues.queueNumber,
       queueCode: pickupQueues.queueCode,
       pickerStaffId: pickupQueues.pickerStaffId,
+      holdComment: pickupQueues.holdComment,
+      heldBy: pickupQueues.heldBy,
       idCardTypeId: pickupQueues.idCardTypeId,
       idCardNumber: pickupQueues.idCardNumber,
       queuedBy: pickupQueues.queuedBy,
@@ -149,6 +151,8 @@ export async function listActivePickupQueuesForBranchRepo(
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       chargePsw: parcels.chargePsw,
       callSender: parcels.callSender,
+      homeDeliveryRequested: parcels.homeDeliveryRequested,
+      parcelStatus: parcels.status,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
       receiverPhone: receiver.telephone,
     })

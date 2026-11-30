@@ -16,7 +16,8 @@ type Props = {
 export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }: Props) {
   const { theme } = useAppearance();
   const [address, setAddress] = useState(target.dropoffAddress ?? '');
-  const [fee, setFee] = useState(((target.deliveryFeePsw ?? 0) / 100).toFixed(2));
+  const [fee, setFee] = useState('0.00');
+  const currentFeePsw = target.deliveryFeePsw ?? 0;
   const [reason, setReason] = useState('');
   const feeNumber = Number(fee);
   const valid =
@@ -52,7 +53,7 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
               <AppInput value={address} onChangeText={setAddress} editable={!busy} multiline />
             </View>
             <View style={styles.field}>
-              <AppLabel>New delivery fee (GHS)</AppLabel>
+              <AppLabel>Additional delivery fee (GHS)</AppLabel>
               <AppInput
                 value={fee}
                 onChangeText={setFee}
@@ -60,6 +61,12 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
                 inputMode="decimal"
                 keyboardType="decimal-pad"
               />
+              {Number.isFinite(feeNumber) && feeNumber >= 0 ? (
+                <Text style={[styles.noteText, { color: theme.colors.textMuted }]}>
+                  Current fee GHS {(currentFeePsw / 100).toFixed(2)} · New total GHS{' '}
+                  {((currentFeePsw + Math.round(feeNumber * 100)) / 100).toFixed(2)}
+                </Text>
+              ) : null}
             </View>
             <View style={styles.field}>
               <AppLabel>Reason for change</AppLabel>
@@ -90,7 +97,7 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
                 onPress={() =>
                   onSubmit({
                     requestedDropoffAddress: address.trim(),
-                    requestedDeliveryFeeCedis: fee,
+                    additionalDeliveryFeeCedis: fee,
                     reason: reason.trim(),
                   })
                 }

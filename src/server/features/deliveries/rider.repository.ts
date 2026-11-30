@@ -39,6 +39,7 @@ export type RiderDeliveryRow = {
   secondReceiverName: string | null;
   secondReceiverPhone: string | null;
   callSender: boolean;
+  homeDeliveryRequested: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -106,6 +107,7 @@ const riderDeliverySelection = {
   destinationId: parcels.destinationId,
   secondReceiverId: parcels.secondReceiverId,
   callSender: parcels.callSender,
+  homeDeliveryRequested: parcels.homeDeliveryRequested,
   createdAt: deliveries.createdAt,
   updatedAt: deliveries.updatedAt,
 };

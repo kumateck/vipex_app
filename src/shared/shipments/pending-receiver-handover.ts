@@ -1,3 +1,4 @@
+import type { ReceiverHandoverDelegation } from './receiver-cashier-delegation';
 import type { DeliveryConfirmationSnapshot } from './delivery-confirmation-snapshot';
 
 import type { ReceiverCashierSignature } from './receiver-cashier-signature';
@@ -34,5 +35,6 @@ export type PendingReceiverHandover = {
   /** Absent on legacy handovers whose payments were already posted. */
   paymentPlan?: ReceiverHandoverPaymentPlan;
   capture?: ReceiverHandoverCapture;
+  delegation?: ReceiverHandoverDelegation;
   snapshot: DeliveryConfirmationSnapshot;
 };

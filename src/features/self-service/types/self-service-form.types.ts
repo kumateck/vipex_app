@@ -14,7 +14,6 @@ export type SelfServiceBookingFormValues = {
   sender: SelfServiceContactFormValues;
   receiver: SelfServiceContactFormValues;
   destinationBranchId: string;
-  destinationLocationId: string;
   parcelContent: string;
   parcelValue: string;
   acceptedTerms: boolean;
@@ -24,7 +23,6 @@ export const createInitialSelfServiceFormValues = (): SelfServiceBookingFormValu
   sender: { fullname: '', phone: '', phone2: '', customerId: '' },
   receiver: { fullname: '', phone: '', phone2: '', customerId: '' },
   destinationBranchId: '',
-  destinationLocationId: '',
   parcelContent: '',
   parcelValue: '',
   acceptedTerms: false,
@@ -54,7 +52,7 @@ export const SELF_SERVICE_STAGE_FIELDS: Record<
 > = {
   sender: ['sender.phone', 'sender.fullname', 'sender.phone2'],
   receiver: ['receiver.phone', 'receiver.fullname', 'receiver.phone2'],
-  destination: ['destinationBranchId', 'destinationLocationId'],
+  destination: ['destinationBranchId'],
   parcel: ['parcelContent', 'parcelValue'],
   review: ['acceptedTerms'],
 };

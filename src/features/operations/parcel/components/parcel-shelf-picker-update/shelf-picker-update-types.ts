@@ -12,6 +12,8 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     bookingCode: string;
     trackingCode: string;
     receiverId: string;
+    callSender?: boolean;
+    homeDeliveryRequested?: boolean;
     receiverName: string | null;
     receiverPhone: string | null;
     secondReceiverName?: string | null;

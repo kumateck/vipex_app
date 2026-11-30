@@ -33,7 +33,7 @@ export function useCompletedBookingSticker(completed: CompletedSelfServiceBookin
     if (!sticker) return;
     setPrinting(true);
     try {
-      await stickerPrint.print(sticker);
+      await stickerPrint.print({ ...sticker, sourceBranch: session.user?.branch?.name });
     } finally {
       setPrinting(false);
     }

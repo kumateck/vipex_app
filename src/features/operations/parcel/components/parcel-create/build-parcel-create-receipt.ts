@@ -17,6 +17,7 @@ type BuildParcelCreateReceiptArgs = {
   values: ParcelBookingFormValues;
   amounts: ParcelCreateAmount[];
   branchOptions: BranchOption[];
+  sourceBranchName?: string | null;
 };
 
 export function buildParcelCreateReceipt({
@@ -24,6 +25,7 @@ export function buildParcelCreateReceipt({
   values,
   amounts,
   branchOptions,
+  sourceBranchName,
 }: BuildParcelCreateReceiptArgs): ReceiptSummary {
   return {
     bookingId: response.bookingId,
@@ -46,6 +48,8 @@ export function buildParcelCreateReceipt({
         bookingCode: parcel.bookingCode ?? response.bookingId,
         trackingCode: parcel.trackingCode ?? '-',
         callSender: formParcel?.callSender ?? false,
+        homeDeliveryRequested: formParcel?.homeDeliveryRequested,
+        sourceBranchName,
         settlementMode: formParcel?.senderSettlementMode === 'CREDIT' ? 'CREDIT' : undefined,
         parcelDetails: formParcel?.parcelDetails ?? '-',
         parcelContent: formParcel?.parcelContent ?? null,

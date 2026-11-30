@@ -307,7 +307,7 @@ Shelf picker operations are available under `/v1/shipments/parcels`:
 
 - `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns the paginated Awaiting
   Pickup list for the authenticated company and destination branch. The response includes
-  `usePickupQueue` and each row’s `pickupQueueNumber` from its latest active ticket, or `null`.
+  `usePickupQueue` and each row’s `pickupQueueNumber` and `pickupQueueCode` from today’s active ticket, or `null`.
   With queues enabled and no search term, the list includes only parcels with active tickets.
   Searches can also find parcels without one. An unavailable branch returns an empty list
   with `usePickupQueue: false`.
@@ -654,15 +654,25 @@ retry behavior, permissions and deployment requirements.
 `GET /v1/pickup-queues/branch/:branchId/cards?paymentBucket=TP|SP&todayOnly=true` returns active
 queue cards for the Ghana calendar day (midnight UTC). Both queue boards default to today;
 `todayOnly=false` includes earlier open tickets for eligible parcels on the cards endpoint.
+Branch queue reads and parcel ticket reads require the requesting user's company to match the
+branch or ticket. Requests outside that company return 404.
 Parcel lists for Awaiting Pickup and details for awaiting parcels default to today's open ticket.
 Other list/search requests can set `pickupQueueTodayOnly=true` to restrict queue fields while
 retaining unqueued search results. General parcel lists return at most one queue row per parcel;
 the dedicated reassignment list can still find a picker recorded on a legacy active ticket.
 
-Issue a new ticket if the parcel was unserved on a prior day. Repeat requests for an eligible
-parcel return the existing ticket for today. Queue-enabled office pickup and receiver payment
-require today's open ticket and return HTTP 409 if it is missing. A receiver payment already
-awaiting signature retains its original ticket for confirmation, even across midnight.
+Use `POST /v1/pickup-queues` with `CanCreatePickupQueue` at the parcel's destination branch.
+The assigned receiving location must have `usePickupQueue` enabled. Repeat requests return
+the existing ticket for today at that location. A new ticket ends previously open tickets for the
+parcel and issues `P-MM-DD-serial` or `T-MM-DD-serial`. Locations expose `usePickupQueue` on
+read and accept it on create and update under their existing permissions.
+
+`PATCH /v1/pickup-queues/:id/hold` accepts `{ comment }` with a nonblank comment up to 500
+characters. Pass null to resume. It requires `CanCreatePickupQueue` and an active ticket for
+today at the authenticated destination branch. Office pickup and receiver payment require
+today's open, unheld ticket when the parcel's receiving location uses queues. A missing or
+held ticket returns 409. A receiver payment already awaiting signature retains its original ticket
+for confirmation, including across midnight.
 
 ## Receiver Pickup OTP
 
@@ -903,3 +913,55 @@ Parcel responses expose `chargeExemptCustomerType`, `relatedStaffId` and
 with `amountCedis: 0` and an optional `relatedStaffNameSnapshot`. New column migration `0092`
 is required before backend rollout. Old clients need updating to create/print exempt parcels.
 See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete contract and QA.
+
+## Parcel booking, returns and rider handover updates
+
+- `POST /v1/self-service/drafts/:id/unclaim` requires `CanCompleteSelfServiceBookings` and the
+  current claim holder. It returns the updated available draft. A stale or wrong owner receives 409. Completion requires the claim holder and a valid `pickupLocationId`; booking creation and
+  the final draft write are atomic.
+- Standard booking parcels and agent self-service completion accept `homeDeliveryRequested`,
+  defaulting to false. Parcel details and lists return this flag. Receiving a flagged parcel
+  saves Home Delivery Requested as part of the normal arrival transaction.
+- `GET /v1/shipments/parcels/:id/second-receiver/lookup?telephone=...` reuses the destination
+  branch and `CanManageParcelSecondReceiver` checks. Pass ten digits. It returns `{ fullname }`
+  with null for no match or 409 if the match is the parcel's main receiver.
+- `POST /v1/shipments/parcels/:id/return-to-source` accepts optional `returnChargeCedis` and
+  returns the saved `returnTag` and `returnChargePsw`. `GET /v1/shipments/parcels/:id/return-sticker`
+  requires `CanReadParcels`, the sticker module, and an authenticated source or destination
+  branch. Return tags are valid internal parcel search terms.
+- `POST /v1/deliveries/dd/:parcelId/otp/request` sends an OTP for `targetReceiver`.
+  `POST /v1/deliveries/dd/:parcelId/otp/verify` accepts the same target plus the six-digit
+  `otp`, and returns a short-lived verification token. Both use
+  `CanCompleteDoorstepDelivery` and require the authenticated rider's dispatched assignment.
+  The handover POST requires `receiverOtpVerificationToken` and consumes it on success.
+- Rider delivery change requests accept `additionalDeliveryFeeCedis` to add to the saved fee.
+  Existing clients can continue sending the replacement `requestedDeliveryFeeCedis`. Supply
+  one field. Branch approval applies the new address and total.
+
+### Receiver cashier delegation
+
+`GET /v1/cashiers/receiver-delegation` returns eligible cashiers, current assignments and the
+authenticated cashier's delegated work report at the active branch. `POST` accepts
+`{ delegateId, mode }` with `assist` or `cover`, and `DELETE /:id` ends an assignment.
+They require `CanCreateReceiverPayments` and an active receiver or full cashier.
+
+`POST /v1/payments/collect-receiver-and-deliver` accepts `receiverDelegationId` from the
+assigned delegate. It requires a verified OTP requested by that delegate and creates a pending
+signed handover. `POST /v1/payments/receiver-handovers/:parcelId/confirm` continues to require
+Vipex Desktop. In Assist, only the session owner can confirm. In Cover, the assigned delegate
+can also confirm during the assignment. The original cashier's session receives the payment.
+The original cashier can cancel a pending handover at
+`POST /v1/payments/receiver-handovers/:parcelId/cancel-delegated` with `{ handoverId }`.
+The session close endpoint returns 409 while a delegated handover is pending.
+
+### Customer Service complaint attachments
+
+`POST /v1/customer-service/tickets` accepts an optional `attachments` array with `fileName`
+and a base64 `dataUrl` per file. Maximum limits are five files, 5 MB for each file and
+12 MB for the full attachment set. Supported types are common photo and audio formats.
+The ticket and attachment records are committed together after storing the files.
+
+`GET /v1/customer-service/tickets/availability` checks the current company's Customer Service
+module. `GET /v1/customer-service/tickets/:id/attachments` lists attachment metadata, and
+`GET /v1/customer-service/tickets/:id/attachments/:attachmentId` serves the private file.
+Both attachment endpoints require authentication and the company's enabled module.

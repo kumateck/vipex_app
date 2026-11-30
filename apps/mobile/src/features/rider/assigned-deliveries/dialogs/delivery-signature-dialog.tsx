@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
+import { AppButton, AppInput } from '@mobile/components/ui';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -69,7 +69,10 @@ export function DeliverySignatureDialog(props: Props) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
-            <RiderThirdPartyFields receiver={form.receiver} disabled={props.busy} />
+            <RiderThirdPartyFields
+              receiver={form.receiver}
+              disabled={props.busy || form.otp.busy}
+            />
             <RiderCollectionFields
               principal={form.principal}
               deliveryFee={form.deliveryFee}
@@ -77,11 +80,42 @@ export function DeliverySignatureDialog(props: Props) {
               onPrincipalChange={form.setPrincipal}
               onDeliveryFeeChange={form.setDeliveryFee}
             />
-            <CustomerSignaturePad
-              key={form.signatureKey}
-              disabled={props.busy}
-              onChange={form.setSignatureImage}
-            />
+            {form.otp.token ? (
+              <>
+                <Text style={{ color: theme.colors.text }}>Receiver OTP verified</Text>
+                <CustomerSignaturePad
+                  key={form.signatureKey}
+                  disabled={props.busy}
+                  onChange={form.setSignatureImage}
+                />
+              </>
+            ) : (
+              <View style={{ gap: mobileSpacing.sm }}>
+                <AppButton
+                  title={form.otp.sent ? 'Resend receiver OTP' : 'Send receiver OTP'}
+                  variant="secondary"
+                  disabled={props.busy || form.otp.busy || Boolean(form.receiver.error)}
+                  onPress={() => void form.otp.send()}
+                />
+                {form.otp.sent ? (
+                  <>
+                    <AppInput
+                      accessibilityLabel="Receiver OTP"
+                      placeholder="Six-digit code"
+                      keyboardType="number-pad"
+                      value={form.otp.code}
+                      onChangeText={form.otp.setCode}
+                      editable={!form.otp.busy}
+                    />
+                    <AppButton
+                      title="Verify OTP"
+                      disabled={form.otp.busy || form.otp.code.length !== 6}
+                      onPress={() => void form.otp.verify()}
+                    />
+                  </>
+                ) : null}
+              </View>
+            )}
             {!form.amountsValid ? (
               <Text style={[styles.error, { color: theme.colors.danger }]}>
                 Enter valid payment amounts.

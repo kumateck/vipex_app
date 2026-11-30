@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -88,7 +89,11 @@ export function useShelfPickerUpdateColumns({
       header: 'Receiver',
       cell: ({ row }) => (
         <div className="space-y-1">
-          <div className="font-medium">{row.original.receiverName ?? '-'}</div>
+          <div className="flex flex-wrap items-center gap-2 font-medium">
+            {row.original.receiverName ?? '-'}
+            {row.original.callSender ? <CallSenderBadge /> : null}
+            {row.original.homeDeliveryRequested ? <strong>Home delivery</strong> : null}
+          </div>
           <div className="text-xs text-muted-foreground">{row.original.receiverPhone ?? '-'}</div>
           {row.original.secondReceiverName ? (
             <div className="text-xs text-muted-foreground">

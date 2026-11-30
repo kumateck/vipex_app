@@ -125,7 +125,9 @@ export function ParcelWaitingPickupPage() {
         onPickerStaffIdChange={dialog.setPickerStaffId}
         staffOptions={dialog.staffOptions}
         staffLocationName={context.cashierLocationName}
-        isPickupQueueEnabled={context.isPickupQueueEnabled}
+        isPickupQueueEnabled={
+          dialog.selectedParcel?.pickupQueueEnabled ?? context.isPickupQueueEnabled
+        }
         isPickupOtpRequired={context.isPickupOtpRequired}
         hasPickupQueue={dialog.hasPickupQueue}
         parcelDetails={dialog.parcelDetails}

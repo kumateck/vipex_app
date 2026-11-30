@@ -18,6 +18,8 @@ export type ThermalStickerTemplateProps = {
   receiverTelephone: string;
   receiverTelephone2?: string | null;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
+  sourceBranchName?: string | null;
   destinationBranchName: string;
   destinationLocationName: string;
   toBePaidCedis?: number;
@@ -38,6 +40,8 @@ export type PreparedThermalStickerTemplateProps = {
   receiverName: string;
   receiverTelephones: string;
   callSender?: boolean;
+  homeDeliveryRequested?: boolean;
+  sourceBranchName?: string | null;
   destinationBranchName: string;
   destinationLocationName: string;
   parcelContent?: string | null;

@@ -25,6 +25,7 @@ import { assertParcelFullyPaid } from '../parcel-payment-settlement';
 import { updateParcelRepo } from '../parcel-repositories/parcel-records.repository';
 import { assertNoOutstandingStorageForHandover } from '../storage-accrual-guards';
 import { getParcelStorageSettlementSvc } from './storage';
+import { isPickupQueueEnabledAtLocation } from '../../pickup-queues/location-settings';
 import type { DbExecutor } from '../parcel-repositories/parcel-repository.types';
 
 export type OfficePickupInput = {
@@ -76,7 +77,6 @@ export async function confirmOfficePickupInTransaction(
   const [branch] = await tx
     .select({
       requirePickupOtp: branches.requirePickupOtp,
-      usePickupQueue: branches.usePickupQueue,
     })
     .from(branches)
     .where(
@@ -87,12 +87,18 @@ export async function confirmOfficePickupInTransaction(
       ),
     );
   if (!branch) throw NotFound('Destination branch not found');
-  const queue = branch.usePickupQueue
+  const usePickupQueue = await isPickupQueueEnabledAtLocation(parcel, tx);
+  const queue = usePickupQueue
     ? await getPickupQueueByParcelAndDateRepo({ parcelId, queueDate: getPickupQueueDate() }, tx)
     : await getPickupQueueByParcelRepo(parcelId, tx);
-  if (branch.usePickupQueue && queue?.branchId !== branchId) {
+  if (
+    usePickupQueue &&
+    (queue?.branchId !== branchId || queue.locationId !== parcel.pickupLocationId)
+  ) {
     throw Conflict('Create a pickup queue ticket for this parcel before handover');
   }
+  if (usePickupQueue && queue?.holdComment)
+    throw Conflict('Resume this pickup queue ticket before handover');
   const assignedPicker = parcel.shelfPickerStaffId ?? queue?.pickerStaffId;
   if (assignedPicker) {
     if (assignedPicker !== input.confirmedBy)

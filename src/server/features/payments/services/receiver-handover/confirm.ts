@@ -2,7 +2,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, customers, parcels, ParcelStatus, pickupQueues } from '@/db/schemas';
 import { Conflict } from '@/server/utils/http-error';
-import { assertActiveSessionSvc } from '../../../cashiers/service';
+import {
+  recordReceiverDelegationWork,
+  resolveReceiverHandoverCashier,
+} from '../../../cashiers/receiver-delegation/handover';
 import { endPickupQueueForParcelSvc } from '../../../pickup-queues/service';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../../../shipments/parcel-delivery-reconciliation-guard';
 import { assertParcelFullyPaid } from '../../../shipments/parcel-payment-settlement';
@@ -23,11 +26,7 @@ export async function confirmSignedReceiverHandover(input: Action) {
     }
     const pending = getPending(parcel, input.handoverId);
     if (!pending.capture) throw Conflict('The customer must sign before you confirm receipt');
-    await assertActiveSessionSvc({
-      cashierId: input.actorId,
-      branchId: input.branchId,
-      executor: tx,
-    });
+    const cashierId = await resolveReceiverHandoverCashier(pending, input.actorId, tx);
     const [collector] = await tx
       .select({ id: customers.id })
       .from(customers)
@@ -66,7 +65,13 @@ export async function confirmSignedReceiverHandover(input: Action) {
     ) {
       throw Conflict('Payment, storage or the pickup ticket changed. Ask a supervisor to review.');
     }
-    const snapshot = await settlePendingReceiverPayments(parcel.id, pending, input.actorId, tx);
+    const snapshot = await settlePendingReceiverPayments(
+      parcel.id,
+      pending,
+      cashierId,
+      tx,
+      input.actorId,
+    );
     await assertParcelFullyPaid(parcel.id, tx);
     const confirmedAt = new Date();
     await tx
@@ -89,6 +94,7 @@ export async function confirmSignedReceiverHandover(input: Action) {
         },
       })
       .where(eq(parcels.id, parcel.id));
+    await recordReceiverDelegationWork(pending, parcel.id, input.actorId, 'confirmed', tx);
     await endPickupQueueForParcelSvc({ parcelId: parcel.id, endedBy: input.actorId }, tx);
     await tx.insert(auditLogs).values({
       companyId: input.companyId,
@@ -107,11 +113,17 @@ export async function confirmSignedReceiverHandover(input: Action) {
         capturedAt: pending.capture.capturedAt,
         source: pending.capture.source,
         paymentProcessedBy: pending.paymentPlan ? input.actorId : pending.requestedBy,
+        creditedCashierId: cashierId,
+        cashierSessionId: pending.delegation?.sessionId,
         paymentRequestedBy: pending.requestedBy,
         otpVerified: pending.otpVerified,
       },
     });
-    return { id: parcel.id, alreadyConfirmed: false };
+    return {
+      id: parcel.id,
+      alreadyConfirmed: false,
+      delegatedReceiverPayment: Boolean(pending.delegation),
+    };
   });
   signalReceiverHandoverChange(input);
   return result;

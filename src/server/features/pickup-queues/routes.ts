@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
+import { setPickupQueueHold } from './hold';
 import { UUID } from '@/server/schemas/common';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import {
@@ -13,7 +14,8 @@ export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
   .use(authPlugin)
   .get(
     '/branch/:branchId/active',
-    async ({ params }) => listActivePickupQueuesForBranchCtrl(params.branchId),
+    async ({ params, user }) =>
+      listActivePickupQueuesForBranchCtrl(params.branchId, user?.companyId ?? null),
     {
       params: t.Object({ branchId: UUID }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadParcels)],
@@ -22,9 +24,10 @@ export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
   )
   .get(
     '/branch/:branchId/cards',
-    async ({ params, query }) =>
+    async ({ params, query, user }) =>
       listActivePickupQueueCardsForBranchCtrl({
         branchId: params.branchId,
+        companyId: user?.companyId ?? null,
         paymentBucket: (query.paymentBucket as 'SP' | 'TP' | undefined) ?? null,
         todayOnly: query.todayOnly,
       }),
@@ -38,11 +41,33 @@ export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
       detail: { tags: ['Pickup Queues'], summary: 'List active pickup queue cards for a branch' },
     },
   )
-  .get('/parcel/:parcelId', async ({ params }) => getPickupQueueByParcelCtrl(params.parcelId), {
-    params: t.Object({ parcelId: UUID }),
-    beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadParcels)],
-    detail: { tags: ['Pickup Queues'], summary: 'Get pickup queue by parcel' },
-  })
+  .get(
+    '/parcel/:parcelId',
+    async ({ params, user }) =>
+      getPickupQueueByParcelCtrl(params.parcelId, user?.companyId ?? null),
+    {
+      params: t.Object({ parcelId: UUID }),
+      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadParcels)],
+      detail: { tags: ['Pickup Queues'], summary: 'Get pickup queue by parcel' },
+    },
+  )
+  .patch(
+    '/:id/hold',
+    ({ params, body, user }) =>
+      setPickupQueueHold({
+        queueId: params.id,
+        companyId: user?.companyId ?? '',
+        branchId: user?.branchId ?? '',
+        actorId: user!.sub,
+        comment: body.comment,
+      }),
+    {
+      params: t.Object({ id: UUID }),
+      body: t.Object({ comment: t.Union([t.String({ minLength: 1, maxLength: 500 }), t.Null()]) }),
+      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanCreatePickupQueue)],
+      detail: { tags: ['Pickup Queues'], summary: 'Place a queue ticket on hold or resume it' },
+    },
+  )
   .post(
     '/',
     async ({ body, user }) => {
@@ -56,6 +81,7 @@ export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
           sendSms?: boolean;
         }),
         queuedBy: authUser.sub,
+        scope: { companyId: authUser.companyId ?? null, branchId: authUser.branchId ?? null },
       });
     },
     {
