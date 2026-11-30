@@ -5,6 +5,7 @@ import type { ParcelReceivingOffice } from './receiving-office';
 
 export type ReceiverCashierSignature =
   | { source: 'touchscreen'; signatureImage: string }
+  | { source: 'wacom'; signatureImage: string }
   | { source: 'topaz'; signatureImage: string; sigString: string };
 
 export type PendingReceiverHandoverRow = ParcelHandoverNoteIndicator &
@@ -40,9 +41,13 @@ export function isReceiverCashierSignature(signature: ReceiverCashierSignature) 
   if (signature.source === 'touchscreen')
     return isHandoverSignature(signature.signatureImage, true);
   const png = signature.signatureImage;
+  if (
+    png.length > MAX_HANDOVER_SIGNATURE_LENGTH ||
+    !/^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUg[A-Za-z0-9+/]+={0,2}$/.test(png)
+  )
+    return false;
+  if (signature.source === 'wacom') return true;
   return (
-    png.length <= MAX_HANDOVER_SIGNATURE_LENGTH &&
-    /^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUg[A-Za-z0-9+/]+={0,2}$/.test(png) &&
     signature.sigString.length <= MAX_HANDOVER_SIGNATURE_LENGTH &&
     /^(?:[0-9a-f]{2}){8,}$/i.test(signature.sigString)
   );

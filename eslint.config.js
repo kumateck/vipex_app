@@ -17,6 +17,7 @@ export default [
       '**/coverage/**',
       'bun.lockb',
       'scripts/generate-routes.ts',
+      'apps/web/public/vendor/wacom-stu/**',
     ],
   },
   {
