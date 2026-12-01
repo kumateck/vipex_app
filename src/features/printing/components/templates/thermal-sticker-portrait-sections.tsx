@@ -1,79 +1,72 @@
 import {
-  portraitDestinationFontSize,
-  portraitLocationFontSize,
-} from './thermal-sticker-font-size.utils';
+  portraitStickerContactSize,
+  portraitStickerDestinationSize,
+  portraitStickerPhoneLines,
+} from '@/shared/printing';
 
-export function DestinationRow({
-  branch,
+export function PortraitStickerRoute({
+  destination,
   location,
+  source,
 }: {
-  branch?: string | null;
-  location?: string | null;
+  destination: string;
+  location: string;
+  source?: string | null;
 }) {
   return (
-    <div
-      style={{
-        minWidth: 0,
-        borderTop: '0.35mm solid #111',
-        padding: '0.5mm 0 0.6mm',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.25fr 0.75fr',
-          gap: '1.2mm',
-          alignItems: 'start',
-          minWidth: 0,
-        }}
-      >
-        <StickerRowContent label="Destination" value={branch} scale="large" />
-        <StickerRowContent label="Location" value={location} />
+    <section className="vpx-sticker-route">
+      <div>
+        <div className="vpx-sticker-label">Destination</div>
+        <div
+          className="vpx-sticker-destination"
+          style={{ fontSize: portraitStickerDestinationSize(destination) }}
+        >
+          {destination?.trim() || '-'}
+        </div>
       </div>
-    </div>
+      <div>
+        <div className="vpx-sticker-label">Location</div>
+        <div className="vpx-sticker-location">{location?.trim() || '-'}</div>
+      </div>
+      {source?.trim() ? (
+        <div className="vpx-sticker-source">
+          <div className="vpx-sticker-label">Source branch</div>
+          <div className="vpx-sticker-source-value">{source.trim()}</div>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
-function StickerRowContent({
+export function PortraitStickerContact({
   label,
-  value,
-  scale = 'normal',
+  name,
+  telephones,
+  callSender,
 }: {
-  label: string;
-  value?: string | null;
-  scale?: 'normal' | 'large';
+  label: 'Receiver' | 'Sender';
+  name: string;
+  telephones: string;
+  callSender?: boolean;
 }) {
-  const displayValue = value?.trim() || '-';
-  const fontSize =
-    scale === 'large'
-      ? portraitDestinationFontSize(displayValue)
-      : portraitLocationFontSize(displayValue);
+  const [primaryPhone, secondaryPhone] = portraitStickerPhoneLines(telephones);
 
   return (
-    <div style={{ minWidth: 0 }}>
-      <div
-        style={{
-          fontSize: '2mm',
-          fontWeight: 700,
-          lineHeight: 1.15,
-          textTransform: 'uppercase',
-        }}
-      >
-        {label}
+    <div>
+      <div className="vpx-sticker-contact-heading">
+        <span className="vpx-sticker-label">{label}</span>
+        {callSender ? (
+          <span className="vpx-sticker-cs" title="Call sender before handing parcel to receiver">
+            CS
+          </span>
+        ) : null}
       </div>
-      <div
-        style={{
-          fontSize,
-          fontWeight: 800,
-          lineHeight: scale === 'large' ? 1 : 1.1,
-          overflowWrap: 'anywhere',
-          ...(scale === 'normal'
-            ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
-            : {}),
-        }}
-      >
-        {displayValue}
+      <div className="vpx-sticker-name" style={{ fontSize: portraitStickerContactSize(name) }}>
+        {name?.trim() || '-'}
+      </div>
+      <div className="vpx-sticker-phones">
+        <div>{primaryPhone}</div>
+        {secondaryPhone ? <div>{secondaryPhone}</div> : null}
       </div>
     </div>
   );

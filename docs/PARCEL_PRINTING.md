@@ -114,57 +114,44 @@ and on paper for one and multiple copies; check that the QR code and header rema
 
 ### Portrait sticker layout
 
-The free header space immediately beneath **VIP PARCEL** prints
-**Complaints: +233 27 501 9133**, **Cashier: <name>**, and **Date: <date and time>**.
-Browser/desktop stickers use the authenticated printing operator's name and the print job's
-existing issue timestamp, formatted in Ghana time. Mobile booking and self-service sticker
-attempts attach the signed-in operator and the current print-attempt time in Ghana time; retries
-refresh those details without recreating the booking. Missing issuer metadata displays `-`.
-Names are escaped in mobile HTML and React text; longer cashier names use smaller text and only
-exceptionally long names are ellipsized within the header width.
+Web, desktop, and mobile render the portrait sticker on **90 × 92 mm** artwork with a 5.5 mm
+inset. The header contains the emblem, wordmark, complaints number, operator, issue time in
+Ghana time, and a 21 mm tracking QR footprint with a white quiet zone. Reprints show
+**DUPLICATE** in the header. Missing issuer metadata shows `-`. Longer cashier names shrink
+and can end in an ellipsis.
+Web and desktop use the active operator and print job timestamp. Mobile booking and related
+self-service attempts use the signed-in operator and current print-attempt time on each retry.
 
-The portrait artwork remains **90 × 92 mm** with its existing **22 mm** header row and unchanged
-QR footprint. No footer, extra row, margin, paper size or extra page is added. DUPLICATE remains
-inside the header beneath these details. The landscape variant keeps its 210 × 69 mm artwork
-and stacks its emblem/brand within the left column so the issuer details do not overlap routing.
-Browser/desktop paper/printer profiles, copies, payment verification and print-usage gates are
-unchanged. Mobile keeps one 90 × 92 mm page per requested copy.
+The first row below the header puts the **destination** first, with pickup location and source
+branch alongside it. The payment strip shows **PAID**, **CREDIT**, or **TO BE PAID** and includes the
+amount and payment note when the receiver owes a balance. **HOME DELIVERY** appears below the
+payment status for home deliveries. Receiver and sender print side by side, with each available
+telephone on a separate line. The **CS** mark appears beside the receiver heading when enabled.
 
-QA: inspect paid, credit, to-be-paid and duplicate portrait labels; check the complaints number,
-operator name and Ghana date/time below the wordmark. Repeat with a long operator name, a long
-receiver name and mobile/self-service copies. Verify the QR and parcel-details row remain visible,
-the label remains on one sheet, and two requested mobile copies produce exactly two pages. Check
-landscape header separation. Automated template/HTML and date-format tests cover the text and
-escaping; physical PDF previews check page counts, dimensions and overflow. A branch printer
-sample remains the final driver/stock check.
+**Parcel Details** has a dedicated 21.2 mm full-width section. The description wraps and uses
+smaller type for dense text. Pickup locations can wrap across four lines. Destination, source
+branch and contact names can wrap across two lines. Longer values can end in an ellipsis. The
+saved values remain complete. Blank location, contact and detail values show `-`, and a missing
+source branch is omitted. Mobile prints one label per requested copy and validates the copy
+count before generating HTML. Landscape stickers keep their existing layout, including the
+single-line location with ellipsis when needed.
 
-The 90 x 92 mm portrait sticker (browser/desktop and mobile print dialog) sizes its payment
-status and receiver blocks to their content, and the destination, sender, sender telephone,
-and parcel details rows to their content, so no value is clipped by a border line. Every label
-and value line has at least 1.1x line spacing and about 0.5 mm padding from the borders. The
-receiver name prints at 5 mm for names up to 12 characters, stepping down to 4.4 mm, 3.8 mm,
-and 3.2 mm for longer names, so the receiver telephone always prints in full beneath it. The
-to-be-paid amount prints at 4 mm with space above the payment note. Location names longer than
-10 characters print smaller. Sticker locations always occupy a single line, truncating with an
-ellipsis when they exceed the available column width. This applies to portrait and landscape
-browser/desktop stickers (including reprints), and mobile stickers, including self-service
-completion. The saved location name remains complete. The header is 22 mm with a 21 mm QR code.
-QA: print portrait to-be-paid and paid stickers with a short receiver name (`ADU EVANS`), a
-long receiver name (23+ characters), a long sender name, a two-word location, and a long
-destination, with and without the CS mark; confirm no text touches or is cut by a border line
-on browser, desktop, and mobile output.
-Also print short, blank, and long locations such as `Suame Mbrom VIP Bus Station Behind the Goil
-Filling Station` on original/reprinted portrait and landscape stickers and mobile copies. Verify
-the location stays on one line, long names end with an ellipsis, blank names show `-`, and the
-destination, sender, telephone, and parcel details remain visible.
+QA: preview and print paid, credit and to-be-paid labels on web, desktop and mobile, including
+mobile self-service and an original and duplicate copy. Use a 255-character parcel description
+with a long pickup location and receiver name, two phones per contact where available, plus
+**HOME DELIVERY** and **CS**. Check the last description line, the phone numbers, blanks in older
+records, the QR scan, and the print display of unusually long names or locations. Confirm
+that two mobile copies produce two complete pages and print a physical sample on branch stock.
+Automated coverage in `thermal-sticker-template.test.tsx`, `portrait-sticker-text.test.ts`, and
+`sticker-html.test.ts` covers content sections, compact type, separate telephone numbers, and
+long descriptions, as well as copy and payment validation.
 
 ## QR codes and logos in print documents
 
-All web/desktop receipt and parcel-sticker QR codes use inline SVG with a white quiet zone and
-black modules. Their artwork survives HTML serialization for desktop single, parallel, automatic,
-home-delivery, and duplicate/reprint jobs; a canvas element alone does not carry its pixels into a
-separate document. Tracking URLs and existing QR dimensions remain unchanged. The on-screen
-branded QR variant retains its existing rendering.
+All web/desktop receipt and parcel-sticker QR codes and mobile portrait sticker QR codes use
+inline SVG with a white quiet zone and black modules. The SVG travels with serialized desktop
+print jobs, including single, parallel, automatic, home-delivery, and duplicate jobs. Mobile
+embeds the SVG directly in the native print document. Each code carries the parcel tracking URL.
 
 Receipt, sticker, and printable-report headers embed the existing Vipex PNG artwork as a data URI.
 The print window does not need to resolve a relative web asset path or fetch the logo over the
@@ -176,8 +163,8 @@ QA: preview and serialize paid/unpaid A5 receipts, partial payments, duplicates,
 58/80 mm roll receipts, and portrait/landscape stickers; assert each QR has vector modules and each
 header has an embedded logo. Open the serialized document without an app origin and verify logo
 loading and scan each QR to the exact tracking URL. Test failed and delayed image loads. Physical
-printer/driver and QR-scan acceptance still require a branch hardware test. Mobile native sticker
-artwork already uses embedded logos/QR markup and is unaffected by this fix.
+printer/driver and QR-scan acceptance still require a branch hardware test. Include an original
+and a duplicate from the mobile native print dialog in that test.
 
 ## Xprinter browser-style receipts
 
