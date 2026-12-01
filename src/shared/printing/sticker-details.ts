@@ -1,4 +1,5 @@
 export const STICKER_COMPLAINTS_LINE = 'Complaints: +233 27 501 9133';
+export const STICKER_PAYMENT_DUE_NOTE = 'PLEASE NOTE: PAYMENT DUE UPON RECEIPT OF PARCEL.';
 
 export function formatStickerDateTime(value: Date | string) {
   const date = value instanceof Date ? value : new Date(value);
