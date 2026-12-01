@@ -61,29 +61,37 @@ describe('mobile to-be-paid sticker', () => {
   });
   test('prints each requested copy with a scannable QR and escaped customer data', () => {
     const html = buildMobileStickerHtml(sticker);
-    expect(html.match(/class="sticker"/g)).toHaveLength(2);
+    expect(html.match(/class="portrait-parcel-sticker"/g)).toHaveLength(2);
     expect(html).toContain('PLEASE NOTE: PAYMENT DUE UPON RECEIPT OF PARCEL.');
-    expect(html).toContain('class="receiver"');
-    expect(html).toContain('class="destination"');
+    expect(html).toContain('class="vpx-sticker-contacts"');
+    expect(html).toContain('class="vpx-sticker-route"');
     expect(html).toContain('TO BE PAID');
     expect(html).toContain('GHS 40.00');
     expect(html).toContain('Ada &amp; Co');
     expect(html).toContain('&lt;Ben&gt;');
     expect(html).not.toContain('<Ben>');
-    expect(html).toContain('class="qr"');
+    expect(html.match(/aria-label="Parcel tracking QR code"/g)).toHaveLength(2);
+    expect(html).toMatch(/<path d="M[^"]+" fill="#000" shape-rendering="crispEdges"/);
   });
 
-  test('sizes the receiver name so the receiver phone is never pushed out of the block', () => {
-    const short = buildMobileStickerHtml({ ...sticker, receiverName: 'ADU EVANS', copies: 1 });
-    const long = buildMobileStickerHtml({
+  test('keeps long parcel details in their own section and stacks secondary phones on every copy', () => {
+    const parcelDetails = 'W'.repeat(254) + '&';
+    const html = buildMobileStickerHtml({
       ...sticker,
-      receiverName: 'JOSEMARIAM ABENA APPIAH',
-      copies: 1,
+      receiverName: 'Nana Akosua Owusu Mensah',
+      receiverPhone: '0550000000 / 0551111111',
+      destinationLocation: 'Suame Mbrom VIP Bus Station Behind the Goil Filling Station',
+      parcelDetails,
+      homeDeliveryRequested: true,
+      duplicate: true,
     });
-    expect(short).toContain('class="receiver-name" style="font-size:5mm"');
-    expect(long).toContain('class="receiver-name" style="font-size:3.8mm"');
-    expect(long).toContain('0550000000');
-    expect(long).not.toContain('grid-template-rows:25mm 12.5mm 18mm');
+    expect(html.match(/class="vpx-sticker-details"/g)).toHaveLength(2);
+    expect(html.match(/class="vpx-sticker-description" style="font-size:1.95mm"/g)).toHaveLength(2);
+    expect(html).toContain(parcelDetails.replace('&', '&amp;'));
+    expect(html).toContain('<div>0550000000</div><div>0551111111</div>');
+    expect(html).toContain('Suame Mbrom VIP Bus Station Behind the Goil Filling Station');
+    expect(html).toContain('HOME DELIVERY');
+    expect(html).toContain('DUPLICATE');
   });
 
   test.each([0, -1, 1.5, Number.POSITIVE_INFINITY])('rejects invalid copy count', (copies) => {
@@ -92,9 +100,9 @@ describe('mobile to-be-paid sticker', () => {
 
   test('marks CS on each copy without hiding receiver details', () => {
     const html = buildMobileStickerHtml({ ...sticker, callSender: true });
-    expect(html.match(/<span class="cs">CS<\/span>/g)).toHaveLength(2);
+    expect(html.match(/<span class="vpx-sticker-cs">CS<\/span>/g)).toHaveLength(2);
     expect(html).toContain('&lt;Ben&gt;');
     expect(html).toContain('0550000000');
-    expect(buildMobileStickerHtml(sticker)).not.toContain('<span class="cs">CS</span>');
+    expect(buildMobileStickerHtml(sticker)).not.toContain('<span class="vpx-sticker-cs">CS</span>');
   });
 });
