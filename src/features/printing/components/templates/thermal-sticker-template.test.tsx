@@ -22,6 +22,32 @@ const baseProps = {
 };
 
 describe('ThermalStickerTemplate', () => {
+  test('keeps the full portrait description below compact routing, payment and contacts', () => {
+    const parcelDetails = '襪'.repeat(255);
+    const markup = renderToStaticMarkup(
+      <ThermalStickerTemplate
+        {...baseProps}
+        sourceBranchName="Accra"
+        destinationLocationName="Suame Mbrom VIP Bus Station Behind the Goil Filling Station"
+        receiverTelephone2="0551111111"
+        paymentStatusLabel="TO BE PAID"
+        toBePaidCedis={45}
+        homeDeliveryRequested
+        callSender
+        duplicate
+        parcelDetails={parcelDetails}
+      />,
+    );
+    expect(markup).toMatch(
+      /<section class="vpx-sticker-route".*<section class="vpx-sticker-payment".*<section class="vpx-sticker-contacts".*<section class="vpx-sticker-details"/,
+    );
+    expect(markup).toContain('Suame Mbrom VIP Bus Station Behind the Goil Filling Station');
+    expect(markup).toContain('<div>0500000000</div><div>0551111111</div>');
+    expect(markup).toContain('HOME DELIVERY');
+    expect(markup).toContain('GHS 45.00');
+    expect(markup).toContain(`style="font-size:1.95mm">${parcelDetails}</div>`);
+  });
+
   test.each(['portrait', 'landscape'] as const)(
     'prints complaint contact, cashier and issue time under the %s wordmark',
     (orientation) => {

@@ -1,23 +1,5 @@
 import { useMemo } from 'react';
-import qrcode from 'qrcode-generator';
-
-function buildQrPath(value: string, size: number, quietZone: number) {
-  const qr = qrcode(0, 'Q');
-  qr.addData(value);
-  qr.make();
-  const count = qr.getModuleCount();
-  const margin = Math.max(4, (quietZone * count) / size);
-  const segments: string[] = [];
-  for (let row = 0; row < count; row++) {
-    for (let col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) segments.push(`M${col} ${row}h1v1h-1z`);
-    }
-  }
-  return {
-    path: segments.join(''),
-    viewBox: `${-margin} ${-margin} ${count + margin * 2} ${count + margin * 2}`,
-  };
-}
+import { buildPrintQrPath } from '@/shared/printing';
 
 export function PrintQrCode({
   value,
@@ -28,7 +10,7 @@ export function PrintQrCode({
   size: number;
   quietZone: number;
 }) {
-  const qr = useMemo(() => buildQrPath(value, size, quietZone), [value, size, quietZone]);
+  const qr = useMemo(() => buildPrintQrPath(value, size, quietZone), [value, size, quietZone]);
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
