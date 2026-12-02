@@ -1,0 +1,28 @@
+# Production performance assessment
+
+Operations reports a shared four-vCPU, 8 GB DigitalOcean host, about 150 concurrent users,
+90–100% peak CPU and a 15-minute load average of 6.29. These figures describe the incident
+reported in the brief. The deployed image, container limits, active application mix, CPU steal,
+and database time share require a matched production capture. The promotion workflow names
+`vipex_app_prod`. Confirm the actual running container before collecting metrics.
+
+The application serves the SPA and Elysia from one Bun process. The API, periodic jobs and
+Postgres.js pool share that process's resource budget. PostgreSQL executes on the database host
+and needs a separate budget. Redis, when configured, supplies general cache and rate limits.
+PostgreSQL remains authoritative for self-service sessions, recovery receipts and bookings.
+
+```mermaid
+flowchart LR
+    Public[Public booking] --> App[Bun and Elysia]
+    Staff[Staff clients] --> App
+    App --> Pool[Shared Postgres.js pool]
+    App --> Redis[Optional Redis cache]
+    Worker[Bounded cleanup timer] --> Pool
+    Pool --> PG[PostgreSQL]
+```
+
+Existing performance protections include parcel indexes (`0083`, `0088`), paginated operational
+lists, immutable booking references, destination-option cache reuse in RTK Query, and a combined
+pool with JIT and parallel gather disabled. Source history attributes those planner settings to
+a production JIT delay and a shared-memory failure. Validate them against future production
+captures before experimenting with changes.

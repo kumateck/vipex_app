@@ -1,30 +1,51 @@
-import { sweepExpiredSelfServiceDraftsSvc } from './drafts.service';
-import { sweepExpiredSelfServiceSessions } from './session-store';
+import { logger } from '@/server/utils/logger';
+import { positiveEnvInteger } from '@/server/utils/positive-env-integer';
+import { sweepExpiredSelfServiceBatch } from './expiry-cleanup.repository';
 
-const SWEEP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+export function startSelfServiceDraftExpirySweep() {
+  const intervalMs =
+    positiveEnvInteger(process.env, 'SELF_SERVICE_CLEANUP_INTERVAL_SECONDS', {
+      defaultValue: 60,
+      min: 10,
+      max: 3600,
+    }) * 1000;
+  const batchSize = positiveEnvInteger(process.env, 'SELF_SERVICE_CLEANUP_BATCH_SIZE', {
+    defaultValue: 250,
+    max: 2000,
+  });
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: Promise<void>;
 
-let started = false;
+  async function run() {
+    const startedAt = performance.now();
+    try {
+      const result = await sweepExpiredSelfServiceBatch(batchSize);
+      if (result && (result.drafts || result.sessions)) {
+        logger.info(
+          { ...result, durationMs: Math.round(performance.now() - startedAt) },
+          'self-service-cleanup',
+        );
+      }
+    } catch (error) {
+      logger.warn(
+        { code: error instanceof Error && 'code' in error ? error.code : undefined },
+        'self-service-cleanup-failed',
+      );
+    } finally {
+      if (!stopped) {
+        timer = setTimeout(() => {
+          pending = run();
+        }, intervalMs);
+        (timer as unknown as { unref?: () => void }).unref?.();
+      }
+    }
+  }
 
-// Both deletions are idempotent across server instances. Expiry is enforced on
-// every request even if this cleanup timer is delayed or the server is offline.
-export function startSelfServiceDraftExpirySweep(): void {
-  if (started) return;
-  started = true;
-
-  const runSweep = () => {
-    sweepExpiredSelfServiceSessions().catch((error) => {
-      console.error('[self-service] Failed to sweep expired sessions', error);
-    });
-    sweepExpiredSelfServiceDraftsSvc().catch((error) => {
-      console.error('[self-service] Failed to sweep expired drafts', error);
-    });
+  pending = run();
+  return async () => {
+    stopped = true;
+    clearTimeout(timer);
+    await pending;
   };
-
-  runSweep();
-  const interval = setInterval(runSweep, SWEEP_INTERVAL_MS) as unknown as {
-    unref?: () => void;
-  };
-  // Don't let the sweep keep the process alive on its own (matters for tests
-  // and graceful shutdown, which don't run through the long-lived server).
-  interval.unref?.();
 }

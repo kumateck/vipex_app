@@ -4,6 +4,7 @@ import { swaggerPlugin } from './plugins/swagger';
 import { requestId } from './middlewares/requestId';
 import { logger } from './middlewares/logger';
 import { auditTrail } from './middlewares/audit-trail';
+import { withRequestAdmission } from './middlewares/request-admission';
 import { errorHandler } from './middlewares/error-handler';
 import { errorMonitorPlugin } from './services/observability/error-monitor/plugin';
 import { rateLimit } from './middlewares/rate-limit';
@@ -67,7 +68,6 @@ import { mobileUpdatesRoutes } from './features/mobile-updates/routes';
 import { momoRoutes } from './features/momo/routes';
 import { selfServicePublicRoutes } from './features/self-service/public.routes';
 import { selfServiceAgentRoutes } from './features/self-service/agent.routes';
-import { startSelfServiceDraftExpirySweep } from './features/self-service/expiry-sweep';
 import { startBookingReferenceCapacityMonitor } from './features/booking-references';
 import { publicContactRoutes, customerContactRoutes } from './features/public-contact';
 import { publicTrackingRoutes } from './features/public-tracking/public-tracking.routes';
@@ -173,7 +173,6 @@ export const app = new Elysia()
     };
   });
 
-startSelfServiceDraftExpirySweep();
 startBookingReferenceCapacityMonitor();
 
-export const apiFetch = app.handle;
+export const apiFetch = withRequestAdmission(app.handle);

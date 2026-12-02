@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { resolveDatabasePoolSettings } from '@/db/pool-settings';
 
 describe('parcel search performance safeguards', () => {
   test('registers the search index migration after 0082', async () => {
@@ -23,11 +24,11 @@ describe('parcel search performance safeguards', () => {
   test('disables PostgreSQL JIT for the shared app connection', async () => {
     // JIT compilation measured at 5.0s of a 5.7s parcel search in production.
     const config = await Bun.file('src/db/config.ts').text();
-    expect(config).toContain("jit: 'off'");
+    expect(config).toContain('...resolveDatabasePoolSettings(process.env)');
+    expect(resolveDatabasePoolSettings({}).connection.jit).toBe('off');
   });
 
-  test('avoids parallel-query shared-memory exhaustion on app connections', async () => {
-    const config = await Bun.file('src/db/config.ts').text();
-    expect(config).toContain("max_parallel_workers_per_gather: '0'");
+  test('avoids parallel-query shared-memory exhaustion on app connections', () => {
+    expect(resolveDatabasePoolSettings({}).connection.max_parallel_workers_per_gather).toBe('0');
   });
 });

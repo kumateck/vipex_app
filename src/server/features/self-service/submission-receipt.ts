@@ -16,6 +16,19 @@ type Receipt = {
 const receiptKey = (token: string) =>
   `self-service:submission:${createHash('sha256').update(token).digest('hex')}`;
 
+export async function recoverSubmittedDraft(
+  error: unknown,
+  token: string,
+  branchId: string,
+  fingerprint: string,
+): Promise<SubmissionResult> {
+  if (error && typeof error === 'object' && 'status' in error && error.status === 410) {
+    const receipt = await readSubmittedDraft(token, branchId, fingerprint);
+    if (receipt) return receipt;
+  }
+  throw error;
+}
+
 export async function readSubmittedDraft(
   token: string,
   branchId: string,

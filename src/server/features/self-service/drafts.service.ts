@@ -22,7 +22,6 @@ import type { AuthUser } from '@/server/plugins/auth';
 import {
   cancelSelfServiceDraftRepo,
   claimSelfServiceDraftRepo,
-  deleteExpiredSelfServiceDraftsRepo,
   getSelfServiceDraftRepo,
   listSelfServiceDraftsForBranchRepo,
   markSelfServiceDraftCompletedRepo,
@@ -33,7 +32,6 @@ import { resolveCompletedCallSender } from './draft-completion-call-sender';
 
 export async function listSelfServiceDraftsSvc(agentUser: AuthUser) {
   if (!agentUser.companyId || !agentUser.branchId) throw Forbidden('Branch context is required');
-  await deleteExpiredSelfServiceDraftsRepo();
   const drafts = await listSelfServiceDraftsForBranchRepo({
     companyId: agentUser.companyId,
     branchId: agentUser.branchId,
@@ -47,8 +45,11 @@ async function getOwnedDraft(id: string, agentUser: AuthUser) {
   const draft = await getSelfServiceDraftRepo(id, agentUser.companyId);
   if (!draft) throw NotFound('Draft not found');
   if (draft.branchId !== agentUser.branchId) throw Forbidden('Draft belongs to a different branch');
-  if (draft.expiresAt.getTime() < Date.now() && draft.status !== SelfServiceDraftStatus.COMPLETED) {
-    throw NotFound('This draft has expired and was removed');
+  if (
+    draft.expiresAt.getTime() <= Date.now() &&
+    draft.status !== SelfServiceDraftStatus.COMPLETED
+  ) {
+    throw NotFound('This draft has expired');
   }
   return draft;
 }
@@ -248,8 +249,4 @@ export async function cancelSelfServiceDraftSvc(id: string, reason: string, agen
   });
   if (!cancelled) throw Conflict('The draft changed. Refresh and try again.');
   return cancelled;
-}
-
-export async function sweepExpiredSelfServiceDraftsSvc(): Promise<number> {
-  return deleteExpiredSelfServiceDraftsRepo();
 }
