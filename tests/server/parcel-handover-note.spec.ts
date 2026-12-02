@@ -51,24 +51,18 @@ describe('critical parcel handover notes', () => {
     if (fixture) await fixture.cleanup();
   });
 
-  const newParcel = async (status: number, destination = destinationId) => {
-    const row = await fixture.parcel();
-    await db
-      .update(parcels)
-      .set({ status, destinationId: destination })
-      .where(eq(parcels.id, row.id));
-    return row;
-  };
+  const newParcel = (status: number, destination = destinationId, bookingCode?: string) =>
+    fixture.parcel(undefined, {
+      status,
+      destinationId: destination,
+      ...(bookingCode === undefined ? {} : { bookingCode }),
+    });
   const save = (id: string, note = 'Call the sender before handing over the parcel.') =>
     saveParcelHandoverNote({ id, note, expectedNote: null, user: sourceUser() });
 
   test('source saves an audited note and the destination can find and read it before arrival', async () => {
     const row = await newParcel(ParcelStatus.IN_TRANSIT);
-    const sibling = await newParcel(ParcelStatus.IN_TRANSIT);
-    await db
-      .update(parcels)
-      .set({ bookingCode: row.bookingCode })
-      .where(eq(parcels.id, sibling.id));
+    const sibling = await newParcel(ParcelStatus.IN_TRANSIT, destinationId, row.bookingCode);
     const saved = await save(row.id, '  Verify the receiver’s reference first.  ');
     expect(saved).toEqual({
       note: 'Verify the receiver’s reference first.',
