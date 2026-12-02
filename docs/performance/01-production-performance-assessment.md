@@ -6,6 +6,17 @@ reported in the brief. The deployed image, container limits, active application 
 and database time share require a matched production capture. The promotion workflow names
 `vipex_app_prod`. Confirm the actual running container before collecting metrics.
 
+## Quiet evening snapshot
+
+The operator reported low traffic when collecting the snapshot on 2 December 2026 at
+18:52:50 UTC (18:52:50 in Accra). Load averages were 1.32, 1.72 and 1.85 over one, five and
+15 minutes. The two live `vmstat` samples reported 95% idle CPU and zero measured I/O wait,
+steal or swap activity. The first row was a since-boot average. The `vipex_app_prod` container
+reported 2.28% CPU and 218.4 MiB of memory against Docker's displayed 7.759 GiB limit. It was
+running with no recorded restarts or out-of-memory kill. The Docker I/O totals are cumulative.
+This capture establishes a quiet reference point. Peak traffic, PostgreSQL waits and container
+limit configuration need their own measurements.
+
 The application serves the SPA and Elysia from one Bun process. The API, periodic jobs and
 Postgres.js pool share that process's resource budget. PostgreSQL executes on the database host
 and needs a separate budget. Redis, when configured, supplies general cache and rate limits.

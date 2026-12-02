@@ -15,6 +15,9 @@ Capture quiet and peak snapshots with comparable intervals. Pair restart and sta
 before subtracting counters. Confirm cgroup CPU, memory pressure, steal, I/O wait, and the actual
 container/image. Check Redis presence by printing only a boolean for `process.env.REDIS_URL`
 inside the verified container. Compare the findings with app workload samples and access volume.
+Label a low-traffic evening sample as the quiet window. Record one start and one end sample
+for each window with UTC timestamps and a note about the workload. The first `vmstat` CPU line
+is averaged since boot. Use the following interval lines for the snapshot comparison.
 
 Map query IDs to known repository paths in staging. Use plain `EXPLAIN` for approved production
 queries with typed synthetic parameters. Setting `VIPEX_DIAGNOSTICS_EXPLAIN=1` includes plain

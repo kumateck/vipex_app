@@ -17,3 +17,12 @@ No schema migration is required for this pass. Promote only an independently ver
 approval, during an agreed window. The promotion workflow recreates its container and does not
 perform a zero-downtime cutover. Verify health and smoke test booking, receiving, cashier and
 pickup immediately after promotion.
+
+## Staging-only parcel index trial
+
+On approved isolated staging, use `psql -X -f ops/performance/parcel-destination-order-candidate.sql`
+outside a transaction. Check `pg_index.indisvalid` and `indisready` for
+`parcels_company_destination_status_created_id_idx`. A cancelled build can leave an invalid index.
+If that happens, remove it with `DROP INDEX CONCURRENTLY` outside a transaction before retrying.
+Record disk use, table write latency and WAL alongside queue p95. Remove the test index with the
+same concurrent drop command between comparisons. Production adoption requires separate approval.

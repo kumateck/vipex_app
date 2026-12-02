@@ -27,3 +27,18 @@ and relationship cardinality preserve results. Exact-count callers keep the exis
 No schema migration is needed for this pass. Any later large-table index needs a measured plan,
 write/storage budget and a documented `CREATE INDEX CONCURRENTLY` rollout outside the transaction
 used by the normal migration runner. Test with six, eight and ten connections at the same workload.
+
+## Destination queue ordering trial
+
+The local baseline used the actual parcel-list projection and exact count. The existing
+destination/status index found 8,573 awaiting-pickup rows. PostgreSQL scanned those candidates
+before returning the first 20 projected rows. A partial index on
+`(company_id, destination_id, status, created_at, id) WHERE NOT is_deleted` let the ordered
+projection stop after 20 and helped the cashier list stop evaluating the payment filter once
+the page was full. The exact cashier count still evaluated the filter across the full scope.
+Code scans were already selective on the existing booking, tracking and return indexes.
+
+The trial index used 5.45 MiB for 50,000 synthetic parcels, about 114 bytes per eligible row on
+that dataset. Each new or changed eligible row can add index maintenance work. Measure write
+throughput, WAL, index size and disk headroom on larger staging data before considering adoption.
+The trial is outside the Drizzle journal. [Measured results](11-performance-benchmark-results.md)

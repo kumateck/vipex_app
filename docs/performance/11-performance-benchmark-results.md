@@ -21,3 +21,30 @@ A separate five-second loopback smoke run started 25 simulated public clients an
 34 successful draft submissions and two successful replay checks across 206 HTTP responses.
 All returned HTTP 200. The harness checks that each sampled replay returns its original draft ID.
 This verifies the HTTP scenario and is too short and small for a capacity claim.
+
+## Parcel list and candidate index
+
+PostgreSQL 18.1 ran the existing Drizzle parcel-list repository on 50,000 synthetic parcels
+distributed across five destinations. Each scenario used a 20-row first page and 20 timed calls
+per version. The baseline and candidate shared one dataset. Row IDs, order and exact totals
+matched across all six scenarios. The timing includes both SQL statements and app overhead.
+
+| Scenario                               |  Baseline p95 |  Candidate p95 |  Page SQL execution time from EXPLAIN, before → after |
+| -------------------------------------- | ------------: | -------------: | ----------------------------------------------------: |
+| Awaiting Pickup                        |      78.22 ms |       56.37 ms |                                       48.05 → 0.63 ms |
+| Receiver cashier collection filter     |     104.84 ms |       20.64 ms |                                       97.34 → 0.67 ms |
+| Sender name search                     |      41.22 ms |       42.31 ms |                                       12.74 → 2.25 ms |
+| Exact booking, tracking or return code | 9.68–11.18 ms | 10.36–10.53 ms | Each below 0.34 ms at baseline and with the candidate |
+
+The sender name search still paid for the broad count and showed no end-to-end improvement.
+The cashier count SQL remained about 20 ms. These synthetic results support a staging trial
+for the two ordered queues. They do not establish a production bottleneck or a capacity result.
+
+To reproduce on an isolated temporary PostgreSQL Unix socket, migrate the disposable database
+`vipex_parcel_perf_local`, then set `NODE_ENV=test` and both database URLs to
+`postgres:///vipex_parcel_perf_local`. Run
+`PERFORMANCE_TRY_PARCEL_LIST_INDEX=1 bun scripts/performance/benchmark-parcel-list.ts`.
+`PERFORMANCE_PARCEL_ROWS` and `PERFORMANCE_PARCEL_SAMPLES` control fixture size and repetitions.
+The script inserts synthetic rows, runs the two actual SQL plans with `EXPLAIN ANALYZE`, removes
+the experimental index and removes the fixture rows. Use a disposable database because historical
+booking reference reservations are intentionally retained by the database.
