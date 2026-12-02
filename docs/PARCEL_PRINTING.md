@@ -195,6 +195,16 @@ area, with 4 mm side clearance and at least 2 mm feed clearance. This replaces t
 clockwise rotation. Paper orientation stays portrait in the driver because the artwork itself
 is rotated. Update both the web client and desktop build to apply the shared preparation.
 
+For fully sender-paid tax invoices on this profile, the terms print directly under **TERMS AND
+CONDITIONS APPLY**, in the left column beside the tax summary. This applies to original and
+duplicate receipts from web and desktop. A5, vertical rolls, and other payment workflows
+retain their own terms placement.
+
+QA: render an original and duplicate sender-paid tax invoice in the browser-style profile
+and verify both terms appear once under the notice. Compare A5, 80 mm vertical, a sender
+partial-payment invoice, a receiver-paid invoice, and an unpaid acknowledgement. Verify
+their terms remain in their usual location and the browser-style proof fits on one 80 mm page.
+
 Deployment troubleshooting: desktop version **0.1.51** (published 21 September 2026) predates
 roll-paper preparation and the left-rotation fix. The production Windows update feed still
 advertised that version when checked on 19 October 2026. The hosted website can display the new
