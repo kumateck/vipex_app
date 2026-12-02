@@ -17,6 +17,20 @@ running with no recorded restarts or out-of-memory kill. The Docker I/O totals a
 This capture establishes a quiet reference point. Peak traffic, PostgreSQL waits and container
 limit configuration need their own measurements.
 
+## Busy-period screenshot
+
+The operator captured Webmin around 17:14 on 2 December 2026 (Accra time). The dashboard displayed
+17:11, so use it as a busy-period screenshot rather than a synchronized sample. It showed 90% host
+CPU, 65% memory usage, 48% disk capacity used, and load averages of 4.86, 3.48 and 6.29. The
+history showed repeated spikes near the top of the CPU chart. The operator also reports seeing
+99–102% during peak periods. The source and scale of that reading were not captured.
+
+The 15-minute load average was 6.29 during the busy period and 1.85 in the evening capture.
+The companion process list showed Bun, PostgreSQL and other services. Most visible VIPEX database
+connections were idle, and one was in `BIND`. The list did not show per-process CPU percentages.
+The screenshots establish host pressure and do not attribute it to a process, container or SQL
+statement. Collect interval CPU, container CPU and database statistics during the same spike.
+
 The application serves the SPA and Elysia from one Bun process. The API, periodic jobs and
 Postgres.js pool share that process's resource budget. PostgreSQL executes on the database host
 and needs a separate budget. Redis, when configured, supplies general cache and rate limits.

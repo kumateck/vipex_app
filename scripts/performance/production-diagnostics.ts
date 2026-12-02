@@ -13,7 +13,8 @@ async function collect() {
   const result = await diagnostic.begin('read only', async (tx) => {
     await tx.unsafe("set local statement_timeout = '3s'; set local lock_timeout = '500ms'");
     const database = await tx.unsafe(`
-      select clock_timestamp() as collected_at, current_setting('server_version') as version,
+      select clock_timestamp() as collected_at, datid::text as database_oid,
+        current_setting('server_version') as version,
         pg_postmaster_start_time() as server_started_at,
         numbackends, xact_commit, xact_rollback, blks_read, blks_hit, temp_files,
         temp_bytes, deadlocks, blk_read_time, blk_write_time, stats_reset
@@ -38,6 +39,7 @@ async function collect() {
       where e.extname = 'pg_stat_statements'
     `);
     let statements = null;
+    let statementEpoch = null;
     let statementsAvailability = 'extension or shared preload unavailable';
     if (
       extension?.loaded
@@ -48,16 +50,30 @@ async function collect() {
         const namespace = '"' + String(extension.extension_schema).replaceAll('"', '""') + '"';
         statements = await tx.savepoint((subtransaction) =>
           subtransaction.unsafe(`
-          select queryid::text, calls, round(total_exec_time::numeric, 1) as total_ms,
-            round(mean_exec_time::numeric, 2) as mean_ms, rows, shared_blks_hit,
-            shared_blks_read, temp_blks_written, round(total_plan_time::numeric, 1) as total_plan_ms
+          select queryid::text, sum(calls)::text as calls,
+            round(sum(total_exec_time)::numeric, 1) as total_ms,
+            round((sum(total_exec_time) / nullif(sum(calls), 0))::numeric, 2) as mean_ms,
+            sum(rows)::text as rows, sum(shared_blks_hit)::text as shared_blks_hit,
+            sum(shared_blks_read)::text as shared_blks_read,
+            sum(temp_blks_written)::text as temp_blks_written,
+            round(sum(total_plan_time)::numeric, 1) as total_plan_ms
           from ${namespace}.pg_stat_statements
           where dbid = (select oid from pg_database where datname = current_database())
           and queryid is not null
-          order by total_exec_time desc limit 20
+          group by queryid
+          order by sum(total_exec_time) desc, queryid limit 100
         `),
         );
         statementsAvailability = 'available for visible roles';
+        // Older versions can expose statement totals without an epoch view.
+        statementEpoch = await tx
+          .savepoint(async (snapshot) => {
+            const [epoch] = await snapshot.unsafe(`
+              select stats_reset, dealloc::text from ${namespace}.pg_stat_statements_info
+            `);
+            return epoch ?? null;
+          })
+          .catch(() => null);
       } catch {
         statementsAvailability = 'statement statistics inaccessible or unsupported on this server';
       }
@@ -82,7 +98,15 @@ async function collect() {
             }))
             .catch(() => null)
         : null;
-    return { database, activity, tables, statementsAvailability, statements, plans };
+    return {
+      database,
+      activity,
+      tables,
+      statementsAvailability,
+      statements,
+      statementEpoch,
+      plans,
+    };
   });
   console.log(JSON.stringify(result, null, 2));
 }
