@@ -14,8 +14,13 @@ import { prepareReceiptPaper } from '../../apps/desktop/src/printing/receipt-pap
 import { getPrintOptions } from '../../apps/desktop/src/printing/print-options';
 import type { DesktopPrintRequest, DesktopParallelPrintRequest } from '@/features/printing/types';
 
-function fixture(height = 420) {
-  const root = { style: {}, getBoundingClientRect: () => ({ width: (198 * 96) / 25.4, height }) };
+function fixture(height = 420, scrollHeight = height, scrollWidth = 0) {
+  const root = {
+    style: {},
+    scrollHeight,
+    scrollWidth,
+    getBoundingClientRect: () => ({ width: (198 * 96) / 25.4, height }),
+  };
   let css = '';
   const document = {
     querySelector: () => root,
@@ -45,17 +50,17 @@ describe('browser-style acknowledgement on an 80 mm roll', () => {
       )!;
       const [left, top, scale] = values.slice(1).map(Number) as [number, number, number];
       const pixelsPerMm = 96 / 25.4;
-      expect((artworkHeight * scale) / pixelsPerMm).toBeCloseTo(72);
-      expect(left / pixelsPerMm).toBeCloseTo(4);
-      expect((left + artworkHeight * scale) / pixelsPerMm).toBeCloseTo(76);
+      expect((artworkHeight * scale) / pixelsPerMm).toBeCloseTo(70);
+      expect(left / pixelsPerMm).toBeCloseTo(1.5);
+      expect((left + artworkHeight * scale) / pixelsPerMm).toBeCloseTo(71.5);
       expect((top - 198 * pixelsPerMm * scale) / pixelsPerMm).toBeCloseTo(2);
       expect(height - top).toBeGreaterThanOrEqual(2 * pixelsPerMm);
       for (const x of [0, 198 * pixelsPerMm]) {
         for (const y of [0, artworkHeight]) {
           const rotatedX = left + y * scale;
           const rotatedY = top - x * scale;
-          expect(rotatedX).toBeGreaterThanOrEqual(4 * pixelsPerMm - 0.001);
-          expect(rotatedX).toBeLessThanOrEqual(76 * pixelsPerMm + 0.001);
+          expect(rotatedX).toBeGreaterThanOrEqual(1.5 * pixelsPerMm - 0.001);
+          expect(rotatedX).toBeLessThanOrEqual(71.5 * pixelsPerMm + 0.001);
           expect(rotatedY).toBeGreaterThanOrEqual(2 * pixelsPerMm - 0.001);
           expect(rotatedY).toBeLessThanOrEqual(height - 2 * pixelsPerMm + 0.001);
         }
@@ -64,6 +69,12 @@ describe('browser-style acknowledgement on an 80 mm roll', () => {
       expect(css()).not.toContain('A5');
     },
   );
+  test('includes content spilling beyond the artwork box in the roll measurement', () => {
+    const overflow = fixture(420, 550, 810);
+    expect(prepareLandscapeReceipt(overflow.document)).toBe(
+      Math.ceil((810 * 70 * (96 / 25.4)) / 550 + 4 * (96 / 25.4)),
+    );
+  });
   test('allows wrapped taller receipts, rejects invalid artwork and ignores other document types', () => {
     expect(prepareLandscapeReceipt(fixture(800).document)).toBeLessThan(
       prepareLandscapeReceipt(fixture().document)!,
