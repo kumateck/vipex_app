@@ -24,7 +24,8 @@ describe('mobile to-be-paid sticker', () => {
       issuedAtLabel: '31 Oct 2026 12:42',
     });
     expect(html.match(/Complaints: \+233 27 501 9133/g)).toHaveLength(2);
-    expect(html.match(/Cashier: &lt;Cashier &amp; Co&gt;/g)).toHaveLength(2);
+    expect(html.match(/>&lt;Cashier &amp; Co&gt;<\/div>/g)).toHaveLength(2);
+    expect(html).not.toContain('Cashier:');
     expect(html.match(/Date: 31 Oct 2026 12:42/g)).toHaveLength(2);
     expect(html).not.toContain('<Cashier & Co>');
   });
@@ -95,7 +96,7 @@ describe('mobile to-be-paid sticker', () => {
     expect(html).toContain('<div>0550000000</div><div>0551111111</div>');
     expect(html).toContain('Suame Mbrom VIP Bus Station Behind the Goil Filling Station');
     expect(html).toContain('HOME DELIVERY');
-    expect(html).toContain('DUPLICATE');
+    expect(html.match(/DUPLICATE/g)).toHaveLength(2);
   });
 
   test.each([0, -1, 1.5, Number.POSITIVE_INFINITY])('rejects invalid copy count', (copies) => {

@@ -47,7 +47,7 @@ export function ThermalStickerPortraitTemplate({
               className="vpx-sticker-cashier"
               style={{ fontSize: (printedByName?.trim().length ?? 0) > 28 ? '1.7mm' : undefined }}
             >
-              Cashier: {printedByName?.trim() || '-'}
+              {printedByName?.trim() || '-'}
             </div>
             <div>Date: {issuedAtLabel?.trim() || '-'}</div>
             {duplicate ? <strong>DUPLICATE</strong> : null}

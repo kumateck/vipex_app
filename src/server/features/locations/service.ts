@@ -10,7 +10,7 @@ import {
   type ListLocationParams,
 } from './repository';
 
-function telephonePatch(telephone: string | null | undefined) {
+export function telephonePatch(telephone: string | null | undefined) {
   if (telephone === undefined) return {};
   const value = telephone?.trim() || null;
   if (value && value.length > 30)

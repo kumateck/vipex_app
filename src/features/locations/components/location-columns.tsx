@@ -25,6 +25,24 @@ export function createLocationColumns(): ColumnDef<Location>[] {
       header: 'Branch',
     },
     {
+      accessorKey: 'branchCode',
+      header: 'Branch code',
+      enableSorting: false,
+      cell: ({ row }) => row.original.branchCode ?? '—',
+    },
+    {
+      accessorKey: 'locationCode',
+      header: 'Location code',
+      enableSorting: false,
+      cell: ({ row }) => row.original.locationCode ?? '—',
+    },
+    {
+      accessorKey: 'bookingPrefix',
+      header: 'Booking prefix',
+      enableSorting: false,
+      cell: ({ row }) => row.original.bookingPrefix ?? 'Pending',
+    },
+    {
       accessorKey: 'telephone',
       header: 'Telephone',
       cell: ({ row }) => row.original.telephone || '—',

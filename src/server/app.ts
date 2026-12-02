@@ -68,6 +68,7 @@ import { momoRoutes } from './features/momo/routes';
 import { selfServicePublicRoutes } from './features/self-service/public.routes';
 import { selfServiceAgentRoutes } from './features/self-service/agent.routes';
 import { startSelfServiceDraftExpirySweep } from './features/self-service/expiry-sweep';
+import { startBookingReferenceCapacityMonitor } from './features/booking-references';
 import { publicContactRoutes, customerContactRoutes } from './features/public-contact';
 import { publicTrackingRoutes } from './features/public-tracking/public-tracking.routes';
 import { receiptReprintRoutes } from './features/receipt-reprint/receipt-reprint.routes';
@@ -173,5 +174,6 @@ export const app = new Elysia()
   });
 
 startSelfServiceDraftExpirySweep();
+startBookingReferenceCapacityMonitor();
 
 export const apiFetch = app.handle;

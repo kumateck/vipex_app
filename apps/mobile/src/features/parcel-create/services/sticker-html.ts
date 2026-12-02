@@ -104,7 +104,7 @@ export function buildMobileStickerHtml(sticker: MobileSticker) {
         </div>
         <div class="vpx-sticker-metadata">
           <div>${STICKER_COMPLAINTS_LINE}</div>
-          <div class="vpx-sticker-cashier"${cashierSize}>Cashier: ${display(sticker.printedByName)}</div>
+          <div class="vpx-sticker-cashier"${cashierSize}>${display(sticker.printedByName)}</div>
           <div>Date: ${display(sticker.issuedAtLabel)}</div>
           ${sticker.duplicate ? '<strong>DUPLICATE</strong>' : ''}
         </div>

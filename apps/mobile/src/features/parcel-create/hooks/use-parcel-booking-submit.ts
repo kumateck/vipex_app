@@ -1,3 +1,5 @@
+import { useBookingRequest } from '@/shared/shipments/use-booking-request';
+import type { CreateBookingWithParcelsInput } from '@mobile/types/booking';
 import { isNonIndividualCustomerType } from '@/shared/customers/customer-types';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 
@@ -7,6 +9,7 @@ import {
   createBookingWithParcels,
   createCustomer,
   findCustomersByTelephone,
+  mobileApiPost,
 } from '@mobile/lib/api';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { hapticError, hapticSuccess } from '@mobile/lib/haptics';
@@ -50,6 +53,7 @@ export function useParcelBookingSubmit({
   stickerPrint,
   resetForm,
 }: ParcelCreateSubmitState) {
+  const bookingRequest = useBookingRequest();
   const handleSubmit = async () => {
     if (isSubmitting) return;
     if (!companyId || !userBranchId)
@@ -123,39 +127,47 @@ export function useParcelBookingSubmit({
           : resolveBookingCustomer(sender, 'Sender', customerDependencies),
         resolveBookingCustomer(receiver, 'Recipient', customerDependencies),
       ]);
-      const response = await withAuth((token) =>
-        createBookingWithParcels(token, {
-          senderId,
-          nonIndividualSender: nonIndividualSender || undefined,
-          status: ParcelStatus.CREATED,
-          deferSenderCashierCompletion:
-            !isExempt &&
-            !(printSticker && paymentResponsibility === PaymentResponsibility.RECIPIENT),
-          completeToBePaid:
-            !isExempt && printSticker && paymentResponsibility === PaymentResponsibility.RECIPIENT,
-          parcels: [
-            {
-              destinationId: destinationBranchId,
-              pickupLocationId,
-              receiverId,
-              status: ParcelStatus.CREATED,
-              parcelDetails: parcelDetails.trim(),
-              parcelContent: parcelContent.trim(),
-              parcelValueCedis: valueAmount,
-              chargeCedis: chargeAmount,
-              chargeAgentUserId: isExempt ? null : chargeAgentUserId,
-              relatedStaffId: exemption.relatedStaffId || null,
-              callSender,
-              homeDeliveryRequested,
-              ...buildMobileParcelPaymentPlan(
-                isExempt ? PaymentResponsibility.SENDER : paymentResponsibility,
-                chargeAmount,
-                partial ?? 0,
-              ),
-            },
-          ],
+      const booking: CreateBookingWithParcelsInput = {
+        senderId,
+        nonIndividualSender: nonIndividualSender || undefined,
+        status: ParcelStatus.CREATED,
+        deferSenderCashierCompletion:
+          !isExempt && !(printSticker && paymentResponsibility === PaymentResponsibility.RECIPIENT),
+        completeToBePaid:
+          !isExempt && printSticker && paymentResponsibility === PaymentResponsibility.RECIPIENT,
+        parcels: [
+          {
+            destinationId: destinationBranchId,
+            pickupLocationId,
+            receiverId,
+            status: ParcelStatus.CREATED,
+            parcelDetails: parcelDetails.trim(),
+            parcelContent: parcelContent.trim(),
+            parcelValueCedis: valueAmount,
+            chargeCedis: chargeAmount,
+            chargeAgentUserId: isExempt ? null : chargeAgentUserId,
+            relatedStaffId: exemption.relatedStaffId || null,
+            callSender,
+            homeDeliveryRequested,
+            ...buildMobileParcelPaymentPlan(
+              isExempt ? PaymentResponsibility.SENDER : paymentResponsibility,
+              chargeAmount,
+              partial ?? 0,
+            ),
+          },
+        ],
+      };
+      const request = await bookingRequest.identify(booking, () =>
+        withAuth(async (token) => {
+          const { requestId } = await mobileApiPost<{ requestId: string }>({
+            path: '/shipments/bookings/request-id',
+            token,
+            body: {},
+          });
+          return requestId;
         }),
       );
+      const response = await withAuth((token) => createBookingWithParcels(token, request));
       const created = response.parcels[0];
       let printCompleted = true;
       if (printSticker && created) {
@@ -191,6 +203,7 @@ export function useParcelBookingSubmit({
           printSticker ? 'To-be-paid parcel completed' : 'Parcel queued for sender cashier',
         );
       void hapticSuccess();
+      bookingRequest.reset();
       resetForm();
     } catch (error) {
       notifyError(

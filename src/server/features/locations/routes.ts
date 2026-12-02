@@ -1,11 +1,33 @@
 import { Elysia, t } from 'elysia';
 import { HttpStatus } from '../../utils/http-status';
 import { PaginationRequestQueryProps, NonEmpty255, UUID } from '@/server/schemas/common';
-import { authPlugin, requireAuth, requirePermissions } from '@/server/plugins/auth';
+import {
+  authPlugin,
+  type AuthUser,
+  requireAnyPermissions,
+  requireAuth,
+  requirePermissions,
+} from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { getLocationByIdCtrl, listLocationOptionsCtrl, listLocationsCtrl } from './controller';
 
-import { createLocationSvc, deleteLocationSvc, updateLocationSvc } from './service';
+import { telephonePatch } from './service';
+import {
+  createManagedLocation,
+  deleteManagedLocation,
+  updateManagedLocation,
+} from './location-management';
+import { suggestLocationPrefix } from '../booking-references';
+import { Forbidden } from '@/server/utils/http-error';
+
+function prefixActor(user: AuthUser | null) {
+  if (!user?.companyId) throw Forbidden('A company is required to manage locations');
+  return {
+    companyId: user.companyId,
+    actorId: user.sub,
+    canMigrateBranchPrefix: user.permissions?.includes(PermissionKeys.CanUpdateBranches),
+  };
+}
 
 import { receivingOfficeRoutes } from './receiving-offices';
 
@@ -67,14 +89,34 @@ export const locationsRoutes = new Elysia({ name: 'locations' })
       detail: { tags: ['Locations'], summary: 'List locations', operationId: 'listLocations' },
     },
   )
+  .get(
+    '/booking-prefix-suggestion',
+    ({ query, user }) =>
+      suggestLocationPrefix({ ...query, companyId: prefixActor(user).companyId }),
+    {
+      query: t.Object({
+        branchId: UUID,
+        name: NonEmpty255,
+        code: t.Optional(t.String({ maxLength: 2 })),
+      }),
+      beforeHandle: [
+        requireAuth(),
+        requireAnyPermissions(PermissionKeys.CanCreateLocations, PermissionKeys.CanUpdateLocations),
+      ],
+    },
+  )
   .get('/:id', async ({ params }) => getLocationByIdCtrl(params.id), {
     params: t.Object({ id: UUID }),
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadLocations)],
   })
   .post(
     '/',
-    async ({ body, set }) => {
-      const res = await createLocationSvc(body);
+    async ({ body, set, user }) => {
+      const { companyId: _companyId, createdBy: _createdBy, ...input } = body;
+      const res = await createManagedLocation(prefixActor(user), {
+        ...input,
+        ...telephonePatch(input.telephone),
+      });
       set.status = HttpStatus.CREATED;
       return res;
     },
@@ -83,6 +125,7 @@ export const locationsRoutes = new Elysia({ name: 'locations' })
         companyId: UUID,
         branchId: UUID,
         name: NonEmpty255,
+        locationCode: t.Optional(t.String({ maxLength: 2 })),
         telephone: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
         createdBy: UUID,
         usePickupQueue: t.Optional(t.Boolean()),
@@ -93,19 +136,29 @@ export const locationsRoutes = new Elysia({ name: 'locations' })
       detail: { tags: ['Locations'], summary: 'Create location', operationId: 'createLocation' },
     },
   )
-  .patch('/:id', async ({ params, body }) => updateLocationSvc(params.id, body), {
-    params: t.Object({ id: UUID }),
-    body: t.Object({
-      name: t.Optional(NonEmpty255),
-      usePickupQueue: t.Optional(t.Boolean()),
-      telephone: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
-      canSend: t.Optional(t.Boolean()),
-      canReceive: t.Optional(t.Boolean()),
-    }),
-    beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanUpdateLocations)],
-    detail: { tags: ['Locations'], summary: 'Update location', operationId: 'updateLocation' },
-  })
-  .delete('/:id', async ({ params }) => deleteLocationSvc(params.id), {
+  .patch(
+    '/:id',
+    ({ params, body, user }) =>
+      updateManagedLocation(prefixActor(user), params.id, {
+        ...body,
+        ...telephonePatch(body.telephone),
+      }),
+    {
+      params: t.Object({ id: UUID }),
+      body: t.Object({
+        name: t.Optional(NonEmpty255),
+        locationCode: t.Optional(t.String({ maxLength: 2 })),
+        migrateBookingPrefix: t.Optional(t.Boolean()),
+        usePickupQueue: t.Optional(t.Boolean()),
+        telephone: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
+        canSend: t.Optional(t.Boolean()),
+        canReceive: t.Optional(t.Boolean()),
+      }),
+      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanUpdateLocations)],
+      detail: { tags: ['Locations'], summary: 'Update location', operationId: 'updateLocation' },
+    },
+  )
+  .delete('/:id', ({ params, user }) => deleteManagedLocation(prefixActor(user), params.id), {
     params: t.Object({ id: UUID }),
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanDeleteLocations)],
   });

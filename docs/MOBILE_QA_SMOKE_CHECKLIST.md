@@ -96,6 +96,12 @@ automated logic tests do not establish device or live provider success. See
 
 ## Self-service completion and stickers
 
+- In a staging environment with new booking references enabled, retry the same regular booking
+  after a simulated lost response while leaving the form open. Check that the same saved codes
+  return and only one checkout reaches the parcel list.
+- From Super Search, reprint a portrait parcel sticker. Verify the operator's name appears without
+  a `Cashier:` prefix and the header still shows `DUPLICATE`, the issue time and the tracking QR.
+
 - Open a claimed draft with contents filled. Parcel details must be blank and completion blocked
   until the officer enters operational details. Edit the customer contents without overwriting
   those details; open another draft and confirm the officer's form resets.

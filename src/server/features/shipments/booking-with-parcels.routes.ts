@@ -1,10 +1,23 @@
+import { randomUUID } from 'node:crypto';
+import { db } from '@/db/config';
+import {
+  bookingReferencesEnabled,
+  fingerprintBookingRequest,
+  readBookingRequest,
+} from '../booking-references';
 import { listReceivingStaffOptions } from './charge-exemption';
 import { Elysia, t } from 'elysia';
 import { HttpStatus } from '../../utils/http-status';
 import { UUID } from '../../schemas/common';
 import { createBookingWithParcelsCtrl } from './booking-with-parcels.controller';
 import { deferBookingToSenderCashier } from './booking-with-parcels.service';
-import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
+import {
+  authPlugin,
+  type AuthUser,
+  requireAnyPermissions,
+  requireAuth,
+  requirePermissions,
+} from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { Forbidden } from '@/server/utils/http-error';
 import { BranchType, PaymentResponsibility, UserType } from '@/db/schemas/enums';
@@ -31,6 +44,15 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
       },
     },
   )
+  .post('/request-id', () => ({ requestId: randomUUID() }), {
+    beforeHandle: [
+      requireAuth(),
+      requireAnyPermissions(
+        PermissionKeys.CanCreateBookingWithParcels,
+        PermissionKeys.CanCreateParcels,
+      ),
+    ],
+  })
   .post(
     '/create-with-parcels',
     async ({ body, set, user }) => {
@@ -40,6 +62,7 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
       }
       const payload = body as {
         senderId: string;
+        requestId?: string;
         nonIndividualSender?: boolean;
         status: number;
         cashierSessionId?: string | null;
@@ -67,6 +90,29 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
           relatedStaffId?: string | null;
         }>;
       };
+      const { requestId, ...bookingDetails } = payload;
+      const request =
+        requestId && authUser.companyId
+          ? {
+              companyId: authUser.companyId,
+              actorId: authUser.sub,
+              requestId,
+              fingerprint: fingerprintBookingRequest({
+                branchId: authUser.branchId,
+                locationId: authUser.locationId ?? null,
+                bookingDetails,
+              }),
+            }
+          : undefined;
+      if (request) {
+        const replay = await readBookingRequest(request);
+        if (replay) {
+          set.status = HttpStatus.CREATED;
+          return replay;
+        }
+      } else if (await bookingReferencesEnabled(db)) {
+        throw BadRequest('A booking request ID is required. Update the app and try again.');
+      }
       if (payload.completeToBePaid && payload.deferSenderCashierCompletion) {
         throw BadRequest('Choose either deferred or immediate to-be-paid completion');
       }
@@ -88,6 +134,8 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
         createdBy: authUser.sub,
         cashierSessionId: completion?.sessionId ?? payload.cashierSessionId ?? null,
         bookingCode: payload.bookingCode ?? null,
+        request,
+        requestRequiredForNewReferences: true,
         requireActiveCashierSession:
           !!completion || authUser.userType === UserType.CASHIER || authUser.cashierType != null,
         parcels: payload.parcels.map((parcel) => ({
@@ -105,6 +153,9 @@ export const bookingWithParcelsRoutes = new Elysia({ name: 'booking-create-with-
     {
       body: t.Object({
         senderId: UUID,
+        requestId: t.Optional(
+          t.String({ minLength: 16, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$' }),
+        ),
         nonIndividualSender: t.Optional(t.Boolean()),
         status: t.Number(),
         deferSenderCashierCompletion: t.Optional(t.Boolean()),

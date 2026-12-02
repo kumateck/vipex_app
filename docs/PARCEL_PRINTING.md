@@ -116,9 +116,9 @@ and on paper for one and multiple copies; check that the QR code and header rema
 
 Web, desktop, and mobile render the portrait sticker across **100 × 100 mm** artwork with a
 **2 mm** trim margin on each edge. The header contains the emblem, wordmark, complaints number, operator, issue time in
-Ghana time, and a 21 mm tracking QR footprint with a white quiet zone. Reprints show
-**DUPLICATE** in the header. Missing issuer metadata shows `-`. Longer cashier names shrink
-and can end in an ellipsis.
+Ghana time, and a 21 mm tracking QR footprint with a white quiet zone. Portrait and landscape
+stickers print the operator's name on its own line. Reprints show **DUPLICATE** in the header.
+Missing issuer metadata shows `-`. Longer cashier names shrink and can end in an ellipsis.
 Web and desktop use the active operator and print job timestamp. Mobile booking and related
 self-service attempts use the signed-in operator and current print-attempt time on each retry.
 
@@ -139,7 +139,8 @@ count before generating HTML. Landscape stickers keep their existing layout, inc
 single-line location with ellipsis when needed.
 
 QA: preview and print paid, credit and to-be-paid labels on web, desktop and mobile, including
-mobile self-service and an original and duplicate copy. Use a 255-character parcel description
+mobile self-service and an original and duplicate copy. Verify the operator's name prints without
+a `Cashier:` prefix and each reprint still shows **DUPLICATE**. Use a 255-character parcel description
 with a long pickup location and receiver name, two phones per contact where available, plus
 **HOME DELIVERY** and **CS**. Check the last description line, the phone numbers, blanks in older
 records, the QR scan, and the print display of unusually long names or locations. Confirm

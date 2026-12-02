@@ -63,7 +63,8 @@ describe('ThermalStickerTemplate', () => {
         />,
       );
       expect(markup).toContain('Complaints: +233 27 501 9133');
-      expect(markup).toContain('Cashier: Victoria &lt;Cashier&gt;');
+      expect(markup).toContain('>Victoria &lt;Cashier&gt;</div>');
+      expect(markup).not.toContain('Cashier:');
       expect(markup).toContain('Date: 31 Oct 2026 12:42');
       expect(markup.indexOf('data-sticker-print-details')).toBeGreaterThan(
         markup.indexOf('data-sticker-brand'),

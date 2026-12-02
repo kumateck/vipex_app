@@ -19,6 +19,7 @@ export type LocationOption = {
 };
 
 export type CreateBookingWithParcelsInput = {
+  requestId?: string;
   senderId: string;
   nonIndividualSender?: boolean;
   status: number;
