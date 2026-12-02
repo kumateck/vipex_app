@@ -4,6 +4,7 @@ import type { BranchType } from '@/shared/access/constants';
 export interface Branch {
   id: string;
   name: string;
+  branchCode?: string | null;
   type: BranchType;
   telephone: string | null;
   address: string | null;

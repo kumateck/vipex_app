@@ -32,7 +32,7 @@ export function ThermalStickerPrintDetails({
           fontSize: (printedByName?.trim().length ?? 0) > 28 ? '1.6mm' : undefined,
         }}
       >
-        Cashier: {printedByName?.trim() || '-'}
+        {printedByName?.trim() || '-'}
       </div>
       <div style={{ whiteSpace: 'nowrap' }}>Date: {issuedAtLabel?.trim() || '-'}</div>
     </div>

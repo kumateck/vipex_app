@@ -1,3 +1,4 @@
+import { fingerprintBookingRequest, readBookingRequest } from '../booking-references';
 import {
   resolveBookingExemptions,
   withDraftCustomerTypes,
@@ -99,6 +100,14 @@ export async function completeSelfServiceDraftSvc(
   agentUser: AuthUser,
 ) {
   const draft = await getOwnedDraft(id, agentUser);
+  const request = {
+    companyId: draft.companyId,
+    actorId: agentUser.sub,
+    requestId: `self-service:${draft.id}`,
+    fingerprint: fingerprintBookingRequest(agentInput),
+  };
+  const replay = await readBookingRequest(request);
+  if (replay) return replay;
   if (draft.status !== SelfServiceDraftStatus.CLAIMED || draft.claimedBy !== agentUser.sub) {
     throw Conflict('Claim this draft before completing it');
   }
@@ -168,6 +177,7 @@ export async function completeSelfServiceDraftSvc(
 
   const body: CreateBookingWithParcelsBody = {
     senderId,
+    request,
     companyId: agentUser.companyId!,
     sourceId: draft.branchId,
     sourceLocationId: agentUser.locationId ?? null,

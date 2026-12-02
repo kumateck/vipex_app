@@ -1,5 +1,6 @@
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 export type CreateBookingWithParcelsInput = {
+  requestId?: string;
   senderId: string;
   nonIndividualSender?: boolean;
   status: number;

@@ -77,3 +77,39 @@ groups:
           severity: warning
         annotations:
           summary: Development errors are occurring in vipex-api.
+
+      - uid: vipex_booking_reference_capacity_prod
+        title: Vipex booking reference capacity (production)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 5400
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: sum(count_over_time({job="vipex-api",environment="production"} |= "booking-reference-capacity-warning" [90m]))
+              queryType: instant
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 5400
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              refId: C
+              type: threshold
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+        noDataState: OK
+        execErrState: Alerting
+        for: 0m
+        labels:
+          service: vipex-api
+          environment: production
+          severity: warning
+        annotations:
+          summary: A booking reference or location prefix pool is approaching exhaustion.

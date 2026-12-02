@@ -14,6 +14,7 @@ import {
 import { Spinner } from '@/components/ui';
 import type { LocationFormProps } from '../types/location-form.types';
 import { useLocationForm } from '../hooks';
+import { LocationBookingPrefix } from './location-booking-prefix';
 
 export function LocationForm(props: LocationFormProps) {
   const { mode, isSubmitting, title, submitButtonText } = props;
@@ -21,6 +22,7 @@ export function LocationForm(props: LocationFormProps) {
     control,
     register,
     handleSubmit,
+    setValue,
     errors,
     submit,
     branchesData,
@@ -102,6 +104,12 @@ export function LocationForm(props: LocationFormProps) {
                   ) : null}
                 </Field>
               ) : null}
+              <LocationBookingPrefix
+                control={control}
+                setValue={setValue}
+                location={props.initialData}
+                error={errors.locationCode?.message}
+              />
               {Object.entries({
                 canSend: 'Sends parcels',
                 canReceive: 'Receives parcels',

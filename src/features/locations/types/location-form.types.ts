@@ -25,6 +25,8 @@ export type LocationFormProps = CreateLocationFormProps | EditLocationFormProps;
 export type LocationFormValues = {
   name: string;
   telephone: string;
+  locationCode?: string;
+  migrateBookingPrefix?: boolean;
   branchId?: string;
   canSend: boolean;
   canReceive: boolean;

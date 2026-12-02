@@ -1,7 +1,10 @@
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { branches, locations } from '@/db/schemas';
+import { bookingLocationPrefixes, branches, locations } from '@/db/schemas';
+import { activeLocationPrefixJoin, locationPrefixIssued } from '../booking-references';
 import type { SortField } from '@/server/types/pagination.types';
+
+type Executor = Pick<typeof db, 'select' | 'insert' | 'update'>;
 
 export type ListLocationParams = {
   limit: number;
@@ -58,6 +61,8 @@ export async function listLocationsRepo(p: ListLocationParams) {
       },
       name: locations.name,
       telephone: locations.telephone,
+      bookingPrefix: bookingLocationPrefixes.prefix,
+      bookingPrefixIssued: locationPrefixIssued,
       canSend: locations.canSend,
       canReceive: locations.canReceive,
       usePickupQueue: locations.usePickupQueue,
@@ -68,6 +73,7 @@ export async function listLocationsRepo(p: ListLocationParams) {
     })
     .from(locations)
     .leftJoin(branches, eq(locations.branchId, branches.id))
+    .leftJoin(bookingLocationPrefixes, activeLocationPrefixJoin(locations.id))
     .where(where.length ? and(...where) : undefined)
     .orderBy(...orderBy)
     .limit(p.limit)
@@ -88,6 +94,8 @@ export async function getLocationRepo(id: string) {
       },
       name: locations.name,
       telephone: locations.telephone,
+      bookingPrefix: bookingLocationPrefixes.prefix,
+      bookingPrefixIssued: locationPrefixIssued,
       canSend: locations.canSend,
       canReceive: locations.canReceive,
       usePickupQueue: locations.usePickupQueue,
@@ -98,6 +106,7 @@ export async function getLocationRepo(id: string) {
     })
     .from(locations)
     .leftJoin(branches, eq(locations.branchId, branches.id))
+    .leftJoin(bookingLocationPrefixes, activeLocationPrefixJoin(locations.id))
     .where(eq(locations.id, id))
     .limit(1);
   return row ?? null;
@@ -134,8 +143,12 @@ export async function listLocationOptionsRepo(p: {
     .orderBy(asc(locations.name), asc(locations.id));
 }
 
-export async function findLocationByNameRepo(branchId: string, name: string) {
-  const [row] = await db
+export async function findLocationByNameRepo(
+  branchId: string,
+  name: string,
+  executor: Executor = db,
+) {
+  const [row] = await executor
     .select({ id: locations.id, isDeleted: locations.isDeleted })
     .from(locations)
     .where(and(eq(locations.branchId, branchId), sql`lower(${locations.name}) = lower(${name})`))
@@ -143,16 +156,20 @@ export async function findLocationByNameRepo(branchId: string, name: string) {
   return row ?? null;
 }
 
-export async function createLocationRepo(values: typeof locations.$inferInsert) {
-  const [row] = await db.insert(locations).values(values).returning({ id: locations.id });
+export async function createLocationRepo(
+  values: typeof locations.$inferInsert,
+  executor: Executor = db,
+) {
+  const [row] = await executor.insert(locations).values(values).returning({ id: locations.id });
   return row;
 }
 
 export async function updateLocationRepo(
   id: string,
   patch: Partial<typeof locations.$inferInsert>,
+  executor: Executor = db,
 ) {
-  const [row] = await db
+  const [row] = await executor
     .update(locations)
     .set(patch)
     .where(eq(locations.id, id))
@@ -160,8 +177,8 @@ export async function updateLocationRepo(
   return row ?? null;
 }
 
-export async function softDeleteLocationRepo(id: string) {
-  const rows = await db
+export async function softDeleteLocationRepo(id: string, executor: Executor = db) {
+  const rows = await executor
     .update(locations)
     .set({ isDeleted: true })
     .where(eq(locations.id, id))

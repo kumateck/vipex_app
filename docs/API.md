@@ -1,5 +1,9 @@
 # API Documentation Index
 
+The [booking reference guide](BOOKING_REFERENCES.md) covers staged issuance, permanent reservations
+and retry semantics. See the [identity and operations API](api/IDENTITY_AND_OPERATIONS.md#booking-references)
+for the booking and location endpoints.
+
 `GET /v1/auth/me/branch-options` returns `{ current, branches }` for the signed-in user.
 `current` contains `branchId` and nullable `locationId`. Each branch has `id`, `name`,
 `type`, and an array of available `locations` with `id` and `name`.

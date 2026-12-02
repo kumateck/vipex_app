@@ -1,3 +1,5 @@
+import { useBookingRequest } from '@/shared/shipments/use-booking-request';
+import type { CreateBookingWithParcelsInput } from '../../api/parcel.api';
 import { isNonIndividualCustomerType } from '@/shared/customers/customer-types';
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useState } from 'react';
@@ -22,6 +24,7 @@ import { sanitizeNumber } from '@/lib/utils';
 import { getParcelCreateChargeError } from './parcel-create-charge-validation';
 
 export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
+  const bookingRequest = useBookingRequest();
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id ?? null;
   const userBranchId = user?.branch?.id ?? '';
@@ -82,6 +85,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
   const resetCreateForm = ({
     closePaymentDialog = true,
   }: { closePaymentDialog?: boolean } = {}) => {
+    bookingRequest.reset();
     form.reset(createInitialFormValues());
     setOpenParcels({});
     setLatestReceipt(null);
@@ -166,7 +170,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
       }
 
       const status = sanitizeNumber(values.status);
-      const response = await createBookingWithParcels({
+      const booking: CreateBookingWithParcelsInput = {
         senderId: resolvedSenderId,
         nonIndividualSender: nonIndividualSender || undefined,
         status,
@@ -205,7 +209,10 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
                   : PaymentResponsibility.SPLIT,
           };
         }),
-      }).unwrap();
+      };
+      const response = await createBookingWithParcels(
+        await bookingRequest.identify(booking, () => crypto.randomUUID()),
+      ).unwrap();
 
       const receipt: ReceiptSummary = {
         ...buildParcelCreateReceipt({

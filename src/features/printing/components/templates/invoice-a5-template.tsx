@@ -1,17 +1,27 @@
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
 import { InvoiceA5Header } from './invoice-a5-header';
 import type { InvoiceA5TemplateProps } from './invoice-a5-template.types';
-import { isToBePaidDeliveryReceipt } from './invoice-a5-template.utils';
+import {
+  isToBePaidDeliveryReceipt,
+  shouldPlaceTermsUnderNotice,
+} from './invoice-a5-template.utils';
 import { InvoiceA5Summary } from './invoice-a5-summary';
 import { receiptTaxRows } from './receipt-tax-rows';
 import { useReceiptPaperFormat } from '../../hooks/use-receipt-paper-format';
-import { isVerticalReceiptPaper } from '@/shared/printing';
+import { isVerticalReceiptPaper, type ReceiptPaperFormat } from '@/shared/printing';
 import { ReceiptRollTemplate } from './receipt-roll-template';
 import { InvoiceA5Terms } from './invoice-a5-terms';
 import { ToBePaidReceiptA5Template } from './to-be-paid-receipt-a5-template';
 
 export function InvoiceA5Template(props: InvoiceA5TemplateProps) {
   const paperFormat = useReceiptPaperFormat();
+  return <InvoiceReceiptArtwork {...props} paperFormat={paperFormat} />;
+}
+
+export function InvoiceReceiptArtwork({
+  paperFormat,
+  ...props
+}: InvoiceA5TemplateProps & { paperFormat: ReceiptPaperFormat }) {
   if (isVerticalReceiptPaper(paperFormat))
     return <ReceiptRollTemplate {...props} paperFormat={paperFormat} />;
   const {
@@ -45,6 +55,7 @@ export function InvoiceA5Template(props: InvoiceA5TemplateProps) {
   }
 
   const isPartialReceipt = senderPaidCedis > 0 && receiverToPayCedis > 0;
+  const termsUnderNotice = shouldPlaceTermsUnderNotice(paperFormat, props);
   const totalPaid = amountPaidCedis;
   const priceBeforeTax = Math.max(totalPaid - tax.totalTax, 0);
   const valueOfParcelLabel =
@@ -184,8 +195,9 @@ export function InvoiceA5Template(props: InvoiceA5TemplateProps) {
         storageChargeCedis={storageChargeCedis}
         taxRows={taxRows}
         totalPaid={totalPaid}
+        termsUnderNotice={termsUnderNotice}
       />
-      <InvoiceA5Terms />
+      {termsUnderNotice ? null : <InvoiceA5Terms />}
     </div>
   );
 }

@@ -47,7 +47,7 @@ export function ThermalStickerPortraitTemplate({
               className="vpx-sticker-cashier"
               style={{ fontSize: (printedByName?.trim().length ?? 0) > 28 ? '1.7mm' : undefined }}
             >
-              Cashier: {printedByName?.trim() || '-'}
+              {printedByName?.trim() || '-'}
             </div>
             <div>Date: {issuedAtLabel?.trim() || '-'}</div>
             {duplicate ? <strong>DUPLICATE</strong> : null}
@@ -77,23 +77,23 @@ export function ThermalStickerPortraitTemplate({
         {statusAmountLabel ? <div className="vpx-sticker-amount">{statusAmountLabel}</div> : null}
         {hasToBePaid ? <div className="vpx-sticker-note">{STICKER_PAYMENT_DUE_NOTE}</div> : null}
       </section>
-      <section className="vpx-sticker-contacts">
-        <PortraitStickerContact
-          label="Receiver"
-          name={receiverName}
-          telephones={receiverTelephones}
-          callSender={callSender}
-        />
-        <PortraitStickerContact label="Sender" name={senderName} telephones={senderTelephones} />
-      </section>
-      <section className="vpx-sticker-details">
-        <div className="vpx-sticker-label">Parcel Details</div>
-        <div
-          className="vpx-sticker-description"
-          style={{ fontSize: portraitStickerDescriptionSize(parcelDetails) }}
-        >
-          {parcelDetails?.trim() || '-'}
+      <PortraitStickerContact
+        label="Receiver"
+        name={receiverName}
+        telephones={receiverTelephones}
+        callSender={callSender}
+      />
+      <section className="vpx-sticker-footer">
+        <div className="vpx-sticker-details">
+          <div className="vpx-sticker-label">Parcel Details</div>
+          <div
+            className="vpx-sticker-description"
+            style={{ fontSize: portraitStickerDescriptionSize(parcelDetails) }}
+          >
+            {parcelDetails?.trim() || '-'}
+          </div>
         </div>
+        <PortraitStickerContact label="Sender" name={senderName} telephones={senderTelephones} />
       </section>
     </div>
   );

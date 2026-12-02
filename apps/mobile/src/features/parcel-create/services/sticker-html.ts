@@ -1,10 +1,13 @@
 import {
   buildPrintQrPath,
+  PORTRAIT_STICKER_SIZE_MM,
   PORTRAIT_STICKER_STYLES,
   portraitStickerContactSize,
   portraitStickerDescriptionSize,
   portraitStickerDestinationSize,
+  portraitStickerPhoneClassName,
   portraitStickerPhoneLines,
+  portraitStickerReceiverNameSize,
   resolveStickerPayment,
   STICKER_COMPLAINTS_LINE,
   STICKER_PAYMENT_DUE_NOTE,
@@ -60,16 +63,23 @@ function display(value?: string | null) {
   return escapeHtml(value?.trim() || '-');
 }
 
-function contact(label: string, name: string, phones: string, callSender = false) {
+function contact(label: 'Receiver' | 'Sender', name: string, phones: string, callSender = false) {
+  const isReceiver = label === 'Receiver';
+  const nameSize = isReceiver
+    ? portraitStickerReceiverNameSize(name)
+    : portraitStickerContactSize(name);
   const numbers = portraitStickerPhoneLines(phones)
-    .map((number) => `<div>${escapeHtml(number)}</div>`)
+    .map((number) => {
+      const className = portraitStickerPhoneClassName(number);
+      return `<div${className ? ` class="${className}"` : ''}>${escapeHtml(number)}</div>`;
+    })
     .join('');
-  return `<div>
+  return `<div${isReceiver ? ' class="vpx-sticker-receiver"' : ''}>
     <div class="vpx-sticker-contact-heading">
       <span class="vpx-sticker-label">${label}</span>
       ${callSender ? '<span class="vpx-sticker-cs">CS</span>' : ''}
     </div>
-    <div class="vpx-sticker-name" style="font-size:${portraitStickerContactSize(name)}">${display(name)}</div>
+    <div class="vpx-sticker-name" style="font-size:${nameSize}">${display(name)}</div>
     <div class="vpx-sticker-phones">${numbers}</div>
   </div>`;
 }
@@ -94,7 +104,7 @@ export function buildMobileStickerHtml(sticker: MobileSticker) {
         </div>
         <div class="vpx-sticker-metadata">
           <div>${STICKER_COMPLAINTS_LINE}</div>
-          <div class="vpx-sticker-cashier"${cashierSize}>Cashier: ${display(sticker.printedByName)}</div>
+          <div class="vpx-sticker-cashier"${cashierSize}>${display(sticker.printedByName)}</div>
           <div>Date: ${display(sticker.issuedAtLabel)}</div>
           ${sticker.duplicate ? '<strong>DUPLICATE</strong>' : ''}
         </div>
@@ -131,19 +141,19 @@ export function buildMobileStickerHtml(sticker: MobileSticker) {
           : ''
       }
     </section>
-    <section class="vpx-sticker-contacts">
-      ${contact('Receiver', sticker.receiverName, sticker.receiverPhone, sticker.callSender)}
+    ${contact('Receiver', sticker.receiverName, sticker.receiverPhone, sticker.callSender)}
+    <section class="vpx-sticker-footer">
+      <div class="vpx-sticker-details">
+        <div class="vpx-sticker-label">Parcel Details</div>
+        <div class="vpx-sticker-description" style="font-size:${portraitStickerDescriptionSize(sticker.parcelDetails)}">${display(sticker.parcelDetails)}</div>
+      </div>
       ${contact('Sender', sticker.senderName, sticker.senderPhone)}
-    </section>
-    <section class="vpx-sticker-details">
-      <div class="vpx-sticker-label">Parcel Details</div>
-      <div class="vpx-sticker-description" style="font-size:${portraitStickerDescriptionSize(sticker.parcelDetails)}">${display(sticker.parcelDetails)}</div>
     </section>
   </div>`;
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
-    @page { size: 90mm 92mm; margin: 0; }
+    @page { size: ${PORTRAIT_STICKER_SIZE_MM}mm ${PORTRAIT_STICKER_SIZE_MM}mm; margin: 0; }
     body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .portrait-parcel-sticker:not(:last-child) { page-break-after: always; }
     ${PORTRAIT_STICKER_STYLES}

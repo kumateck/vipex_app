@@ -1,8 +1,9 @@
-import { and, asc, count, eq, lte, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { parcels } from '@/db/schemas';
 import { extractScannedCode } from '@/server/utils/scan-code';
 import { type DbExecutor } from './parcel-repository.types';
+import { Conflict } from '@/server/utils/http-error';
 import { STUCK_PARCEL_EXCLUDED_STATUSES } from './parcel-records.repository';
 
 export type ListStuckParcelsParams = {
@@ -62,7 +63,7 @@ export async function getParcelByCodeRepo(
 ): Promise<{ id: string; trackingCode: string; bookingCode: string; sourceId: string } | null> {
   const trimmed = extractScannedCode(code);
   if (!trimmed) return null;
-  const [row] = await executor
+  const [row, other] = await executor
     .select({
       id: parcels.id,
       trackingCode: parcels.trackingCode,
@@ -73,9 +74,14 @@ export async function getParcelByCodeRepo(
     .where(
       and(
         eq(parcels.companyId, companyId),
+        eq(parcels.isDeleted, false),
         or(eq(parcels.trackingCode, trimmed), eq(parcels.bookingCode, trimmed)),
       ),
     )
-    .limit(1);
+    .orderBy(desc(sql`${parcels.trackingCode} = ${trimmed}`))
+    .limit(2);
+  if (other && row?.trackingCode !== trimmed) {
+    throw Conflict('Multiple parcels match this booking code. Scan or enter the tracking code.');
+  }
   return row ?? null;
 }

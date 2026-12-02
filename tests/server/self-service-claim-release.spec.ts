@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
+  bookingRequests,
+  bookings,
   branches,
   locations,
   parcels,
@@ -25,6 +27,7 @@ describe('self-service claims', () => {
   });
   afterAll(async () => {
     if (fixture) {
+      await db.delete(bookingRequests).where(eq(bookingRequests.companyId, fixture.companyId));
       await db
         .delete(selfServiceBookingDrafts)
         .where(eq(selfServiceBookingDrafts.companyId, fixture.companyId));
@@ -68,7 +71,7 @@ describe('self-service claims', () => {
     });
     expect(await claimSelfServiceDraftSvc(id, agent(other))).toMatchObject({ claimedBy: other });
   });
-  test('requires receiving location and commits only one completed parcel when two requests race', async () => {
+  test('requires a receiving location and returns the same completion when two requests race', async () => {
     const branchId = createId();
     const locationId = createId();
     const { companyId, actor } = fixture;
@@ -110,22 +113,48 @@ describe('self-service claims', () => {
         agent(fixture.newPicker),
       ),
     ).rejects.toThrow('Claim this draft');
-    const results = await Promise.allSettled(
-      Array.from({ length: 2 }, () =>
-        completeSelfServiceDraftSvc(id, { ...input, pickupLocationId: locationId }, agent(actor)),
-      ),
-    );
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    const saved = await db.select().from(parcels).where(eq(parcels.companyId, companyId));
-    expect(saved).toMatchObject([
-      {
-        callSender: true,
-        homeDeliveryRequested: true,
-        senderNameSnapshot: 'Distinct sender',
-        receiverNameSnapshot: 'Distinct receiver',
-        pickupLocationId: locationId,
-      },
+    const completionInput = { ...input, pickupLocationId: locationId };
+    const [first, second] = await Promise.all([
+      completeSelfServiceDraftSvc(id, completionInput, agent(actor)),
+      completeSelfServiceDraftSvc(id, completionInput, agent(actor)),
     ]);
+    expect(second).toEqual(first);
+    expect(await completeSelfServiceDraftSvc(id, completionInput, agent(actor))).toEqual(first);
+    await expect(
+      completeSelfServiceDraftSvc(id, { ...completionInput, chargeCedis: 11 }, agent(actor)),
+    ).rejects.toThrow('different booking details');
+    await expect(
+      completeSelfServiceDraftSvc(id, completionInput, agent(fixture.newPicker)),
+    ).rejects.toThrow('Claim this draft');
+
+    const [completedDraft] = await db
+      .select()
+      .from(selfServiceBookingDrafts)
+      .where(eq(selfServiceBookingDrafts.id, id));
+    expect(completedDraft).toMatchObject({
+      status: SelfServiceDraftStatus.COMPLETED,
+      completedBy: actor,
+      bookingId: first.bookingId,
+      parcelId: first.parcels[0]?.id,
+    });
+    const savedBookings = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.companyId, companyId));
+    expect(savedBookings).toHaveLength(2); // The fixture starts with one booking.
+    expect(savedBookings).toContainEqual({ id: first.bookingId });
+    const saved = await db.select().from(parcels).where(eq(parcels.companyId, companyId));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      id: first.parcels[0]?.id,
+      bookingCode: first.parcels[0]?.bookingCode,
+      bookingId: first.bookingId,
+      callSender: true,
+      homeDeliveryRequested: true,
+      senderNameSnapshot: 'Distinct sender',
+      receiverNameSnapshot: 'Distinct receiver',
+      pickupLocationId: locationId,
+    });
     expect(saved[0]?.senderId).not.toBe(saved[0]?.receiverId);
   });
 });

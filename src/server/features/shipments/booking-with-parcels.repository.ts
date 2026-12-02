@@ -18,8 +18,14 @@ import {
   CustomerCreditTransactionType,
 } from '@/db/schemas';
 import { sanitizeString } from '@/lib/utils';
-import { getBranchBookingPrefix } from './booking-services/branch-booking-prefix';
-import { generateBookingCode, generateTrackingCode } from '@/server/utils/codegen';
+import { generateTrackingCode } from '@/server/utils/codegen';
+import { createId } from '@paralleldrive/cuid2';
+import {
+  beginBookingRequest,
+  createBookingReferenceIssuer,
+  finishBookingRequest,
+  type BookingRequest,
+} from '../booking-references';
 import { assertParcelChargeAgentsRepo } from './parcel-charge-agents.repository';
 
 export type CreatedParcelRef = {
@@ -41,6 +47,8 @@ export type CreateBookingWithParcelsInput = {
   status: number;
   createdBy: string;
   cashierSessionId?: string | null;
+  request?: BookingRequest;
+  requestRequiredForNewReferences?: boolean;
 
   // parcels to create
   // bookingCode?: string | null; // if absent, will be generated once and applied to all parcels
@@ -130,8 +138,10 @@ export async function createBookingWithParcelsAndPaymentsRepo(
     totalTax: number;
   },
   finalize?: FinalizeBooking,
-): Promise<CreateBookingWithParcelsOutput> {
+): Promise<CreateBookingWithParcelsOutput & { replayed?: boolean }> {
   return db.transaction(async (tx) => {
+    const replay = input.request ? await beginBookingRequest(tx, input.request) : null;
+    if (replay) return { ...replay, replayed: true };
     await assertBookingExemptionsUnchanged(input, tx);
     await assertBookingLocationCapabilitiesRepo(input, tx);
     const resolvedParcels = await resolveReceivingPickupLocationsRepo(
@@ -140,10 +150,13 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       tx,
     );
     await assertParcelChargeAgentsRepo(input, tx);
-    const branchPrefix = await getBranchBookingPrefix(tx, input.companyId, input.sourceId);
-
     const bookingCreatedAt = new Date();
-    // Generate or use provided booking code
+    const issueReference = await createBookingReferenceIssuer(
+      tx,
+      input,
+      bookingCreatedAt,
+      input.requestRequiredForNewReferences && !input.request,
+    );
 
     const [b] = await tx
       .insert(bookings)
@@ -152,7 +165,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
         sourceId: input.sourceId,
         createdBy: input.createdBy,
         cashierSessionId: input.cashierSessionId ?? null,
-        // createdAt/updatedAt default at DB
+        createdAt: bookingCreatedAt,
       })
       .returning({ id: bookings?.id });
 
@@ -163,9 +176,11 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       const relatedStaff = await resolveReceivingStaff(input.companyId, p, tx);
       const tracking = await createUniqueTrackingCode(tx, input.companyId);
 
-      const code = generateBookingCode(branchPrefix, bookingCreatedAt);
+      const id = createId();
+      const code = await issueReference(id);
 
       const baseParcelInsert = {
+        id,
         companyId: input.companyId,
         sourceId: input.sourceId,
         destinationId: p.destinationId,
@@ -275,6 +290,7 @@ export async function createBookingWithParcelsAndPaymentsRepo(
       payments: createdPayments,
     };
     await finalize?.(booking, tx);
+    if (input.request) await finishBookingRequest(tx, input.request, booking);
     return booking;
   });
 }

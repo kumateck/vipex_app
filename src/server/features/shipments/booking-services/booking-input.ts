@@ -1,4 +1,5 @@
 import { ParcelStatus, PaymentMethod, PaymentResponsibility } from '@/db/schemas';
+import type { BookingRequest } from '../../booking-references';
 
 export type CreateBookingWithParcelsBody = {
   senderId: string;
@@ -7,6 +8,8 @@ export type CreateBookingWithParcelsBody = {
   sourceId: string;
   sourceLocationId?: string | null;
   status: number;
+  request?: BookingRequest;
+  requestRequiredForNewReferences?: boolean;
   createdBy: string;
   cashierSessionId?: string | null;
   bookingCode?: string | null;

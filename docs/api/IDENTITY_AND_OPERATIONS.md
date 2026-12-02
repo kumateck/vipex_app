@@ -11,6 +11,24 @@ All paths are relative to `/v1`.
 - `/branches`: branch master data and pickup/receiver OTP controls.
 - `/locations`: operational locations.
 
+## Booking references
+
+- `POST /v1/shipments/bookings/request-id` returns `{ requestId }` to authenticated callers with
+  `CanCreateBookingWithParcels` or `CanCreateParcels`. Mobile uses it to begin a new submission.
+- `POST /v1/shipments/bookings/create-with-parcels` and `POST /v1/shipments/parcels/` accept an
+  optional `requestId` while the legacy issuer is active and require it after cutover. A completed
+  retry returns the saved response. A reused key with different inputs returns HTTP 409. The key is
+  scoped to the authenticated actor and company. Direct parcel creation also returns `bookingCode`.
+- `POST /v1/self-service/drafts/:id/complete` reuses the draft ID as the retry key for the same staff
+  member and request inputs.
+- `GET /v1/locations/booking-prefix-suggestion` accepts `branchId`, `name` and optional `code` and
+  requires `CanCreateLocations` or `CanUpdateLocations`. A proposal does not reserve a prefix.
+  `POST /v1/locations/` and `PATCH /v1/locations/:id` accept optional `locationCode`. An explicit
+  `migrateBookingPrefix: true` after a branch initial changes also requires `CanUpdateBranches`.
+  Invalid codes return HTTP 400. Unavailable prefixes return HTTP 409. Location DTOs include
+  `branchCode`, `locationCode`, `bookingPrefix`, and `bookingPrefixIssued`. Branch DTOs expose
+  `branchCode`. See [rollout and failure cases](../BOOKING_REFERENCES.md).
+
 - `/warehouses`: branch-owned warehouse options and CRUD.
 - `/customers`: customer master, CRM, statements, transactions, payments, and credit views.
 - `/cards`: card reference and customer-card operations.

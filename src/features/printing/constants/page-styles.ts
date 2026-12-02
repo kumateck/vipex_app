@@ -1,3 +1,4 @@
+import { PORTRAIT_STICKER_SIZE_MM } from '@/shared/printing';
 import type { PrintLayout } from '../types';
 import { receiptRollPageStyle } from './receipt-roll-page-style';
 
@@ -17,22 +18,11 @@ export const PAGE_STYLES: Record<PrintLayout, string> = {
     ${BASE_STYLE}
     @media print {
       @page {
-        size: 100mm 100mm;
+        size: ${PORTRAIT_STICKER_SIZE_MM}mm ${PORTRAIT_STICKER_SIZE_MM}mm;
         margin: 0;
       }
-      html,
       body {
-        width: 100mm;
-        height: 100mm;
-        margin: 0;
-        overflow: hidden;
-      }
-      body {
-        display: grid;
-        align-items: start;
-        justify-items: center;
-        padding-top: 2.5mm;
-        box-sizing: border-box;
+        width: ${PORTRAIT_STICKER_SIZE_MM}mm;
       }
     }
   `,

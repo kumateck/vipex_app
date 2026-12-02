@@ -12,11 +12,13 @@ export {
   type StickerPaymentStatus,
   type VerifiedStickerPayment,
 } from './sticker-payment';
-export { PORTRAIT_STICKER_STYLES } from './portrait-sticker-styles';
+export { PORTRAIT_STICKER_SIZE_MM, PORTRAIT_STICKER_STYLES } from './portrait-sticker-styles';
 export {
   portraitStickerContactSize,
   portraitStickerDescriptionSize,
   portraitStickerDestinationSize,
+  portraitStickerPhoneClassName,
   portraitStickerPhoneLines,
+  portraitStickerReceiverNameSize,
 } from './portrait-sticker-text';
 export { buildPrintQrPath } from './print-qr-path';

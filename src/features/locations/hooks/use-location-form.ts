@@ -22,12 +22,14 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<LocationFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
       telephone: '',
+      locationCode: '',
       branchId: '',
       canSend: true,
       canReceive: true,
@@ -41,6 +43,8 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
       reset({
         name: initialData.name ?? '',
         telephone: initialData.telephone ?? '',
+        locationCode: '',
+        migrateBookingPrefix: false,
         canSend: initialData.canSend ?? true,
         canReceive: initialData.canReceive ?? true,
         usePickupQueue: initialData.usePickupQueue ?? false,
@@ -50,6 +54,7 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
     reset({
       name: '',
       telephone: '',
+      locationCode: '',
       branchId: '',
       canSend: true,
       canReceive: true,
@@ -63,6 +68,7 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
       await onSubmit({
         name: normalized.name,
         telephone: values.telephone,
+        locationCode: values.locationCode,
         branchId: normalized.branchId as string,
         canSend: values.canSend,
         canReceive: values.canReceive,
@@ -73,6 +79,8 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
     await onSubmit({
       name: values.name,
       telephone: values.telephone,
+      locationCode: values.locationCode,
+      migrateBookingPrefix: values.migrateBookingPrefix,
       canSend: values.canSend,
       canReceive: values.canReceive,
       usePickupQueue: values.usePickupQueue,
@@ -83,6 +91,7 @@ export function useLocationForm({ mode, initialData, onSubmit }: LocationFormPro
     control,
     register,
     handleSubmit,
+    setValue,
     errors,
     submit,
     branchesData,

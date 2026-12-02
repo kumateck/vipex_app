@@ -8,6 +8,10 @@ export interface Location {
   canReceive?: boolean;
   usePickupQueue?: boolean;
   branchId: string;
+  branchCode?: string | null;
+  locationCode?: string | null;
+  bookingPrefix?: string | null;
+  bookingPrefixIssued?: boolean;
   branch?: {
     id: string;
     name: string;
@@ -32,6 +36,8 @@ export interface LocationMutationInput {
   canReceive?: boolean;
   usePickupQueue?: boolean;
   branchId?: string;
+  locationCode?: string;
+  migrateBookingPrefix?: boolean;
 }
 
 export interface LocationCreatePayload extends LocationMutationInput {
@@ -40,6 +46,8 @@ export interface LocationCreatePayload extends LocationMutationInput {
 }
 
 export interface LocationUpdatePayload {
+  locationCode?: string;
+  migrateBookingPrefix?: boolean;
   name: string;
   telephone?: string | null;
   canSend?: boolean;
