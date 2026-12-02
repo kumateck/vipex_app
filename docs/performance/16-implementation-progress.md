@@ -10,7 +10,8 @@ The changes on this branch are evaluated locally before any production promotion
 | C     | Static admission controls, coarse performance samples and bounded shutdown implemented. Redis changes, adaptive modes, outbox and workload splits need staging evidence.                                                                                                             |
 | D     | All five local Husky quality checks passed. The pre-push suite recorded 545 passes and zero failures. The separate focused suite and 25-client HTTP smoke run passed. Capacity acceptance and provider/worker failure testing need an approved production-equivalent staging target. |
 
-The quiet production host snapshot and the busy-period Webmin screenshots have been recorded.
+The 18:52 quiet snapshot, 19:57 all-container and process capture, and the busy-period Webmin
+screenshots have been recorded.
 The database interval comparator is available for a paired capture. Process and container CPU
 during a spike remain open. The 50,000-parcel local index trial reduced
 ordered queue latency without changing returned rows, order or totals. The trial SQL is available

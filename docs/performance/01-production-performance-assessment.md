@@ -14,8 +14,22 @@ The operator reported low traffic when collecting the snapshot on 2 December 202
 steal or swap activity. The first row was a since-boot average. The `vipex_app_prod` container
 reported 2.28% CPU and 218.4 MiB of memory against Docker's displayed 7.759 GiB limit. It was
 running with no recorded restarts or out-of-memory kill. The Docker I/O totals are cumulative.
-This capture establishes a quiet reference point. Peak traffic, PostgreSQL waits and container
-limit configuration need their own measurements.
+This capture establishes a quiet reference point.
+
+## Shared-host follow-up at 19:57
+
+On the same evening at 19:57:42, load averages were 0.69, 1.14 and 1.24. The four live `vmstat`
+samples averaged 82.5% idle CPU, with 0–1% I/O wait and no measured steal or swap activity.
+The all-container snapshot showed `postgres_db` highest at 39.38% on Docker's CPU measure,
+followed by `oryx-erp-api-demo` at 9.88% and `vipex_app_prod` at 3.15%. VIPEX used 239.9 MiB
+of memory in this sample. In the subsequent three-second process sample, the highest individual
+averages were 10.56% for a .NET process and 5.28% each for two PostgreSQL processes. These are
+separate measurement intervals.
+
+The 19:57 capture adds an off-peak baseline for the shared database container. Docker reports
+the container's aggregate work. The capture contains no measurements of how much work each
+database contributed. The 148 GB read and 51 GB write totals for `postgres_db` are cumulative.
+Peak attribution still needs aligned host and container samples with a PostgreSQL interval capture.
 
 ## Busy-period screenshot
 
