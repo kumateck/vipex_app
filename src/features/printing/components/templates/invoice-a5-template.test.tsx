@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { InvoiceA5Template } from './invoice-a5-template';
+import { InvoiceA5Template, InvoiceReceiptArtwork } from './invoice-a5-template';
 import type { InvoiceA5TemplateProps } from './invoice-a5-template.types';
 
 const receipt: InvoiceA5TemplateProps = {
@@ -99,5 +99,50 @@ describe('A5 receipt reprint', () => {
     );
     expect(html).toContain('ACKNOWLEDGEMENT NOTE');
     expect(html).toContain('DUPLICATE');
+  });
+});
+
+describe('sender-paid terms placement', () => {
+  const term = 'Parcels not collected within two weeks';
+
+  test.each([false, true])(
+    'places the terms once beside the tax summary (duplicate: %s)',
+    (duplicate) => {
+      const html = renderToStaticMarkup(
+        <InvoiceReceiptArtwork
+          {...receipt}
+          paperFormat="xprinter-80mm-landscape"
+          duplicate={duplicate}
+        />,
+      );
+      expect(html).toMatch(
+        /TERMS AND CONDITIONS APPLY<\/div><div[^>]*><div[^>]*>• Parcels not collected/,
+      );
+      expect(html.split(term)).toHaveLength(2);
+      expect(html.indexOf(term)).toBeLessThan(html.indexOf('Being: cost of courier service'));
+    },
+  );
+
+  test.each(['a5', 'xprinter-80mm', 'xprinter-58mm'] as const)(
+    'leaves sender-paid terms in the footer on %s',
+    (paperFormat) => {
+      const html = renderToStaticMarkup(
+        <InvoiceReceiptArtwork {...receipt} paperFormat={paperFormat} />,
+      );
+      expect(html.indexOf(term)).toBeGreaterThan(html.indexOf('Total:'));
+      expect(html.split(term)).toHaveLength(2);
+    },
+  );
+
+  test.each([
+    { payerLabel: 'Receiver Info', senderPaidCedis: 0 },
+    { senderPaidCedis: 20, receiverToPayCedis: 10, amountPaidCedis: 20 },
+    { senderPaidCedis: 0, receiverToPayCedis: 30, amountPaidCedis: 0 },
+  ])('leaves other browser-style receipts with footer terms', (payment) => {
+    const html = renderToStaticMarkup(
+      <InvoiceReceiptArtwork {...receipt} {...payment} paperFormat="xprinter-80mm-landscape" />,
+    );
+    expect(html).toMatch(/TERMS AND CONDITIONS<\/div><div[^>]*>• Parcels not collected/);
+    expect(html.split(term)).toHaveLength(2);
   });
 });

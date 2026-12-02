@@ -39,9 +39,12 @@ describe('ThermalStickerTemplate', () => {
       />,
     );
     expect(markup).toMatch(
-      /<section class="vpx-sticker-route".*<section class="vpx-sticker-payment".*<section class="vpx-sticker-contacts".*<section class="vpx-sticker-details"/,
+      /<section class="vpx-sticker-route".*<section class="vpx-sticker-payment".*<div class="vpx-sticker-receiver".*<section class="vpx-sticker-footer".*<div class="vpx-sticker-details"/,
     );
     expect(markup).toContain('Suame Mbrom VIP Bus Station Behind the Goil Filling Station');
+    expect(markup).toContain('width: 100mm; height: 100mm; padding: 2mm');
+    expect(markup).toContain('class="vpx-sticker-receiver"');
+    expect(markup).toContain('class="vpx-sticker-name" style="font-size:7.4mm">Receiver');
     expect(markup).toContain('<div>0500000000</div><div>0551111111</div>');
     expect(markup).toContain('HOME DELIVERY');
     expect(markup).toContain('GHS 45.00');
@@ -60,7 +63,8 @@ describe('ThermalStickerTemplate', () => {
         />,
       );
       expect(markup).toContain('Complaints: +233 27 501 9133');
-      expect(markup).toContain('Cashier: Victoria &lt;Cashier&gt;');
+      expect(markup).toContain('>Victoria &lt;Cashier&gt;</div>');
+      expect(markup).not.toContain('Cashier:');
       expect(markup).toContain('Date: 31 Oct 2026 12:42');
       expect(markup.indexOf('data-sticker-print-details')).toBeGreaterThan(
         markup.indexOf('data-sticker-brand'),

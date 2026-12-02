@@ -1,3 +1,4 @@
+import { getBookingBranchCode } from '@/shared/shipments/booking-reference-format';
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import type { PaginatedResponseDto, PaginationRequestDto } from '@/server/types/pagination.types';
 import {
@@ -17,6 +18,8 @@ function toLocationDto(l: {
   branch: { id: string | null; name: string | null } | null;
   name: string;
   telephone: string | null;
+  bookingPrefix: string | null;
+  bookingPrefixIssued: boolean;
   canSend: boolean;
   canReceive: boolean;
   usePickupQueue: boolean;
@@ -31,6 +34,10 @@ function toLocationDto(l: {
     branchId: l.branchId,
     branch: l.branch?.id && l.branch?.name ? { id: l.branch.id, name: l.branch.name } : null,
     name: l.name,
+    branchCode: l.branch?.name ? getBookingBranchCode(l.branch.name) : null,
+    bookingPrefix: l.bookingPrefix,
+    locationCode: l.bookingPrefix?.slice(1) ?? null,
+    bookingPrefixIssued: l.bookingPrefixIssued,
     telephone: l.telephone,
     canSend: l.canSend,
     canReceive: l.canReceive,

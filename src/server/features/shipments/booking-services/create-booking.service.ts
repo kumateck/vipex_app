@@ -127,6 +127,8 @@ export async function createBookingWithParcelsSvc(
     sourceId: body.sourceId,
     sourceLocationId: body.sourceLocationId ?? null,
     status: body.status,
+    request: body.request,
+    requestRequiredForNewReferences: body.requestRequiredForNewReferences,
     createdBy: body.createdBy,
     cashierSessionId: resolvedCashierSessionId,
     // bookingCode: body.bookingCode ?? null,
@@ -179,7 +181,7 @@ export async function createBookingWithParcelsSvc(
     }),
   };
 
-  const created = await createBookingWithParcelsAndPaymentsRepo(
+  const { replayed, ...created } = await createBookingWithParcelsAndPaymentsRepo(
     input,
     (psw) => {
       const t = computeGhanaTaxesFromPesewas(BigInt(psw));
@@ -195,6 +197,8 @@ export async function createBookingWithParcelsSvc(
     },
     finalize,
   );
+
+  if (replayed) return created;
 
   await recordAuditLog({
     companyId: body.companyId,

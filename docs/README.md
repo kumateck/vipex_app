@@ -20,6 +20,7 @@ This directory is the canonical documentation set for the current Vipex applicat
   - [Receiving offices](PARCEL_OPERATIONS.md#receiving-offices)
   - [Hand over multiple parcels](PARCEL_OPERATIONS.md#hand-over-multiple-parcels)
   - [Other Customer Booking](PARCEL_OPERATIONS.md#other-customer-booking)
+- [Booking references and rollout](BOOKING_REFERENCES.md)
 - [Parcel details and history](PARCEL_DETAILS.md)
 - [Public parcel tracking API](PUBLIC_PARCEL_TRACKING_API.md)
 - [Parcel printing](PARCEL_PRINTING.md)

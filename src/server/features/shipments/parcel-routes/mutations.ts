@@ -17,29 +17,9 @@ export const routes = new Elysia({ name: 'parcel-mutations' })
   .use(authPlugin)
   .post(
     '/',
-    async ({ body, set }) => {
-      const res = await createParcelCtrl(
-        body as {
-          companyId: string;
-          sourceId: string;
-          destinationId: string;
-          pickupLocationId?: string | null;
-          bookingId: string;
-          bookingCode: string;
-          trackingCode: string;
-          senderId: string;
-          receiverId: string;
-          status: number;
-          parcelDetails: string;
-          parcelContent: string;
-          parcelValueCedis?: number | string | null;
-          chargeCedis?: number | string | null;
-          plannedToBePaidCedis?: number | string | null;
-          method: number;
-          createdBy?: string | null;
-          cashierSessionId?: string | null;
-        },
-      );
+    async ({ body, set, user }) => {
+      const { requestId, ...details } = body;
+      const res = await createParcelCtrl(details, { actor: user as AuthUser, requestId });
       set.status = HttpStatus.CREATED;
       return res;
     },
@@ -50,7 +30,10 @@ export const routes = new Elysia({ name: 'parcel-mutations' })
         destinationId: UUID,
         pickupLocationId: t.Optional(t.Union([UUID, t.Null()])),
         bookingId: UUID,
-        bookingCode: t.String(),
+        bookingCode: t.Optional(t.String()),
+        requestId: t.Optional(
+          t.String({ minLength: 16, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$' }),
+        ),
         trackingCode: t.String(),
         senderId: UUID,
         receiverId: UUID,

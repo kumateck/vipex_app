@@ -1,3 +1,4 @@
+import { getBookingBranchCode } from '@/shared/shipments/booking-reference-format';
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import type { PaginationRequestDto, PaginatedResponseDto } from '@/server/types/pagination.types';
 import {
@@ -31,6 +32,7 @@ function toBranchDto(b: {
     id: b.id,
     companyId: b.companyId,
     name: b.name,
+    branchCode: getBookingBranchCode(b.name),
     type: b.type,
     telephone: b.telephone ?? null,
     address: b.address ?? null,

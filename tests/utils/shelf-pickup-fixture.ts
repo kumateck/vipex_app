@@ -63,7 +63,12 @@ export async function createShelfPickupFixture({ usePickupQueue = false } = {}) 
     .insert(bookings)
     .values({ companyId, sourceId: branchId, createdBy: actor })
     .returning();
-  const parcel = async (pickerStaffId: string | null = oldPicker) => {
+  const parcel = async (
+    pickerStaffId: string | null = oldPicker,
+    overrides: Partial<
+      Pick<typeof parcels.$inferInsert, 'bookingCode' | 'destinationId' | 'status'>
+    > = {},
+  ) => {
     const code = createId();
     const [row] = await db
       .insert(parcels)
@@ -85,6 +90,7 @@ export async function createShelfPickupFixture({ usePickupQueue = false } = {}) 
         plannedToBePaidPsw: 1000,
         receivedAt: new Date(Date.now() - 19 * 86400000 - 3600000),
         createdBy: actor,
+        ...overrides,
       })
       .returning();
     return row!;

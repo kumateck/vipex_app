@@ -25,6 +25,12 @@ export function createBranchColumns(): ColumnDef<Branch>[] {
       header: 'Name',
     },
     {
+      accessorKey: 'branchCode',
+      header: 'Branch code',
+      enableSorting: false,
+      cell: ({ row }) => row.original.branchCode ?? '—',
+    },
+    {
       accessorKey: 'type',
       header: 'Type',
       cell: ({ row }) => BRANCH_TYPE_LABELS[row.original.type] ?? String(row.original.type),
