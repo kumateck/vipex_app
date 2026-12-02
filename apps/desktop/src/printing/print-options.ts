@@ -1,5 +1,6 @@
 import type { WebContentsPrintOptions } from 'electron';
 import type { DesktopPrintRequest } from '../../../../src/features/printing/types';
+import { PORTRAIT_STICKER_SIZE_MM } from '../../../../src/shared/printing/portrait-sticker-styles';
 import { rollWidthForLayout } from '../../../../src/shared/printing/receipt-paper';
 
 export function getPrintOptions(
@@ -24,8 +25,8 @@ export function getPrintOptions(
 
   if (request.layout === 'thermal-sticker') {
     baseOptions.pageSize = {
-      width: 100000,
-      height: 100000,
+      width: PORTRAIT_STICKER_SIZE_MM * 1000,
+      height: PORTRAIT_STICKER_SIZE_MM * 1000,
     };
     baseOptions.landscape = false;
     baseOptions.scaleFactor = 100;

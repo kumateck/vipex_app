@@ -62,8 +62,12 @@ describe('mobile to-be-paid sticker', () => {
   test('prints each requested copy with a scannable QR and escaped customer data', () => {
     const html = buildMobileStickerHtml(sticker);
     expect(html.match(/class="portrait-parcel-sticker"/g)).toHaveLength(2);
+    expect(html).toContain('@page { size: 100mm 100mm; margin: 0; }');
+    expect(html).toContain('width: 100mm; height: 100mm; padding: 2mm');
+    expect(html).toContain('class="vpx-sticker-receiver"');
+    expect(html).toContain('class="vpx-sticker-name" style="font-size:7.4mm">&lt;Ben&gt;');
     expect(html).toContain('PLEASE NOTE: PAYMENT DUE UPON RECEIPT OF PARCEL.');
-    expect(html).toContain('class="vpx-sticker-contacts"');
+    expect(html).toContain('class="vpx-sticker-footer"');
     expect(html).toContain('class="vpx-sticker-route"');
     expect(html).toContain('TO BE PAID');
     expect(html).toContain('GHS 40.00');

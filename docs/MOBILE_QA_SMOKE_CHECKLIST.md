@@ -106,7 +106,9 @@ automated logic tests do not establish device or live provider success. See
   Printing creates no payment and does not bypass the usual cashier processing.
 - Cancel/fail native printing and retry without a second completion request. Fail usage logging
   and use Retry Print Log without another label. Fail destination loading and retry it in place.
-  Verify physical 90 × 92 mm output with the branch's Android/iOS print service and printer.
+  Verify physical 100 × 100 mm output with the branch’s Android/iOS print service and printer.
+  Check the trim margins, full-width receiver panel, two enlarged phone numbers, and a full 255-character
+  parcel description on two requested copies.
 
 ## Incoming receiver corrections
 

@@ -1,16 +1,17 @@
 import { createPrintableHtmlDocument } from '@/features/printing';
+import { PORTRAIT_STICKER_SIZE_MM } from '@/shared/printing';
 
 const DESKTOP_THERMAL_STICKER_PAGE_STYLE = `
   @media print {
     @page {
-      size: 100mm 100mm;
+      size: ${PORTRAIT_STICKER_SIZE_MM}mm ${PORTRAIT_STICKER_SIZE_MM}mm;
       margin: 0;
     }
 
     html,
     body {
-      width: 100mm;
-      height: 100mm;
+      width: ${PORTRAIT_STICKER_SIZE_MM}mm;
+      height: ${PORTRAIT_STICKER_SIZE_MM}mm;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -20,14 +21,17 @@ const DESKTOP_THERMAL_STICKER_PAGE_STYLE = `
 
     .desktop-sticker-page {
       position: relative;
-      width: 100mm;
-      height: 100mm;
+      width: ${PORTRAIT_STICKER_SIZE_MM}mm;
+      height: ${PORTRAIT_STICKER_SIZE_MM}mm;
       overflow: hidden;
       display: grid;
       align-items: start;
       justify-items: center;
-      padding-top: 2.5mm;
       box-sizing: border-box;
+    }
+
+    .desktop-sticker-page--landscape {
+      padding-top: 2.5mm;
     }
 
     .desktop-sticker-content {
