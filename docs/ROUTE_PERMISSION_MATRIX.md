@@ -177,6 +177,10 @@ parcel state/location guards. See [Arrival consistency](PARCEL_OPERATIONS.md#pic
 company scope. Head office users cannot book. Sender registration stays under Customer
 Management permissions.
 
+**Locations → Booking prefix** uses `CanCreateLocations` or `CanUpdateLocations` for suggestions.
+Saving follows the location create or update grant. Explicitly replacing a prefix after a branch
+initial changes also requires `CanUpdateBranches`. See [booking references](BOOKING_REFERENCES.md).
+
 **Locations → Edit location → Receiving offices** uses `CanUpdateLocations` to list, add,
 rename or delete unused offices, scoped to the location's company. Receiving-office options and parcel office
 reassignment require `CanReadParcelIncoming` or `CanReadParcelScan` and use the authenticated

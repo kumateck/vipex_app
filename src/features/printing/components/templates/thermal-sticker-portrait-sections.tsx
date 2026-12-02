@@ -1,7 +1,9 @@
 import {
   portraitStickerContactSize,
   portraitStickerDestinationSize,
+  portraitStickerPhoneClassName,
   portraitStickerPhoneLines,
+  portraitStickerReceiverNameSize,
 } from '@/shared/printing';
 
 export function PortraitStickerRoute({
@@ -49,10 +51,14 @@ export function PortraitStickerContact({
   telephones: string;
   callSender?: boolean;
 }) {
+  const isReceiver = label === 'Receiver';
+  const nameSize = isReceiver
+    ? portraitStickerReceiverNameSize(name)
+    : portraitStickerContactSize(name);
   const [primaryPhone, secondaryPhone] = portraitStickerPhoneLines(telephones);
 
   return (
-    <div>
+    <div className={isReceiver ? 'vpx-sticker-receiver' : undefined}>
       <div className="vpx-sticker-contact-heading">
         <span className="vpx-sticker-label">{label}</span>
         {callSender ? (
@@ -61,12 +67,14 @@ export function PortraitStickerContact({
           </span>
         ) : null}
       </div>
-      <div className="vpx-sticker-name" style={{ fontSize: portraitStickerContactSize(name) }}>
+      <div className="vpx-sticker-name" style={{ fontSize: nameSize }}>
         {name?.trim() || '-'}
       </div>
       <div className="vpx-sticker-phones">
-        <div>{primaryPhone}</div>
-        {secondaryPhone ? <div>{secondaryPhone}</div> : null}
+        <div className={portraitStickerPhoneClassName(primaryPhone)}>{primaryPhone}</div>
+        {secondaryPhone ? (
+          <div className={portraitStickerPhoneClassName(secondaryPhone)}>{secondaryPhone}</div>
+        ) : null}
       </div>
     </div>
   );

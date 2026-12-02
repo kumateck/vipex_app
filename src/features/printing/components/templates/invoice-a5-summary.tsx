@@ -1,3 +1,4 @@
+import { InvoiceA5Terms } from './invoice-a5-terms';
 import { InvoiceTaxSummary } from './invoice-tax-summary';
 
 export function InvoiceA5Summary({
@@ -6,12 +7,14 @@ export function InvoiceA5Summary({
   storageChargeCedis,
   taxRows,
   totalPaid,
+  termsUnderNotice,
 }: {
   formatMoney: (amount: number) => string;
   priceBeforeTax: number;
   storageChargeCedis: number;
   taxRows: Array<{ label: string; value: number }>;
   totalPaid: number;
+  termsUnderNotice: boolean;
 }) {
   return (
     <div style={{ borderTop: '0.28mm solid #111', paddingTop: '1.1mm' }}>
@@ -21,14 +24,17 @@ export function InvoiceA5Summary({
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
+            flexDirection: termsUnderNotice ? 'column' : undefined,
+            alignItems: termsUnderNotice ? 'stretch' : 'center',
+            justifyContent: termsUnderNotice ? 'center' : 'flex-start',
+            minWidth: termsUnderNotice ? 0 : undefined,
             paddingLeft: '5mm',
           }}
         >
           <div style={{ fontSize: '4.8mm', letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>
             TERMS AND CONDITIONS APPLY
           </div>
+          {termsUnderNotice ? <InvoiceA5Terms underNotice /> : null}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

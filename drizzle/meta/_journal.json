@@ -722,6 +722,13 @@
       "when": 1796025600000,
       "tag": "0102_parcel_booking_and_location_queues",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796198400000,
+      "tag": "0103_booking_reference_registry",
+      "breakpoints": true
     }
   ]
 }

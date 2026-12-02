@@ -73,6 +73,9 @@ Recommended notification policies:
 - Every log record includes `environment` and `service` fields.
 - Server 5xx errors trigger Discord alerts with environment-specific webhooks.
 - Duplicate alerts are throttled with `DISCORD_ALERT_COOLDOWN_MS`.
+- The booking reference capacity check emits `booking-reference-capacity-warning` when a pool
+  approaches exhaustion. The example Grafana rules route production warnings to the existing
+  production contact policy after provisioning. [Booking reference rollout](BOOKING_REFERENCES.md)
 
 ## Production API failure diagnostics
 

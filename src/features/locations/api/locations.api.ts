@@ -25,6 +25,16 @@ export interface LocationOption {
   usePickupQueue?: boolean;
 }
 
+export type BookingPrefixSuggestion = {
+  branchCode: string;
+  initialCode: string | null;
+  suggestedCode: string | null;
+  initialAvailable: boolean;
+  requiresApproval: boolean;
+  requestedAvailable: boolean | null;
+  example: string | null;
+};
+
 export const locationsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     listLocations: builder.query<ServerListResponse<Location>, LocationListQuery | void>({
@@ -33,6 +43,14 @@ export const locationsApi = api.injectEndpoints({
         params: buildServerPaginationParams(query),
       }),
       providesTags: (result) => provideEntityListTags('Locations', result),
+    }),
+
+    suggestLocationBookingPrefix: builder.query<
+      BookingPrefixSuggestion,
+      { branchId: string; name: string; code?: string }
+    >({
+      query: (params) => ({ url: '/locations/booking-prefix-suggestion', params }),
+      providesTags: [{ type: 'Locations', id: 'BOOKING_PREFIX' }],
     }),
 
     getLocation: builder.query<Location, string>({
@@ -66,6 +84,7 @@ export const locationsApi = api.injectEndpoints({
         body: toUpdateLocationPayload(body) satisfies LocationUpdatePayload,
       }),
       invalidatesTags: (_result, _err, { id }) => [
+        { type: 'Locations', id: 'BOOKING_PREFIX' },
         { type: 'Locations', id },
         { type: 'Locations', id: 'OPTIONS' },
         ...invalidateEntityListTag('Locations'),
@@ -86,6 +105,7 @@ export const locationsApi = api.injectEndpoints({
         };
       },
       invalidatesTags: [
+        { type: 'Locations', id: 'BOOKING_PREFIX' },
         ...invalidateEntityListTag('Locations'),
         { type: 'Locations', id: 'OPTIONS' },
       ],
@@ -97,6 +117,7 @@ export const locationsApi = api.injectEndpoints({
         method: 'DELETE',
       }),
       invalidatesTags: (_result, _err, id) => [
+        { type: 'Locations', id: 'BOOKING_PREFIX' },
         { type: 'Locations', id },
         { type: 'Locations', id: 'OPTIONS' },
         ...invalidateEntityListTag('Locations'),
@@ -108,6 +129,7 @@ export const locationsApi = api.injectEndpoints({
 export const {
   useListLocationsQuery,
   useGetLocationQuery,
+  useSuggestLocationBookingPrefixQuery,
   useListLocationOptionsQuery,
   useUpdateLocationMutation,
   useCreateLocationMutation,

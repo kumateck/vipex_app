@@ -2051,10 +2051,10 @@ Family, Friends, Director and Staff customers qualify new parcels for full charg
 
 ## Booking options and parcel labels
 
-New bookings identify the active source branch with a stable two-letter prefix. Where available,
-the prefix uses the first two letters of the branch name, such as TA for Tamale and TE for Techiman.
-The server assigns unused alternatives for collisions, reserving other branches' natural prefixes.
-An assigned prefix stays with the branch through renames. Existing booking codes stay valid.
+Once activated, new parcels receive a 10-character booking reference with the source branch
+initial, approved sending-location code, Accra month code and six random characters. Existing
+booking codes stay valid through this transition. See the [booking reference rollout](BOOKING_REFERENCES.md)
+for configuration and how to resolve a historical duplicate during receiving.
 
 On web and mobile, staff can select **Home delivery** during regular parcel creation and staff
 self-service completion. The booking flag is saved separately from status. Single and bulk

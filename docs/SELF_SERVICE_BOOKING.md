@@ -347,6 +347,8 @@ is held in the current screen's memory; after leaving it, use the existing parce
 - Invalid customer input keeps the draft form editable and does not leak account data.
 - A lost claim should become available according to the configured recovery policy or be released by an authorized agent.
 - Failed completion leaves the draft recoverable and does not create partial authoritative records.
+- If the completing officer retries the same draft with the same details, the API returns the
+  saved booking and parcel references. A retry by that officer with changed details returns HTTP 409. Other officers cannot replay the completed booking.
 - Successful completion with failed printing offers reprint from the created parcel.
 
 ## Verification Scenarios
@@ -395,6 +397,9 @@ is held in the current screen's memory; after leaving it, use the existing parce
 - A new public draft stores the selected branch and leaves the pickup location empty, including
   when only one receiving location exists. Staff select a location before completing the draft.
 - Concurrent claim by two agents.
+- Submit two identical completion requests as the claim holder and retry after a lost response.
+  Verify every successful response identifies the same booking and only one new booking and
+  parcel are saved. Verify changed details and a retry by another agent fail.
 - Sender, receiver, split, pay-now, credit, and partial settlement.
 - The public form shows no CS option (parcel step and review step); a public submission that
   still sends `callSender: true` stores the draft with `callSender = false`.

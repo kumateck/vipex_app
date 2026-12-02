@@ -114,22 +114,24 @@ and on paper for one and multiple copies; check that the QR code and header rema
 
 ### Portrait sticker layout
 
-Web, desktop, and mobile render the portrait sticker on **90 × 92 mm** artwork with a 5.5 mm
-inset. The header contains the emblem, wordmark, complaints number, operator, issue time in
-Ghana time, and a 21 mm tracking QR footprint with a white quiet zone. Reprints show
-**DUPLICATE** in the header. Missing issuer metadata shows `-`. Longer cashier names shrink
-and can end in an ellipsis.
+Web, desktop, and mobile render the portrait sticker across **100 × 100 mm** artwork with a
+**2 mm** trim margin on each edge. The header contains the emblem, wordmark, complaints number, operator, issue time in
+Ghana time, and a 21 mm tracking QR footprint with a white quiet zone. Portrait and landscape
+stickers print the operator's name on its own line. Reprints show **DUPLICATE** in the header.
+Missing issuer metadata shows `-`. Longer cashier names shrink and can end in an ellipsis.
 Web and desktop use the active operator and print job timestamp. Mobile booking and related
 self-service attempts use the signed-in operator and current print-attempt time on each retry.
 
 The first row below the header puts the **destination** first, with pickup location and source
 branch alongside it. The payment strip shows **PAID**, **CREDIT**, or **TO BE PAID** and includes the
 amount and payment note when the receiver owes a balance. **HOME DELIVERY** appears below the
-payment status for home deliveries. Receiver and sender print side by side, with each available
-telephone on a separate line. The **CS** mark appears beside the receiver heading when enabled.
+payment status for home deliveries. The receiver has a full-width outlined panel. The receiver
+name prints up to 7.4 mm. A standard phone number prints at 8.2 mm on its own, or at 7.4 mm
+alongside a second number. Long names and phone values use smaller type. The **CS** mark
+appears beside the receiver heading when enabled.
 
-**Parcel Details** has a dedicated 21.2 mm full-width section. The description wraps and uses
-smaller type for dense text. Pickup locations can wrap across four lines. Destination, source
+The 23 mm bottom row shows **Parcel Details** beside a compact **Sender** section. Descriptions
+wrap within their column and use smaller type for dense text. Pickup locations can wrap across four lines. Destination, source
 branch and contact names can wrap across two lines. Longer values can end in an ellipsis. The
 saved values remain complete. Blank location, contact and detail values show `-`, and a missing
 source branch is omitted. Mobile prints one label per requested copy and validates the copy
@@ -137,11 +139,13 @@ count before generating HTML. Landscape stickers keep their existing layout, inc
 single-line location with ellipsis when needed.
 
 QA: preview and print paid, credit and to-be-paid labels on web, desktop and mobile, including
-mobile self-service and an original and duplicate copy. Use a 255-character parcel description
+mobile self-service and an original and duplicate copy. Verify the operator's name prints without
+a `Cashier:` prefix and each reprint still shows **DUPLICATE**. Use a 255-character parcel description
 with a long pickup location and receiver name, two phones per contact where available, plus
 **HOME DELIVERY** and **CS**. Check the last description line, the phone numbers, blanks in older
 records, the QR scan, and the print display of unusually long names or locations. Confirm
-that two mobile copies produce two complete pages and print a physical sample on branch stock.
+two web or mobile copies produce two complete pages. Print on 100 × 100 mm branch stock at
+actual size and verify the narrow trim margins, full-width receiver panel, and complete description.
 Automated coverage in `thermal-sticker-template.test.tsx`, `portrait-sticker-text.test.ts`, and
 `sticker-html.test.ts` covers content sections, compact type, separate telephone numbers, and
 long descriptions, as well as copy and payment validation.
@@ -191,6 +195,16 @@ rotation does not send the receipt above the page. Its four corners stay inside 
 area, with 4 mm side clearance and at least 2 mm feed clearance. This replaces the earlier
 clockwise rotation. Paper orientation stays portrait in the driver because the artwork itself
 is rotated. Update both the web client and desktop build to apply the shared preparation.
+
+For fully sender-paid tax invoices on this profile, the terms print directly under **TERMS AND
+CONDITIONS APPLY**, in the left column beside the tax summary. This applies to original and
+duplicate receipts from web and desktop. A5, vertical rolls, and other payment workflows
+retain their own terms placement.
+
+QA: render an original and duplicate sender-paid tax invoice in the browser-style profile
+and verify both terms appear once under the notice. Compare A5, 80 mm vertical, a sender
+partial-payment invoice, a receiver-paid invoice, and an unpaid acknowledgement. Verify
+their terms remain in their usual location and the browser-style proof fits on one 80 mm page.
 
 Deployment troubleshooting: desktop version **0.1.51** (published 21 September 2026) predates
 roll-paper preparation and the left-rotation fix. The production Windows update feed still
@@ -539,7 +553,7 @@ The Android build overrides the native print library's obsolete compile SDK with
 configured SDK; the library cannot compile against the removed Android 31 SDK otherwise.
 
 QA: choose one, two, and larger whole-number copy counts; reject empty, decimal, zero, negative,
-infinite, or unsafe values. Confirm the phone print preview has one 90 × 92 mm label page per
+infinite, or unsafe values. Confirm the phone print preview has one 100 × 100 mm label page per
 copy and that a device print service can reach the paired printer. Simulate print failure and
 retry without a second booking. Test the QR with a scanner on actual white label stock.
 

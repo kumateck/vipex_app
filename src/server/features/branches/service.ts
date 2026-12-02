@@ -1,4 +1,5 @@
-import { Conflict, NotFound } from '../../utils/http-error';
+import { getBookingBranchCode } from '@/shared/shipments/booking-reference-format';
+import { BadRequest, Conflict, NotFound } from '../../utils/http-error';
 import { recordAuditLog } from '../audit/logger';
 import {
   createBranchRepo,
@@ -24,7 +25,7 @@ export async function listBranchOptionsSvc(p: {
 export async function getBranchSvc(id: string) {
   const b = await getBranchRepo(id);
   if (!b) throw NotFound('Branch not found');
-  return b;
+  return { ...b, branchCode: getBookingBranchCode(b.name) };
 }
 export async function createBranchSvc(input: {
   companyId: string;
@@ -39,6 +40,7 @@ export async function createBranchSvc(input: {
   requireReceiverCashierSignature?: boolean;
   createdBy: string;
 }) {
+  if (!getBookingBranchCode(input.name)) throw BadRequest('Branch name must contain a letter');
   const dup = await findBranchByNameRepo(input.companyId, input.name);
   if (dup && !dup.isDeleted) {
     throw Conflict('Branch name already exists for this company');
@@ -120,11 +122,10 @@ export async function updateBranchSvc(
   const existing = await getBranchRepo(id);
   if (!existing) throw NotFound('Branch not found');
 
-  if (patch.name) {
-    if (patch.name !== existing.name) {
-      const dup = await findBranchByNameRepo(existing.companyId, patch.name);
-      if (dup && dup.id !== id) throw Conflict('Branch name already exists for this company');
-    }
+  if (patch.name !== undefined && patch.name !== existing.name) {
+    if (!getBookingBranchCode(patch.name)) throw BadRequest('Branch name must contain a letter');
+    const dup = await findBranchByNameRepo(existing.companyId, patch.name);
+    if (dup && dup.id !== id) throw Conflict('Branch name already exists for this company');
   }
   const updated = await updateBranchRepo(id, patch);
   if (!updated) throw NotFound('Branch not found');

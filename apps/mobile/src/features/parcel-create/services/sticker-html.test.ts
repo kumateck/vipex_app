@@ -24,7 +24,8 @@ describe('mobile to-be-paid sticker', () => {
       issuedAtLabel: '31 Oct 2026 12:42',
     });
     expect(html.match(/Complaints: \+233 27 501 9133/g)).toHaveLength(2);
-    expect(html.match(/Cashier: &lt;Cashier &amp; Co&gt;/g)).toHaveLength(2);
+    expect(html.match(/>&lt;Cashier &amp; Co&gt;<\/div>/g)).toHaveLength(2);
+    expect(html).not.toContain('Cashier:');
     expect(html.match(/Date: 31 Oct 2026 12:42/g)).toHaveLength(2);
     expect(html).not.toContain('<Cashier & Co>');
   });
@@ -62,8 +63,12 @@ describe('mobile to-be-paid sticker', () => {
   test('prints each requested copy with a scannable QR and escaped customer data', () => {
     const html = buildMobileStickerHtml(sticker);
     expect(html.match(/class="portrait-parcel-sticker"/g)).toHaveLength(2);
+    expect(html).toContain('@page { size: 100mm 100mm; margin: 0; }');
+    expect(html).toContain('width: 100mm; height: 100mm; padding: 2mm');
+    expect(html).toContain('class="vpx-sticker-receiver"');
+    expect(html).toContain('class="vpx-sticker-name" style="font-size:7.4mm">&lt;Ben&gt;');
     expect(html).toContain('PLEASE NOTE: PAYMENT DUE UPON RECEIPT OF PARCEL.');
-    expect(html).toContain('class="vpx-sticker-contacts"');
+    expect(html).toContain('class="vpx-sticker-footer"');
     expect(html).toContain('class="vpx-sticker-route"');
     expect(html).toContain('TO BE PAID');
     expect(html).toContain('GHS 40.00');
@@ -91,7 +96,7 @@ describe('mobile to-be-paid sticker', () => {
     expect(html).toContain('<div>0550000000</div><div>0551111111</div>');
     expect(html).toContain('Suame Mbrom VIP Bus Station Behind the Goil Filling Station');
     expect(html).toContain('HOME DELIVERY');
-    expect(html).toContain('DUPLICATE');
+    expect(html.match(/DUPLICATE/g)).toHaveLength(2);
   });
 
   test.each([0, -1, 1.5, Number.POSITIVE_INFINITY])('rejects invalid copy count', (copies) => {

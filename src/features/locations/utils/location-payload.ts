@@ -16,6 +16,9 @@ export function toCreateLocationPayload(
 
   return {
     name: input.name.trim(),
+    ...(input.locationCode?.trim()
+      ? { locationCode: input.locationCode.trim().toUpperCase() }
+      : {}),
     ...(input.telephone !== undefined ? { telephone: input.telephone?.trim() || null } : {}),
     canSend: input.canSend ?? true,
     canReceive: input.canReceive ?? true,
@@ -29,6 +32,10 @@ export function toCreateLocationPayload(
 export function toUpdateLocationPayload(input: LocationMutationInput): LocationUpdatePayload {
   return {
     name: input.name.trim(),
+    ...(input.migrateBookingPrefix ? { migrateBookingPrefix: true } : {}),
+    ...(input.locationCode?.trim()
+      ? { locationCode: input.locationCode.trim().toUpperCase() }
+      : {}),
     ...(input.telephone !== undefined ? { telephone: input.telephone?.trim() || null } : {}),
     ...(input.canSend !== undefined ? { canSend: input.canSend } : {}),
     ...(input.canReceive !== undefined ? { canReceive: input.canReceive } : {}),
