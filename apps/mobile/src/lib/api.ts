@@ -332,13 +332,9 @@ export function mobileApiPost<T>(input: {
   path: string;
   token: string;
   body: unknown;
+  timeoutMs?: number;
 }): Promise<T> {
-  return request<T>({
-    path: input.path,
-    method: 'POST',
-    token: input.token,
-    body: input.body,
-  });
+  return request<T>({ ...input, method: 'POST' });
 }
 
 export function mobileApiPut<T>(input: { path: string; token: string; body: unknown }): Promise<T> {
@@ -471,7 +467,9 @@ export async function changePassword(
 export async function searchParcels(
   accessToken: string,
   input: {
-    search: string;
+    search?: string;
+    parcelCode?: string;
+    locationId?: string;
     companyId: string;
     destinationId?: string;
     status?: number;
@@ -492,6 +490,8 @@ export async function searchParcels(
       page: input.page ?? 1,
       pageSize: input.pageSize ?? 20,
       search: input.search,
+      parcelCode: input.parcelCode,
+      locationId: input.locationId,
       companyId: input.companyId,
       destinationId: input.destinationId,
       status: input.status,
@@ -808,29 +808,42 @@ export async function createBookingWithParcels(
   });
 }
 
+export type PickupQueueIssueResult = {
+  id: string;
+  queueCode?: string;
+  smsSent?: boolean;
+  smsStatus?: 'sent' | 'failed' | 'existing' | 'not-requested';
+  pickupLocationName?: string | null;
+  pickupLocationPhone?: string | null;
+};
+
 export async function createPickupQueue(
   accessToken: string,
   input: { parcelId: string },
-): Promise<{ id: string; queueCode?: string }> {
-  return request<{ id: string; queueCode?: string }>({
+): Promise<PickupQueueIssueResult> {
+  return request<PickupQueueIssueResult>({
     path: '/pickup-queues',
     method: 'POST',
     token: accessToken,
     body: input,
+    timeoutMs: 22_000,
   });
 }
 
 export async function listPickupQueueCards(
   accessToken: string,
-  input: { branchId: string; paymentBucket?: 'SP' | 'TP'; todayOnly?: boolean },
+  input: {
+    branchId: string;
+    paymentBucket?: 'SP' | 'TP';
+    todayOnly?: boolean;
+    locationId?: string;
+  },
 ): Promise<PickupQueueCard[]> {
+  const { branchId, ...query } = input;
   return request<PickupQueueCard[]>({
-    path: `/pickup-queues/branch/${input.branchId}/cards`,
+    path: `/pickup-queues/branch/${branchId}/cards`,
     token: accessToken,
-    query: {
-      ...(input.paymentBucket ? { paymentBucket: input.paymentBucket } : {}),
-      ...(input.todayOnly ? { todayOnly: true } : {}),
-    },
+    query,
   });
 }
 

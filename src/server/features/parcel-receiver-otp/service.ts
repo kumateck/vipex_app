@@ -157,7 +157,14 @@ export async function requestReceiverOtpSvc(input: {
         : dispatchSmsEventSvc({ ...recipient, eventCode: 'receiver_pickup_otp' }),
   });
 
-  return { expiresAt: expiresAt.toISOString(), channel };
+  return {
+    expiresAt: expiresAt.toISOString(),
+    channel,
+    serverNow: new Date().toISOString(),
+    ...(input.deliveryRiderId
+      ? { resendAvailableAt: new Date(created.createdAt.getTime() + 60_000).toISOString() }
+      : {}),
+  };
 }
 
 export async function verifyReceiverOtpSvc(input: {
@@ -167,21 +174,44 @@ export async function verifyReceiverOtpSvc(input: {
   otp: string;
   deliveryRiderId?: string;
 }) {
-  const active = await getActiveParcelReceiverOtpRepo(
-    input.parcelId,
-    input.targetReceiver,
-    input.deliveryRiderId,
-  );
+  const [active, candidateHash] = await Promise.all([
+    getActiveParcelReceiverOtpRepo(input.parcelId, input.targetReceiver, input.deliveryRiderId),
+    hashOtp(input.parcelId, input.otp),
+  ]);
+  const resumeRiderVerification = async () => {
+    if (!input.deliveryRiderId) return null;
+    const saved = await getActiveParcelReceiverOtpRepo(
+      input.parcelId,
+      input.targetReceiver,
+      input.deliveryRiderId,
+      true,
+    );
+    if (
+      saved?.companyId !== input.companyId ||
+      saved.otpHash !== candidateHash ||
+      saved.expiresAt.getTime() <= Date.now() ||
+      !saved.verificationToken ||
+      !saved.verificationTokenExpiresAt
+    )
+      return null;
+    return {
+      verificationToken: saved.verificationToken,
+      expiresAt: saved.verificationTokenExpiresAt.toISOString(),
+      serverNow: new Date().toISOString(),
+    };
+  };
   if (!active || active.companyId !== input.companyId) {
+    const saved = await resumeRiderVerification();
+    if (saved) return saved;
     throw Conflict('No active OTP found. Please request a new one.');
   }
   if (active.attempts >= active.maxAttempts) {
     throw Conflict('Too many failed attempts. Please request a new OTP.');
   }
 
-  const candidateHash = await hashOtp(input.parcelId, input.otp);
   if (candidateHash !== active.otpHash) {
     await incrementOtpAttemptsRepo(active.id);
+    if (input.deliveryRiderId) throw BadRequest('Incorrect code. Check the SMS and try again.');
     throw Unauthorized('Invalid OTP');
   }
 
@@ -191,11 +221,16 @@ export async function verifyReceiverOtpSvc(input: {
     verificationToken,
     verificationTokenExpiresAt,
   });
-  if (!verified) throw Conflict('OTP changed or expired. Request a new code.');
+  if (!verified) {
+    const saved = await resumeRiderVerification();
+    if (saved) return saved;
+    throw Conflict('OTP changed or expired. Request a new code.');
+  }
 
   return {
     verificationToken,
     expiresAt: verificationTokenExpiresAt.toISOString(),
+    serverNow: new Date().toISOString(),
   };
 }
 
@@ -216,6 +251,10 @@ export async function assertReceiverOtpVerifiedSvc(
     input.deliveryRiderId,
   );
   if (!verified) {
+    if (input.deliveryRiderId)
+      throw Conflict(
+        'Receiver OTP verification required or expired. Request and verify a new code.',
+      );
     throw Unauthorized('Receiver OTP verification required or expired. Please re-verify.');
   }
   return verified;

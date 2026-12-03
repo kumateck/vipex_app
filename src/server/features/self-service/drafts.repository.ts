@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, gt } from 'drizzle-orm';
+import { and, eq, inArray, gt } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { selfServiceBookingDrafts } from '@/db/schemas';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
@@ -35,6 +35,7 @@ export async function listSelfServiceDraftsForBranchRepo(input: {
         eq(selfServiceBookingDrafts.companyId, input.companyId),
         eq(selfServiceBookingDrafts.branchId, input.branchId),
         inArray(selfServiceBookingDrafts.status, input.statuses),
+        gt(selfServiceBookingDrafts.expiresAt, new Date()),
       ),
     )
     .orderBy(selfServiceBookingDrafts.createdAt);
@@ -155,23 +156,4 @@ export async function cancelSelfServiceDraftRepo(input: {
     )
     .returning();
   return row ?? null;
-}
-
-// Hard-deletes drafts that were never completed and whose TTL has passed.
-// Called on a background interval (see expiry-sweep.ts) and defensively
-// before listing the agent queue.
-export async function deleteExpiredSelfServiceDraftsRepo(): Promise<number> {
-  const deleted = await db
-    .delete(selfServiceBookingDrafts)
-    .where(
-      and(
-        inArray(selfServiceBookingDrafts.status, [
-          SelfServiceDraftStatus.PENDING,
-          SelfServiceDraftStatus.CLAIMED,
-        ]),
-        lt(selfServiceBookingDrafts.expiresAt, new Date()),
-      ),
-    )
-    .returning({ id: selfServiceBookingDrafts.id });
-  return deleted.length;
 }

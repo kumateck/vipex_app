@@ -2,6 +2,10 @@
 
 This project now emits structured logs in both development and production.
 
+The application can emit bounded workload, CPU, memory and event-loop samples. Use the
+[performance observability guide](performance/09-monitoring-and-observability.md) to correlate
+application samples with container and database diagnostics.
+
 ## 1) Environment variables
 
 Add these variables to your environment secrets:

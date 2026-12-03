@@ -1,3 +1,4 @@
+import { normalizePickupQueueCode } from '@/shared/shipments/pickup-queue-code';
 import {
   receivingOfficeJoin,
   receivingOfficeProjection,
@@ -120,7 +121,12 @@ export async function listParcelsRepo(
       .leftJoin(ci, and(eq(ci.parcelId, parcels.id), isNull(ci.removedAt)))
       .leftJoin(cg, eq(cg.id, ci.consignmentId));
   }
-  if (typeof p.hasPickupQueue === 'boolean' || p.shelfPickerAssigned) {
+  if (
+    typeof p.hasPickupQueue === 'boolean' ||
+    p.shelfPickerAssigned ||
+    p.shelfPickerUserId ||
+    (p.pickupQueueTodayOnly && normalizePickupQueueCode(p.parcelCode))
+  ) {
     countQuery = countQuery.leftJoin(pickupQueues, pickupQueueJoin);
   }
   const countPromise = countQuery

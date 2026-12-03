@@ -32,9 +32,13 @@ type CommunicationSocketEvent =
       type: 'communication.typing.updated';
       payload: { threadId: string; userId: string; isTyping: boolean; at: string };
     }
+  | { type: 'pickup-queue.changed' }
   | { type: 'communication.pong'; payload: { at: string } };
 
 type UseCommunicationSocketOptions = {
+  enabled?: boolean;
+  pickupQueue?: boolean;
+  onPickupQueueChanged?: () => void;
   onThreadCreated?: (payload: { id: string; threadType: string; userId: string }) => void;
   onMessageCreated?: (payload: CommunicationMessage) => void;
   onCallCreated?: (payload: CommunicationCallSession) => void;
@@ -83,6 +87,7 @@ function toSocketBaseUrl(candidate: string): string | null {
 }
 
 export function useCommunicationSocket(options: UseCommunicationSocketOptions = {}) {
+  const { enabled = true, pickupQueue = false } = options;
   const token = useAuthStore((state) => state.accessToken);
   const [isConnected, setIsConnected] = useState(false);
   const optionsRef = useRef(options);
@@ -93,7 +98,7 @@ export function useCommunicationSocket(options: UseCommunicationSocketOptions = 
   }, [options]);
 
   const socketUrls = useMemo(() => {
-    if (!token || typeof window === 'undefined') return null;
+    if (!enabled || !token || typeof window === 'undefined') return null;
     const rawCandidates = [
       import.meta.env.VITE_COMMUNICATION_WS_URL,
       import.meta.env.VITE_WS_BASE_URL,
@@ -111,12 +116,13 @@ export function useCommunicationSocket(options: UseCommunicationSocketOptions = 
         if (!socketBaseUrl) continue;
         const url = new URL(socketBaseUrl);
         url.searchParams.set('token', token);
+        if (pickupQueue) url.searchParams.set('channel', 'pickup-queues');
         uniqueSocketUrls.add(url.toString());
       }
     }
 
     return uniqueSocketUrls.size ? [...uniqueSocketUrls] : null;
-  }, [token]);
+  }, [enabled, pickupQueue, token]);
 
   useEffect(() => {
     if (!socketUrls?.length) return;
@@ -148,6 +154,8 @@ export function useCommunicationSocket(options: UseCommunicationSocketOptions = 
       socket.onmessage = (event) => {
         try {
           const parsed = JSON.parse(String(event.data)) as CommunicationSocketEvent;
+          if (parsed.type === 'pickup-queue.changed')
+            return optionsRef.current.onPickupQueueChanged?.();
           if (parsed.type === 'communication.thread.created') {
             optionsRef.current.onThreadCreated?.(parsed.payload);
             return;
@@ -193,10 +201,6 @@ export function useCommunicationSocket(options: UseCommunicationSocketOptions = 
         }
 
         reconnectTimer = setTimeout(connect, hasConnectedAtLeastOnce ? 2000 : 800);
-      };
-
-      socket.onerror = () => {
-        // Keep close->reconnect flow as source of truth.
       };
     };
 

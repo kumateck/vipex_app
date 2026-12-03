@@ -4,6 +4,7 @@ import { PermissionKeys } from '@/shared/permissions/constants';
 import { authPlugin, requireAuth, requirePermissions, type AuthUser } from '@/server/plugins/auth';
 import { UUID } from '@/server/schemas/common';
 import { Conflict, NotFound } from '@/server/utils/http-error';
+import { getRiderReceiverOtpSession } from '../parcel-receiver-otp/rider-session';
 import { requestReceiverOtpSvc, verifyReceiverOtpSvc } from '../parcel-receiver-otp/service';
 import { getParcelSvc } from '../shipments/parcels.service';
 import { getDeliveryByParcelRepo } from './repository';
@@ -39,6 +40,19 @@ async function riderOtpScope(parcelId: string, user: AuthUser) {
 
 export const riderOtpRoutes = new Elysia({ name: 'rider-delivery-otp' })
   .use(authPlugin)
+  .get(
+    '/dd/:parcelId/otp/session',
+    async ({ params, query, user }) =>
+      getRiderReceiverOtpSession({
+        ...(await riderOtpScope(params.parcelId, user as AuthUser)),
+        targetReceiver: query.targetReceiver,
+      }),
+    {
+      params: t.Object({ parcelId: UUID }),
+      query: t.Object({ targetReceiver }),
+      beforeHandle: guard,
+    },
+  )
   .post(
     '/dd/:parcelId/otp/request',
     async ({ params, body, user }) =>

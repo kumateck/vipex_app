@@ -175,7 +175,7 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         return { ...emptyParcelList(query), usePickupQueue: false };
       }
       const usePickupQueue = await hasPickupQueueLocations(branch.companyId, branch.id);
-      const queuedOnly = usePickupQueue && !query.search?.trim();
+      const queuedOnly = usePickupQueue && !query.search?.trim() && !query.assignedToMe;
       const list = await listParcelsCtrl({
         page: query.page,
         pageSize: query.pageSize,
@@ -187,6 +187,7 @@ export const routes = new Elysia({ name: 'parcel-queues' })
           status: ParcelStatus.AWAITING_PICKUP,
           pickupQueueTodayOnly: true,
           shelfPickerAssignmentOrder: true,
+          shelfPickerUserId: query.assignedToMe ? authUser.sub : null,
           hasPickupQueue: queuedOnly ? true : undefined,
         },
       });
@@ -197,6 +198,7 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        assignedToMe: t.Optional(t.Boolean()),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadShelfPickerUpdate)],
       detail: { tags: ['Shipments'], summary: 'List parcels for shelf picker updates' },

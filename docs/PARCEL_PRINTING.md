@@ -170,6 +170,17 @@ loading and scan each QR to the exact tracking URL. Test failed and delayed imag
 printer/driver and QR-scan acceptance still require a branch hardware test. Include an original
 and a duplicate from the mobile native print dialog in that test.
 
+## Sender return payment receipt
+
+After charged handover in **Receiver Cashier → Sender Returns**, select **Print Receipt**.
+The receipt uses the standard VIPEX header, sender block, amount in words and tracking QR.
+It shows the amounts collected on that return, with separate transport and
+return-charge rows when both apply. **Receiver Cashier → Return Receipts** reprints the same
+record with a **DUPLICATE** label. Paid returns with nothing collected have no receipt.
+Use the workstation’s A5, XPrinter 80/58 mm vertical, or XPrinter 80 mm browser-style
+profile. QA should compare extra-only, balance-only, combined and duplicate receipts
+and verify that the paid amounts and total match the stored transactions.
+
 ## Xprinter browser-style receipts
 
 For the wide acknowledgement/invoice design used by browser printing, select **Settings →
@@ -179,30 +190,36 @@ separate choice from the stacked vertical receipt. Existing saved format choices
 The Windows driver must use the installed printer's 80 mm roll. No manual browser scale is
 needed with this profile; in the browser dialog use the matching roll, no margins and 100% scale.
 
-Paid invoices, unpaid acknowledgement notes, duplicate reprints and home-delivery receipts keep
-the original 198 mm wide artwork, including its header, bordered amounts and QR position. Once
+Paid invoices, unpaid acknowledgement notes, duplicate reprints and home-delivery receipts use
+198 mm wide artwork. Once
 fonts and images load, browser and desktop use the same preparation: measure the artwork,
-rotate it **90 degrees to the left (counterclockwise)** across the roll and scale it to fit a 72 mm printable area, centered on
-80 mm paper. Fitting is automatic in both clients: compact artwork is enlarged and taller artwork
-is reduced proportionally to fill the same 72 mm printable width. Long/wrapped content is measured
-before fitting. Roll length follows the scaled
+rotate it **90 degrees to the left (counterclockwise)** across the roll and scale it to fit a
+70 mm artwork area for acknowledgements and home-delivery receipts. Paid tax invoices use a
+65 mm artwork area starting 3 mm from the header side, leaving 12 mm below the receipt when held
+for reading. Fitting is automatic in both clients. The measurement includes wrapped or
+overflowing content before fitting. Roll length follows the scaled
 artwork width with 2 mm clearance at each end. Desktop uses the matching custom paper size,
 portrait orientation, no margins and 100% native scale, so the artwork is not scaled twice or
 centered on an A5-sized sheet outside the roll. Single and parallel receipt jobs both use this
 geometry. Missing/invalid artwork fails preparation; it never sends a cropped substitute.
 The transform translates the rotated artwork down by its scaled original width so the left
 rotation does not send the receipt above the page. Its four corners stay inside the printable
-area, with 4 mm side clearance and at least 2 mm feed clearance. This replaces the earlier
+area, with at least 2 mm feed clearance. This replaces the earlier
 clockwise rotation. Paper orientation stays portrait in the driver because the artwork itself
 is rotated. Update both the web client and desktop build to apply the shared preparation.
 
 For fully sender-paid tax invoices on this profile, the terms print directly under **TERMS AND
-CONDITIONS APPLY**, in the left column beside the tax summary. This applies to original and
-duplicate receipts from web and desktop. A5, vertical rolls, and other payment workflows
-retain their own terms placement.
+CONDITIONS APPLY**, below the parcel details and tracking QR, in the left side of the
+two-column bottom area. The heading and both complete terms fit on three lines. Paid tax invoices place the QR
+and full charge breakdown alongside the parcel details. **Total** sits directly below VAT or
+the last applicable tax row in the same box. The position and footer clearance apply to both
+originals and reprints and keep the full breakdown away from the roll edge. A5, vertical rolls
+and other payment workflows retain their own terms placement.
 
 QA: render an original and duplicate sender-paid tax invoice in the browser-style profile
-and verify both terms appear once under the notice. Compare A5, 80 mm vertical, a sender
+and verify that the heading and two complete terms fit on three lines beside the charge box.
+Verify **Total** prints below the tax rows.
+Check long payer and destination names, storage charges and a large total. Compare A5, 80 mm vertical, a sender
 partial-payment invoice, a receiver-paid invoice, and an unpaid acknowledgement. Verify
 their terms remain in their usual location and the browser-style proof fits on one 80 mm page.
 
@@ -225,8 +242,8 @@ sample, paid invoice, partial payment, duplicate, storage and home-delivery rece
 full border, logo, all customer/parcel/payment details and terms fit on one sheet, scan the QR,
 and compare browser and routed desktop output. With the paper held in its feed direction,
 the receipt header must be along the left edge, matching a 90-degree left turn; no narrow strip
-of unrotated text or clockwise output is acceptable. Check compact and tall receipts both fill the
-72 mm printable width without cutting the border, preserving their proportions. Repeat with long names/details and a parallel
+of unrotated text or clockwise output is acceptable. Check compact and tall receipts keep the
+extra footer clearance with the full border and total visible. Repeat with long names/details and a parallel
 sticker job; confirm only stickers receive their chosen copy count. Switch back to A5 and each
 vertical profile to verify their layouts. Test missing images, failed printer and cancellation;
 no parcel/payment is resubmitted. Automated geometry/render checks do not replace XP-80C hardware QA.

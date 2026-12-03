@@ -36,7 +36,7 @@ const PARCEL_STATUS_LABELS: Record<number, string> = {
   [ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER]: 'Rider Given Parcel To Customer',
   [ParcelStatus.DELIVERED_AT_HOME]: 'Delivered at Home',
   [ParcelStatus.RETURNED_TO_OFFICE]: 'Returned by Rider',
-  [ParcelStatus.RETURNED_TO_SENDER]: 'Returned to Sender',
+  [ParcelStatus.RETURNED_TO_SENDER]: 'Delivered to Sender',
   [ParcelStatus.CANCELLED]: 'Cancelled',
   [ParcelStatus.DISCREPANCY]: 'Discrepancy',
   [ParcelStatus.AGED_IN_WAREHOUSE]: 'Aged in Warehouse',

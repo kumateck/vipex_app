@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { resolveDatabasePoolSettings } from './pool-settings';
 
 if (process.env.NODE_ENV === 'test' && !process.env.TEST_DATABASE_URL?.trim()) {
   throw new Error('TEST_DATABASE_URL is not set; refusing to use DATABASE_URL during tests');
@@ -19,19 +20,8 @@ const globalDb = globalThis as GlobalWithDb;
 
 function createSqlClient() {
   return postgres(databaseUrl, {
-    connect_timeout: 30,
-    idle_timeout: 20,
-    max_lifetime: 60 * 30,
+    ...resolveDatabasePoolSettings(process.env),
     backoff: (retries) => Math.max(0.5, Math.min(0.5 * 2 ** retries, 30)),
-    // JIT compilation cost seconds per request on parcel list/search queries (measured
-    // 5.0s of a 5.7s query in production); OLTP queries here never recover that cost.
-    connection: {
-      jit: 'off',
-      // Parallel hash plans exhausted production PostgreSQL shared memory (53100)
-      // during booking-code searches. Keep OLTP queries off dynamic shared memory.
-      // Postgres.js drops falsy startup values: numeric 0 is ignored; string '0' is sent.
-      max_parallel_workers_per_gather: '0',
-    },
   });
 }
 

@@ -1,5 +1,9 @@
 # API Documentation Index
 
+Opt-in runtime concurrency caps can return HTTP 503 with `Retry-After: 2` before API processing.
+Public self-service and staff workflow requests use separate budgets. See
+[workload isolation](performance/07-workload-isolation.md) for affected route groups.
+
 The [booking reference guide](BOOKING_REFERENCES.md) covers staged issuance, permanent reservations
 and retry semantics. See the [identity and operations API](api/IDENTITY_AND_OPERATIONS.md#booking-references)
 for the booking and location endpoints.
@@ -356,12 +360,34 @@ open reconciliation case, and 400 for an invalid reason. Delivery attempts after
 receive HTTP 409. Web and desktop expose the action in All Parcels Super Search;
 mobile does not expose it.
 
-`GET /v1/shipments/parcels/return-to-source` requires `CanReadParcels` and returns a
-paginated, searchable list of parcels in `RETURN_TO_SOURCE` status whose original source
-is the authenticated user's branch. The company and branch are taken from the session,
-not client filters. Users without a company or branch receive an empty list. Invalid
-pagination receives 400; unauthenticated or unauthorized requests are rejected. Web and
-desktop use this endpoint for the Returns to Source page; mobile has no list page.
+The legacy `GET /v1/shipments/parcels/return-to-source` list remains available to clients
+with `CanReadParcels`. It searches original source-branch parcels in `RETURN_TO_SOURCE`
+status and returns an empty page without a company or branch assignment.
+
+Web and desktop use `GET /v1/shipments/parcels/sender-returns?view=...&page=...&search=...`.
+Views are `incoming`, `received`, `pickup`, `cashier`, `cashier-history`, and `history`. The list is paginated and
+searches by return tag, booking, tracking, sender name or telephone. Every view uses the
+company and original source branch from the session. See the
+[route grants](ROUTE_PERMISSION_MATRIX.md#sender-return-workflow).
+
+`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and records source
+arrival. A repeated receipt returns `alreadyReceived: true`. The wrong tag returns 400.
+
+`POST /v1/shipments/parcels/:id/deliver-to-sender` takes `senderId`, `signatureImage`,
+`senderIdentityVerified: true`, `view` (`pickup` or `cashier`), `principalPsw` and
+`returnFeePsw`. Both amounts are integer pesewas and must match current balances. A valid
+confirmation records any cash, evidence and status `RETURNED_TO_SENDER` (label
+**Delivered to Sender**) in one transaction. A repeat returns `alreadyDelivered: true`
+without another collection. A parcel outside the company/source branch returns 404.
+Missing arrival, changed balances, wrong queue, changed sender, and open reconciliation
+return 409. Invalid signatures return 400, while missing permissions or cashier sessions
+return 403.
+
+`GET /v1/shipments/parcels/:id/sender-return-receipt` requires
+`CanCreateReceiverPayments` at the original source branch. It returns the saved principal and
+return-charge amounts in pesewas with the cashier, payer, booking and return references. The
+`cashier-history` view lists completed cash handovers for reprints. Unpaid or out-of-scope
+returns yield 404. A voided payment yields 409.
 
 `GET /v1/shipments/parcels/reconciliation-cases` with a branch filter includes cases whose
 parcel source or destination is that branch. Requested cases may be approved, then executed,
@@ -919,6 +945,22 @@ with `amountCedis: 0` and an optional `relatedStaffNameSnapshot`. New column mig
 is required before backend rollout. Old clients need updating to create/print exempt parcels.
 See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete contract and QA.
 
+## Pickup queue live updates and ticket creation
+
+- `GET /v1/pickup-queues/branch/:id/cards` accepts `locationId`, `paymentBucket`, and
+  `todayOnly`. Cards include the ticket's pickup location name and telephone.
+  `GET /v1/pickup-queues/branch/:id/locations` lists enabled pickup locations.
+- `POST /v1/pickup-queues` issues a ticket independently for each eligible parcel. Its response
+  includes `smsStatus` (`sent`, `failed`, `existing`, or `not-requested`) alongside the
+  existing `smsSent`. A repeated issue reuses the current ticket and does not resend SMS.
+- `GET /v1/shipments/parcels` supports an exact current-day queue code in `parcelCode`
+  with `pickupQueueTodayOnly=true`. `GET /v1/shipments/parcels/shelf-picker?assignedToMe=true`
+  filters assignments using the authenticated user.
+- The WebSocket channel at `/v1/communication/ws?channel=pickup-queues` requires queue or
+  handover access and an assigned branch. Its `pickup-queue.changed` event invalidates branch
+  queue data. `pickup-queue.assigned` is sent to the newly assigned picker. Events are published
+  after the database commits. Clients reload their authorized list and reconcile on reconnect.
+
 ## Parcel booking, returns and rider handover updates
 
 - `POST /v1/self-service/drafts/:id/unclaim` requires `CanCompleteSelfServiceBookings` and the
@@ -934,11 +976,16 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   returns the saved `returnTag` and `returnChargePsw`. `GET /v1/shipments/parcels/:id/return-sticker`
   requires `CanReadParcels`, the sticker module, and an authenticated source or destination
   branch. Return tags are valid internal parcel search terms.
-- `POST /v1/deliveries/dd/:parcelId/otp/request` sends an OTP for `targetReceiver`.
-  `POST /v1/deliveries/dd/:parcelId/otp/verify` accepts the same target plus the six-digit
-  `otp`, and returns a short-lived verification token. Both use
-  `CanCompleteDoorstepDelivery` and require the authenticated rider's dispatched assignment.
-  The handover POST requires `receiverOtpVerificationToken` and consumes it on success.
+- `POST /v1/deliveries/dd/:parcelId/otp/request` sends an OTP for `targetReceiver` and returns
+  its server expiry and resend time. `GET /v1/deliveries/dd/:parcelId/otp/session` takes the same
+  target as a query parameter and returns the active code deadline or verified token, or null.
+  `POST /v1/deliveries/dd/:parcelId/otp/verify` takes the target and six-digit `otp`. It returns
+  a ten-minute verification token. An incorrect code returns 400, while expired, absent, or
+  exhausted codes return 409. Repeating a correct code while that code and its token are
+  current returns the original token. All routes require `CanCompleteDoorstepDelivery` and
+  the authenticated dispatched assignment. The handover POST consumes the verified token.
+- The rider’s current delivery list returns `hasPendingDeliveryChange` for each stop.
+  Mobile uses this field to enable or block OTP and handover actions after a refresh.
 - Rider delivery change requests accept `additionalDeliveryFeeCedis` to add to the saved fee.
   Existing clients can continue sending the replacement `requestedDeliveryFeeCedis`. Supply
   one field. Branch approval applies the new address and total.

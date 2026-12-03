@@ -6,6 +6,7 @@ import {
   cashierSessions,
   customers,
   locations,
+  parcelReturnHandovers,
   parcels,
   payments,
   users,
@@ -115,6 +116,16 @@ export async function listDailyCashierSalesTransactionsRepo(input: {
     .from(payments)
     .innerJoin(cashierSessions, eq(cashierSessions.cashierId, payments.cashierUserId))
     .innerJoin(parcels, eq(parcels.id, payments.parcelId))
+    .leftJoin(
+      parcelReturnHandovers,
+      and(
+        eq(parcelReturnHandovers.parcelId, payments.parcelId),
+        or(
+          eq(parcelReturnHandovers.principalPaymentId, payments.id),
+          eq(parcelReturnHandovers.returnPaymentId, payments.id),
+        ),
+      ),
+    )
     .leftJoin(sourceBranch, eq(sourceBranch.id, parcels.sourceId))
     .leftJoin(destinationBranch, eq(destinationBranch.id, parcels.destinationId))
     .leftJoin(sender, eq(sender.id, parcels.senderId))
@@ -123,13 +134,19 @@ export async function listDailyCashierSalesTransactionsRepo(input: {
       and(
         inArray(cashierSessions.id, input.sessionIds),
         eq(payments.branchId, cashierSessions.branchId),
-        gte(
-          payments.receivedAt,
-          sql<Date>`coalesce(${cashierSessions.actualStartTime}, ${cashierSessions.scheduledStartTime})`,
-        ),
         or(
-          isNull(cashierSessions.actualEndTime),
-          lte(payments.receivedAt, cashierSessions.actualEndTime),
+          eq(parcelReturnHandovers.cashierSessionId, cashierSessions.id),
+          and(
+            isNull(parcelReturnHandovers.cashierSessionId),
+            gte(
+              payments.receivedAt,
+              sql<Date>`coalesce(${cashierSessions.actualStartTime}, ${cashierSessions.scheduledStartTime})`,
+            ),
+            or(
+              isNull(cashierSessions.actualEndTime),
+              lte(payments.receivedAt, cashierSessions.actualEndTime),
+            ),
+          ),
         ),
         isNull(payments.voidedAt),
         ...cashierTypeFilter,

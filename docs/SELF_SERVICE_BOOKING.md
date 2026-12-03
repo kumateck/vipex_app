@@ -52,9 +52,9 @@ token key, branch/timestamp/booking-number payload and indexed `expires_at`. The
 stores expiring submission receipts under separate hashed keys, containing draft/result metadata
 and a normalized request fingerprint, without raw customer contacts or continuation tokens. Raw tokens and customer details are
 not stored in this table. Sessions now use PostgreSQL independently of the optional Redis cache,
-so backend restarts and requests reaching another instance retain them. Expired rows are removed
-by the existing five-minute background sweep; request-time expiry still applies if the sweep is
-delayed. General cache/rate limiting uses `new Bun.RedisClient(REDIS_URL)` when configured, with
+so backend restarts and requests reaching another instance retain them. The bounded background
+sweep defaults to a 60-second interval. Request-time expiry still applies if the sweep is delayed.
+General cache/rate limiting uses `new Bun.RedisClient(REDIS_URL)` when configured, with
 no silent memory fallback for an unsupported Redis runtime. Without Redis, rate-limit counters
 remain process-local and reset on restart; configure shared Redis for multi-instance quotas.
 
@@ -342,6 +342,10 @@ is held in the current screen's memory; after leaving it, use the existing parce
 
 ## Failure and Recovery
 
+- The staff queue filters out expired drafts during the list query. A coordinated, bounded
+  background sweep physically removes expired pending and claimed drafts and expired session
+  entries. A stalled worker does not extend eligibility. Completed and cancelled drafts are
+  retained. See [self-service performance](performance/04-self-service-optimization.md).
 - Expired or invalid public sessions require a fresh branch session, available through **Start new booking**;
   an exhausted ten-booking batch instead requires reopening the branch QR scan entry.
 - Invalid customer input keeps the draft form editable and does not leak account data.

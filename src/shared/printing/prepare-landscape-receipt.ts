@@ -8,18 +8,21 @@ export function prepareLandscapeReceipt(document: Document): number | undefined 
   root.style.position = 'absolute';
   // Measure the original landscape artwork before applying the paper rotation.
   root.style.transform = 'none';
-  const { width, height } = root.getBoundingClientRect();
-  if (![width, height].every((value) => Number.isFinite(value) && value > 0))
+  root.style.overflowWrap = 'anywhere';
+  const bounds = root.getBoundingClientRect();
+  if (![bounds.width, bounds.height].every((value) => Number.isFinite(value) && value > 0))
     throw new Error('Landscape receipt dimensions are invalid');
+  const width = Math.max(bounds.width, root.scrollWidth);
+  const height = Math.max(bounds.height, root.scrollHeight);
   const pixelsPerMm = 96 / 25.4;
-  const paperWidth = 80 * pixelsPerMm;
-  const printableWidth = 72 * pixelsPerMm;
-  // After rotation the artwork height spans the roll: fit that dimension exactly,
-  // including compact receipts, rather than leaving unused printable width.
+  const taxInvoice = root.hasAttribute('data-tax-invoice-roll');
+  const printableWidth = (taxInvoice ? 65 : 70) * pixelsPerMm;
   const scale = printableWidth / height;
   const pageHeight = Math.ceil(width * scale + 4 * pixelsPerMm);
   if (pageHeight > 2000 * pixelsPerMm) throw new Error('Receipt exceeds the supported roll length');
-  const left = (paperWidth - height * scale) / 2;
+  // Cross-roll left is the top of the readable receipt after the left rotation.
+  // Use the headroom there and keep the larger clearance after the totals.
+  const left = (taxInvoice ? 3 : 1.5) * pixelsPerMm;
   // Counterclockwise rotation sends the artwork above its origin; move it down by
   // its scaled width so all four corners remain inside the roll, with feed clearance.
   const top = width * scale + 2 * pixelsPerMm;

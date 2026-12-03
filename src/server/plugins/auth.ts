@@ -36,118 +36,119 @@ export type AuthUser = {
   exp?: number;
 };
 
-export const authPlugin = (app: Elysia) =>
-  app.derive(async ({ request }) => {
-    const auth = request.headers.get('authorization');
-    if (!auth?.startsWith('Bearer ')) return { user: null as AuthUser | null };
+export async function resolveRequestAuth({ request }: { request: Request }) {
+  const auth = request.headers.get('authorization');
+  if (!auth?.startsWith('Bearer ')) return { user: null as AuthUser | null };
 
-    const token = auth.slice('Bearer '.length).trim();
-    try {
-      const payload = await verifyAccessToken(token);
-      if (payload.sid && payload.email) {
-        const refreshTokenRow = await findRefreshTokenByIdRepo(payload.sid);
-        if (!refreshTokenRow) return { user: null as AuthUser | null };
-        if (refreshTokenRow.userId !== payload.sub) return { user: null as AuthUser | null };
-        if (refreshTokenRow.revokedAt) return { user: null as AuthUser | null };
-        if (refreshTokenRow.expiresAt.getTime() <= Date.now())
-          return { user: null as AuthUser | null };
-        const nativeClient = readNativeClient(request);
-        const policyUser =
-          nativeClient || refreshTokenRow.deviceId
-            ? await getUserDevicePolicyContextRepo(refreshTokenRow.userId)
-            : null;
-        if ((nativeClient || refreshTokenRow.deviceId) && !policyUser) {
-          return { user: null as AuthUser | null };
-        }
-        if (policyUser?.status !== undefined && policyUser.status !== UserStatus.ACTIVE) {
-          return { user: null as AuthUser | null };
-        }
-        const verificationRequired =
-          Boolean(nativeClient || refreshTokenRow.deviceId) &&
-          (await isDeviceVerificationRequired(policyUser?.companyId));
-        if (verificationRequired && nativeClient && !refreshTokenRow.deviceId)
-          return { user: null as AuthUser | null };
-        if (verificationRequired && refreshTokenRow.deviceId) {
-          const credential = readDeviceCredential(request);
-          const device = credential ? await getDeviceByCredentialSvc(credential) : null;
-          if (
-            !device ||
-            device.id !== refreshTokenRow.deviceId ||
-            device.userId !== refreshTokenRow.userId ||
-            device.status !== 'approved' ||
-            device.userStatus !== UserStatus.ACTIVE
-          ) {
-            return { user: null as AuthUser | null };
-          }
-        }
-        const switched = refreshTokenRow.activeBranchId
-          ? await getSwitchedSessionScope(payload.sub, {
-              branchId: refreshTokenRow.activeBranchId,
-              locationId: refreshTokenRow.activeLocationId,
-            })
-          : null;
-        if (
-          refreshTokenRow.activeBranchId &&
-          (!switched ||
-            switched.account.companyId !== payload.companyId ||
-            switched.account.roleId !== payload.roleId ||
-            switched.scope.branch.id !== payload.branchId ||
-            (switched.scope.location?.id ?? null) !== (payload.locationId ?? null))
-        )
-          return { user: null as AuthUser | null };
-        return {
-          user: {
-            sub: payload.sub,
-            email: payload.email,
-            employeeId: payload.employeeId ?? null,
-            roleId: payload.roleId ?? null,
-            companyId: payload.companyId ?? null,
-            branchId: payload.branchId ?? null,
-            branchType: switched?.scope.branch.type ?? payload.branchType ?? null,
-            locationId: payload.locationId ?? null,
-            userType: payload.userType ?? null,
-            cashierType: payload.cashierType ?? null,
-            switchedBranchScope: switched?.scope,
-            permissions:
-              switched?.permissions ??
-              (Array.isArray(refreshTokenRow.permissionsSnapshot)
-                ? refreshTokenRow.permissionsSnapshot
-                : []),
-            iat: payload.iat,
-            exp: payload.exp,
-          } satisfies AuthUser,
-        };
-      }
-
+  const token = auth.slice('Bearer '.length).trim();
+  try {
+    const payload = await verifyAccessToken(token);
+    if (payload.sid && payload.email) {
+      const refreshTokenRow = await findRefreshTokenByIdRepo(payload.sid);
+      if (!refreshTokenRow) return { user: null as AuthUser | null };
+      if (refreshTokenRow.userId !== payload.sub) return { user: null as AuthUser | null };
+      if (refreshTokenRow.revokedAt) return { user: null as AuthUser | null };
+      if (refreshTokenRow.expiresAt.getTime() <= Date.now())
+        return { user: null as AuthUser | null };
       const nativeClient = readNativeClient(request);
-      const userRow = await getUserByIdRepo(payload.sub);
-      if (!userRow?.id || !userRow.email) return { user: null as AuthUser | null };
-      if (nativeClient && (await isDeviceVerificationRequired(userRow.companyId))) {
+      const policyUser =
+        nativeClient || refreshTokenRow.deviceId
+          ? await getUserDevicePolicyContextRepo(refreshTokenRow.userId)
+          : null;
+      if ((nativeClient || refreshTokenRow.deviceId) && !policyUser) {
         return { user: null as AuthUser | null };
       }
-      const permissions = await listRolePermissionKeysRepo(userRow.roleId, userRow.companyId);
-
+      if (policyUser?.status !== undefined && policyUser.status !== UserStatus.ACTIVE) {
+        return { user: null as AuthUser | null };
+      }
+      const verificationRequired =
+        Boolean(nativeClient || refreshTokenRow.deviceId) &&
+        (await isDeviceVerificationRequired(policyUser?.companyId));
+      if (verificationRequired && nativeClient && !refreshTokenRow.deviceId)
+        return { user: null as AuthUser | null };
+      if (verificationRequired && refreshTokenRow.deviceId) {
+        const credential = readDeviceCredential(request);
+        const device = credential ? await getDeviceByCredentialSvc(credential) : null;
+        if (
+          !device ||
+          device.id !== refreshTokenRow.deviceId ||
+          device.userId !== refreshTokenRow.userId ||
+          device.status !== 'approved' ||
+          device.userStatus !== UserStatus.ACTIVE
+        ) {
+          return { user: null as AuthUser | null };
+        }
+      }
+      const switched = refreshTokenRow.activeBranchId
+        ? await getSwitchedSessionScope(payload.sub, {
+            branchId: refreshTokenRow.activeBranchId,
+            locationId: refreshTokenRow.activeLocationId,
+          })
+        : null;
+      if (
+        refreshTokenRow.activeBranchId &&
+        (!switched ||
+          switched.account.companyId !== payload.companyId ||
+          switched.account.roleId !== payload.roleId ||
+          switched.scope.branch.id !== payload.branchId ||
+          (switched.scope.location?.id ?? null) !== (payload.locationId ?? null))
+      )
+        return { user: null as AuthUser | null };
       return {
         user: {
-          sub: userRow.id,
-          email: userRow.email,
-          employeeId: userRow.employeeId ?? null,
-          roleId: userRow.roleId ?? null,
-          companyId: userRow.companyId ?? null,
-          branchId: userRow.branchId ?? null,
-          branchType: userRow.branch?.type ?? null,
-          locationId: userRow.locationId ?? null,
-          userType: userRow.userType ?? null,
-          cashierType: userRow.cashierType ?? null,
-          permissions,
+          sub: payload.sub,
+          email: payload.email,
+          employeeId: payload.employeeId ?? null,
+          roleId: payload.roleId ?? null,
+          companyId: payload.companyId ?? null,
+          branchId: payload.branchId ?? null,
+          branchType: switched?.scope.branch.type ?? payload.branchType ?? null,
+          locationId: payload.locationId ?? null,
+          userType: payload.userType ?? null,
+          cashierType: payload.cashierType ?? null,
+          switchedBranchScope: switched?.scope,
+          permissions:
+            switched?.permissions ??
+            (Array.isArray(refreshTokenRow.permissionsSnapshot)
+              ? refreshTokenRow.permissionsSnapshot
+              : []),
           iat: payload.iat,
           exp: payload.exp,
         } satisfies AuthUser,
       };
-    } catch {
+    }
+
+    const nativeClient = readNativeClient(request);
+    const userRow = await getUserByIdRepo(payload.sub);
+    if (!userRow?.id || !userRow.email) return { user: null as AuthUser | null };
+    if (nativeClient && (await isDeviceVerificationRequired(userRow.companyId))) {
       return { user: null as AuthUser | null };
     }
-  });
+    const permissions = await listRolePermissionKeysRepo(userRow.roleId, userRow.companyId);
+
+    return {
+      user: {
+        sub: userRow.id,
+        email: userRow.email,
+        employeeId: userRow.employeeId ?? null,
+        roleId: userRow.roleId ?? null,
+        companyId: userRow.companyId ?? null,
+        branchId: userRow.branchId ?? null,
+        branchType: userRow.branch?.type ?? null,
+        locationId: userRow.locationId ?? null,
+        userType: userRow.userType ?? null,
+        cashierType: userRow.cashierType ?? null,
+        permissions,
+        iat: payload.iat,
+        exp: payload.exp,
+      } satisfies AuthUser,
+    };
+  } catch {
+    return { user: null as AuthUser | null };
+  }
+}
+
+export const authPlugin = (app: Elysia) => app.derive(resolveRequestAuth);
 
 // Use in route options: { beforeHandle: requireAuth() }
 // Throwing avoids status typing conflicts in Elysia's route context

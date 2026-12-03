@@ -7,6 +7,7 @@ import { getPrintRuntime, printViaDesktop } from '@/features/printing/services/d
 import { printViaBrowserPopup } from '@/features/printing/services/browser-print';
 import type { ParcelFullDetails } from '@/features/operations/parcel/api/parcel.api';
 import { useLogParcelStickerPrintMutation } from '@/features/operations/parcel/api/parcel.api';
+import { ParcelStatus } from '@/db/schemas/enums';
 
 const { useGetReturnStickerQuery } = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -21,7 +22,8 @@ export function ParcelReturnSticker({ parcel }: { parcel: ParcelFullDetails['par
   const visible =
     Boolean(parcel.returnTag) &&
     (branchId === parcel.sourceId || branchId === parcel.destinationId);
-  const { data, isError } = useGetReturnStickerQuery(parcel.id, { skip: !visible });
+  const canPrint = visible && parcel.status === ParcelStatus.RETURN_TO_SOURCE;
+  const { data, isError } = useGetReturnStickerQuery(parcel.id, { skip: !canPrint });
   const [log] = useLogParcelStickerPrintMutation();
   const print = async () => {
     if (!data) return;
@@ -56,10 +58,12 @@ export function ParcelReturnSticker({ parcel }: { parcel: ParcelFullDetails['par
   return (
     <div className="flex flex-wrap items-center gap-2">
       <strong>{parcel.returnTag}</strong>
-      <Button variant="outline" disabled={!data} onClick={() => void print()}>
-        Print return sticker
-      </Button>
-      {isError ? <span>Return sticker is unavailable.</span> : null}
+      {canPrint ? (
+        <Button variant="outline" disabled={!data} onClick={() => void print()}>
+          Print return sticker
+        </Button>
+      ) : null}
+      {canPrint && isError ? <span>Return sticker is unavailable.</span> : null}
     </div>
   );
 }

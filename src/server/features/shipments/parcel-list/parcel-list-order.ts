@@ -25,6 +25,7 @@ export function createParcelListOrder(
           asc(
             sql`case when coalesce(${parcels.shelfPickerStaffId}, ${pickupQueues.pickerStaffId}) is null then 0 else 1 end`,
           ),
+          ...(p.shelfPickerUserId ? [desc(parcels.updatedAt)] : []),
           ...(sort.some((item) => item.field === 'pickupQueueNumber')
             ? [asc(pickupQueues.queueNumber)]
             : [asc(parcels.createdAt)]),

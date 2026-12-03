@@ -1,15 +1,5 @@
-import { mobileApiGet, mobileApiPost } from '@mobile/lib/api';
-import type {
-  RiderDeliveryChangeInput,
-  RiderDeliveryChangeRequest,
-} from '../types/delivery-change-request.types';
-
-export function listMyPendingDeliveryChanges(token: string) {
-  return mobileApiGet<RiderDeliveryChangeRequest[]>({
-    path: '/deliveries/dd/change-requests/mine',
-    token,
-  });
-}
+import { mobileApiPost } from '@mobile/lib/api';
+import type { RiderDeliveryChangeInput } from '../types/delivery-change-request.types';
 
 export function submitRiderDeliveryChange(
   token: string,

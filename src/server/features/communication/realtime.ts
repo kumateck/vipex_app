@@ -24,7 +24,7 @@ import {
 } from './access/repository';
 import { sendCommunicationPushToUsers } from './push/sender';
 
-type CommunicationSocketData = {
+export type CommunicationSocketData = {
   kind: 'communication';
   userId: string;
   companyId: string;

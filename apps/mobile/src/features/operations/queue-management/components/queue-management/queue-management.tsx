@@ -1,17 +1,21 @@
 import { AppScreen } from '@mobile/components/screen';
-import { MobileNoAccess } from '@mobile/components/ui';
-import { useQueueManagement } from '../../hooks/use-queue-management';
+import { AppButton, MobileNoAccess } from '@mobile/components/ui';
+import { useQueueManagement } from '../../hooks';
+import { QueueTicketDialog } from '../../dialogs';
 import { QueueBoardSection } from './queue-board-section';
 import { QueueParcelActions } from '../queue-parcel-actions';
 import { QueueDetailsCard } from './queue-details-card';
 import { QueueHeader } from './queue-header';
-import { QueueOverview } from './queue-overview';
-import { QueueResultsSection } from './queue-results-section';
-import { QueueSearchPanel } from './queue-search-panel';
+import { QueueBoardControls } from './queue-board-controls';
+import { QueueParcelSearch } from './queue-parcel-search';
 
 export function QueueManagement() {
   const queue = useQueueManagement();
-  if (!queue.access.canView) {
+  const { boards, access } = queue;
+  const selectedParcel = queue.selectedParcel;
+  const issuedTicket = selectedParcel ? queue.issuance.getTicket(selectedParcel.id) : undefined;
+
+  if (!access.canView) {
     return (
       <AppScreen scrollable={false}>
         <QueueHeader branchName={queue.branchName} />
@@ -20,39 +24,41 @@ export function QueueManagement() {
     );
   }
 
+  const loadingBoards = boards.receiver.loading || boards.sender.loading;
+  const onRefresh = () => void boards.refresh();
   return (
-    <AppScreen refreshing={queue.loadingBoards} onRefresh={() => void queue.refreshBoards()}>
+    <AppScreen
+      refreshing={loadingBoards && !boards.connected}
+      onRefresh={onRefresh}
+      keyboardShouldPersistTaps="handled"
+    >
       <QueueHeader branchName={queue.branchName} />
-      <QueueOverview
-        receiverCount={queue.receiverQueueCards.length}
-        waitingCount={queue.waitingPickupQueueCards.length}
-      />
-      <QueueSearchPanel
-        search={queue.search}
-        loading={queue.loading}
-        loadingBoards={queue.loadingBoards}
-        canSearch={queue.access.canReadParcels}
-        onChangeSearch={queue.setSearch}
-        onSearch={() => void queue.runSearch()}
-        onRefresh={() => void queue.refreshBoards()}
-      />
-      <QueueResultsSection
-        canSearch={queue.access.canReadParcels}
-        hasSearch={queue.search.trim().length > 0}
-        loading={queue.loading}
-        rows={queue.rows}
-        onSelect={(parcel) => void queue.selectParcel(parcel)}
-      />
-      {queue.selectedParcel && queue.access.canReadParcels ? (
+      <QueueBoardControls boards={boards} access={access} onLocationChange={queue.closeDetails} />
+      <QueueParcelSearch queue={queue} onRefresh={onRefresh} loadingBoards={loadingBoards} />
+      {queue.selectedParcel && access.canReadParcels ? (
         <QueueDetailsCard
           parcel={queue.selectedParcel}
-          details={queue.selectedDetails}
-          canIssueQueue={queue.canIssueSelectedQueue}
-          canIssueTicket={queue.access.canIssueTicket}
-          issuing={queue.queueingParcelId === queue.selectedParcel.id}
+          details={queue.selectedDetails ?? null}
+          detailsLoading={queue.detailsLoading}
+          detailsError={queue.detailsError}
+          alreadyQueued={queue.alreadyQueued || Boolean(issuedTicket)}
+          issuedCode={issuedTicket?.queueCode}
+          onRetry={() => {
+            if (queue.selectedParcel) void queue.selectParcel(queue.selectedParcel);
+          }}
+          canIssueQueue={queue.canIssueSelectedQueue && !issuedTicket}
+          canIssueTicket={access.canIssueTicket}
+          issuing={queue.issuance.isIssuing(queue.selectedParcel.id)}
           onIssue={() => void queue.issueSelectedTicket()}
           onClose={queue.closeDetails}
         >
+          {issuedTicket ? (
+            <AppButton
+              title={`View ticket ${issuedTicket.queueCode}`}
+              variant="secondary"
+              onPress={() => queue.issuance.showTicket(queue.selectedParcel!.id)}
+            />
+          ) : null}
           <QueueParcelActions
             key={queue.selectedParcel.id}
             parcelId={queue.selectedParcel.id}
@@ -63,29 +69,30 @@ export function QueueManagement() {
           />
         </QueueDetailsCard>
       ) : null}
-      {queue.access.canReadReceiverBoard ? (
+      {access.canReadReceiverBoard ? (
         <QueueBoardSection
           title="Receiver queue"
           subtitle="To-pay parcels ready for pickup"
-          emptyMessage="No active receiver queue tickets right now."
-          cards={queue.receiverQueueCards}
-          loading={queue.loadingBoards}
-          onSaved={() => void queue.refreshBoards()}
+          emptyMessage="No active receiver queue tickets here."
+          {...boards.receiver}
+          onSaved={onRefresh}
           onCopy={queue.copyQueueCode}
           onShare={(card) => void queue.shareQueueCard(card)}
         />
       ) : null}
-      {queue.access.canReadSenderBoard ? (
+      {access.canReadSenderBoard ? (
         <QueueBoardSection
           title="Waiting pickup"
           subtitle="Sender-paid parcels awaiting collection"
-          emptyMessage="No sender-paid parcels are waiting for pickup."
-          cards={queue.waitingPickupQueueCards}
-          loading={queue.loadingBoards}
-          onSaved={() => void queue.refreshBoards()}
+          emptyMessage="No sender-paid parcels are waiting for pickup here."
+          {...boards.sender}
+          onSaved={onRefresh}
           onCopy={queue.copyQueueCode}
           onShare={(card) => void queue.shareQueueCard(card)}
         />
+      ) : null}
+      {queue.issuance.ticket ? (
+        <QueueTicketDialog ticket={queue.issuance.ticket} onClose={queue.issuance.closeTicket} />
       ) : null}
     </AppScreen>
   );

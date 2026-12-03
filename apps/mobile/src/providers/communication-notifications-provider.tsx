@@ -1,4 +1,5 @@
 import type { PropsWithChildren } from 'react';
+import { PickupQueueRealtimeProvider } from '@mobile/features/operations/queue-management/components/pickup-queue-realtime-provider';
 import { RiderAssignmentRealtimeProvider } from '@mobile/features/rider/assignment-realtime';
 
 // TODO(push): The old push notification service has no
@@ -14,5 +15,9 @@ export function CommunicationNotificationsProvider({ children }: PropsWithChildr
   // FCM/APNs migration described above. This provider is currently a no-op
   // passthrough — kept in the tree so re-enabling push later doesn't require
   // touching the provider nesting in app/_layout.tsx.
-  return <RiderAssignmentRealtimeProvider>{children}</RiderAssignmentRealtimeProvider>;
+  return (
+    <RiderAssignmentRealtimeProvider>
+      <PickupQueueRealtimeProvider>{children}</PickupQueueRealtimeProvider>
+    </RiderAssignmentRealtimeProvider>
+  );
 }

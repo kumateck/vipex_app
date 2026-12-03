@@ -9,6 +9,7 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Application overview](APPLICATION_OVERVIEW.md)
 - [Feature catalog](FEATURE_CATALOG.md)
 - [Architecture](ARCHITECTURE.md)
+- [Production performance and optimization progress](performance/16-implementation-progress.md)
 - [API surface](API.md)
 - [Developer onboarding](ONBOARDING.md)
 - [Documentation coverage](DOCUMENTATION_COVERAGE.md)

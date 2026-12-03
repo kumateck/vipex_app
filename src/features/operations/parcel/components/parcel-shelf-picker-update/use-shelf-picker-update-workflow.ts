@@ -11,6 +11,7 @@ import { ParcelStatus } from '@/db/schemas/enums';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { PaginationMeta } from '@/server/types/pagination.types';
 import type { ParcelRow } from './shelf-picker-update-types';
+import { useLivePickupQueue } from '../../hooks/use-live-pickup-queue';
 import { useListShelfPickerStaffQuery } from './services';
 
 type ParcelListResponse = { data: ParcelRow[]; meta: PaginationMeta; usePickupQueue?: boolean };
@@ -86,6 +87,8 @@ export function useShelfPickerUpdateWorkflow() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  useLivePickupQueue(fetchData, Boolean(accessToken && companyId && branchId));
 
   const listQuery = { data: listData, isLoading, isFetching: isLoading, refetch: fetchData };
 

@@ -3,14 +3,14 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
-function QueueMetric({ icon, label, value }: { icon: string; label: string; value: number }) {
+function QueueMetric({ icon, label, value }: { icon: string; label: string; value?: number }) {
   const { theme } = useAppearance();
   return (
     <View style={[styles.metric, mobileShadow.card, { backgroundColor: theme.colors.card }]}>
       <View style={[styles.icon, { backgroundColor: `${theme.colors.secondary}18` }]}>
         <Ionicons name={icon} size={18} color={theme.colors.secondary} />
       </View>
-      <Text style={[styles.value, { color: theme.colors.text }]}>{value}</Text>
+      <Text style={[styles.value, { color: theme.colors.text }]}>{value ?? '—'}</Text>
       <Text style={[styles.label, { color: theme.colors.textMuted }]} numberOfLines={2}>
         {label}
       </Text>
@@ -21,14 +21,22 @@ function QueueMetric({ icon, label, value }: { icon: string; label: string; valu
 export function QueueOverview({
   receiverCount,
   waitingCount,
+  showReceiver,
+  showSender,
 }: {
-  receiverCount: number;
-  waitingCount: number;
+  receiverCount?: number;
+  waitingCount?: number;
+  showReceiver: boolean;
+  showSender: boolean;
 }) {
   return (
     <View style={styles.row}>
-      <QueueMetric icon="people-outline" label="Receiver queue" value={receiverCount} />
-      <QueueMetric icon="cube-outline" label="Waiting pickup" value={waitingCount} />
+      {showReceiver ? (
+        <QueueMetric icon="people-outline" label="Receiver queue" value={receiverCount} />
+      ) : null}
+      {showSender ? (
+        <QueueMetric icon="cube-outline" label="Waiting pickup" value={waitingCount} />
+      ) : null}
     </View>
   );
 }
