@@ -14,11 +14,12 @@ import { prepareReceiptPaper } from '../../apps/desktop/src/printing/receipt-pap
 import { getPrintOptions } from '../../apps/desktop/src/printing/print-options';
 import type { DesktopPrintRequest, DesktopParallelPrintRequest } from '@/features/printing/types';
 
-function fixture(height = 420, scrollHeight = height, scrollWidth = 0) {
+function fixture(height = 420, scrollHeight = height, scrollWidth = 0, taxInvoice = false) {
   const root = {
     style: {},
     scrollHeight,
     scrollWidth,
+    hasAttribute: (attribute: string) => taxInvoice && attribute === 'data-tax-invoice-roll',
     getBoundingClientRect: () => ({ width: (198 * 96) / 25.4, height }),
   };
   let css = '';
@@ -74,6 +75,17 @@ describe('browser-style acknowledgement on an 80 mm roll', () => {
     expect(prepareLandscapeReceipt(overflow.document)).toBe(
       Math.ceil((810 * 70 * (96 / 25.4)) / 550 + 4 * (96 / 25.4)),
     );
+  });
+  test('leaves 12 mm below a browser-style tax invoice', () => {
+    const { document, root } = fixture(420, 420, 0, true);
+    expect(prepareLandscapeReceipt(document)).toBeDefined();
+    const transform = (root.style as { transform: string }).transform;
+    const values = transform.match(
+      /translate\(([\d.]+)px, ([\d.]+)px\) rotate\(-90deg\) scale\(([\d.]+)\)/,
+    )!;
+    const [left, , scale] = values.slice(1).map(Number) as [number, number, number];
+    expect((left * 25.4) / 96).toBeCloseTo(3);
+    expect(80 - ((left + 420 * scale) * 25.4) / 96).toBeCloseTo(12);
   });
   test('allows wrapped taller receipts, rejects invalid artwork and ignores other document types', () => {
     expect(prepareLandscapeReceipt(fixture(800).document)).toBeLessThan(

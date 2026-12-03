@@ -719,7 +719,7 @@ Rules (enforced by `PATCH /shipments/parcels/:id/destination`):
   | At destination (forward) | Arrived, Customer Contacted, Awaiting Pickup, Returned to Office, Discrepancy, Aged in Warehouse | Forwarded: status returns to **In Transit**, `receivedAt`/`receivedBy`, shelf picker and call-center assignment are cleared and any open pickup-queue ticket is ended. The old branch physically sends it on; the new branch receives it normally and storage restarts from that arrival. |
 
 - Blocked: delivered/confirmed parcels (Delivered by Office, Rider Given to Customer, Delivered
-  at Home), Returned to Sender, Cancelled, disposed parcels, Return to Source, deleted parcels,
+  at Home), Delivered to Sender, Cancelled, disposed parcels, Return to Source, deleted parcels,
   parcels in home delivery (Home Delivery Requested, Address Collected, Dispatched — record
   **Returned to Office** first), parcels awaiting a Receiver Cashier signature, parcels with an
   open reconciliation case or storage clearance request, and arrived parcels whose storage was
@@ -1250,54 +1250,50 @@ the parcel keeps the backfilled name.
 
 ### Return to source branch
 
-Destination staff with `CanUpdateParcels` can find a parcel in **All Parcels Super Search**,
-open its details, and select **Return to Source**. A reason of 5–500 characters is required.
-The action appears above the details tabs. If it is unavailable, Super Search shows the button
-disabled with the reason (missing Update Parcels permission, missing/wrong destination branch,
-deleted parcel, or ineligible status) instead of silently hiding it. This does not grant any new
-permission or bypass server checks. The source-branch Returns to Source history screen keeps
-its existing read-only behavior and does not offer this action.
-The server checks that the actor belongs to the parcel's destination branch, that the
-source and destination differ, and that the parcel is available at the destination.
-Eligible statuses are Arrived at Destination, Customer Contacted, Awaiting Pickup,
-Home Delivery Requested, Address Collected, Returned to Office, and Discrepancy.
-Dispatched parcels must first be returned to the office. Parcels handed to a customer,
-deleted parcels, parcels still in transit, repeated returns, and parcels with open
-reconciliation cases are rejected without changing status.
+Destination staff with `CanUpdateParcels` can open an undelivered parcel in **All Parcels
+Super Search** and select **Return to Source**. Enter a 5–500 character reason and any extra
+return fee. The server checks the company, destination branch, and the parcel’s eligibility.
+Arrived at Destination, Customer Contacted, Awaiting Pickup, Home Delivery Requested, Address
+Collected, Returned to Office, and Discrepancy parcels are eligible. The server rejects a
+same-branch return, deleted or delivered parcel, parcel in transit or dispatched, repeated
+return, pending receiver handover, or open reconciliation case.
 
-The action records status **Return to Source** and audits the reason and branch IDs.
-It ends any active pickup queue ticket, stops customer delivery, and removes the parcel
-from active destination workflows.
-This status records the destination branch's return decision; it does not assert physical
-receipt at the source branch. No return consignment or source scan is created. The action
-is available on web and desktop through the shared API; mobile displays the status but
-has no return action.
+The request sets **Return to Source**, assigns a stable return tag, ends any active
+destination pickup ticket, and records the reason and both branches in the original parcel’s
+audit trail. The original booking, tracking code, and shipment stay together throughout.
 
-Source-branch staff with Parcel Receiving module access and `CanReadParcels` can open
-**Parcel Receiving → Returns to Source** to search and page through parcels marked for
-return to their branch. They can
-review the original parcel details. Staff with `CanReadParcelReconciliation` can select
-**Manage Reconciliation** to open the case list searched by booking code; creating,
-approving, and executing cases still require their separate permissions and server
-eligibility checks. Staff with `CanCreateBookingWithParcels` can select **New Shipment**,
-which opens the booking creation page for a separate shipment. The original returned
-parcel remains in the list as history. No fields are copied into the new booking and
-the list does not confirm physical receipt.
+At the original source branch, open **Parcel Receiving → Returns to Source → Awaiting
+Arrival**, select **Receive at Source**, and scan or enter the parcel’s return tag. **Awaiting
+Handover** shows which queue has the parcel. Staff can review the original booking and open
+reconciliation by booking code if they have the relevant grant.
 
-QA: return a parcel from the destination and verify it appears only for its source
-branch. Search by booking code, review details, open reconciliation filtered to the
-booking, and start a new shipment. Check that users lacking the relevant action
-permissions cannot use those actions, that pagination works, and that the original
-return record remains after creating a new booking. A destination or unrelated branch
-must not see the source branch's list.
-In Super Search, verify an eligible destination officer sees the enabled return button above
-the tabs; source/unassigned branches, missing `CanUpdateParcels`, deleted and handed-over
-parcels show a disabled button and an accurate reason. Coverage: `return-to-source-action.test.tsx`.
+| Amount still due at source                  | Staff action when the original sender collects                                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Fully paid and no return fee                | **Waiting for Pickup → Sender Returns**. Verify the original sender’s identity, capture their signature, and confirm handover. |
+| Fully paid with a return fee                | **Receiver Cashier → Sender Returns**. Collect the return fee.                                                                 |
+| Unpaid transport balance with no return fee | **Receiver Cashier → Sender Returns**. Collect the outstanding transport balance.                                              |
+| Unpaid transport balance and a return fee   | **Receiver Cashier → Sender Returns**. Collect the outstanding transport balance and the return fee.                           |
 
-QA: mark a parcel arrived at its destination, record a reasoned return, and verify the
-status and audit entry. Repeat from Awaiting Pickup and Returned to Office. Verify
-wrong-branch, in-transit, dispatched, delivered, open-case, and repeat requests fail.
-Attempt office pickup and receiver cashier delivery after return; both must fail.
+Receiver Cashier shows the balance, return fee, and total before collecting cash. The
+cashier who verifies the original sender, captures the signature and confirms delivery
+receives credit for the collection in their active session’s sales and closeout. Handover
+sets **Delivered to Sender** on the original parcel and moves it to that history tab. The
+new staff workflow is available on web and desktop. Mobile reads the status through the
+shared parcel API.
+
+Migration `0104` adds `parcel_return_handovers`, with one row per original parcel. It stores
+who and when received the parcel, who and when handed it over, the sender and signature,
+and the IDs of any principal and return-fee payments and their cashier session. Existing returns first appear in
+**Awaiting Arrival**. Staff must confirm their physical location before recording arrival.
+Historical deliveries without handover evidence remain available through parcel search.
+
+QA: Run all four payment cases, including a partially paid transport balance. Verify
+wrong-branch arrival, wrong return tag, missing arrival, stale balances, wrong sender,
+missing signature, open reconciliation and a missing cashier session block the action.
+Confirm twice concurrently and verify one completion, one posting per applicable charge,
+one audit trail, and the same booking and tracking identifiers. Check the completing
+cashier’s sales and closeout. Compare original destination flows and confirm source
+returns disappear from active queues after delivery. See `parcel-sender-returns.spec.ts`.
 
 ### Editing delivery fees and manually repairing cleared fees
 

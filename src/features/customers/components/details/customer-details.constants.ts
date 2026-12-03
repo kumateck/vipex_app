@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<number, string> = {
   10: 'Rider Delivered',
   11: 'Delivered at Home',
   12: 'Returned by Rider',
-  13: 'Returned to Sender',
+  13: 'Delivered to Sender',
   14: 'Cancelled',
 };
 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useReceiverReceiptReprint } from '../../hooks';
+import { SenderReturnsPanel } from '../../sender-returns';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { DataTable } from '@/components/datatable';
 import { ParcelStatus } from '@/db/schemas/enums';
@@ -26,16 +27,11 @@ export function ParcelReceiverCashier() {
   const workflow = useParcelReceiverCashierWorkflow();
   const { context, table, dialog, receipt, edit } = workflow;
   const reprint = useReceiverReceiptReprint();
-  const [signaturesOpen, setSignaturesOpen] = useState(false);
+  const [view, setView] = useState<ReceiverCashierView>('awaiting');
   const { setStatus } = table;
-  const view: ReceiverCashierView = table.isDelivered
-    ? 'delivered'
-    : signaturesOpen
-      ? 'signatures'
-      : 'awaiting';
   const changeView = useCallback(
     (next: ReceiverCashierView) => {
-      setSignaturesOpen(next === 'signatures');
+      setView(next);
       setStatus(
         next === 'delivered' ? ParcelStatus.DELIVERED_BY_OFFICE : ParcelStatus.AWAITING_PICKUP,
       );
@@ -65,11 +61,13 @@ export function ParcelReceiverCashier() {
                 <div>
                   <CardTitle>Receiver Cashier</CardTitle>
                   <CardDescription>
-                    {table.isDelivered
-                      ? 'Search delivered office parcels at this branch and reprint the receiver receipt.'
-                      : context.isPickupQueueEnabled
-                        ? 'Receiver-pay parcels awaiting payment collection and office handover.'
-                        : 'Search for a receiver-pay parcel to collect payment and complete handover at this branch.'}
+                    {view === 'returns'
+                      ? 'Collect outstanding charges and hand returned parcels to their original senders.'
+                      : table.isDelivered
+                        ? 'Search delivered office parcels at this branch and reprint the receiver receipt.'
+                        : context.isPickupQueueEnabled
+                          ? 'Receiver-pay parcels awaiting payment collection and office handover.'
+                          : 'Search for a receiver-pay parcel to collect payment and complete handover at this branch.'}
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -84,60 +82,66 @@ export function ParcelReceiverCashier() {
             </CardHeader>
             <CardContent className="space-y-4">
               <ReceiverCashierTabs value={view} onChange={changeView} />
-              {context.branchId && view === 'awaiting' ? (
-                <ParcelBatchHandover key={context.branchId} workflow="receiver-cashier" />
-              ) : null}
-              <form
-                className="flex items-center gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  table.handleSearchSubmit();
-                }}
-              >
-                <Input
-                  value={table.searchInput}
-                  maxLength={100}
-                  onChange={(event) => table.setSearchInput(event.target.value)}
-                  placeholder="Search by tracking, booking, telephone, or receiver name"
-                />
-                <Button type="submit">Search</Button>
-              </form>
+              {view === 'returns' ? (
+                <SenderReturnsPanel view="cashier" />
+              ) : (
+                <>
+                  {context.branchId && view === 'awaiting' ? (
+                    <ParcelBatchHandover key={context.branchId} workflow="receiver-cashier" />
+                  ) : null}
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      table.handleSearchSubmit();
+                    }}
+                  >
+                    <Input
+                      value={table.searchInput}
+                      maxLength={100}
+                      onChange={(event) => table.setSearchInput(event.target.value)}
+                      placeholder="Search by tracking, booking, telephone, or receiver name"
+                    />
+                    <Button type="submit">Search</Button>
+                  </form>
 
-              {view === 'signatures' && table.query.search && table.rows.length ? (
-                <AwaitingPickupMatchesNotice
-                  count={table.listQuery.currentData?.meta?.totalRecords ?? table.rows.length}
-                  search={table.query.search}
-                  onShow={showAwaiting}
-                />
-              ) : null}
-              {context.branchId && view === 'signatures' ? (
-                <BatchSignatureRequests
-                  key={context.branchId}
-                  workflow="receiver-cashier"
-                  search={table.query.search}
-                />
-              ) : null}
-              {context.branchId && !table.isDelivered ? (
-                <ReceiverHandoverList
-                  key={`${context.branchId}:${table.query.search ?? ''}`}
-                  enabled={context.requireSignature || view === 'signatures'}
-                  search={table.query.search}
-                  onOpen={dialog.openPendingHandover}
-                />
-              ) : null}
+                  {view === 'signatures' && table.query.search && table.rows.length ? (
+                    <AwaitingPickupMatchesNotice
+                      count={table.listQuery.currentData?.meta?.totalRecords ?? table.rows.length}
+                      search={table.query.search}
+                      onShow={showAwaiting}
+                    />
+                  ) : null}
+                  {context.branchId && view === 'signatures' ? (
+                    <BatchSignatureRequests
+                      key={context.branchId}
+                      workflow="receiver-cashier"
+                      search={table.query.search}
+                    />
+                  ) : null}
+                  {context.branchId && !table.isDelivered ? (
+                    <ReceiverHandoverList
+                      key={`${context.branchId}:${table.query.search ?? ''}`}
+                      enabled={context.requireSignature || view === 'signatures'}
+                      search={table.query.search}
+                      onOpen={dialog.openPendingHandover}
+                    />
+                  ) : null}
 
-              {view === 'signatures' ? null : (
-                <DataTable
-                  mode="server"
-                  data={table.rows}
-                  columns={columns}
-                  meta={table.listQuery.currentData?.meta ?? EMPTY_META}
-                  loading={table.listQuery.isFetching}
-                  showSearch={false}
-                  serverFilters={table.query.filters}
-                  onRequestChange={table.handleRequestChange}
-                  enableVirtualization={false}
-                />
+                  {view === 'signatures' ? null : (
+                    <DataTable
+                      mode="server"
+                      data={table.rows}
+                      columns={columns}
+                      meta={table.listQuery.currentData?.meta ?? EMPTY_META}
+                      loading={table.listQuery.isFetching}
+                      showSearch={false}
+                      serverFilters={table.query.filters}
+                      onRequestChange={table.handleRequestChange}
+                      enableVirtualization={false}
+                    />
+                  )}
+                </>
               )}
             </CardContent>
           </Card>

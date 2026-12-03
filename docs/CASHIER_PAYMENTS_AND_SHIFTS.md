@@ -119,6 +119,21 @@ Fees erased by the old return behavior are restored manually using confirmed amo
 this workflow does not reconstruct historical amounts. See [Rider returns and reprocessing](PARCEL_OPERATIONS.md#rider-returns-and-reprocessing)
 for recovery constraints and QA scenarios.
 
+## Cash collected from the original sender on return
+
+On web and desktop, use **Receiver Cashier → Sender Returns** after the source branch
+records arrival. Verify the original sender, review the outstanding transport balance
+and return fee, collect the displayed cash, and capture the sender’s signature. The
+payment rows use the original parcel ID and the completing cashier’s user and branch.
+The handover links the amounts to the exact session active at confirmation. Both amounts
+appear in Daily Cashier Sales under that cashier, with the sender shown as the payer.
+Both count toward receiver sales and full cashier closeout,
+including cases where the original parcel was booked at the cashier’s branch. The
+outstanding transport amount uses the ordinary tax calculation. The extra fee is kept
+separate from principal as a return-charge payment. A zero balance goes to Waiting for
+Pickup and records no sale. A closed or missing cashier session blocks collection.
+See [Return to source branch](PARCEL_OPERATIONS.md#return-to-source-branch) for QA.
+
 ## Amount and Tax Rules
 
 - The server validates the expected charge and allowed settlement.
