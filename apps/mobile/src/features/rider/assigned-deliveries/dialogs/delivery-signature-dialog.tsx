@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -30,6 +31,7 @@ type Props = {
 export function DeliverySignatureDialog(props: Props) {
   const { theme } = useAppearance();
   const form = useDeliveryHandoverForm(props.delivery, props.busy, props.onConfirm);
+  const [signing, setSigning] = useState(false);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
@@ -66,6 +68,7 @@ export function DeliverySignatureDialog(props: Props) {
           </View>
 
           <ScrollView
+            scrollEnabled={!signing}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
@@ -95,6 +98,7 @@ export function DeliverySignatureDialog(props: Props) {
                 key={form.signatureKey}
                 disabled={props.busy}
                 onChange={form.setSignatureImage}
+                onSigningChange={setSigning}
               />
             ) : null}
             {!form.amountsValid ? (

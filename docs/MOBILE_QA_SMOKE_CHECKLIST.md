@@ -236,6 +236,8 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
      phone reuse, ten-digit/name validation, main receiver rejection and destination-branch scope.
    - Refresh mobile Assigned Deliveries and confirm saved second name/phone appears. Select main
      or second; confirm switching clears the signature, and only the selected recipient signs.
+   - After verifying the OTP (keyboard closes, sheet scrolls), sign on Android and iOS: ink must
+     follow the finger inside the pad, including near the edges and after scrolling the sheet.
      A rider with no customer-create/manage permission can select but cannot enter a new contact.
    - With no second receiver, verify that choice is disabled and directs the rider to the cashier.
    - Replace/remove the contact after the rider opens confirmation: stale second selection must

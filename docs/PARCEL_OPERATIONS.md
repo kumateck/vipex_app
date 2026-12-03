@@ -442,6 +442,10 @@ The server rejects a selected second receiver that no longer matches the locked 
 reselect and capture a fresh signature. `RIDER_HANDOVER_RECEIVER_SELECTED` audit metadata
 records the selected target and customer ID in the same transaction as signature and collection.
 Existing web handovers without the selection field retain their contact-entry behavior.
+The customer signature pad appears only after the receiver OTP is verified, which usually
+scrolls the sheet and dismisses the keyboard. The pad re-anchors its touch origin at the start
+of every stroke, so ink stays under the finger after the sheet moves. The sheet stops
+scrolling while a stroke is in progress, so a vertical stroke is not cut off on Android.
 
 QA: with a role lacking `CanManageParcelSecondReceiver`, confirm neither page shows the action;
 grant it and add a second receiver on each page and confirm it appears under the receiver and in
