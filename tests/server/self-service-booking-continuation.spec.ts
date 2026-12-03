@@ -62,14 +62,18 @@ describe('self-service persisted continuation', () => {
     tokens.push(session.sessionToken);
     return session;
   };
-  const submit = (sessionToken: string, companyId = fixture.companyId) =>
+  const submit = (
+    sessionToken: string,
+    companyId = fixture.companyId,
+    sourceBranchId = fixture.branchId,
+  ) =>
     persistPublicDraft({
       sessionToken,
       fingerprint: 'test-request',
       branchName: 'Test branch',
       values: {
         companyId,
-        branchId: fixture.branchId,
+        branchId: sourceBranchId,
         senderFullname: 'Sender',
         senderPhone: '0551112222',
         receiverFullname: 'Receiver',
@@ -148,8 +152,11 @@ describe('self-service persisted continuation', () => {
       if (result.status === 'fulfilled' && result.value.nextSession)
         tokens.push(result.value.nextSession.sessionToken);
   });
-  test('rolls back consumption if saving the draft fails', async () => {
+  test('rolls back consumption on branch mismatch or draft write failure', async () => {
     const session = await start();
+    await expect(
+      submit(session.sessionToken, fixture.companyId, destinationId),
+    ).rejects.toMatchObject({ status: 410 });
     await expect(submit(session.sessionToken, 'missing-company')).rejects.toThrow();
     await expect(
       validateSelfServiceSessionSvc({

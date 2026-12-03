@@ -1,6 +1,6 @@
 import type { PublicDraftSubmission } from './public-draft.types';
 import { fingerprintPublicDraft } from './draft-request-fingerprint';
-import { readSubmittedDraft } from './submission-receipt';
+import { readSubmittedDraft, recoverSubmittedDraft } from './submission-receipt';
 import { BadRequest, NotFound, TooManyRequests } from '@/server/utils/http-error';
 import { getCacheStore } from '@/server/services/cache';
 import { toPesewas } from '@/server/utils/gh-money';
@@ -62,10 +62,14 @@ export async function submitSelfServiceDraftSvc(input: PublicDraftSubmission) {
   const replay = await readSubmittedDraft(input.sessionToken, input.branchId, fingerprint);
   if (replay) return replay;
 
-  await validateSelfServiceSessionSvc({
-    branchId: input.branchId,
-    sessionToken: input.sessionToken,
-  });
+  try {
+    await validateSelfServiceSessionSvc({
+      branchId: input.branchId,
+      sessionToken: input.sessionToken,
+    });
+  } catch (error) {
+    return recoverSubmittedDraft(error, input.sessionToken, input.branchId, fingerprint);
+  }
   const branch = await getBranchRepo(input.branchId);
   if (!branch || branch.isDeleted) throw NotFound('Branch not found');
   if (branch.type === BranchType.HEADOFFICE) {

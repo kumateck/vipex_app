@@ -75,6 +75,7 @@ jobs:
         with:
           image: ${{ env.DOCKER_IMAGE_NAME }}:${{ inputs.image_tag }}
           container_name: vipex_app_prod
+          runtime_settings: ${{ vars.VIPEX_RUNTIME_SETTINGS }}
           host_port: '11003'
           app_env: production
           app_base_url: https://app.vipexparcels.com

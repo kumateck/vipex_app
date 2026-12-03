@@ -1,4 +1,4 @@
-import { eq, lte } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { selfServiceSessions } from '@/db/schemas';
 import type { CacheStore } from '@/server/services/cache/cache.types';
@@ -43,7 +43,3 @@ export class DatabaseSelfServiceSessionStore implements SelfServiceSessionStore 
 
 const sessionStore = new DatabaseSelfServiceSessionStore();
 export const getSelfServiceSessionStore = (): SelfServiceSessionStore => sessionStore;
-
-export async function sweepExpiredSelfServiceSessions() {
-  await db.delete(selfServiceSessions).where(lte(selfServiceSessions.expiresAt, new Date()));
-}
