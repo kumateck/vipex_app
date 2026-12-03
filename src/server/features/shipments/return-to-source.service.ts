@@ -2,9 +2,8 @@ import { isChargeExemptCustomerType } from '@/shared/customers/customer-types';
 import { toPesewas } from '@/server/utils/gh-money';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { parcels, ParcelStatus } from '@/db/schemas';
+import { auditLogs, parcels, ParcelStatus } from '@/db/schemas';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
-import { recordAuditLog } from '../audit/logger';
 import { endPickupQueueForParcelSvc } from '../pickup-queues/service';
 import { getOpenReconciliationCaseBlockingDeliveryRepo } from './parcel-reconciliation-cases.repository';
 import { canReturnParcelToSource } from '@/shared/shipments/return-to-source';
@@ -74,24 +73,23 @@ export async function returnParcelToSourceSvc(input: {
       })
       .where(eq(parcels.id, current.id));
     await endPickupQueueForParcelSvc({ parcelId: current.id, endedBy: input.actorUserId }, tx);
-    return { ...current, returnTag };
-  });
-
-  await recordAuditLog({
-    companyId: input.companyId,
-    actorUserId: input.actorUserId,
-    entityType: 'parcel',
-    entityId: parcel.id,
-    action: 'PARCEL_RETURN_TO_SOURCE_RECORDED',
-    message: `Return to source recorded for parcel ${parcel.trackingCode}`,
-    metadata: {
-      reason,
-      returnTag: parcel.returnTag,
-      returnChargePsw,
-      bookingCode: parcel.bookingCode,
-      fromBranchId: input.branchId,
-      toBranchId: parcel.sourceId,
-    },
+    await tx.insert(auditLogs).values({
+      companyId: input.companyId,
+      actorUserId: input.actorUserId,
+      entityType: 'parcel',
+      entityId: current.id,
+      action: 'PARCEL_RETURN_TO_SOURCE_RECORDED',
+      message: `Return to source recorded for parcel ${current.trackingCode}`,
+      metadata: {
+        reason,
+        returnTag,
+        returnChargePsw,
+        bookingCode: current.bookingCode,
+        fromBranchId: input.branchId,
+        toBranchId: current.sourceId,
+      },
+    });
+    return { id: current.id, returnTag };
   });
 
   return {

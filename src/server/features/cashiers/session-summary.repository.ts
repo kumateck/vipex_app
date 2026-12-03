@@ -3,6 +3,7 @@ import { db } from '@/db/config';
 import {
   cashierSessions,
   customerCreditTransactions,
+  parcelReturnHandovers,
   parcels,
   payments,
   CashierType,
@@ -13,6 +14,26 @@ import {
   Payer,
   PaymentComponent,
 } from '@/db/schemas';
+
+const returnPaymentJoin = and(
+  eq(parcelReturnHandovers.parcelId, payments.parcelId),
+  or(
+    eq(parcelReturnHandovers.principalPaymentId, payments.id),
+    eq(parcelReturnHandovers.returnPaymentId, payments.id),
+  ),
+);
+
+const receiverSessionAttribution = or(
+  eq(parcelReturnHandovers.cashierSessionId, cashierSessions.id),
+  and(
+    isNull(parcelReturnHandovers.cashierSessionId),
+    gte(payments.receivedAt, cashierSessions.scheduledStartTime),
+    or(
+      isNull(cashierSessions.actualEndTime),
+      lte(payments.receivedAt, cashierSessions.actualEndTime),
+    ),
+  ),
+);
 
 export async function getSessionAmountPaidPswRepo(input: {
   sessionId: string;
@@ -52,16 +73,13 @@ export async function getSessionToBePaidCollectedPswRepo(input: {
     })
     .from(payments)
     .innerJoin(cashierSessions, eq(cashierSessions.id, input.sessionId))
+    .leftJoin(parcelReturnHandovers, returnPaymentJoin)
     .where(
       and(
         eq(payments.cashierUserId, input.cashierId),
         eq(payments.branchId, cashierSessions.branchId),
         eq(payments.cashierType, CashierType.TOBEPAID),
-        gte(payments.receivedAt, cashierSessions.scheduledStartTime),
-        or(
-          isNull(cashierSessions.actualEndTime),
-          lte(payments.receivedAt, cashierSessions.actualEndTime),
-        ),
+        receiverSessionAttribution,
         isNull(payments.voidedAt),
         isNull(payments.momoTransactionId),
       ),
@@ -159,18 +177,23 @@ export async function getSessionFullCashierExpectedPswRepo(input: {
     .from(payments)
     .innerJoin(cashierSessions, eq(cashierSessions.id, input.sessionId))
     .innerJoin(parcels, eq(parcels.id, payments.parcelId))
+    .leftJoin(parcelReturnHandovers, returnPaymentJoin)
     .where(
       and(
         eq(payments.cashierUserId, input.cashierId),
         eq(payments.branchId, cashierSessions.branchId),
         eq(payments.cashierType, CashierType.TOBEPAID),
-        eq(parcels.destinationId, cashierSessions.branchId),
-        sql`${parcels.sourceId} <> ${cashierSessions.branchId}`,
-        gte(payments.receivedAt, cashierSessions.scheduledStartTime),
         or(
-          isNull(cashierSessions.actualEndTime),
-          lte(payments.receivedAt, cashierSessions.actualEndTime),
+          and(
+            eq(parcels.destinationId, cashierSessions.branchId),
+            sql`${parcels.sourceId} <> ${cashierSessions.branchId}`,
+          ),
+          and(
+            eq(parcels.sourceId, cashierSessions.branchId),
+            eq(parcelReturnHandovers.cashierSessionId, cashierSessions.id),
+          ),
         ),
+        receiverSessionAttribution,
         isNull(payments.voidedAt),
         isNull(payments.momoTransactionId),
       ),

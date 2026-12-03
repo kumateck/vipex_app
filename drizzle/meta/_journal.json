@@ -729,6 +729,13 @@
       "when": 1796198400000,
       "tag": "0103_booking_reference_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796284800000,
+      "tag": "0104_parcel_return_handovers",
+      "breakpoints": true
     }
   ]
 }

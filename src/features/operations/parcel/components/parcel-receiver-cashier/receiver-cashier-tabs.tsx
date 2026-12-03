@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export type ReceiverCashierView = 'awaiting' | 'signatures' | 'delivered';
+export type ReceiverCashierView = 'awaiting' | 'signatures' | 'delivered' | 'returns';
 
 export const ReceiverCashierTabs = memo(function ReceiverCashierTabs({
   value,
@@ -16,6 +16,7 @@ export const ReceiverCashierTabs = memo(function ReceiverCashierTabs({
         <TabsTrigger value="awaiting">Awaiting Pickup</TabsTrigger>
         <TabsTrigger value="signatures">Receiver signatures</TabsTrigger>
         <TabsTrigger value="delivered">Delivered</TabsTrigger>
+        <TabsTrigger value="returns">Sender Returns</TabsTrigger>
       </TabsList>
     </Tabs>
   );

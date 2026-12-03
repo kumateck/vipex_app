@@ -369,7 +369,6 @@ export async function getDailyCashierSalesReportSvc(input: {
 function getDailyCashierSalesWhoPaid(cashierType: number, payer: number) {
   if (cashierType === CashierType.DELIVERY) return 'Delivery';
   if (cashierType === CashierType.SENDING) return 'Sender';
-  if (cashierType === CashierType.TOBEPAID) return 'Receiver';
   return payer === Payer.SENDER ? 'Sender' : 'Receiver';
 }
 
