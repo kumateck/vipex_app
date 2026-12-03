@@ -115,7 +115,7 @@ export async function endOpenPickupQueuesRepo(
 }
 
 export async function listActivePickupQueuesForBranchRepo(
-  input: { branchId: string; paymentBucket?: string | null; queueDate?: Date },
+  input: { branchId: string; paymentBucket?: string | null; queueDate?: Date; locationId?: string },
   executor: DbExecutor = db,
 ) {
   const receiver = alias(customers, 'receiver');
@@ -147,6 +147,7 @@ export async function listActivePickupQueuesForBranchRepo(
       parcelDetails: parcels.parcelDetails,
       ...handoverNoteProjection,
       pickupLocationName: locations.name,
+      pickupLocationPhone: locations.telephone,
       receivingOfficeName: receivingOffices.name,
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       chargePsw: parcels.chargePsw,
@@ -158,7 +159,10 @@ export async function listActivePickupQueuesForBranchRepo(
     })
     .from(pickupQueues)
     .innerJoin(parcels, eq(parcels.id, pickupQueues.parcelId))
-    .leftJoin(locations, eq(locations.id, parcels.pickupLocationId))
+    .leftJoin(
+      locations,
+      sql`${locations.id} = coalesce(${pickupQueues.locationId}, ${parcels.pickupLocationId})`,
+    )
     .leftJoin(receivingOffices, receivingOfficeJoin)
     .leftJoin(receiver, eq(receiver.id, parcels.receiverId))
     .where(
@@ -168,6 +172,11 @@ export async function listActivePickupQueuesForBranchRepo(
         eq(parcels.status, ParcelStatus.AWAITING_PICKUP),
         eq(parcels.isDeleted, false),
         isNull(parcels.pendingReceiverHandover),
+        sql`(${pickupQueues.locationId} is null or ${parcels.pickupLocationId} is null
+          or ${pickupQueues.locationId} = ${parcels.pickupLocationId})`,
+        input.locationId
+          ? sql`coalesce(${pickupQueues.locationId}, ${parcels.pickupLocationId}) = ${input.locationId}`
+          : undefined,
         input.paymentBucket ? eq(pickupQueues.paymentBucket, input.paymentBucket) : undefined,
         input.queueDate ? eq(pickupQueues.queueDate, input.queueDate) : undefined,
       ),

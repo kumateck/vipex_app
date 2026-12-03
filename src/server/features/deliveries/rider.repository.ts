@@ -12,6 +12,7 @@ export type RiderDeliveryRow = {
   riderCompletedAt: Date | null;
   returnedAt: Date | null;
   deliveryStatus: string;
+  hasPendingDeliveryChange: boolean;
   signatureImage: string | null;
   dropoffAddress: string | null;
   deliveryFeePsw: number;
@@ -86,6 +87,7 @@ const riderDeliverySelection = {
   riderCompletedAt: deliveries.riderCompletedAt,
   returnedAt: deliveries.returnedAt,
   deliveryStatus: deliveries.status,
+  hasPendingDeliveryChange: sql<boolean>`coalesce(${deliveries.changeRequestStatus} = 'PENDING', false)`,
   signatureImage: deliveries.signatureImage,
   dropoffAddress: deliveries.dropoffAddress,
   deliveryFeePsw: deliveries.chargePsw,

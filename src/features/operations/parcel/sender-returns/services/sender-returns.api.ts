@@ -1,6 +1,10 @@
 import { api } from '@/services/api';
 import type { ServerListResponse } from '@/services/rtk-query';
-import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
+import type {
+  SenderReturnReceipt,
+  SenderReturnRow,
+  SenderReturnView,
+} from '@/shared/shipments/sender-return';
 
 const returnTags = [
   { type: 'Bookings', id: 'LIST' },
@@ -15,6 +19,9 @@ const senderReturnsApi = api.injectEndpoints({
       query: (params) => ({ url: '/shipments/parcels/sender-returns', params }),
       providesTags: returnTags,
     }),
+    getSenderReturnReceipt: builder.query<SenderReturnReceipt, string>({
+      query: (id) => `/shipments/parcels/${id}/sender-return-receipt`,
+    }),
     receiveSenderReturn: builder.mutation<{ id: string }, { id: string; returnTag: string }>({
       query: ({ id, ...body }) => ({
         url: `/shipments/parcels/${id}/receive-at-source`,
@@ -25,7 +32,7 @@ const senderReturnsApi = api.injectEndpoints({
         error ? [] : [...returnTags, { type: 'Bookings', id }],
     }),
     deliverSenderReturn: builder.mutation<
-      { id: string },
+      { id: string; alreadyDelivered: boolean },
       {
         id: string;
         senderId: string;
@@ -55,6 +62,7 @@ const senderReturnsApi = api.injectEndpoints({
 
 export const {
   useListSenderReturnsQuery,
+  useGetSenderReturnReceiptQuery,
   useReceiveSenderReturnMutation,
   useDeliverSenderReturnMutation,
 } = senderReturnsApi;

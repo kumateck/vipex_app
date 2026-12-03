@@ -15,6 +15,7 @@ export type RiderDoorstepRecord = {
   secondReceiverPhone?: string | null;
   dropoffAddress?: string | null;
   deliveryStatus: string;
+  hasPendingDeliveryChange?: boolean;
   deliveryFeePsw?: number;
   amountPaidPsw?: number;
   plannedToBePaidPsw?: number;

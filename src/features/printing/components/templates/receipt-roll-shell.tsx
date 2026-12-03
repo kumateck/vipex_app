@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
 import { receiptPaperWidth, type VerticalReceiptPaperFormat } from '@/shared/printing';
-import { InvoiceA5Header } from './invoice-a5-header';
+import { InvoiceA5Header, type ReceiptHeaderTitle } from './invoice-a5-header';
 import { ReceiptRollTerms } from './receipt-roll-terms';
 
 export function ReceiptRollShell({
@@ -10,17 +10,21 @@ export function ReceiptRollShell({
   title,
   issuedAtLabel,
   cashierName,
+  companyName,
   duplicate,
   qrValue,
+  showTerms = true,
   children,
 }: {
   paperFormat: VerticalReceiptPaperFormat;
   isChargeExempt?: boolean;
-  title: 'Tax Invoice' | 'ACKNOWLEDGEMENT NOTE';
+  title: ReceiptHeaderTitle;
+  companyName?: string;
   issuedAtLabel: string;
   cashierName?: string | null;
   duplicate?: boolean;
   qrValue: string;
+  showTerms?: boolean;
   children: ReactNode;
 }) {
   const width = receiptPaperWidth(paperFormat);
@@ -45,6 +49,7 @@ export function ReceiptRollShell({
         title={title}
         issuedAtLabel={issuedAtLabel}
         cashierName={cashierName}
+        companyName={companyName}
         duplicate={duplicate}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5mm', paddingTop: '2mm' }}>
@@ -61,7 +66,7 @@ export function ReceiptRollShell({
           style={{ width: '25mm', height: '25mm' }}
         />
       </div>
-      <ReceiptRollTerms isChargeExempt={isChargeExempt} />
+      {showTerms ? <ReceiptRollTerms isChargeExempt={isChargeExempt} /> : null}
     </div>
   );
 }

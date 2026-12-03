@@ -67,6 +67,42 @@ describe('location pickup tickets', () => {
     });
   });
 
+  test('issues tickets for multiple parcels simultaneously while earlier tickets remain open', async () => {
+    const parcelsToQueue = await Promise.all([
+      fixture.parcel(),
+      fixture.parcel(),
+      fixture.parcel(),
+    ]);
+    await Promise.all(
+      parcelsToQueue.map((parcel) =>
+        db
+          .update(parcels)
+          .set({ pickupLocationId: fixture.locationId })
+          .where(eq(parcels.id, parcel.id)),
+      ),
+    );
+    await db
+      .update(locations)
+      .set({ usePickupQueue: true })
+      .where(eq(locations.id, fixture.locationId));
+    const scope = { companyId: fixture.companyId, branchId: fixture.branchId };
+    const create = (parcelId: string) =>
+      createPickupQueueSvc({ parcelId, queuedBy: fixture.actor, scope, sendSms: false });
+    const [first, second, third, retry] = await Promise.all([
+      create(parcelsToQueue[0].id),
+      create(parcelsToQueue[1].id),
+      create(parcelsToQueue[2].id),
+      create(parcelsToQueue[0].id),
+    ]);
+    expect(new Set([first.queueCode, second.queueCode, third.queueCode]).size).toBe(3);
+    expect(retry.id).toBe(first.id);
+    for (const ticket of [first, second, third]) {
+      expect(ticket.endedAt).toBeNull();
+      const [saved] = await db.select().from(pickupQueues).where(eq(pickupQueues.id, ticket.id));
+      expect(saved?.endedAt).toBeNull();
+    }
+  });
+
   test('only reads ticket and hold details within the authenticated company', async () => {
     const outsider = await createShelfPickupFixture();
     try {

@@ -1,3 +1,4 @@
+import { getSenderReturnReceipt } from '@/server/features/shipments/sender-returns/receipt';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
 import { and, eq } from 'drizzle-orm';
@@ -82,7 +83,6 @@ describe('return to the original sender', () => {
     await db.delete(cashierSessions).where(eq(cashierSessions.cashierId, fixture.actor));
     await fixture.cleanup();
   });
-
   test.each([
     { paidPsw: 1000, principalPsw: 0, returnFeePsw: 0, view: 'pickup' },
     { paidPsw: 1000, principalPsw: 0, returnFeePsw: 500, view: 'cashier' },
@@ -260,6 +260,30 @@ describe('return to the original sender', () => {
       expect((await query(view)).data).toHaveLength(0);
       expect((await query('received')).data).toHaveLength(0);
       expect((await query('history')).data).toHaveLength(1);
+      expect((await query('cashier-history')).data).toHaveLength(collected ? 1 : 0);
+      if (collected) {
+        await expect(getSenderReturnReceipt(actor, parcel.id)).resolves.toMatchObject({
+          bookingCode: parcel.bookingCode,
+          trackingCode: parcel.trackingCode,
+          receiptReference: returned.returnTag,
+          principalPsw,
+          returnFeePsw,
+        });
+        await expect(
+          getSenderReturnReceipt({ ...actor, branchId: destinationId }, parcel.id),
+        ).rejects.toMatchObject({ status: 404 });
+        await db
+          .update(payments)
+          .set({ voidedAt: new Date() })
+          .where(eq(payments.id, posted[0]!.id));
+        await expect(getSenderReturnReceipt(actor, parcel.id)).rejects.toMatchObject({
+          status: 409,
+        });
+      } else {
+        await expect(getSenderReturnReceipt(actor, parcel.id)).rejects.toMatchObject({
+          status: 404,
+        });
+      }
       const audit = await db
         .select()
         .from(auditLogs)

@@ -4,7 +4,7 @@ import { useAppearance } from '@mobile/providers/appearance-provider';
 import { formatCedisFromPsw } from '@mobile/features/rider/hooks/use-rider-board-data';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
-export function AssignedDeliveriesSummary(props: { count: number; expectedPsw: number }) {
+export function AssignedDeliveriesSummary(props: { count?: number; expectedPsw?: number }) {
   const { theme } = useAppearance();
   const foreground = theme.colors.primaryText;
   return (
@@ -15,7 +15,7 @@ export function AssignedDeliveriesSummary(props: { count: number; expectedPsw: n
           <Ionicons name="navigate-outline" size={21} color={foreground} />
         </View>
         <View>
-          <Text style={[styles.count, { color: foreground }]}>{props.count}</Text>
+          <Text style={[styles.count, { color: foreground }]}>{props.count ?? '—'}</Text>
           <Text style={[styles.label, { color: `${foreground}C7` }]}>Stops ready</Text>
         </View>
       </View>
@@ -23,7 +23,7 @@ export function AssignedDeliveriesSummary(props: { count: number; expectedPsw: n
       <View style={styles.collection}>
         <Text style={[styles.eyebrow, { color: `${foreground}C7` }]}>EXPECTED COLLECTION</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, { color: foreground }]}>
-          {formatCedisFromPsw(props.expectedPsw)}
+          {props.expectedPsw === undefined ? '—' : formatCedisFromPsw(props.expectedPsw)}
         </Text>
         <Text style={[styles.caption, { color: `${foreground}A8` }]}>Across active deliveries</Text>
       </View>

@@ -10,6 +10,7 @@ import {
 } from '@/server/plugins/auth';
 import { Forbidden } from '@/server/utils/http-error';
 import { UUID } from '@/server/schemas/common';
+import { getSenderReturnReceipt } from './receipt';
 import { listSenderReturns } from './repository';
 import { deliverReturnToSender, receiveSenderReturn } from './service';
 
@@ -18,6 +19,7 @@ const readPermissions = {
   received: [PermissionKeys.CanReadParcelReceivingModule, PermissionKeys.CanReadParcels],
   history: [PermissionKeys.CanReadParcelReceivingModule, PermissionKeys.CanReadParcels],
   pickup: [PermissionKeys.CanCompleteOfficePickup],
+  'cashier-history': [PermissionKeys.CanCreateReceiverPayments],
   cashier: [PermissionKeys.CanCreateReceiverPayments],
 } as const;
 
@@ -49,6 +51,7 @@ export const senderReturnRoutes = new Elysia({ name: 'parcel-sender-returns' })
           t.Literal('received'),
           t.Literal('pickup'),
           t.Literal('cashier'),
+          t.Literal('cashier-history'),
           t.Literal('history'),
         ]),
         page: t.Optional(t.Numeric({ minimum: 1, maximum: 100_000, multipleOf: 1 })),
@@ -56,6 +59,11 @@ export const senderReturnRoutes = new Elysia({ name: 'parcel-sender-returns' })
       }),
       beforeHandle: [requireAuth()],
     },
+  )
+  .get(
+    '/:id/sender-return-receipt',
+    ({ params, user }) => getSenderReturnReceipt(scope(user!, 'cashier'), params.id),
+    { params: t.Object({ id: UUID }), beforeHandle: [requireAuth()] },
   )
   .post(
     '/:id/receive-at-source',

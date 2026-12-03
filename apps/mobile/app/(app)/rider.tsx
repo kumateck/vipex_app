@@ -7,15 +7,22 @@ import {
   formatCedisFromPsw,
   shiftDateKey,
   todayDateKey,
-  useRiderBoardData,
 } from '@mobile/features/rider/hooks/use-rider-board-data';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
+import { useRiderDashboard } from '@mobile/features/dashboard/hooks/use-rider-dashboard';
+import { RiderBoardLoadError } from '@mobile/features/rider/components/rider-board-load-error';
 
 export default function RiderScreen() {
   const { theme } = useAppearance();
   const [selectedDate, setSelectedDate] = useState(todayDateKey);
-  const { canView, refreshing, load, dailyAnalytics } = useRiderBoardData(selectedDate);
+  const {
+    canView,
+    refreshing,
+    refresh,
+    error,
+    data: dailyAnalytics,
+  } = useRiderDashboard(selectedDate);
 
   if (!canView) {
     return (
@@ -26,7 +33,8 @@ export default function RiderScreen() {
   }
 
   return (
-    <AppScreen refreshing={refreshing} onRefresh={() => void load()}>
+    <AppScreen refreshing={refreshing} onRefresh={refresh}>
+      {error ? <RiderBoardLoadError message={error} onRetry={refresh} /> : null}
       <Text style={[styles.summaryText, { color: theme.colors.textSubtle }]}>
         Summary for {selectedDate}
       </Text>

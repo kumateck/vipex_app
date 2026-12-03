@@ -2,6 +2,7 @@ import { getDeliveryChangeContextByParcelRepo } from '@/server/features/deliveri
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createRiderReturnFeeFixture } from '../utils/rider-return-fee-fixture';
 import { getDeliveryByParcelRepo } from '@/server/features/deliveries/repository';
+import { listDoorstepByRiderSvc } from '@/server/features/deliveries/rider-benchmark.service';
 import {
   decideDeliveryChangeSvc,
   requestDeliveryChangeSvc,
@@ -18,6 +19,10 @@ describe('rider address changes', () => {
 
   test('adds a surcharge to the existing fee and applies the new address on approval', async () => {
     const id = await fixture.parcel(2500);
+    const getQueueRow = async () =>
+      (await listDoorstepByRiderSvc({ riderUserId: fixture.oldPicker })).rows.find(
+        (row) => row.parcelId === id,
+      );
     const request = {
       parcelId: id,
       riderUserId: fixture.oldPicker,
@@ -36,6 +41,10 @@ describe('rider address changes', () => {
       requestedChargePsw: 3025,
       status: 'PENDING',
     });
+    expect(await getQueueRow()).toMatchObject({
+      hasPendingDeliveryChange: true,
+      deliveryFeePsw: 2500,
+    });
     await decideDeliveryChangeSvc({
       deliveryId: pending.id,
       branchId: fixture.branchId,
@@ -47,5 +56,10 @@ describe('rider address changes', () => {
       dropoffAddress: 'New address',
     });
     expect(await getDeliveryChangeContextByParcelRepo(id)).toMatchObject({ status: 'APPROVED' });
+    expect(await getQueueRow()).toMatchObject({
+      hasPendingDeliveryChange: false,
+      deliveryFeePsw: 3025,
+      dropoffAddress: 'New address',
+    });
   });
 });

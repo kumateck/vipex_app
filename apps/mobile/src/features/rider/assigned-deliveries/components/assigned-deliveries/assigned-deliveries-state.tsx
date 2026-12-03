@@ -1,10 +1,44 @@
+import type { ReactNode } from 'react';
+import { RiderBoardLoadError } from '@mobile/features/rider/components/rider-board-load-error';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppButton, AppCard, AppSkeletonCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
-export function AssignedDeliveriesLoading() {
+export function AssignedDeliveriesQueueState({
+  loading,
+  error,
+  hasData,
+  hasMatches,
+  filtered,
+  onReset,
+  onRefresh,
+  children,
+}: {
+  loading: boolean;
+  error: string | null;
+  hasData: boolean;
+  hasMatches: boolean;
+  filtered: boolean;
+  onReset: () => void;
+  onRefresh: () => void;
+  children: ReactNode;
+}) {
+  if (loading) return <AssignedDeliveriesLoading />;
+  return (
+    <>
+      {error ? <RiderBoardLoadError message={error} onRetry={onRefresh} /> : null}
+      {hasMatches ? (
+        children
+      ) : hasData ? (
+        <AssignedDeliveriesEmpty filtered={filtered} onReset={onReset} onRefresh={onRefresh} />
+      ) : null}
+    </>
+  );
+}
+
+function AssignedDeliveriesLoading() {
   return (
     <View style={styles.loading}>
       <AppSkeletonCard lines={5} />
@@ -13,7 +47,7 @@ export function AssignedDeliveriesLoading() {
   );
 }
 
-export function AssignedDeliveriesEmpty(props: {
+function AssignedDeliveriesEmpty(props: {
   filtered: boolean;
   onReset: () => void;
   onRefresh: () => void;

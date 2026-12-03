@@ -112,6 +112,7 @@ export type ListParcelsParams = {
   callCenterUncalledOnly?: boolean;
   shelfPickerAssignmentOrder?: boolean;
   shelfPickerAssigned?: boolean;
+  shelfPickerUserId?: string | null;
   sentDate?: string | null;
   consignmentNumber?: string | null;
   sort?: SortField[] | null;

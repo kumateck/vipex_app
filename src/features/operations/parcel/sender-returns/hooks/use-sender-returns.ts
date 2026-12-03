@@ -13,19 +13,21 @@ export function useSenderReturns(view: SenderReturnView) {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SenderReturnRow | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; duplicate: boolean } | null>(null);
   const query = useListSenderReturnsQuery({ view, page, search });
   const [receive, receiving] = useReceiveSenderReturnMutation();
   const [deliver, delivering] = useDeliverSenderReturnMutation();
   const busy = receiving.isLoading || delivering.isLoading;
 
   async function submit(evidence: { returnTag: string; signatureImage: string }) {
-    if (!selected || busy || view === 'history' || view === 'received') return;
+    if (!selected || busy || (view !== 'incoming' && view !== 'pickup' && view !== 'cashier'))
+      return;
     try {
       if (view === 'incoming') {
         await receive({ id: selected.id, returnTag: evidence.returnTag }).unwrap();
         toast.success('Return received at source');
       } else {
-        await deliver({
+        const result = await deliver({
           id: selected.id,
           senderId: selected.senderId,
           senderIdentityVerified: true,
@@ -35,6 +37,8 @@ export function useSenderReturns(view: SenderReturnView) {
           returnFeePsw: selected.returnFeePsw,
         }).unwrap();
         toast.success('Parcel delivered to sender');
+        if (view === 'cashier')
+          setReceipt({ id: selected.id, duplicate: Boolean(result.alreadyDelivered) });
       }
       setSelected(null);
       setPage(1);
@@ -53,6 +57,8 @@ export function useSenderReturns(view: SenderReturnView) {
     selected,
     setSelected,
     busy,
+    receipt,
+    setReceipt,
     submit,
     search: () => {
       setSearch(searchInput.trim());

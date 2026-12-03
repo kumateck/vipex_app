@@ -28,6 +28,7 @@ export async function listParcelsCtrl(
     callCenterUncalledOnly?: boolean;
     shelfPickerAssignmentOrder?: boolean;
     shelfPickerAssigned?: boolean;
+    shelfPickerUserId?: string | null;
     sentDate?: string | null;
     consignmentNumber?: string | null;
   }>,
@@ -61,6 +62,7 @@ export async function listParcelsCtrl(
     callCenterUncalledOnly: q.filters?.callCenterUncalledOnly ?? false,
     shelfPickerAssignmentOrder: q.filters?.shelfPickerAssignmentOrder ?? false,
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,
+    shelfPickerUserId: q.filters?.shelfPickerUserId ?? null,
     sentDate: q.filters?.sentDate ?? null,
     consignmentNumber: q.filters?.consignmentNumber ?? null,
     sort: pagination.sort ?? null,
