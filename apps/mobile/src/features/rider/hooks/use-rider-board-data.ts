@@ -1,28 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { listRiderParcels } from '@mobile/lib/api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { notifyError } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
 import {
   canCompleteRiderDeliveryActions,
   canViewRiderCurrent,
   canViewRiderHistory,
 } from '@mobile/lib/permissions';
-import { hapticError } from '@mobile/lib/haptics';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
-import { getRiderDailyAnalytics } from '@mobile/features/dashboard/services';
-import type { RiderDailyAnalytics } from '@mobile/features/dashboard/types';
 import { subscribeToRiderAssignmentSignals } from '@mobile/features/rider/assignment-realtime';
+import { withRiderRequestDeadline } from '../services/rider-request-deadline';
 
-const EMPTY_ANALYTICS: RiderDailyAnalytics = {
-  date: '',
-  assignedCount: 0,
-  completedCount: 0,
-  returnedCount: 0,
-  totalAmountReceivedPsw: 0,
-  toBePaidReceivedPsw: 0,
-  deliveryFeeReceivedPsw: 0,
-};
+const EMPTY_ROWS: RiderDoorstepRecord[] = [];
 
 export function formatCedisFromPsw(amountPsw?: number) {
   const cedis = (amountPsw ?? 0) / 100;
@@ -79,68 +68,68 @@ export function doorstepToParcelRow(row: RiderDoorstepRecord) {
   };
 }
 
-export function useRiderBoardData(selectedDate: string, view: 'current' | 'history' = 'current') {
+export function useRiderBoardData(view: 'current' | 'history' = 'current') {
   const { session, withAuth } = useAuth();
   const permissions = session.user?.permissions ?? [];
-  const canReadCurrent = canViewRiderCurrent(permissions);
-  const canReadHistory = canViewRiderHistory(permissions);
-  const canView = view === 'current' ? canReadCurrent : canReadHistory;
+  const canView =
+    view === 'current' ? canViewRiderCurrent(permissions) : canViewRiderHistory(permissions);
   const canCompleteDelivery = canCompleteRiderDeliveryActions(permissions);
   const riderUserId = session.user?.id ?? session.user?.sub;
+  const scope = JSON.stringify([riderUserId, session.user?.branch?.id, view]);
+  const [result, setResult] = useState<{ scope: string; rows: RiderDoorstepRecord[] }>();
+  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<{ scope: string; message: string }>();
+  const active = useRef<Promise<void> | null>(null);
 
-  const [currentRows, setCurrentRows] = useState<RiderDoorstepRecord[]>([]);
-  const [historyRows, setHistoryRows] = useState<RiderDoorstepRecord[]>([]);
-  const [dailyAnalytics, setDailyAnalytics] = useState(EMPTY_ANALYTICS);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!riderUserId || !canView) return;
-    setRefreshing(true);
-    try {
-      const [current, history, analytics] = await withAuth((token) =>
-        Promise.all([
-          canReadCurrent
-            ? listRiderParcels(token, riderUserId, 'current')
-            : Promise.resolve({ rows: [] as RiderDoorstepRecord[] }),
-          canReadHistory
-            ? listRiderParcels(token, riderUserId, 'history')
-            : Promise.resolve({ rows: [] as RiderDoorstepRecord[] }),
-          canReadCurrent
-            ? getRiderDailyAnalytics(token, selectedDate || todayDateKey())
-            : Promise.resolve(EMPTY_ANALYTICS),
-        ]),
-      );
-      setCurrentRows(current.rows ?? []);
-      setHistoryRows(history.rows ?? []);
-      setDailyAnalytics(analytics);
-    } catch (err) {
-      notifyError('Load failed', getMobileErrorMessage(err, 'Unable to load rider parcels'));
-      void hapticError();
-    } finally {
-      setRefreshing(false);
-    }
-  }, [canReadCurrent, canReadHistory, canView, riderUserId, selectedDate, withAuth]);
+  const load = useCallback(
+    (replace = false) => {
+      if (!riderUserId || !canView) return Promise.resolve();
+      if (active.current && !replace) return active.current;
+      setLoading(true);
+      setFailure(undefined);
+      const task = withRiderRequestDeadline(
+        () => withAuth((token) => listRiderParcels(token, riderUserId, view)),
+        20_000,
+        'The server took too long to respond. Check your connection and try again.',
+      )
+        .then(({ rows }) => {
+          if (active.current === task) setResult({ scope, rows: rows ?? [] });
+        })
+        .catch((error: unknown) => {
+          if (active.current !== task) return;
+          const message = getMobileErrorMessage(error, 'Check your connection and try again.');
+          setFailure({ scope, message });
+        })
+        .finally(() => {
+          if (active.current !== task) return;
+          active.current = null;
+          setLoading(false);
+        });
+      active.current = task;
+      return task;
+    },
+    [canView, riderUserId, scope, view, withAuth],
+  );
 
   useEffect(() => {
     void load();
+    const unsubscribe = subscribeToRiderAssignmentSignals(() => void load());
+    return () => {
+      active.current = null;
+      unsubscribe();
+    };
   }, [load]);
 
-  useEffect(() => subscribeToRiderAssignmentSignals(() => void load()), [load]);
-
-  const currentParcelIdSet = useMemo(
-    () => new Set(currentRows.map((row) => row.parcelId)),
-    [currentRows],
-  );
-
+  const rows = result?.scope === scope ? result.rows : EMPTY_ROWS;
   return {
     canView,
     canCompleteDelivery,
     riderUserId,
-    currentRows,
-    historyRows,
-    refreshing,
+    rows,
+    hasData: result?.scope === scope,
     load,
-    currentParcelIdSet,
-    dailyAnalytics,
+    refreshing: canView && Boolean(riderUserId) && loading,
+    loading: (loading || (!result && !failure)) && rows.length === 0,
+    error: failure?.scope === scope ? failure.message : null,
   };
 }

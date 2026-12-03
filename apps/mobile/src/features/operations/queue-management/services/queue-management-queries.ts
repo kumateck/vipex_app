@@ -1,15 +1,6 @@
-type QueueBoardQuery = {
-  branchId: string;
-  paymentBucket: 'TP' | 'SP';
-  todayOnly: true;
-};
+import { normalizePickupQueueCode } from '@/shared/shipments/pickup-queue-code';
 
-export function buildQueueBoardQueries(
-  branchId: string,
-  access: { receiver: boolean; sender: boolean },
-): [QueueBoardQuery | null, QueueBoardQuery | null] {
-  return [
-    access.receiver ? { branchId, paymentBucket: 'TP', todayOnly: true } : null,
-    access.sender ? { branchId, paymentBucket: 'SP', todayOnly: true } : null,
-  ];
+export function buildQueueParcelLookup(term: string) {
+  const parcelCode = normalizePickupQueueCode(term);
+  return parcelCode ? { parcelCode } : { search: term.trim() };
 }

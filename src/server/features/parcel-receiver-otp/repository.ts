@@ -43,7 +43,13 @@ export async function renewRiderOtpRepo(
     const [recent] = await tx
       .select({ id: parcelReceiverOtps.id })
       .from(parcelReceiverOtps)
-      .where(and(riderScope, gt(parcelReceiverOtps.createdAt, new Date(now.getTime() - 60_000))))
+      .where(
+        and(
+          riderScope,
+          gt(parcelReceiverOtps.expiresAt, now),
+          gt(parcelReceiverOtps.createdAt, new Date(now.getTime() - 60_000)),
+        ),
+      )
       .limit(1);
     if (recent) throw Conflict('Wait 60 seconds before sending another delivery OTP.');
     await tx
@@ -70,6 +76,7 @@ export async function getActiveParcelReceiverOtpRepo(
   parcelId: string,
   targetReceiver: TargetReceiver,
   riderId?: string,
+  verifiedOnly = false,
 ) {
   const [row] = await db
     .select()
@@ -78,8 +85,12 @@ export async function getActiveParcelReceiverOtpRepo(
       and(
         eq(parcelReceiverOtps.parcelId, parcelId),
         eq(parcelReceiverOtps.targetReceiver, targetReceiver),
-        isNull(parcelReceiverOtps.verifiedAt),
-        gt(parcelReceiverOtps.expiresAt, new Date()),
+        verifiedOnly
+          ? gt(parcelReceiverOtps.verificationTokenExpiresAt, new Date())
+          : and(
+              isNull(parcelReceiverOtps.verifiedAt),
+              gt(parcelReceiverOtps.expiresAt, new Date()),
+            ),
         isNull(parcelReceiverOtps.batchScope),
         otpRiderScope(riderId),
         currentReceiverPhone,

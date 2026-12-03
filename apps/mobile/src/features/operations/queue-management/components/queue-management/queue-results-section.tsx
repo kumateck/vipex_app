@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppSkeletonCard } from '@mobile/components/ui';
+import { AppButton, AppSkeletonCard } from '@mobile/components/ui';
 import { ParcelCard } from '@mobile/components/courier';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
+import { isQueueDateToday } from '../../utils';
 import { QueueEmptyState } from './queue-empty-state';
 
 type QueueResultsSectionProps = {
@@ -12,6 +13,11 @@ type QueueResultsSectionProps = {
   loading: boolean;
   rows: ParcelSearchRow[];
   onSelect: (parcel: ParcelSearchRow) => void;
+  canIssueTicket: boolean;
+  getIssuedCode: (parcelId: string) => string | undefined;
+  isIssuing: (parcelId: string) => boolean;
+  onIssue: (parcel: ParcelSearchRow) => void;
+  onOpenTicket: (parcelId: string) => void;
 };
 
 export function QueueResultsSection(props: QueueResultsSectionProps) {
@@ -48,14 +54,40 @@ export function QueueResultsSection(props: QueueResultsSectionProps) {
         />
       ) : (
         <View style={styles.list}>
-          {props.rows.map((parcel) => (
-            <ParcelCard
-              key={parcel.id}
-              parcel={parcel}
-              onPress={() => props.onSelect(parcel)}
-              actionLabel="View details"
-            />
-          ))}
+          {props.rows.map((parcel) => {
+            const issuedCode = props.getIssuedCode(parcel.id);
+            const existingCode = isQueueDateToday(parcel.pickupQueueDate, parcel.pickupQueuedAt)
+              ? parcel.pickupQueueCode
+              : undefined;
+            const canIssue =
+              props.canIssueTicket &&
+              parcel.pickupQueueEnabled === true &&
+              !issuedCode &&
+              !existingCode;
+            return (
+              <ParcelCard
+                key={parcel.id}
+                parcel={parcel}
+                onPress={() => props.onSelect(parcel)}
+                actionLabel="View details"
+              >
+                {issuedCode ? (
+                  <AppButton
+                    title={`View ticket ${issuedCode}`}
+                    variant="secondary"
+                    onPress={() => props.onOpenTicket(parcel.id)}
+                  />
+                ) : canIssue ? (
+                  <AppButton
+                    title="Issue queue ticket"
+                    loading={props.isIssuing(parcel.id)}
+                    disabled={props.isIssuing(parcel.id)}
+                    onPress={() => props.onIssue(parcel)}
+                  />
+                ) : null}
+              </ParcelCard>
+            );
+          })}
         </View>
       )}
     </View>

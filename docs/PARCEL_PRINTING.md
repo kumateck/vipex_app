@@ -170,6 +170,17 @@ loading and scan each QR to the exact tracking URL. Test failed and delayed imag
 printer/driver and QR-scan acceptance still require a branch hardware test. Include an original
 and a duplicate from the mobile native print dialog in that test.
 
+## Sender return payment receipt
+
+After charged handover in **Receiver Cashier → Sender Returns**, select **Print Receipt**.
+The receipt uses the standard VIPEX header, sender block, amount in words and tracking QR.
+It shows the amounts collected on that return, with separate transport and
+return-charge rows when both apply. **Receiver Cashier → Return Receipts** reprints the same
+record with a **DUPLICATE** label. Paid returns with nothing collected have no receipt.
+Use the workstation’s A5, XPrinter 80/58 mm vertical, or XPrinter 80 mm browser-style
+profile. QA should compare extra-only, balance-only, combined and duplicate receipts
+and verify that the paid amounts and total match the stored transactions.
+
 ## Xprinter browser-style receipts
 
 For the wide acknowledgement/invoice design used by browser printing, select **Settings →

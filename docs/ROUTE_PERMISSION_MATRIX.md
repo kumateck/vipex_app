@@ -28,6 +28,24 @@ The `pickup` view and its `POST /v1/shipments/parcels/:id/deliver-to-sender` act
 session. All views and actions use the authenticated company and original source branch.
 See [Parcel Operations](PARCEL_OPERATIONS.md#return-to-source-branch).
 
+The `cashier-history` view and `GET /v1/shipments/parcels/:id/sender-return-receipt` require
+`CanCreateReceiverPayments` at the original source branch. Receipt lookup does not require
+an open cashier session and creates no payment.
+
+The rider OTP request, session and verification routes require `CanCompleteDoorstepDelivery`
+and the active dispatched assignment for the authenticated rider. A pending address or
+delivery-fee change blocks the OTP operations.
+
+## Pickup queue boards and live access
+
+`GET /v1/pickup-queues/branch/:id/cards` accepts existing company parcel-read access, or the
+matching Sender/Receiver Queue board grant for the authenticated branch and payment bucket.
+The enabled pickup-location list accepts parcel read, ticket create or either board grant.
+Issuing and holding tickets still require `CanCreatePickupQueue` at the destination branch.
+The pickup-queue WebSocket channel uses the authenticated company and branch. Only the
+assigned picker receives the assignment event. Live queue access is independent of the
+internal communication module.
+
 ## Other operations
 
 `/parcels/customer-corrections` and its booking/customer lookup endpoints accept either

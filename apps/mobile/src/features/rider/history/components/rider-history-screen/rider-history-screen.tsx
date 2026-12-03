@@ -20,6 +20,7 @@ import {
   toDateKey,
   useRiderBoardData,
 } from '@mobile/features/rider/hooks/use-rider-board-data';
+import { RiderBoardLoadError } from '@mobile/features/rider/components/rider-board-load-error';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import {
   getRiderCollectedDeliveryFeePsw,
@@ -50,10 +51,14 @@ export function RiderHistoryScreen() {
   const [search, setSearch] = useState('');
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
   const { theme } = useAppearance();
-  const { canView, currentRows, historyRows, refreshing, load } = useRiderBoardData(
-    initialDate,
-    'history',
-  );
+  const {
+    canView,
+    rows: historyRows,
+    refreshing,
+    loading,
+    error,
+    load,
+  } = useRiderBoardData('history');
 
   const historyListByDate = useMemo(() => {
     const allSuccessful = historyRows.filter((row) => isCompletedStatus(row.deliveryStatus));
@@ -78,14 +83,7 @@ export function RiderHistoryScreen() {
     });
   }, [historyListByDate, search]);
 
-  const selectedRow = useMemo(() => {
-    if (!selectedParcelId) return null;
-    return (
-      currentRows.find((row) => row.parcelId === selectedParcelId) ??
-      historyRows.find((row) => row.parcelId === selectedParcelId) ??
-      null
-    );
-  }, [currentRows, historyRows, selectedParcelId]);
+  const selectedRow = historyRows.find((row) => row.parcelId === selectedParcelId);
 
   if (!canView) {
     return (
@@ -106,12 +104,13 @@ export function RiderHistoryScreen() {
 
       <AppInput value={search} onChangeText={setSearch} placeholder="Search history..." />
 
-      {refreshing ? (
+      {error ? <RiderBoardLoadError message={error} onRetry={() => void load()} /> : null}
+      {loading ? (
         <View style={styles.listWrap}>
           <AppSkeletonCard lines={4} />
           <AppSkeletonCard lines={4} />
         </View>
-      ) : historyList.length === 0 ? (
+      ) : error && historyList.length === 0 ? null : historyList.length === 0 ? (
         <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
           No delivery history found.
         </Text>

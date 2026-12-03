@@ -52,6 +52,8 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator &
     pickupQueueNumber?: number | null;
     pickupQueueDate?: string | null;
     pickupQueuedAt?: string | null;
+    pickerStaffId?: string | null;
+    pickerStaffName?: string | null;
     riderUserId?: string | null;
     riderName?: string | null;
     createdBy?: string | null;
@@ -67,6 +69,9 @@ export type PickupQueueCard = ParcelHandoverNoteIndicator &
   ParcelReceivingOffice & {
     id: string;
     branchId: string;
+    locationId?: string | null;
+    pickupLocationPhone?: string | null;
+    pickerStaffId?: string | null;
     parcelId: string;
     paymentBucket: 'SP' | 'TP' | string;
     queueDate: string;

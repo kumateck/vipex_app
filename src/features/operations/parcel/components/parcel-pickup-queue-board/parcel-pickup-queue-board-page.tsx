@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { useGetBranchOperationsSettingsQuery } from '@/features/branches/api/branches.api';
 import { useAuthStore } from '@/stores/auth-store';
+import { useLivePickupQueue } from '../../hooks/use-live-pickup-queue';
 import { useListPickupQueueCardsQuery } from '../../api/parcel.api';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { ParcelStatus } from '@/db/schemas/enums';
@@ -49,9 +50,10 @@ export function ParcelPickupQueueBoardPage({
     refetch,
   } = useListPickupQueueCardsQuery(
     { branchId: branchId ?? '', paymentBucket },
-    { skip: !branchId || !isPickupQueueEnabled, pollingInterval: 5000 },
+    { skip: !branchId || !isPickupQueueEnabled },
   );
 
+  const isLive = useLivePickupQueue(refetch, Boolean(branchId && isPickupQueueEnabled));
   const refresh = () => void refetch();
   const secondReceiver = useParcelSecondReceiver(refresh);
   const nextId = queueCards.find((card) => !card.holdComment)?.id;
@@ -62,7 +64,14 @@ export function ParcelPickupQueueBoardPage({
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle>{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
+              <CardDescription>
+                {description}
+                {isPickupQueueEnabled
+                  ? isLive
+                    ? ' · Live updates on'
+                    : ' · Automatic refresh fallback'
+                  : ''}
+              </CardDescription>
             </div>
             <Button
               variant="outline"

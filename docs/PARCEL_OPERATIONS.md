@@ -2078,18 +2078,37 @@ changes. Generating it ends the prior open ticket and retains the old record. Sa
 reuse an open ticket for the same location. A pickup office, location and original issue date
 remain available on their respective records.
 
-On web and mobile, add a second receiver from the ticket preview or the queue board. The picker
-and hold actions on the board update the current ticket's parcel or hold state. Holding a ticket
-requires a comment, moves the ticket out of the next-to-call position, and blocks applicable
-handover until staff resume it. Shelf Picker Update shows the current ticket code. The existing
-shelf-picker permission and destination branch/location staff validation still apply. Use Find
-Customer to reuse an exact primary or backup telephone match, or enter the name for a new contact.
+On mobile, choose a pickup location, then search by queue code, booking, customer or phone.
+**Issue queue ticket** is available per eligible parcel in the search results. Staff can issue
+tickets for several parcels even while earlier tickets are awaiting SMS or customer handover.
+Each parcel has its own pending action, and retrying the same parcel reuses its current ticket.
+**View ticket** shows whether SMS was sent, failed, or could not be confirmed. Copying and
+sharing use the saved ticket’s pickup location and contact.
 
-QA should exercise two locations at one branch with different settings, start a fresh operational
-day, issue a new paid and to-be-paid ticket, compare SMS and both boards, and assign a shelf picker.
-For a held ticket, check both the board and the handover rejection, then resume it. For second
-receivers, verify that the lookup reuses an existing customer and that a new number can be saved
-with a name.
+Mobile Queue Management, web and desktop queue boards, and Shelf Picker Update receive saved
+queue changes over the authenticated live connection. The app displays an in-app assignment
+notice to the assigned picker. Shelf Picker Update shows the branch queue, and staff can
+switch to **My assignments**. Reconnect refreshes open boards, with a 15-second fallback
+while the live connection is down. The mobile board identifies **Next to Call** at each visible
+pickup location, skips held tickets in waiting totals, and keeps loaded cards during refresh.
+
+On web and mobile, add a second receiver from the ticket preview or queue board. Holding a
+ticket requires a comment and blocks handover until staff resume it. Shelf picker assignments
+remain linked to the original parcel and current ticket. The existing shelf-picker permission
+and destination branch/location staff validation apply. Use Find Customer to reuse an exact
+stored telephone match.
+
+Migration `0105_pickup_queue_live_updates` installs transaction-scoped PostgreSQL notifications
+for queue tickets, relevant parcel changes and targeted shelf assignments. Apply the migration
+before starting the updated server. The mobile assignment notice appears while the app is active.
+
+QA: Open the mobile and web boards and Shelf Picker Update simultaneously. Issue tickets
+for multiple parcels belonging to one receiver and leave each parcel open for pickup.
+Verify distinct numbers, reuse on retry, SMS failure feedback and correct shared pickup
+location. Filter two pickup locations, look up a queue code directly, hold, resume, assign
+and reassign a picker, and complete a handover. Check the cards update without manual
+refresh and only the assigned picker gets the notice. Drop and restore the live connection
+and verify the fallback and reconnect refresh. Check Android sharing and signing.
 
 ## Return tags and rider handover
 
@@ -2104,9 +2123,16 @@ server adds the surcharge to the current recorded fee and saves the proposed add
 branch approval. Pending changes continue to block handover. An older client's replacement-total
 input remains supported.
 
-For rider handover, the assigned rider first sends a six-digit OTP to the selected receiver on
-file and verifies it, then captures the signature. The token is scoped to the assigned rider,
-parcel and selected receiver and is consumed at successful handover. If a second receiver will
-sign, authorized staff can add that contact before the rider requests the code. Verify on web and
-mobile that expired, wrong-target and wrong-rider tokens fail, a verified code enables the
-signature, and reconnecting the parcel to another rider requires new verification.
+On mobile, **Assigned Deliveries** loads the active queue independently of Delivery History
+and dashboard analytics. If the queue request fails or takes more than 20 seconds, the screen
+shows **Retry**. Existing stops stay visible during refresh and after a failed refresh. The
+queue and handover use the current pending-change flag from each delivery. After an approval
+or rejection, refresh the queue to see the updated address and fee and enable handover.
+
+In **Confirm customer handover**, select the receiver, tap **Send receiver OTP**, and enter
+the six digits from the receiver’s SMS. The dialog shows the remaining code validity and the
+resend cooldown. Codes are valid for ten minutes from issue. After verification, the rider has
+ten minutes to capture the signature and confirm handover. Reopening the dialog recovers the
+active code or verification for the same rider and receiver. An incorrect code shows an inline
+error. An expired code requires a new request. Successful handover consumes the verification.
+Other riders, different receivers, and pending address or fee changes remain ineligible.

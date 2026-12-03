@@ -15,6 +15,11 @@ type QueueDetailsCardProps = {
   children?: ReactNode;
   details: ParcelFullDetails | null;
   canIssueQueue: boolean;
+  detailsLoading: boolean;
+  detailsError?: string;
+  alreadyQueued: boolean;
+  issuedCode?: string;
+  onRetry: () => void;
   canIssueTicket: boolean;
   issuing: boolean;
   onIssue: () => void;
@@ -24,7 +29,8 @@ type QueueDetailsCardProps = {
 export function QueueDetailsCard(props: QueueDetailsCardProps) {
   const { theme } = useAppearance();
   const queue = props.details?.pickupQueue;
-  const currentQueue = queue && isQueueDateToday(queue.queueDate, queue.queuedAt) ? queue : null;
+  const currentQueue =
+    queue && !queue.endedAt && isQueueDateToday(queue.queueDate, queue.queuedAt) ? queue : null;
   const recentPayments = (props.details?.payments ?? []).slice(0, 3);
   return (
     <AppCard>
@@ -62,7 +68,17 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
         <QueueDetailRow label="Charge" value={formatCedis(props.parcel.chargePsw)} />
         <QueueDetailRow label="To be paid" value={formatCedis(props.parcel.plannedToBePaidPsw)} />
         <QueueDetailRow label="Status" value={<AppStatusChip label={props.parcel.status} />} />
-        <QueueDetailRow label="Queue" value={currentQueue?.queueCode ?? 'Not queued'} />
+        <QueueDetailRow
+          label="Queue"
+          value={
+            props.issuedCode ??
+            (props.detailsLoading
+              ? 'Loading…'
+              : props.detailsError
+                ? 'Unavailable'
+                : (currentQueue?.queueCode ?? 'Not queued'))
+          }
+        />
         {currentQueue?.queuedAt ? (
           <QueueDetailRow label="Queued at" value={formatQueueDate(currentQueue.queuedAt)} />
         ) : null}
@@ -102,9 +118,18 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
         </View>
         <AppButton title="Close" onPress={props.onClose} variant="secondary" />
       </View>
-      {!props.canIssueQueue ? (
+      {props.detailsError ? (
+        <>
+          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            {props.detailsError}
+          </Text>
+          <AppButton title="Retry parcel details" variant="secondary" onPress={props.onRetry} />
+        </>
+      ) : !props.canIssueQueue && !props.detailsLoading ? (
         <Text style={[styles.note, { color: theme.colors.textSubtle }]}>
-          A ticket can only be issued when this parcel has no queue code for today.
+          {props.alreadyQueued
+            ? 'A current ticket already exists.'
+            : 'This parcel or pickup location is ineligible for a ticket.'}
         </Text>
       ) : null}
       {!props.canIssueTicket ? (

@@ -12,6 +12,7 @@ export function useCommunicationSocket(
   accessToken: string | null | undefined,
   options: UseCommunicationSocketOptions = {},
 ) {
+  const pickupQueue = options.pickupQueue ?? false;
   const [isConnected, setIsConnected] = useState(false);
   const [deviceCredential, setDeviceCredential] = useState<DeviceCredential | null>(null);
   const optionsRef = useRef(options);
@@ -32,9 +33,10 @@ export function useCommunicationSocket(
       url.searchParams.delete('token');
       url.searchParams.delete('access_token');
       url.searchParams.set('token', accessToken.trim());
+      if (pickupQueue) url.searchParams.set('channel', 'pickup-queues');
       return url.toString();
     });
-  }, [accessToken, deviceCredential]);
+  }, [accessToken, deviceCredential, pickupQueue]);
 
   useEffect(() => {
     if (!socketUrls.length || !deviceCredential) return;

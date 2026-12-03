@@ -1,9 +1,16 @@
 import { invoiceHeaderSizes } from './invoice-header-sizes';
 import { PRINT_LOGO_DATA_URI } from '@/shared/printing/print-logo';
 
+export type ReceiptHeaderTitle =
+  | 'Tax Invoice'
+  | 'ACKNOWLEDGEMENT NOTE'
+  | 'HOME DELIVERY RECEIPT'
+  | 'Return Receipt';
+
 type InvoiceA5HeaderProps = {
   issuedAtLabel: string;
-  title: 'Tax Invoice' | 'ACKNOWLEDGEMENT NOTE' | 'HOME DELIVERY RECEIPT';
+  title: ReceiptHeaderTitle;
+  companyName?: string;
   subtitle?: string;
   cashierName?: string | null;
   duplicate?: boolean;
@@ -13,6 +20,7 @@ type InvoiceA5HeaderProps = {
 export function InvoiceA5Header({
   issuedAtLabel,
   title,
+  companyName = 'VIPEX COMPANY LTD',
   subtitle,
   cashierName,
   duplicate = false,
@@ -51,7 +59,7 @@ export function InvoiceA5Header({
                   lineHeight: sizes.companyLineHeight,
                 }}
               >
-                VIPEX COMPANY LTD
+                {companyName}
               </div>
             </div>
           </div>

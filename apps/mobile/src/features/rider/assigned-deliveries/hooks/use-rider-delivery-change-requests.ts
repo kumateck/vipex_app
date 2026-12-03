@@ -1,12 +1,11 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { hapticError, hapticSuccess } from '@mobile/lib/haptics';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { listMyPendingDeliveryChanges, submitRiderDeliveryChange } from '../services';
+import { submitRiderDeliveryChange } from '../services';
 import type {
   RiderDeliveryChangeInput,
-  RiderDeliveryChangeRequest,
   RiderDeliveryChangeTarget,
 } from '../types/delivery-change-request.types';
 
@@ -15,34 +14,8 @@ export function useRiderDeliveryChangeRequests(
   canManage: boolean,
 ) {
   const { withAuth } = useAuth();
-  const [requests, setRequests] = useState<RiderDeliveryChangeRequest[]>([]);
   const [target, setTarget] = useState<RiderDeliveryChangeTarget | null>(null);
   const [isSubmittingChange, setIsSubmittingChange] = useState(false);
-
-  const loadChangeRequests = useCallback(async () => {
-    if (!canManage) {
-      setRequests([]);
-      return;
-    }
-    try {
-      const rows = await withAuth(listMyPendingDeliveryChanges);
-      setRequests(rows);
-    } catch (error) {
-      notifyError(
-        'Change requests unavailable',
-        getMobileErrorMessage(error, '') || 'Could not load delivery change requests.',
-      );
-    }
-  }, [canManage, withAuth]);
-
-  useEffect(() => {
-    void loadChangeRequests();
-  }, [loadChangeRequests]);
-
-  const pendingChangeParcelIds = useMemo(
-    () => new Set(requests.map((request) => request.parcelId)),
-    [requests],
-  );
 
   const submitChangeRequest = useCallback(
     async (input: RiderDeliveryChangeInput) => {
@@ -57,7 +30,7 @@ export function useRiderDeliveryChangeRequests(
         notifySuccess('Address and delivery fee change sent for review.');
         void hapticSuccess();
         setTarget(null);
-        await Promise.all([loadChangeRequests(), onChanged()]);
+        await onChanged();
         return true;
       } catch (error) {
         notifyError(
@@ -70,7 +43,7 @@ export function useRiderDeliveryChangeRequests(
         setIsSubmittingChange(false);
       }
     },
-    [canManage, loadChangeRequests, onChanged, target, withAuth],
+    [canManage, onChanged, target, withAuth],
   );
 
   return {
@@ -78,7 +51,6 @@ export function useRiderDeliveryChangeRequests(
     openChangeRequest: setTarget,
     closeChangeRequest: () => setTarget(null),
     submitChangeRequest,
-    pendingChangeParcelIds,
     isSubmittingChange,
   };
 }

@@ -29,14 +29,14 @@ type QueueShareContext = {
   receiverName?: string | null;
   receiverPhone?: string | null;
   branchName?: string;
-  branchContact?: string;
-  branchLocation?: string;
+  pickupLocationPhone?: string | null;
+  pickupLocationName?: string | null;
   companyName?: string;
 };
 
 export function buildQueueShareMessages(input: QueueShareContext) {
-  const branchContact = input.branchContact?.trim();
-  const branchLocation = input.branchLocation?.trim();
+  const pickupPhone = input.pickupLocationPhone?.trim();
+  const pickupLocation = input.pickupLocationName?.trim();
   const branchName = input.branchName ?? '-';
   const bookingCode = input.bookingCode ?? '-';
   const receiverName = input.receiverName ?? '-';
@@ -56,24 +56,43 @@ export function buildQueueShareMessages(input: QueueShareContext) {
     `Branch: ${branchName}`,
   ];
 
-  if (branchContact) {
-    shortLines.push(`Branch Contact: ${branchContact}`);
-    fullLines.push(`Branch Contact: ${branchContact}`);
+  if (pickupLocation) {
+    shortLines.push(`Pickup location: ${pickupLocation}`);
+    fullLines.push(`Pickup location: ${pickupLocation}`);
   }
-  if (branchLocation) {
-    shortLines.push(`Branch Location: ${branchLocation}`);
-    fullLines.push(`Branch Location: ${branchLocation}`);
+  if (pickupPhone) {
+    shortLines.push(`Pickup contact: ${pickupPhone}`);
+    fullLines.push(`Pickup contact: ${pickupPhone}`);
   }
   fullLines.push('Please present this queue code at pickup.');
 
   return { short: shortLines.join('\n'), full: fullLines.join('\n') };
 }
 
-export function queueCardShareContext(card: PickupQueueCard): QueueShareContext {
+export function queueCardShareContext(
+  card: Pick<
+    PickupQueueCard,
+    'queueCode' | 'bookingCode' | 'pickupLocationName' | 'pickupLocationPhone'
+  > &
+    Partial<Pick<PickupQueueCard, 'receiverName' | 'receiverPhone'>>,
+): QueueShareContext {
   return {
     queueCode: card.queueCode,
     bookingCode: card.bookingCode,
     receiverName: card.receiverName,
     receiverPhone: card.receiverPhone,
+    pickupLocationName: card.pickupLocationName,
+    pickupLocationPhone: card.pickupLocationPhone,
   };
+}
+
+export function nextQueueTicketIds(
+  cards: Array<Pick<PickupQueueCard, 'id' | 'holdComment' | 'locationId'>>,
+) {
+  const byLocation = new Map<string | null | undefined, string>();
+  for (const card of cards) {
+    if (!card.holdComment && !byLocation.has(card.locationId))
+      byLocation.set(card.locationId, card.id);
+  }
+  return new Set(byLocation.values());
 }

@@ -1,1 +1,1 @@
-export { showQueueTicketDialog } from './queue-ticket-dialog';
+export { QueueTicketDialog, type TicketPreview } from './queue-ticket-dialog';

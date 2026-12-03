@@ -453,3 +453,31 @@ unchanged and no duplicate customer or premature booking should be created.
 - In Receiver Cashier, delegate a parcel to another receiver cashier in Assist and Cover.
   Verify OTP and save the signature from mobile. Confirm and print in Vipex Desktop, then
   check the original owner's session amount and the report's delegate name.
+
+## Rider queue and OTP recovery
+
+- Throttle or fail the history and analytics endpoints. Open **Assigned Deliveries** and
+  verify active stops still appear. Stall the assignment endpoint and verify an error and
+  **Retry** appear within 20 seconds. Retry after restoring the connection.
+- With a dispatched parcel, request an OTP and verify the remaining time starts counting
+  down. Enter an incorrect code, check the inline error and verify the rider stays signed
+  in. Enter the correct code, reopen the handover, sign and confirm.
+- Test near-expiry and expired codes, resend cooldown, slow and rejected SMS, and an
+  interrupted send/verify response. The same rider and receiver can resume a valid session.
+  A different rider or receiver cannot use the original code or token. A successful
+  handover consumes the token.
+
+## Live mobile Queue Management
+
+- Search by receiver number and issue queue tickets for at least three parcels while
+  each prior ticket stays open. Verify each parcel gets a unique code and retrying
+  one parcel returns its existing code.
+- Open Queue Management and Shelf Picker Update on separate devices, with a web
+  queue board as well. Issue, hold, resume, assign, reassign and complete a ticket.
+  Watch each relevant screen update and confirm the assigned picker sees an in-app notice.
+- Check that the board defaults to the staff member's pickup location when enabled,
+  filters correctly, and identifies the next unheld ticket per location. Share a ticket
+  from a different pickup location and check the location and phone against the ticket.
+- Test SMS failure and an interrupted issue response. Confirm that the saved ticket can
+  be found or shared. Disconnect live updates and verify refresh on reconnect. Search
+  directly by ticket code and verify pagination for a common receiver name.

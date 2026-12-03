@@ -1,3 +1,4 @@
+import { normalizePickupQueueCode } from '@/shared/shipments/pickup-queue-code';
 import { effectiveParcelReceivedAt } from '../parcel-repositories/parcel-repository.types';
 import { and, eq, gt, gte, inArray, isNull, isNotNull, lte, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -36,14 +37,20 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.destinationId) whereParts.push(eq(parcels.destinationId, p.destinationId));
   const parcelCode = p.parcelCode?.trim();
   if (parcelCode) {
+    const queueCode = p.pickupQueueTodayOnly ? normalizePickupQueueCode(parcelCode) : null;
     whereParts.push(
       or(
         eq(parcels.trackingCode, parcelCode),
         eq(parcels.bookingCode, parcelCode),
         eq(parcels.returnTag, parcelCode.toUpperCase()),
+        queueCode ? eq(pickupQueues.queueCode, queueCode) : undefined,
       ),
     );
   }
+  if (p.shelfPickerUserId)
+    whereParts.push(
+      sql`coalesce(${parcels.shelfPickerStaffId}, ${pickupQueues.pickerStaffId}) = ${p.shelfPickerUserId}`,
+    );
   if (p.shelfPickerAssigned)
     whereParts.push(
       sql`coalesce(${parcels.shelfPickerStaffId}, ${pickupQueues.pickerStaffId}) is not null`,

@@ -5,6 +5,5 @@ export type {
 } from './assigned-deliveries.types';
 export type {
   RiderDeliveryChangeInput,
-  RiderDeliveryChangeRequest,
   RiderDeliveryChangeTarget,
 } from './delivery-change-request.types';

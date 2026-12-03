@@ -25,7 +25,7 @@ function dashboardErrorMessage(error: unknown) {
   return message.replace(/\s*\(\d{3}\)$/, '');
 }
 
-export function useRiderDashboard(): RiderDashboardState {
+export function useRiderDashboard(selectedDate?: string): RiderDashboardState {
   const { session, withAuth } = useAuth();
   const canView = canViewRiderCurrent(session.user?.permissions);
   const riderId = session.user?.id ?? session.user?.sub ?? '';
@@ -46,7 +46,9 @@ export function useRiderDashboard(): RiderDashboardState {
       else setLoading(true);
       setError(null);
       try {
-        const next = await withAuth(getRiderDailyAnalytics);
+        const next = await withAuth((token) =>
+          getRiderDailyAnalytics(token, selectedDate || undefined),
+        );
         if (currentRequest === requestId.current) setData(next);
       } catch (loadError) {
         if (currentRequest === requestId.current) setError(dashboardErrorMessage(loadError));
@@ -57,7 +59,7 @@ export function useRiderDashboard(): RiderDashboardState {
         }
       }
     },
-    [canView, riderId, withAuth],
+    [canView, riderId, selectedDate, withAuth],
   );
 
   useFocusEffect(

@@ -1,5 +1,13 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
+import {
+  authPlugin,
+  type AuthUser,
+  requireAnyPermissions,
+  requireAuth,
+  requirePermissions,
+} from '@/server/plugins/auth';
+import { listPickupQueueLocations } from './service';
+import { Forbidden } from '@/server/utils/http-error';
 import { setPickupQueueHold } from './hold';
 import { UUID } from '@/server/schemas/common';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -9,6 +17,18 @@ import {
   listActivePickupQueueCardsForBranchCtrl,
   listActivePickupQueuesForBranchCtrl,
 } from './controller';
+
+const queueBoardGrants = [
+  PermissionKeys.CanReadSenderPickupQueue,
+  PermissionKeys.CanReadReceiverPickupQueue,
+] as const;
+
+function authorizeQueueBoard(user: AuthUser, branchId: string, bucket?: 'SP' | 'TP') {
+  if (user.permissions?.includes(PermissionKeys.CanReadParcels)) return;
+  const grant =
+    bucket === 'SP' ? queueBoardGrants[0] : bucket === 'TP' ? queueBoardGrants[1] : null;
+  if (user.branchId !== branchId || !grant || !user.permissions?.includes(grant)) throw Forbidden();
+}
 
 export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
   .use(authPlugin)
@@ -24,21 +44,53 @@ export const pickupQueuesRoutes = new Elysia({ name: 'pickup-queues' })
   )
   .get(
     '/branch/:branchId/cards',
-    async ({ params, query, user }) =>
-      listActivePickupQueueCardsForBranchCtrl({
+    ({ params, query, user }) => {
+      authorizeQueueBoard(user!, params.branchId, query.paymentBucket);
+      return listActivePickupQueueCardsForBranchCtrl({
         branchId: params.branchId,
         companyId: user?.companyId ?? null,
-        paymentBucket: (query.paymentBucket as 'SP' | 'TP' | undefined) ?? null,
+        paymentBucket: query.paymentBucket,
+        locationId: query.locationId,
         todayOnly: query.todayOnly,
-      }),
+      });
+    },
     {
       params: t.Object({ branchId: UUID }),
       query: t.Object({
         paymentBucket: t.Optional(t.Union([t.Literal('SP'), t.Literal('TP')])),
+        locationId: t.Optional(UUID),
         todayOnly: t.Optional(t.Boolean()),
       }),
-      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadParcels)],
-      detail: { tags: ['Pickup Queues'], summary: 'List active pickup queue cards for a branch' },
+      beforeHandle: [
+        requireAuth(),
+        requireAnyPermissions(PermissionKeys.CanReadParcels, ...queueBoardGrants),
+      ],
+      detail: {
+        tags: ['Pickup Queues'],
+        summary: 'List active pickup queue cards for a branch or location',
+      },
+    },
+  )
+  .get(
+    '/branch/:branchId/locations',
+    ({ params, user }) => {
+      if (
+        user?.branchId !== params.branchId &&
+        !user?.permissions?.includes(PermissionKeys.CanReadParcels)
+      )
+        throw Forbidden();
+      return listPickupQueueLocations(params.branchId, user?.companyId ?? null);
+    },
+    {
+      params: t.Object({ branchId: UUID }),
+      beforeHandle: [
+        requireAuth(),
+        requireAnyPermissions(
+          PermissionKeys.CanReadParcels,
+          PermissionKeys.CanCreatePickupQueue,
+          ...queueBoardGrants,
+        ),
+      ],
     },
   )
   .get(

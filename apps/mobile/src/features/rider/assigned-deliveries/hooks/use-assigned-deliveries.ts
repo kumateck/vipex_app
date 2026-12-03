@@ -1,6 +1,5 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useCallback, useMemo, useState } from 'react';
-import { useLocalSearchParams } from '@mobile/navigation/router-compat';
 import { hapticError, hapticSuccess, hapticTap } from '@mobile/lib/haptics';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
@@ -12,24 +11,23 @@ import { filterAssignedDeliveries, getTotalExpectedCollectionPsw } from '../util
 import { useRiderDeliveryChangeRequests } from './use-rider-delivery-change-requests';
 
 export function useAssignedDeliveries() {
-  const params = useLocalSearchParams<{ date?: string }>();
-  const selectedDate = typeof params.date === 'string' ? params.date.trim() : '';
   const [search, setSearch] = useState('');
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
   const [signatureParcelId, setSignatureParcelId] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<ActiveDeliveryAction>(null);
   const { withAuth } = useAuth();
-  const board = useRiderBoardData(selectedDate);
-  const changeRequests = useRiderDeliveryChangeRequests(board.load, board.canCompleteDelivery);
+  const board = useRiderBoardData();
+  const reloadAfterWrite = useCallback(() => board.load(true), [board.load]);
+  const changeRequests = useRiderDeliveryChangeRequests(
+    reloadAfterWrite,
+    board.canCompleteDelivery,
+  );
 
   const assignedRows = useMemo(
-    () => filterAssignedDeliveries(board.currentRows, search),
-    [board.currentRows, search],
+    () => filterAssignedDeliveries(board.rows, search),
+    [board.rows, search],
   );
-  const totalExpectedPsw = useMemo(
-    () => getTotalExpectedCollectionPsw(board.currentRows),
-    [board.currentRows],
-  );
+  const totalExpectedPsw = useMemo(() => getTotalExpectedCollectionPsw(board.rows), [board.rows]);
 
   const refresh = useCallback(() => void board.load(), [board.load]);
   const clearSearch = useCallback(() => setSearch(''), []);
@@ -50,7 +48,10 @@ export function useAssignedDeliveries() {
         notifyError('Signature required', 'Ask the receiver to sign before confirming delivery.');
         return;
       }
-      if (type === 'delivered' && changeRequests.pendingChangeParcelIds.has(parcelId)) {
+      if (
+        type === 'delivered' &&
+        board.rows.find((row) => row.parcelId === parcelId)?.hasPendingDeliveryChange
+      ) {
         notifyError(
           'Change request pending',
           'Wait for the address and delivery fee change to be reviewed before confirming.',
@@ -75,14 +76,14 @@ export function useAssignedDeliveries() {
             : 'Parcel marked as returned to office.',
         );
         void hapticSuccess();
-        await board.load();
+        if (type === 'delivered') setSignatureParcelId(null);
+        void reloadAfterWrite();
         publishRiderAssignmentSignal({
           source: 'mutation',
           riderUserId,
           parcelIds: [parcelId],
           assignedAt: new Date().toISOString(),
         });
-        if (type === 'delivered') setSignatureParcelId(null);
         return true;
       } catch (error) {
         const message = getMobileErrorMessage(error, '') || 'Unable to update this delivery.';
@@ -99,13 +100,7 @@ export function useAssignedDeliveries() {
         setActiveAction(null);
       }
     },
-    [
-      board.canCompleteDelivery,
-      board.load,
-      board.riderUserId,
-      changeRequests.pendingChangeParcelIds,
-      withAuth,
-    ],
+    [board.canCompleteDelivery, board.riderUserId, board.rows, reloadAfterWrite, withAuth],
   );
 
   const openSignature = useCallback((parcelId: string) => setSignatureParcelId(parcelId), []);
@@ -122,6 +117,7 @@ export function useAssignedDeliveries() {
 
   return {
     ...board,
+    currentRows: board.rows,
     ...changeRequests,
     search,
     setSearch,

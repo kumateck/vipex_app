@@ -6,11 +6,16 @@ export const listShelfPickers = (token: string) =>
     token,
   });
 
-export const updateShelfPicker = (token: string, id: string, userId: string) =>
+export const updateShelfPicker = (
+  token: string,
+  id: string,
+  userId: string,
+  expectedPickerStaffId?: string | null,
+) =>
   mobileApiPost({
     path: `/shipments/parcels/${id}/update-shelf-picker`,
     token,
-    body: { userId },
+    body: { userId, expectedPickerStaffId },
   });
 
 export const lookupSecondReceiver = (token: string, id: string, telephone: string) =>
