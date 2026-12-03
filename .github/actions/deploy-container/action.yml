@@ -9,6 +9,9 @@ inputs:
     required: true
   host_port:
     required: true
+  runtime_settings:
+    description: JSON object of optional Docker and VIPEX runtime settings
+    default: ''
   container_port:
     required: false
     default: '3000'
@@ -151,7 +154,7 @@ runs:
   steps:
     - name: Install SSH client
       shell: bash
-      run: sudo apt-get install -y openssh-client
+      run: sudo apt-get install -y openssh-client jq
 
     - name: Deploy ${{ inputs.container_name }}
       shell: bash
@@ -159,6 +162,7 @@ runs:
         IMAGE: ${{ inputs.image }}
         CONTAINER_NAME: ${{ inputs.container_name }}
         HOST_PORT: ${{ inputs.host_port }}
+        RUNTIME_SETTINGS: ${{ inputs.runtime_settings }}
         CONTAINER_PORT: ${{ inputs.container_port }}
         NODE_ENV: ${{ inputs.node_env }}
         APP_ENV: ${{ inputs.app_env }}
@@ -263,6 +267,7 @@ runs:
         add_optional_env ERROR_MONITOR_URL "$ERROR_MONITOR_URL"
         add_optional_env ERROR_MONITOR_KEY "$ERROR_MONITOR_KEY"
         add_optional_env ERROR_MONITOR_INSTANCE "$ERROR_MONITOR_INSTANCE"
+        source "$GITHUB_ACTION_PATH/runtime-settings.sh"
 
         mkdir -p ~/.ssh
         echo "${SSH_PRIVATE_KEY}" > ~/.ssh/id_rsa
@@ -285,11 +290,8 @@ runs:
           echo "Ensuring 'sail' network exists"
           docker network inspect sail >/dev/null 2>&1 || docker network create sail
 
-          echo "Pruning unused Docker images"
-          docker image prune -a -f
-
           echo "Running the new container"
-          docker run -d --restart always --net sail \
+          docker run -d --restart always --net sail ${DOCKER_RESOURCE_ARGS} \
             -p "${HOST_PORT}:${CONTAINER_PORT}" \
             --name "${CONTAINER_NAME}" \
             ${DOCKER_ENV_ARGS} \

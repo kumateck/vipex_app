@@ -38,16 +38,16 @@ describe('parcel list search', () => {
     expect(query.params).toContain('%Find me%');
   });
 
-  test('matches the entire sticker code before pagination and keeps pickup filters', () => {
+  test('matches entire sticker and return codes before pagination with pickup filters', () => {
     const query = buildWhereClause({
       companyId: 'company-1',
       destinationId: 'branch-1',
       status: ParcelStatus.AWAITING_PICKUP,
       cashierCollectionRequired: false,
-      parcelCode: ' TRK-1 ',
+      parcelCode: ' trk-1 ',
     });
     expect(query.sql).toMatch(
-      /\("parcels"\."tracking_code" = \$\d+ or "parcels"\."booking_code" = \$\d+\)/,
+      /\("parcels"\."tracking_code" = \$\d+ or "parcels"\."booking_code" = \$\d+ or "parcels"\."return_tag" = \$\d+\)/,
     );
     expect(query.sql).toContain('"parcels"."company_id" =');
     expect(query.sql).toContain('"parcels"."destination_id" =');
@@ -55,7 +55,8 @@ describe('parcel list search', () => {
     expect(query.sql).toContain('"parcels"."is_deleted" =');
     expect(query.sql).toContain('parcel_storage_waivers');
     expect(query.sql).not.toContain(' ilike ');
-    expect(query.params.filter((param) => param === 'TRK-1')).toHaveLength(2);
+    expect(query.params.filter((param) => param === 'trk-1')).toHaveLength(2);
+    expect(query.params.filter((param) => param === 'TRK-1')).toHaveLength(1);
   });
 
   test('limits pickup queue joins to the current server day when requested', () => {

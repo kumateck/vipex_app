@@ -1,6 +1,7 @@
 import { serve } from 'bun';
 import { apiFetch } from '../../src/server/app';
 import { logger as devLogger } from '../../src/server/utils/logger';
+import { startServerLifecycle } from '../../src/server/services/observability/runtime-lifecycle';
 import {
   communicationSocketHandlers,
   upgradeCommunicationSocket,
@@ -36,3 +37,4 @@ const server = serve({
 });
 
 devLogger.info(`Backend running at ${server.url}`);
+startServerLifecycle(server);

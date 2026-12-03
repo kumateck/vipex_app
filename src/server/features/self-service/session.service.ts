@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
+import type { db } from '@/db/config';
 import { BranchType } from '@/db/schemas/enums';
 import { getBranchRepo } from '@/server/features/branches/repository';
 import { getCacheStore } from '@/server/services/cache';
-import { getSelfServiceSessionStore, type SelfServiceSessionStore } from './session-store';
+import {
+  DatabaseSelfServiceSessionStore,
+  getSelfServiceSessionStore,
+  type SelfServiceSessionStore,
+} from './session-store';
 import { BadRequest, Gone, NotFound, TooManyRequests } from '@/server/utils/http-error';
 
 export const SELF_SERVICE_SESSION_TTL_SECONDS = 15 * 60;
@@ -62,10 +67,7 @@ async function readSession(
   if (!token || token.length > 256) throw expiredSessionError();
   const key = sessionKey(token);
   const session = parseSession(consume ? await cache.take(key) : await cache.get(key));
-  if (!session || Date.parse(session.expiresAt) <= Date.now()) {
-    if (!consume) await cache.del(key);
-    throw expiredSessionError();
-  }
+  if (!session || Date.parse(session.expiresAt) <= Date.now()) throw expiredSessionError();
   return session;
 }
 
@@ -148,6 +150,20 @@ export async function consumeSelfServiceSessionSvc(input: {
   const activeSession = await readSession(input.sessionToken, false, cache);
   if (activeSession.branchId !== input.branchId) throw expiredSessionError();
   return readSession(input.sessionToken, true, cache);
+}
+
+export async function consumeSelfServiceSessionInTransaction(
+  input: { branchId: string; sessionToken: string },
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+) {
+  // The caller must let failure roll back the DELETE so a wrong branch cannot consume the token.
+  const session = await readSession(
+    input.sessionToken,
+    true,
+    new DatabaseSelfServiceSessionStore(tx),
+  );
+  if (session.branchId !== input.branchId) throw expiredSessionError();
+  return session;
 }
 
 export async function continueSelfServiceSessionSvc(

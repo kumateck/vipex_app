@@ -1,5 +1,9 @@
 # API Documentation Index
 
+Opt-in runtime concurrency caps can return HTTP 503 with `Retry-After: 2` before API processing.
+Public self-service and staff workflow requests use separate budgets. See
+[workload isolation](performance/07-workload-isolation.md) for affected route groups.
+
 The [booking reference guide](BOOKING_REFERENCES.md) covers staged issuance, permanent reservations
 and retry semantics. See the [identity and operations API](api/IDENTITY_AND_OPERATIONS.md#booking-references)
 for the booking and location endpoints.

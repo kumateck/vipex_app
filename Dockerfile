@@ -38,5 +38,8 @@ RUN bun run build:web
 
 # run the app
 USER bun
+ENV NODE_ENV=production
 EXPOSE 3000/tcp
-ENTRYPOINT [ "bun", "run", "start" ]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s \
+  CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:' + (process.env.PORT || '3000') + '/health', { signal: AbortSignal.timeout(2000) }); if (!r.ok) process.exit(1);"]
+ENTRYPOINT ["bun", "src/index.tsx"]
