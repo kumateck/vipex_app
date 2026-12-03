@@ -11,11 +11,13 @@ import {
 } from '@/components/ui/table';
 import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
 import { useSenderReturns } from '../../hooks/use-sender-returns';
+import { SenderReturnReceiptDialog } from '../../dialogs/sender-return-receipt-dialog';
 import { SenderReturnDialog } from '../../dialogs/sender-return-dialog';
 
 const actionLabel = {
   incoming: 'Receive at Source',
   pickup: 'Deliver to Sender',
+  'cashier-history': '',
   cashier: 'Collect and Deliver',
   received: '',
   history: '',
@@ -36,6 +38,7 @@ export function SenderReturnsPanel({
   rowActions?: (row: SenderReturnRow) => ReactNode;
 }) {
   const list = useSenderReturns(view);
+  const completed = view === 'history' || view === 'cashier-history';
   const { currentData, isFetching, isError } = list.query;
   const meta = currentData?.meta;
   return (
@@ -74,7 +77,7 @@ export function SenderReturnsPanel({
               <TableHead>Return Route</TableHead>
               <TableHead>Original Sender</TableHead>
               <TableHead>Parcel</TableHead>
-              <TableHead>{view === 'history' ? 'Delivered to Sender' : 'Amount Due'}</TableHead>
+              <TableHead>{completed ? 'Delivered to Sender' : 'Amount Due'}</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -95,7 +98,7 @@ export function SenderReturnsPanel({
                   </TableCell>
                   <TableCell>{row.parcelDetails}</TableCell>
                   <TableCell>
-                    {view === 'history' ? (
+                    {completed ? (
                       row.deliveredAt && ghanaTime.format(new Date(row.deliveredAt))
                     ) : (
                       <>
@@ -113,6 +116,15 @@ export function SenderReturnsPanel({
                   <TableCell>
                     <div className="flex flex-wrap justify-end gap-2">
                       {rowActions?.(row)}
+                      {view === 'cashier-history' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => list.setReceipt({ id: row.id, duplicate: true })}
+                        >
+                          Reprint Receipt
+                        </Button>
+                      ) : null}
                       {allowAction && actionLabel[view] ? (
                         <Button size="sm" onClick={() => list.setSelected(row)}>
                           {actionLabel[view]}
@@ -155,6 +167,14 @@ export function SenderReturnsPanel({
             </Button>
           </div>
         </div>
+      ) : null}
+      {list.receipt ? (
+        <SenderReturnReceiptDialog
+          key={list.receipt.id}
+          parcelId={list.receipt.id}
+          duplicate={list.receipt.duplicate}
+          onClose={() => list.setReceipt(null)}
+        />
       ) : null}
       {list.selected ? (
         <SenderReturnDialog

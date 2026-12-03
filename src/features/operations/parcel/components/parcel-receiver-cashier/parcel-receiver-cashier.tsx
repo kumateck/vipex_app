@@ -63,11 +63,13 @@ export function ParcelReceiverCashier() {
                   <CardDescription>
                     {view === 'returns'
                       ? 'Collect outstanding charges and hand returned parcels to their original senders.'
-                      : table.isDelivered
-                        ? 'Search delivered office parcels at this branch and reprint the receiver receipt.'
-                        : context.isPickupQueueEnabled
-                          ? 'Receiver-pay parcels awaiting payment collection and office handover.'
-                          : 'Search for a receiver-pay parcel to collect payment and complete handover at this branch.'}
+                      : view === 'return-receipts'
+                        ? 'Find payments received for parcels handed back to their original senders.'
+                        : table.isDelivered
+                          ? 'Search delivered office parcels at this branch and reprint the receiver receipt.'
+                          : context.isPickupQueueEnabled
+                            ? 'Receiver-pay parcels awaiting payment collection and office handover.'
+                            : 'Search for a receiver-pay parcel to collect payment and complete handover at this branch.'}
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -82,8 +84,11 @@ export function ParcelReceiverCashier() {
             </CardHeader>
             <CardContent className="space-y-4">
               <ReceiverCashierTabs value={view} onChange={changeView} />
-              {view === 'returns' ? (
-                <SenderReturnsPanel view="cashier" />
+              {view === 'returns' || view === 'return-receipts' ? (
+                <SenderReturnsPanel
+                  key={view}
+                  view={view === 'returns' ? 'cashier' : 'cashier-history'}
+                />
               ) : (
                 <>
                   {context.branchId && view === 'awaiting' ? (

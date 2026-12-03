@@ -134,6 +134,11 @@ separate from principal as a return-charge payment. A zero balance goes to Waiti
 Pickup and records no sale. A closed or missing cashier session blocks collection.
 See [Return to source branch](PARCEL_OPERATIONS.md#return-to-source-branch) for QA.
 
+The successful handover opens the return receipt. It lists the extra return charge, the
+To Be Paid balance, or both as collected, followed by total cash paid. For a duplicate, open
+**Receiver Cashier → Return Receipts**. Printing uses the workstation’s saved A5 or XPrinter
+format. The receipt reads the linked transactions. A voided transaction blocks reprinting.
+
 ## Amount and Tax Rules
 
 - The server validates the expected charge and allowed settlement.

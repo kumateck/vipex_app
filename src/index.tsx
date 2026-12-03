@@ -1,4 +1,4 @@
-import { serve } from 'bun';
+import { serve, type ServerWebSocket } from 'bun';
 import { apiFetch } from './server/app';
 import { logger as devLogger } from './server/utils/logger';
 import { join, resolve } from 'node:path';
@@ -8,7 +8,16 @@ import { startServerLifecycle } from './server/services/observability/runtime-li
 import {
   communicationSocketHandlers,
   upgradeCommunicationSocket,
+  type CommunicationSocketData,
 } from './server/features/communication/realtime';
+
+import {
+  pickupQueueSocketHandlers,
+  upgradePickupQueueSocket,
+  type PickupQueueSocketData,
+} from './server/features/pickup-queues/realtime';
+
+type SocketData = CommunicationSocketData | PickupQueueSocketData;
 
 const webDistDir = resolve(process.cwd(), 'apps/web/dist');
 const webIndexPath = join(webDistDir, 'index.html');
@@ -58,13 +67,15 @@ async function serveWebAsset(req: Request): Promise<Response> {
 }
 
 // One Bun server for Frontend + API + Swagger
-const server = serve({
+const server = serve<SocketData>({
   idleTimeout: 60,
   async fetch(req, server) {
-    const { pathname } = new URL(req.url);
+    const { pathname, searchParams } = new URL(req.url);
 
     if (pathname === '/v1/communication/ws') {
-      return await upgradeCommunicationSocket(req, server);
+      return searchParams.get('channel') === 'pickup-queues'
+        ? upgradePickupQueueSocket(req, server)
+        : upgradeCommunicationSocket(req, server);
     }
 
     // Swagger / OpenAPI and API routes
@@ -81,7 +92,29 @@ const server = serve({
     // Fallback: serve built SPA assets from apps/web/dist
     return serveWebAsset(req);
   },
-  websocket: communicationSocketHandlers,
+  websocket: {
+    open(socket) {
+      if (socket.data.kind === 'pickup-queues')
+        pickupQueueSocketHandlers.open(socket as ServerWebSocket<PickupQueueSocketData>);
+      else communicationSocketHandlers.open(socket as ServerWebSocket<CommunicationSocketData>);
+    },
+    message(socket, message) {
+      if (socket.data.kind === 'pickup-queues')
+        return pickupQueueSocketHandlers.message(
+          socket as ServerWebSocket<PickupQueueSocketData>,
+          message,
+        );
+      return communicationSocketHandlers.message(
+        socket as ServerWebSocket<CommunicationSocketData>,
+        message,
+      );
+    },
+    close(socket) {
+      if (socket.data.kind === 'pickup-queues')
+        pickupQueueSocketHandlers.close(socket as ServerWebSocket<PickupQueueSocketData>);
+      else communicationSocketHandlers.close(socket as ServerWebSocket<CommunicationSocketData>);
+    },
+  },
   development: process.env.NODE_ENV !== 'production' && {
     hmr: true,
     console: true,

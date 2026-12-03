@@ -10,7 +10,7 @@ import { AssignedDeliveriesSummary } from './assigned-deliveries-summary';
 import { AssignedDeliveriesSearch } from './assigned-deliveries-search';
 import { AssignedDeliveryCard } from './assigned-delivery-card';
 import { AssignedDeliveryDetails } from './assigned-delivery-details';
-import { AssignedDeliveriesEmpty, AssignedDeliveriesLoading } from './assigned-deliveries-state';
+import { AssignedDeliveriesQueueState } from './assigned-deliveries-state';
 import { DeliveryChangeRequestDialog, DeliverySignatureDialog } from '../../dialogs';
 
 export function AssignedDeliveriesScreen() {
@@ -26,7 +26,6 @@ export function AssignedDeliveriesScreen() {
     );
   }
 
-  const showInitialLoading = deliveries.refreshing && deliveries.currentRows.length === 0;
   const hasSearch = Boolean(deliveries.search.trim());
   const signatureDelivery =
     deliveries.currentRows.find((row) => row.parcelId === deliveries.signatureParcelId) ?? null;
@@ -35,7 +34,7 @@ export function AssignedDeliveriesScreen() {
     <>
       <AppScreen
         style={styles.screen}
-        refreshing={deliveries.refreshing}
+        refreshing={deliveries.refreshing && !deliveries.loading}
         onRefresh={deliveries.refresh}
         keyboardShouldPersistTaps="handled"
       >
@@ -44,8 +43,8 @@ export function AssignedDeliveriesScreen() {
         </Animated.View>
         <Animated.View style={motion.summaryStyle}>
           <AssignedDeliveriesSummary
-            count={deliveries.currentRows.length}
-            expectedPsw={deliveries.totalExpectedPsw}
+            count={deliveries.hasData ? deliveries.currentRows.length : undefined}
+            expectedPsw={deliveries.hasData ? deliveries.totalExpectedPsw : undefined}
           />
         </Animated.View>
         <Animated.View style={[styles.content, motion.listStyle]}>
@@ -56,21 +55,23 @@ export function AssignedDeliveriesScreen() {
           />
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Delivery queue</Text>
-            <Text style={[styles.sectionCount, { color: theme.colors.textSubtle }]}>
-              {deliveries.assignedRows.length}{' '}
-              {deliveries.assignedRows.length === 1 ? 'stop' : 'stops'}
-            </Text>
+            {deliveries.hasData ? (
+              <Text style={[styles.sectionCount, { color: theme.colors.textSubtle }]}>
+                {deliveries.assignedRows.length}{' '}
+                {deliveries.assignedRows.length === 1 ? 'stop' : 'stops'}
+              </Text>
+            ) : null}
           </View>
 
-          {showInitialLoading ? (
-            <AssignedDeliveriesLoading />
-          ) : deliveries.assignedRows.length === 0 ? (
-            <AssignedDeliveriesEmpty
-              filtered={hasSearch}
-              onReset={deliveries.clearSearch}
-              onRefresh={deliveries.refresh}
-            />
-          ) : (
+          <AssignedDeliveriesQueueState
+            loading={deliveries.loading}
+            error={deliveries.error}
+            hasData={deliveries.hasData}
+            hasMatches={deliveries.assignedRows.length > 0}
+            filtered={hasSearch}
+            onReset={deliveries.clearSearch}
+            onRefresh={deliveries.refresh}
+          >
             <View style={styles.list}>
               {deliveries.assignedRows.map((delivery) => {
                 const expanded = deliveries.selectedParcelId === delivery.parcelId;
@@ -85,7 +86,7 @@ export function AssignedDeliveriesScreen() {
                       <AssignedDeliveryDetails
                         delivery={delivery}
                         canComplete={deliveries.canCompleteDelivery}
-                        hasPendingChange={deliveries.pendingChangeParcelIds.has(delivery.parcelId)}
+                        hasPendingChange={Boolean(delivery.hasPendingDeliveryChange)}
                         activeAction={deliveries.activeAction}
                         onConfirm={deliveries.openSignature}
                         onRequestChange={deliveries.openChangeRequest}
@@ -96,7 +97,7 @@ export function AssignedDeliveriesScreen() {
                 );
               })}
             </View>
-          )}
+          </AssignedDeliveriesQueueState>
         </Animated.View>
       </AppScreen>
       {signatureDelivery ? (

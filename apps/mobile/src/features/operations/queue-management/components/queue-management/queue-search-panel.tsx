@@ -25,7 +25,7 @@ export function QueueSearchPanel(props: QueueSearchPanelProps) {
         <View style={styles.heading}>
           <Text style={[styles.title, { color: theme.colors.text }]}>Find a parcel</Text>
           <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
-            Search by booking code, customer, or phone
+            Search by queue code, booking code, customer, or phone
           </Text>
         </View>
       </View>
@@ -35,7 +35,7 @@ export function QueueSearchPanel(props: QueueSearchPanelProps) {
         onSubmitEditing={props.onSearch}
         returnKeyType="search"
         autoCapitalize="none"
-        placeholder="Booking code, name, or phone"
+        placeholder="Queue code, booking, name, or phone"
       />
       <View style={styles.actions}>
         <View style={styles.primaryAction}>

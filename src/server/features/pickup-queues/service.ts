@@ -3,6 +3,7 @@ import { db } from '@/db/config';
 import type { pickupQueues } from '@/db/schemas';
 import { Conflict, Forbidden, NotFound } from '@/server/utils/http-error';
 import { getBranchSvc } from '../branches/service';
+import { listLocationOptionsRepo } from '../locations/repository';
 import { getLocationSvc } from '../locations/service';
 import { getParcelSvc } from '../shipments/parcels.service';
 import { sendPickupQueueNotificationSvc } from '../notification-hub/service';
@@ -139,7 +140,20 @@ export async function createPickupQueueSvc(input: {
           })
         ).sent
       : false;
-  return { ...mapPickupQueue(ticket), smsSent };
+  const smsStatus = !created
+    ? 'existing'
+    : input.sendSms === false
+      ? 'not-requested'
+      : smsSent
+        ? 'sent'
+        : 'failed';
+  return {
+    ...mapPickupQueue(ticket),
+    smsSent,
+    smsStatus,
+    pickupLocationName: queueLocationName,
+    pickupLocationPhone: queueLocation.telephone,
+  };
 }
 
 export async function endPickupQueueForParcelSvc(
@@ -171,6 +185,7 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
   branchId: string;
   companyId?: string | null;
   paymentBucket?: 'SP' | 'TP' | null;
+  locationId?: string;
   todayOnly?: boolean;
 }) {
   if (input.companyId !== undefined) {
@@ -179,6 +194,7 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
   const rows = await listActivePickupQueuesForBranchRepo({
     branchId: input.branchId,
     paymentBucket: input.paymentBucket ?? null,
+    locationId: input.locationId,
     queueDate: input.todayOnly !== false ? getPickupQueueDate() : undefined,
   });
 
@@ -192,6 +208,7 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
     trackingCode: row.trackingCode,
     bookingCode: row.bookingCode,
     pickupLocationName: row.pickupLocationName,
+    pickupLocationPhone: row.pickupLocationPhone,
     receivingOfficeName: row.receivingOfficeName,
     parcelDetails: row.parcelDetails,
     plannedToBePaidPsw: row.plannedToBePaidPsw,
@@ -199,6 +216,14 @@ export async function listActivePickupQueueCardsForBranchSvc(input: {
     receiverName: row.receiverName,
     receiverPhone: row.receiverPhone,
   }));
+}
+
+export async function listPickupQueueLocations(branchId: string, companyId: string | null) {
+  await assertPickupQueueBranchScope(branchId, companyId);
+  const options = await listLocationOptionsRepo({ companyId, branchId, canReceive: true });
+  return options
+    .filter((location) => location.usePickupQueue)
+    .map(({ id, name }) => ({ id, name }));
 }
 
 export async function getPickupQueueByParcelSvc(parcelId: string, companyId: string | null) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
@@ -13,9 +13,15 @@ import {
 
 type Mode = 'shelf' | 'receiver' | 'hold';
 
-export function useQueueParcelActions(parcelId: string, onSaved: () => void, queueId?: string) {
+export function useQueueParcelActions(
+  parcelId: string,
+  onSaved: () => void,
+  queueId?: string,
+  expectedPickerStaffId?: string | null,
+) {
   const { session, withAuth } = useAuth();
   const permissions = session.user?.permissions ?? [];
+  const expectedAtOpen = useRef<string | null | undefined>(undefined);
   const [mode, setMode] = useState<Mode | null>(null);
   const [busy, setBusy] = useState(false);
   const [staff, setStaff] = useState<Array<{ id: string; fullname: string }>>([]);
@@ -64,7 +70,11 @@ export function useQueueParcelActions(parcelId: string, onSaved: () => void, que
     },
     open: (next: Mode) => {
       setMode(next);
-      if (next === 'shelf') void run(async () => setStaff(await withAuth(listShelfPickers)));
+      if (next === 'shelf') {
+        expectedAtOpen.current = expectedPickerStaffId;
+        setStaffId(expectedPickerStaffId ?? '');
+        void run(async () => setStaff(await withAuth(listShelfPickers)));
+      }
     },
     lookup: () =>
       run(async () => {
@@ -74,7 +84,8 @@ export function useQueueParcelActions(parcelId: string, onSaved: () => void, que
       }),
     assign: () =>
       run(
-        () => withAuth((token) => updateShelfPicker(token, parcelId, staffId)),
+        () =>
+          withAuth((token) => updateShelfPicker(token, parcelId, staffId, expectedAtOpen.current)),
         'Shelf picker updated',
       ),
     saveReceiver: () =>

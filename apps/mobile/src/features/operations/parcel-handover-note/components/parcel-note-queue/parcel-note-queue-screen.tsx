@@ -69,6 +69,20 @@ export function ParcelNoteQueueScreen({ queue }: { queue: NoteQueue }) {
         title={title}
         subtitle="Search parcels in this workflow and review their handover notes."
       />
+      {queue === 'shelf-picker' ? (
+        <>
+          <Text style={{ color: theme.colors.textMuted }}>
+            {state.connected
+              ? 'Live updates on'
+              : 'Reconnecting. The list refreshes every 15 seconds.'}
+          </Text>
+          <AppButton
+            title={state.query.assignedToMe ? 'Show all parcels' : 'Show my assignments'}
+            variant="secondary"
+            onPress={state.toggleAssignedToMe}
+          />
+        </>
+      ) : null}
       <ReceiverDelegationPanel delegation={delegation} />
       {batchBranch ? (
         <AppButton
@@ -103,7 +117,20 @@ export function ParcelNoteQueueScreen({ queue }: { queue: NoteQueue }) {
             />
           ) : null}
           {queue === 'shelf-picker' ? (
-            <QueueParcelActions parcelId={parcel.id} onSaved={state.refresh} />
+            <>
+              {parcel.pickerStaffId ? (
+                <Text style={{ color: theme.colors.text }}>
+                  {parcel.pickerStaffId === (session.user?.id ?? session.user?.sub)
+                    ? 'Assigned to you'
+                    : `Shelf picker · ${parcel.pickerStaffName ?? 'Assigned'}`}
+                </Text>
+              ) : null}
+              <QueueParcelActions
+                parcelId={parcel.id}
+                expectedPickerStaffId={parcel.pickerStaffId ?? null}
+                onSaved={state.refresh}
+              />
+            </>
           ) : null}
         </ParcelCard>
       ))}

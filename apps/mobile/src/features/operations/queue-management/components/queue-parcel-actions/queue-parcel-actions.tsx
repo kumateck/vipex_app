@@ -7,16 +7,18 @@ export function QueueParcelActions({
   parcelId,
   queueId,
   holdComment,
+  expectedPickerStaffId,
   onSaved,
   receiverOnly = false,
 }: {
   parcelId: string;
   queueId?: string;
   holdComment?: string | null;
+  expectedPickerStaffId?: string | null;
   onSaved: () => void;
   receiverOnly?: boolean;
 }) {
-  const actions = useQueueParcelActions(parcelId, onSaved, queueId);
+  const actions = useQueueParcelActions(parcelId, onSaved, queueId, expectedPickerStaffId);
   const { theme } = useAppearance();
   const { busy, mode } = actions;
   return (

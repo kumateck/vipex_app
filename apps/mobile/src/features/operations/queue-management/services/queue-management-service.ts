@@ -3,33 +3,39 @@ import {
   createPickupQueue,
   getParcelDetails,
   listPickupQueueCards,
+  mobileApiGet,
   searchParcels,
 } from '@mobile/lib/api';
-import { buildQueueBoardQueries } from './queue-management-queries';
+import { buildQueueParcelLookup } from './queue-management-queries';
 
-export function loadQueueBoards(
+export function loadPickupQueueLocations(token: string, branchId: string) {
+  return mobileApiGet<Array<{ id: string; name: string }>>({
+    path: `/pickup-queues/branch/${branchId}/locations`,
+    token,
+  });
+}
+
+export function loadQueueBoard(
   token: string,
   branchId: string,
-  access: { receiver: boolean; sender: boolean },
+  paymentBucket: 'TP' | 'SP',
+  locationId?: string,
 ) {
-  const [receiverQuery, senderQuery] = buildQueueBoardQueries(branchId, access);
-  return Promise.all([
-    receiverQuery ? listPickupQueueCards(token, receiverQuery) : Promise.resolve([]),
-    senderQuery ? listPickupQueueCards(token, senderQuery) : Promise.resolve([]),
-  ]);
+  return listPickupQueueCards(token, { branchId, paymentBucket, todayOnly: true, locationId });
 }
 
 export function searchQueueParcels(
   token: string,
-  input: { search: string; companyId: string; branchId?: string },
+  input: { search: string; companyId: string; branchId: string; locationId?: string; page: number },
 ) {
   return searchParcels(token, {
-    search: input.search,
+    ...buildQueueParcelLookup(input.search),
     companyId: input.companyId,
     destinationId: input.branchId,
+    locationId: input.locationId,
     status: ParcelStatus.AWAITING_PICKUP,
     pickupQueueTodayOnly: true,
-    page: 1,
+    page: input.page,
     pageSize: 20,
   });
 }

@@ -36,8 +36,8 @@ export async function listSenderReturns(input: {
   const destination = alias(branches, 'return_destination');
   const senderName = sql<string>`coalesce(nullif(trim(${parcels.senderNameSnapshot}), ''), ${customers.fullname})`;
   const term = search?.trim();
-  const status =
-    view === 'history' ? ParcelStatus.RETURNED_TO_SENDER : ParcelStatus.RETURN_TO_SOURCE;
+  const completed = view === 'history' || view === 'cashier-history';
+  const status = completed ? ParcelStatus.RETURNED_TO_SENDER : ParcelStatus.RETURN_TO_SOURCE;
   const scope = and(
     eq(parcels.companyId, input.companyId),
     eq(parcels.sourceId, input.branchId),
@@ -47,9 +47,10 @@ export async function listSenderReturns(input: {
     view === 'incoming'
       ? isNull(parcelReturnHandovers.arrivedAt)
       : isNotNull(parcelReturnHandovers.arrivedAt),
-    view === 'history'
+    completed
       ? isNotNull(parcelReturnHandovers.deliveredAt)
       : isNull(parcelReturnHandovers.deliveredAt),
+    view === 'cashier-history' ? isNotNull(parcelReturnHandovers.cashierSessionId) : undefined,
     view === 'pickup' ? sql`${amountDue} = 0` : undefined,
     view === 'cashier' ? sql`${amountDue} > 0` : undefined,
     term
@@ -89,7 +90,7 @@ export async function listSenderReturns(input: {
       .leftJoin(parcelReturnHandovers, eq(parcelReturnHandovers.parcelId, parcels.id))
       .where(scope)
       .orderBy(
-        view === 'history' ? desc(parcelReturnHandovers.deliveredAt) : asc(parcels.updatedAt),
+        completed ? desc(parcelReturnHandovers.deliveredAt) : asc(parcels.updatedAt),
         asc(parcels.id),
       )
       .limit(pageSize)
