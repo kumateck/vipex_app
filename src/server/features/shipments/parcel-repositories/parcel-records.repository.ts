@@ -5,7 +5,7 @@ import {
   recordedOfficeJoin,
   parcelAtPickupLocation,
 } from '../parcel-receiving-office/projection';
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
 import { handoverNoteEditable, handoverNoteProjection } from '../handover-note/projection';
@@ -120,11 +120,17 @@ export async function updateParcelRepo(
   id: string,
   patch: Partial<typeof parcels.$inferInsert>,
   executor: DbExecutor = db,
+  expectedStatus?: number,
 ): Promise<{ id: string } | null> {
   const [row] = await executor
     .update(parcels)
     .set(patch)
-    .where(eq(parcels.id, id))
+    .where(
+      and(
+        eq(parcels.id, id),
+        expectedStatus === undefined ? undefined : eq(parcels.status, expectedStatus),
+      ),
+    )
     .returning({ id: parcels.id });
   return row ?? null;
 }

@@ -12,12 +12,14 @@ import { parcelHandoverNoteRoutes } from '../handover-note';
 import { parcelReceivingOfficeRoutes } from '../parcel-receiving-office';
 import { parcelDestinationChangeRoutes } from '../parcel-destination-change';
 import { receiverOtpExceptionRoutes } from '../../parcel-receiver-otp/exception.routes';
+import { senderReturnRoutes } from '../sender-returns';
 export const parcelsRoutes = new Elysia({ name: 'parcels' })
   .use(customerCorrectionRoutes)
   .use(parcelHandoverNoteRoutes)
   .use(parcelReceivingOfficeRoutes)
   .use(parcelDestinationChangeRoutes)
   .use(receiverOtpExceptionRoutes)
+  .use(senderReturnRoutes)
   .use(routes0)
   .use(routes1)
   .use(routes2)

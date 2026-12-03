@@ -15,13 +15,14 @@ export function prepareLandscapeReceipt(document: Document): number | undefined 
   const width = Math.max(bounds.width, root.scrollWidth);
   const height = Math.max(bounds.height, root.scrollHeight);
   const pixelsPerMm = 96 / 25.4;
-  const printableWidth = 70 * pixelsPerMm;
+  const taxInvoice = root.hasAttribute('data-tax-invoice-roll');
+  const printableWidth = (taxInvoice ? 65 : 70) * pixelsPerMm;
   const scale = printableWidth / height;
   const pageHeight = Math.ceil(width * scale + 4 * pixelsPerMm);
   if (pageHeight > 2000 * pixelsPerMm) throw new Error('Receipt exceeds the supported roll length');
   // Cross-roll left is the top of the readable receipt after the left rotation.
   // Use the headroom there and keep the larger clearance after the totals.
-  const left = 1.5 * pixelsPerMm;
+  const left = (taxInvoice ? 3 : 1.5) * pixelsPerMm;
   // Counterclockwise rotation sends the artwork above its origin; move it down by
   // its scaled width so all four corners remain inside the roll, with feed clearance.
   const top = width * scale + 2 * pixelsPerMm;

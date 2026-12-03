@@ -120,6 +120,12 @@ describe('sender-paid terms placement', () => {
       );
       expect(html.split(term)).toHaveLength(2);
       expect(html.indexOf(term)).toBeLessThan(html.indexOf('Being: cost of courier service'));
+      expect(html).toContain('data-tax-invoice-roll="true"');
+      expect(html).toContain('grid-template-columns:minmax(0, 1fr) 29mm 53mm');
+      expect(html).toContain('grid-area:notice');
+      expect(html).toContain('data-compact-invoice-terms="true"');
+      expect(html.indexOf('VAT:')).toBeLessThan(html.indexOf('data-invoice-total'));
+      expect(html).toMatch(/<span>Total:<\/span><span[^>]*>GHS 30\.00<\/span>/);
     },
   );
 
@@ -131,6 +137,8 @@ describe('sender-paid terms placement', () => {
       );
       expect(html.indexOf(term)).toBeGreaterThan(html.indexOf('Total:'));
       expect(html.split(term)).toHaveLength(2);
+      expect(html).not.toContain('data-tax-invoice-roll');
+      expect(html).not.toContain('data-compact-invoice-terms');
     },
   );
 

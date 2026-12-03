@@ -14,6 +14,22 @@ grants within company and branch scope. The mobile Assignment and Shelf Picker n
 `GET /v1/shipments/parcels/receiver-cashier-queue` requires `CanCreateReceiverPayments` and uses
 the authenticated company and destination branch.
 
+## Sender return workflow
+
+The web and desktop Returns to Source queue requires `CanReadParcelReceivingModule` and
+`CanReadParcels`. The `incoming`, `received` and `history` views of
+`GET /v1/shipments/parcels/sender-returns` use those same grants. The
+`POST /v1/shipments/parcels/:id/receive-at-source` action also requires
+`CanReadParcelIncoming` or `CanReadParcelScan`.
+
+The `pickup` view and its `POST /v1/shipments/parcels/:id/deliver-to-sender` action require
+`CanCompleteOfficePickup`. The `cashier` view and confirmation require
+`CanCreateReceiverPayments` and the confirmation requires the completing cashier’s active
+session. All views and actions use the authenticated company and original source branch.
+See [Parcel Operations](PARCEL_OPERATIONS.md#return-to-source-branch).
+
+## Other operations
+
 `/parcels/customer-corrections` and its booking/customer lookup endpoints accept either
 `CanCorrectParcelCustomers` or `CanOverrideParcelCustomerDetails`. Saves require the former for
 relinking and the latter for profile/name/telephone edits. These grants authorize all branches

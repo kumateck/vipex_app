@@ -67,12 +67,17 @@ export async function updateParcelSvc(
   ) {
     throw BadRequest('Use the destination branch return action to record a return to source');
   }
+  if (patch.status === ParcelStatus.RETURNED_TO_SENDER && cur.status !== patch.status) {
+    throw BadRequest('Use the source branch handover to deliver a return to the sender');
+  }
   if (
-    cur.status === ParcelStatus.RETURN_TO_SOURCE &&
-    patch.status !== undefined &&
-    patch.status !== ParcelStatus.RETURN_TO_SOURCE
+    (cur.status === ParcelStatus.RETURN_TO_SOURCE ||
+      (cur.status === ParcelStatus.RETURNED_TO_SENDER && cur.returnTag)) &&
+    ((patch.status !== undefined && patch.status !== cur.status) ||
+      patch.confirmedBy !== undefined ||
+      patch.confirmedAt !== undefined)
   ) {
-    throw Conflict('Parcel is marked for return to its source branch');
+    throw Conflict('Use the source branch return workflow for this parcel');
   }
   let verifiedReceiverOtp: Awaited<ReturnType<typeof assertReceiverOtpVerifiedSvc>> | null = null;
   if (
@@ -154,8 +159,16 @@ export async function updateParcelSvc(
   if (patch.taxReportConfirmation !== undefined)
     setPatch.taxReportConfirmation = patch.taxReportConfirmation;
 
-  const updated = await updateParcelRepo(id, setPatch);
-  if (!updated) throw NotFound('Parcel not found');
+  const expectedStatus =
+    patch.status !== undefined || patch.confirmedBy !== undefined || patch.confirmedAt !== undefined
+      ? cur.status
+      : undefined;
+  const updated = await updateParcelRepo(id, setPatch, undefined, expectedStatus);
+  if (!updated) {
+    if (expectedStatus !== undefined)
+      throw Conflict('Parcel status changed. Refresh the parcel and try again.');
+    throw NotFound('Parcel not found');
+  }
 
   await recordAuditLog({
     companyId: cur.companyId,

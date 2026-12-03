@@ -360,12 +360,28 @@ open reconciliation case, and 400 for an invalid reason. Delivery attempts after
 receive HTTP 409. Web and desktop expose the action in All Parcels Super Search;
 mobile does not expose it.
 
-`GET /v1/shipments/parcels/return-to-source` requires `CanReadParcels` and returns a
-paginated, searchable list of parcels in `RETURN_TO_SOURCE` status whose original source
-is the authenticated user's branch. The company and branch are taken from the session,
-not client filters. Users without a company or branch receive an empty list. Invalid
-pagination receives 400; unauthenticated or unauthorized requests are rejected. Web and
-desktop use this endpoint for the Returns to Source page; mobile has no list page.
+The legacy `GET /v1/shipments/parcels/return-to-source` list remains available to clients
+with `CanReadParcels`. It searches original source-branch parcels in `RETURN_TO_SOURCE`
+status and returns an empty page without a company or branch assignment.
+
+Web and desktop use `GET /v1/shipments/parcels/sender-returns?view=...&page=...&search=...`.
+Views are `incoming`, `received`, `pickup`, `cashier`, and `history`. The list is paginated and
+searches by return tag, booking, tracking, sender name or telephone. Every view uses the
+company and original source branch from the session. See the
+[route grants](ROUTE_PERMISSION_MATRIX.md#sender-return-workflow).
+
+`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and records source
+arrival. A repeated receipt returns `alreadyReceived: true`. The wrong tag returns 400.
+
+`POST /v1/shipments/parcels/:id/deliver-to-sender` takes `senderId`, `signatureImage`,
+`senderIdentityVerified: true`, `view` (`pickup` or `cashier`), `principalPsw` and
+`returnFeePsw`. Both amounts are integer pesewas and must match current balances. A valid
+confirmation records any cash, evidence and status `RETURNED_TO_SENDER` (label
+**Delivered to Sender**) in one transaction. A repeat returns `alreadyDelivered: true`
+without another collection. A parcel outside the company/source branch returns 404.
+Missing arrival, changed balances, wrong queue, changed sender, and open reconciliation
+return 409. Invalid signatures return 400, while missing permissions or cashier sessions
+return 403.
 
 `GET /v1/shipments/parcels/reconciliation-cases` with a branch filter includes cases whose
 parcel source or destination is that branch. Requested cases may be approved, then executed,

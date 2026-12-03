@@ -1,4 +1,6 @@
 import { ParcelBatchHandover } from '@/features/operations/parcel-batch-handover';
+import { useState } from 'react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
 import { DataTable } from '@/components/datatable';
 import { Button } from '@/components/ui/button';
@@ -12,6 +14,7 @@ import { useWaitingPickupColumns } from './use-waiting-pickup-columns';
 import { useWaitingPickupWorkflow } from './use-waiting-pickup-workflow';
 import { getQueueFilterBySearch, type CardMode, type HandoverTarget } from './waiting-pickup-types';
 import { EditIncomingTransitParcelDialog } from '../parcel-in-transit/edit-incoming-transit-parcel-dialog';
+import { SenderReturnsPanel } from '../../sender-returns';
 
 const EMPTY_META: PaginationMeta = {
   totalRecords: 0,
@@ -29,6 +32,7 @@ function formatDateTime(value: string | null | undefined) {
 }
 
 export function ParcelWaitingPickupPage() {
+  const [view, setView] = useState('pickup');
   const workflow = useWaitingPickupWorkflow();
   const { context, table, dialog, edit } = workflow;
   const columns = useWaitingPickupColumns({
@@ -48,70 +52,84 @@ export function ParcelWaitingPickupPage() {
           <CardHeader>
             <CardTitle>Waiting for Pickup</CardTitle>
             <CardDescription>
-              {context.isPickupQueueEnabled
-                ? 'Sender-paid parcels awaiting office pickup and identity verification.'
-                : 'Search for a sender-paid parcel to process pickup at this branch.'}
+              {view === 'returns'
+                ? 'Hand parcels with no amount due back to their original senders.'
+                : context.isPickupQueueEnabled
+                  ? 'Sender-paid parcels awaiting office pickup and identity verification.'
+                  : 'Search for a sender-paid parcel to process pickup at this branch.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {context.branchId ? (
-              <ParcelBatchHandover key={context.branchId} workflow="office-pickup" />
-            ) : null}
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                table.handleSearchSubmit();
-              }}
-            >
-              <Input
-                value={table.searchInput}
-                onChange={(event) => table.setSearchInput(event.target.value)}
-                placeholder="Search by tracking, booking, telephone, or receiver name"
-              />
-              <Button type="submit">Search</Button>
-            </form>
+            <Tabs value={view} onValueChange={setView}>
+              <TabsList aria-label="Pickup lists">
+                <TabsTrigger value="pickup">Parcel Pickup</TabsTrigger>
+                <TabsTrigger value="returns">Sender Returns</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {view === 'returns' ? (
+              <SenderReturnsPanel view="pickup" />
+            ) : (
+              <>
+                {context.branchId ? (
+                  <ParcelBatchHandover key={context.branchId} workflow="office-pickup" />
+                ) : null}
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    table.handleSearchSubmit();
+                  }}
+                >
+                  <Input
+                    value={table.searchInput}
+                    onChange={(event) => table.setSearchInput(event.target.value)}
+                    placeholder="Search by tracking, booking, telephone, or receiver name"
+                  />
+                  <Button type="submit">Search</Button>
+                </form>
 
-            <DataTable
-              mode="server"
-              data={table.rows}
-              columns={columns}
-              meta={table.listQuery.data?.meta ?? EMPTY_META}
-              loading={table.listQuery.isLoading}
-              showSearch={false}
-              serverFilters={{
-                companyId: context.companyId,
-                destinationId: context.branchId,
-                status: ParcelStatus.AWAITING_PICKUP,
-                senderPaid: true,
-                hasPickupQueue: getQueueFilterBySearch(
-                  context.isPickupQueueEnabled,
-                  table.query.search,
-                ),
-              }}
-              onRequestChange={(next) =>
-                table.setQuery((previous) => ({
-                  ...previous,
-                  ...next,
-                  search: previous.search,
-                  sort:
-                    context.isPickupQueueEnabled && !previous.search?.trim()
-                      ? [{ field: 'pickupQueueNumber', direction: 'asc' }]
-                      : next.sort,
-                  filters: {
+                <DataTable
+                  mode="server"
+                  data={table.rows}
+                  columns={columns}
+                  meta={table.listQuery.data?.meta ?? EMPTY_META}
+                  loading={table.listQuery.isLoading}
+                  showSearch={false}
+                  serverFilters={{
                     companyId: context.companyId,
                     destinationId: context.branchId,
                     status: ParcelStatus.AWAITING_PICKUP,
                     senderPaid: true,
                     hasPickupQueue: getQueueFilterBySearch(
                       context.isPickupQueueEnabled,
-                      previous.search,
+                      table.query.search,
                     ),
-                  },
-                }))
-              }
-              enableVirtualization={false}
-            />
+                  }}
+                  onRequestChange={(next) =>
+                    table.setQuery((previous) => ({
+                      ...previous,
+                      ...next,
+                      search: previous.search,
+                      sort:
+                        context.isPickupQueueEnabled && !previous.search?.trim()
+                          ? [{ field: 'pickupQueueNumber', direction: 'asc' }]
+                          : next.sort,
+                      filters: {
+                        companyId: context.companyId,
+                        destinationId: context.branchId,
+                        status: ParcelStatus.AWAITING_PICKUP,
+                        senderPaid: true,
+                        hasPickupQueue: getQueueFilterBySearch(
+                          context.isPickupQueueEnabled,
+                          previous.search,
+                        ),
+                      },
+                    }))
+                  }
+                  enableVirtualization={false}
+                />
+              </>
+            )}
           </CardContent>
         </Card>
       </ScrollableWrapper>

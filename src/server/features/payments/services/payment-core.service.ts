@@ -1,6 +1,6 @@
 import { assertParcelCanAccrueCharge } from '../../shipments/charge-exemption';
 import { BadRequest, Conflict, Forbidden } from '../../../utils/http-error';
-import { PaymentComponent, Payer, CashierType } from '@/db/schemas';
+import { PaymentComponent, Payer, CashierType, ParcelStatus } from '@/db/schemas';
 import { createPaymentRepo } from '../repository';
 import { toPesewas } from '@/server/utils/gh-money';
 import { assertActiveSessionSvc } from '../../cashiers/service';
@@ -15,7 +15,11 @@ import { assertCreditPrincipalNotCollected } from '../utils';
 
 export const STORAGE_PAYMENT_NOTE_PREFIX = 'STORAGE_CHARGE';
 
-export async function createPaymentCore(input: PaymentCreateInput, executor: DbExecutor) {
+export async function createPaymentCore(
+  input: PaymentCreateInput,
+  executor: DbExecutor,
+  options?: { senderReturn: true },
+) {
   if (!input.amountCedis && input.amountCedis !== 0) throw BadRequest('Amount is required');
   if (!input.companyId || !input.branchId || !input.cashierUserId) {
     throw BadRequest('Authenticated company, branch and cashier context are required');
@@ -27,6 +31,12 @@ export async function createPaymentCore(input: PaymentCreateInput, executor: DbE
   }
   if (parcel.isDeleted) {
     throw BadRequest('Cannot collect payment for deleted parcel');
+  }
+  if (parcel.status === ParcelStatus.RETURN_TO_SOURCE && !options?.senderReturn) {
+    throw Conflict('Collect return charges through Receiver Cashier → Sender Returns');
+  }
+  if (parcel.status === ParcelStatus.RETURNED_TO_SENDER && parcel.returnTag) {
+    throw Conflict('This return was already delivered to the sender');
   }
   if (parcel.hasPendingReceiverHandover)
     throw Conflict(
