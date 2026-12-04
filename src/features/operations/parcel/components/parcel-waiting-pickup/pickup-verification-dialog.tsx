@@ -1,4 +1,5 @@
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
+import { CallSenderBadge } from '../call-sender-badge';
 import { useState } from 'react';
 import { useHasPermission } from '@/components/permissions/permission-guard';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -110,6 +111,7 @@ export function PickupVerificationDialog({
                 <p>
                   <strong>Booking:</strong> {parcel.bookingCode}
                 </p>
+                <CallSenderBadge callSender={parcel.callSender} />
                 <ParcelPickupOffice parcel={parcel} />
                 <p>
                   <strong>Receiver:</strong> {parcel.receiverName ?? '-'} (

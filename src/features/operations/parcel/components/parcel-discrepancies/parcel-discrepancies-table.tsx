@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical } from 'lucide-react';
@@ -56,6 +57,12 @@ export function ParcelDiscrepanciesTable({
         id: 'receiver',
         header: 'Receiver',
         accessorFn: (row) => row.receiverName ?? '-',
+        cell: ({ row, getValue }) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>{getValue<string>()}</span>
+            <CallSenderBadge callSender={row.original.callSender} />
+          </div>
+        ),
       },
       {
         id: 'source',

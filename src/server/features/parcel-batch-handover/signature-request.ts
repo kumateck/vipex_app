@@ -78,6 +78,7 @@ export async function requestBatchSignature(actor: BatchActor, input: BatchSigna
             trackingCode: parcel.trackingCode,
             receiverName: receiver.name,
             parcelDetails: parcel.parcelDetails,
+            callSender: parcel.callSender,
             hasHandoverNote: byId.get(parcel.id)?.hasHandoverNote,
             handoverNoteCritical: byId.get(parcel.id)?.handoverNoteCritical,
           })),

@@ -40,6 +40,13 @@ Parcel search and details return the current receiving office at the pickup loca
 receiving office setup, arrival and reassignment endpoints are documented under
 [Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
 
+Staff parcel list and detail responses include the saved `callSender` boolean. Consignment items,
+internal transfer items, linked discrepancies, OTP approval candidates, single receiver handovers,
+and batch pickup and signature rows also carry the flag on the individual parcel. A discrepancy
+without a linked parcel can return `null`. Older pending batch signature snapshots can omit it.
+Web, desktop, Android and iOS show CS when the value is true. See
+[Parcel operations](PARCEL_OPERATIONS.md#call-sender-badge).
+
 `GET /shipments/parcels` accepts optional `parcelCode` for an exact, case-sensitive tracking
 or booking code match before pagination. It takes 1–255 characters, trims surrounding
 whitespace, and combines with the other filters. Mobile Waiting for Pickup uses it for

@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -75,6 +76,7 @@ export function SenderPaymentsTable({
             <div className="inline-flex items-center gap-2">
               <span className={`h-2.5 w-2.5 rounded-full ${paymentType.dotClassName}`} />
               <span>{row.original.bookingCode}</span>
+              <CallSenderBadge callSender={row.original.callSender} />
               <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
             </div>
           );

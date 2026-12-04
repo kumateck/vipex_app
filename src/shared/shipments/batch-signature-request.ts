@@ -8,6 +8,7 @@ export type BatchSignatureParcel = ParcelHandoverNoteIndicator & {
   trackingCode: string;
   receiverName: string;
   parcelDetails: string;
+  callSender?: boolean;
 };
 
 export type BatchSignatureRequest = BatchSelection & {

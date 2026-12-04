@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../../call-sender-badge';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useAuthStore } from '@/stores/auth-store';
@@ -82,6 +83,7 @@ export function ReceiverHandoverDialogContent({
         <DialogDescription>
           {row ? `${row.trackingCode} · ${row.collectorName}` : 'Receiver Cashier handover'}
         </DialogDescription>
+        <CallSenderBadge callSender={row?.callSender} />
         {row ? <ParcelPickupOffice parcel={row} className="text-sm text-muted-foreground" /> : null}
       </DialogHeader>
       {finished ? (

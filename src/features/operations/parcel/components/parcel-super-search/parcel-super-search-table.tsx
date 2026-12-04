@@ -19,6 +19,7 @@ import type { PaginationMeta, PaginationRequestDto } from '@/server/types/pagina
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { PaymentStatusLegend } from '../parcel-processed-consignment/payment-status-legend';
 import { EMPTY_META, PARCEL_STATUS_LABELS } from './constants';
+import { ParcelSuperSearchCustomersCell } from './parcel-super-search-customers-cell';
 import { ParcelSuperSearchPaymentCell } from './parcel-super-search-payment-cell';
 import type { ParcelSuperSearchFilters } from './types';
 import { formatParcelDate, resolveParcelDeliveredAt, resolveParcelRider } from './utils';
@@ -104,35 +105,7 @@ export function ParcelSuperSearchTable({
       {
         id: 'customers',
         header: 'Customers',
-        cell: ({ row }) => (
-          <div className="space-y-1 text-xs">
-            <p>
-              <span className="text-muted-foreground">Sender:</span>{' '}
-              {row.original.senderName ?? '-'}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Tel:</span>{' '}
-              {[row.original.senderPhone, row.original.senderPhone2].filter(Boolean).join(' / ') ||
-                '-'}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Receiver:</span>{' '}
-              {row.original.receiverName ?? '-'}
-            </p>
-            {row.original.relatedStaffNameSnapshot ? (
-              <p>
-                <span className="text-muted-foreground">Receiving staff:</span>{' '}
-                {row.original.relatedStaffNameSnapshot}
-              </p>
-            ) : null}
-            <p>
-              <span className="text-muted-foreground">Tel:</span>{' '}
-              {[row.original.receiverPhone, row.original.receiverPhone2]
-                .filter(Boolean)
-                .join(' / ') || '-'}
-            </p>
-          </div>
-        ),
+        cell: ({ row }) => <ParcelSuperSearchCustomersCell parcel={row.original} />,
       },
       {
         id: 'description',

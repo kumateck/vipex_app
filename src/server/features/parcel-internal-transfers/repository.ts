@@ -303,6 +303,7 @@ export async function listParcelInternalTransferItemsRepo(transferId: string) {
       parcelDetails: parcels.parcelDetails,
       receiverId: parcels.receiverId,
       receiverName: receiver.fullname,
+      callSender: parcels.callSender,
       receiverPhone: receiver.telephone,
       status: parcels.status,
       addedAt: parcelInternalTransferItems.addedAt,

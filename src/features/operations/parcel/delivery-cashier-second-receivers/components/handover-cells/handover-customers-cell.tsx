@@ -11,7 +11,7 @@ export function HandoverCustomersCell({ parcel }: { parcel: ParcelSearchRow }) {
         <HandoverField label="Tel">
           {formatHandoverPhones(parcel.senderPhone, parcel.senderPhone2)}
         </HandoverField>
-        {parcel.callSender ? <CallSenderBadge /> : null}
+        <CallSenderBadge callSender={parcel.callSender} />
       </div>
       <div className="space-y-1">
         <HandoverField label="Main receiver">{parcel.receiverName}</HandoverField>

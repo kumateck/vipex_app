@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ParcelSearchRow } from '../../api/parcel.api';
@@ -30,6 +31,7 @@ export function ParcelInternalTransfersSelectedParcelsCard({
               className="flex items-center justify-between rounded-lg border p-3"
             >
               <div className="space-y-1">
+                <CallSenderBadge callSender={parcel.callSender} />
                 <p className="font-medium">{parcel.bookingCode}</p>
                 <p className="text-sm text-muted-foreground">
                   {parcel.receiverName || '-'} • {parcel.parcelDetails}

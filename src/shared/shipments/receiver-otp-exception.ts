@@ -29,6 +29,7 @@ export type OtpApprovalParcel = {
 export type OtpApprovalQueueItem = OtpApprovalParcel &
   ParcelReceivingOffice & {
     bookingCode: string;
+    callSender?: boolean;
     trackingCode: string;
     destinationName: string;
     otpRequestId: string;

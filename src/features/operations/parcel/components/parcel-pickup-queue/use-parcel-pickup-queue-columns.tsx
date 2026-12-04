@@ -45,7 +45,7 @@ export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueu
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <p className="font-medium">{row.original.receiverName ?? '-'}</p>
-              {row.original.callSender ? <CallSenderBadge /> : null}
+              <CallSenderBadge callSender={row.original.callSender} />
             </div>
             <p className="text-muted-foreground text-xs">
               {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}

@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { Camera, CameraOff, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -89,6 +90,7 @@ export function ParcelReceiveScanner({
             aria-label="Scanned parcel with a critical note"
           >
             <p className="text-sm font-medium">{criticalParcel.bookingCode}</p>
+            <CallSenderBadge callSender={criticalParcel.callSender} />
             <ParcelPickupOffice parcel={criticalParcel} className="text-sm text-muted-foreground" />
             <ParcelHandoverNoteAction
               parcelId={criticalParcel.id}

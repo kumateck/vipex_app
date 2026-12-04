@@ -24,6 +24,7 @@ export type BatchPickupParcel = BatchParcelQuote &
   ParcelHandoverNoteIndicator & {
     trackingCode: string;
     bookingCode: string;
+    callSender?: boolean;
     receiverName: string;
     parcelDetails: string;
     queueNumber: number | null;

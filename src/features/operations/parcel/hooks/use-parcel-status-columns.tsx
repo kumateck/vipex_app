@@ -116,9 +116,10 @@ export function useParcelStatusColumns({
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <p className="font-medium">{row.original.receiverName ?? '-'}</p>
-              {row.original.callSender ? (
-                <CallSenderBadge className="h-5 px-1.5 text-[10px]" />
-              ) : null}
+              <CallSenderBadge
+                callSender={row.original.callSender}
+                className="h-5 px-1.5 text-[10px]"
+              />
             </div>
             {row.original.relatedStaffNameSnapshot ? (
               <p className="text-xs">Receiving staff: {row.original.relatedStaffNameSnapshot}</p>

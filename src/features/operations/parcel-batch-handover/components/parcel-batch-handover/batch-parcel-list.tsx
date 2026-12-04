@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
 import { memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -35,6 +36,7 @@ const ParcelChoice = memo(function ParcelChoice({
         <Label htmlFor={`batch-${row.id}`}>
           {row.trackingCode} · {row.receiverName}
         </Label>
+        <CallSenderBadge callSender={row.callSender} />
         <p className="text-muted-foreground">
           {row.bookingCode} · {row.parcelDetails}
         </p>

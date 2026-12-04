@@ -114,6 +114,7 @@ export async function listOpenParcelDiscrepanciesRepo(input: {
       createdByName: creator.fullname,
       createdAt: parcelDiscrepancies.createdAt,
       parcelStatus: parcels.status,
+      callSender: parcels.callSender,
       sourceId: parcels.sourceId,
       destinationId: parcels.destinationId,
       pickupLocationId: parcels.pickupLocationId,

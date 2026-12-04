@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { Text } from 'react-native';
 import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -55,6 +56,7 @@ export function BatchSignatureQueue({
                 {parcel.bookingCode}
               </Text>
               <Text style={{ color: theme.colors.textMuted }}>{parcel.parcelDetails}</Text>
+              <ParcelInstructions callSender={parcel.callSender} />
               <ParcelHandoverNoteAction
                 parcelId={parcel.id}
                 hasHandoverNote={parcel.hasHandoverNote}

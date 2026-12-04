@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -40,6 +41,7 @@ export function useHomeDeliveryAddressColumns({
                 )}
               </span>
             ) : null}
+            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),

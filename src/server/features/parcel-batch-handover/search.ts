@@ -46,6 +46,7 @@ export async function searchBatchParcels(
         pickupLocationId: parcels.pickupLocationId,
         pickupLocationName: locations.name,
         receivingOfficeName: receivingOffices.name,
+        callSender: parcels.callSender,
         ...handoverNoteProjection,
       })
       .from(parcels)
