@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useCommunicationSocket } from '@/features/communication/hooks/use-communication-socket';
 import {
   RECEIVER_HANDOVER_DIALOG_POLL_MS,
   RECEIVER_HANDOVER_LIST_POLL_MS,
+  RECEIVER_HANDOVER_PUSH_SAFETY_POLL_MS,
   type ReceiverHandoverPage,
   type ReceiverHandoverWatchKey,
 } from '@/shared/shipments/receiver-cashier-signature';
@@ -16,8 +18,17 @@ export function useReceiverHandoverList(
   pending?: ReceiverHandoverWatchKey,
 ) {
   const { parcelId, handoverId } = pending ?? {};
-  const pollMs =
-    parcelId && handoverId ? RECEIVER_HANDOVER_DIALOG_POLL_MS : RECEIVER_HANDOVER_LIST_POLL_MS;
+  // A change notice over the branch WebSocket refreshes at once, so polling only backs it up.
+  const changedRef = useRef<() => void>(undefined);
+  const { isConnected } = useCommunicationSocket({
+    pickupQueue: true,
+    onReceiverHandoverChanged: () => changedRef.current?.(),
+  });
+  const pollMs = isConnected
+    ? RECEIVER_HANDOVER_PUSH_SAFETY_POLL_MS
+    : parcelId && handoverId
+      ? RECEIVER_HANDOVER_DIALOG_POLL_MS
+      : RECEIVER_HANDOVER_LIST_POLL_MS;
   const [watch] = useWatchReceiverHandoversMutation({ selectFromResult: () => ({}) });
   const key = JSON.stringify([search, after, parcelId, handoverId]);
   const [state, setState] = useState<{
@@ -32,16 +43,23 @@ export function useReceiverHandoverList(
     let retry: ReturnType<typeof setTimeout> | undefined;
     let current: ReturnType<typeof watch> | undefined;
     let failures = 0;
+    let again = false;
+    let pushed = false;
     const refresh = async () => {
+      if (current) again = true;
       if (stopped || current || document.hidden) return;
+      // After a push, skip the revision check: another API process may have made the change.
+      const known = pushed ? undefined : revision;
+      again = false;
+      pushed = false;
       let delay = pollMs;
       const request = watch({
         search: search || undefined,
         after,
         parcelId,
         handoverId,
-        since: revision,
-        ifChanged: revision ? '1' : undefined,
+        since: known,
+        ifChanged: known ? '1' : undefined,
         wait: '0',
       });
       current = request;
@@ -69,8 +87,15 @@ export function useReceiverHandoverList(
       } finally {
         current = undefined;
         clearTimeout(timeout);
-        if (!stopped && !document.hidden) retry = setTimeout(() => void refresh(), delay);
+        // A notice that arrived mid-request is answered straight away.
+        if (!stopped && !document.hidden)
+          retry = setTimeout(() => void refresh(), again && !failures ? 0 : delay);
       }
+    };
+    changedRef.current = () => {
+      pushed = true;
+      clearTimeout(retry);
+      void refresh();
     };
     const onVisibilityChange = () => {
       clearTimeout(retry);
@@ -80,6 +105,7 @@ export function useReceiverHandoverList(
     void refresh();
     return () => {
       stopped = true;
+      changedRef.current = undefined;
       current?.abort();
       clearTimeout(retry);
       document.removeEventListener('visibilitychange', onVisibilityChange);

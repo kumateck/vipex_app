@@ -463,7 +463,12 @@ unchanged and no duplicate customer or premature booking should be created.
   Verify the preview loads within about four seconds and the list shows **Ready to confirm**
   within about 15 seconds, without reloading either screen. While mobile Receiver Signatures is
   open, put the app in the background and verify the checks pause, then resume on return. In the
-  foreground, confirm single-parcel requests use `wait=0` about every 7.5 seconds.
+  foreground, confirm single-parcel requests use `wait=0` about every 60 seconds while the
+  WebSocket is connected, with an immediate request after each saved or confirmed signature.
+- Live push: with the Desktop dialog and list open, save a signature on mobile and verify both
+  update within about a second. Block the WebSocket (for example, airplane mode on the desktop's
+  network briefly, or stop nginx WebSocket proxying on a test server) and verify the screens fall
+  back to the four-second and 7.5-second checks, then return to push after reconnect.
 
 ## Rider queue and OTP recovery
 

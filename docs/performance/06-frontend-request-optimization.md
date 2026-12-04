@@ -29,6 +29,15 @@ changes saved on another process. Each check is authenticated. Older clients kee
 server wait. Deploy the API first, reload old web/Desktop sessions, then release mobile. Verify
 the request cadence, completion time and Apache worker saturation during comparable peak windows.
 
+Push update (December 4, later): handover writes publish `receiver-handover.changed` through
+PostgreSQL `NOTIFY` and the existing branch WebSocket (`channel=pickup-queues`). Connected web,
+Desktop and mobile screens re-read only when something changed, plus one safety check every 60
+seconds, instead of every four to 7.5 seconds. Polling at the old rate resumes only while the
+socket is disconnected. With nginx in front, the open sockets no longer hold Apache workers.
+Measure: `/v1/payments/receiver-handovers` requests per minute in
+`/var/log/nginx/vipex_prod_access.log` during the 06:00–07:00 UTC peak, before and after the
+release.
+
 Signature watchers on web, Electron and mobile now back off after failures (3, 6, 12, 24, then
 30 seconds) instead of retrying every 3 seconds, so slow responses do not multiply requests.
 Live pickup queue reloads are at least two seconds apart. Shared tables keep their rows during

@@ -989,6 +989,13 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   handover access and an assigned branch. Its `pickup-queue.changed` event invalidates branch
   queue data. `pickup-queue.assigned` is sent to the newly assigned picker. Events are published
   after the database commits. Clients reload their authorized list and reconcile on reconnect.
+  `receiver-handover.changed` is sent only to users with `CanCreateReceiverPayments` on that
+  branch when a receiver handover is requested, signed, confirmed or has its delegation
+  cancelled. It is published through PostgreSQL `NOTIFY vipex_receiver_handover` (payload
+  `[companyId, branchId]`) so every API process forwards it. Clients then call
+  `GET /v1/payments/receiver-handovers` without `since`/`ifChanged`. While connected they poll
+  every 60 seconds as a safety net; when disconnected they poll every 4 seconds (dialog) or 7.5
+  seconds (lists).
   Web, Desktop and mobile live boards merge bursts of events into one reload and wait at least
   two seconds after a reload finishes before starting the next. A change during a reload still
   produces one follow-up reload.

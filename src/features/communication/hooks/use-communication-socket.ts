@@ -32,13 +32,14 @@ type CommunicationSocketEvent =
       type: 'communication.typing.updated';
       payload: { threadId: string; userId: string; isTyping: boolean; at: string };
     }
-  | { type: 'pickup-queue.changed' }
+  | { type: 'pickup-queue.changed' | 'receiver-handover.changed' }
   | { type: 'communication.pong'; payload: { at: string } };
 
 type UseCommunicationSocketOptions = {
   enabled?: boolean;
   pickupQueue?: boolean;
   onPickupQueueChanged?: () => void;
+  onReceiverHandoverChanged?: () => void;
   onThreadCreated?: (payload: { id: string; threadType: string; userId: string }) => void;
   onMessageCreated?: (payload: CommunicationMessage) => void;
   onCallCreated?: (payload: CommunicationCallSession) => void;
@@ -156,6 +157,8 @@ export function useCommunicationSocket(options: UseCommunicationSocketOptions = 
           const parsed = JSON.parse(String(event.data)) as CommunicationSocketEvent;
           if (parsed.type === 'pickup-queue.changed')
             return optionsRef.current.onPickupQueueChanged?.();
+          if (parsed.type === 'receiver-handover.changed')
+            return optionsRef.current.onReceiverHandoverChanged?.();
           if (parsed.type === 'communication.thread.created') {
             optionsRef.current.onThreadCreated?.(parsed.payload);
             return;

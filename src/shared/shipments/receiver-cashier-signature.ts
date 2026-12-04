@@ -28,6 +28,11 @@ export type PendingReceiverHandoverRow = ParcelHandoverNoteIndicator &
 export type ReceiverHandoverWatchKey = { parcelId: string; handoverId?: string };
 export const RECEIVER_HANDOVER_DIALOG_POLL_MS = 4_000;
 export const RECEIVER_HANDOVER_LIST_POLL_MS = 7_500;
+/**
+ * While the branch WebSocket is connected, screens refresh on `receiver-handover.changed` and only
+ * re-check this often, to catch changes that never produced a notice (other writers, expiry).
+ */
+export const RECEIVER_HANDOVER_PUSH_SAFETY_POLL_MS = 60_000;
 
 export type ReceiverHandoverListQuery = Partial<ReceiverHandoverWatchKey> & {
   after?: string;
