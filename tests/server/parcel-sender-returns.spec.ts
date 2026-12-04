@@ -1,13 +1,11 @@
 import { getSenderReturnReceipt } from '@/server/features/shipments/sender-returns/receipt';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
   auditLogs,
   bookings,
-  branches,
-  cashierSessions,
   CashierType,
   parcelReturnHandovers,
   parcels,
@@ -15,9 +13,7 @@ import {
   payments,
   Payer,
   PaymentComponent,
-  taxJournalItems,
 } from '@/db/schemas';
-import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
 import type { SenderReturnView } from '@/shared/shipments/sender-return';
 import { returnParcelToSourceSvc } from '@/server/features/shipments/return-to-source.service';
 import { updateParcelSvc } from '@/server/features/shipments/parcel-services/update';
@@ -28,60 +24,23 @@ import {
   deliverReturnToSender,
   receiveSenderReturn,
 } from '@/server/features/shipments/sender-returns/service';
-import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
-
-const signatureImage = encodeHandoverSignature(
-  [
-    [
-      { x: 10, y: 20 },
-      { x: 70, y: 30 },
-    ],
-  ],
-  200,
-  80,
-);
+import {
+  senderReturnSignature as signatureImage,
+  useSenderReturnContext,
+} from '../utils/sender-return-test-context';
 
 describe('return to the original sender', () => {
-  let fixture: Awaited<ReturnType<typeof createShelfPickupFixture>>;
+  const context = useSenderReturnContext();
+  const { destinationId } = context;
+  let fixture: typeof context.fixture;
   let sessionId: string;
-  const destinationId = createId();
+  beforeAll(() => {
+    ({ fixture, sessionId } = context);
+  });
   const scope = () => ({
     companyId: fixture.companyId,
     branchId: fixture.branchId,
     actorId: fixture.actor,
-  });
-  beforeAll(async () => {
-    fixture = await createShelfPickupFixture();
-    await db.insert(branches).values({
-      id: destinationId,
-      companyId: fixture.companyId,
-      name: 'Accra test destination',
-      createdBy: fixture.actor,
-    });
-    const [session] = await db
-      .insert(cashierSessions)
-      .values({
-        cashierId: fixture.actor,
-        branchId: fixture.branchId,
-        scheduledStartTime: new Date(Date.now() - 60_000),
-        scheduledEndTime: new Date(Date.now() + 86_400_000),
-        status: 'ACTIVE',
-      })
-      .returning({ id: cashierSessions.id });
-    sessionId = session!.id;
-  });
-  afterAll(async () => {
-    if (!fixture) return;
-    const parcelIds = await db
-      .select({ id: parcels.id })
-      .from(parcels)
-      .where(eq(parcels.companyId, fixture.companyId));
-    for (const { id } of parcelIds)
-      await db.delete(parcelReturnHandovers).where(eq(parcelReturnHandovers.parcelId, id));
-    await db.delete(taxJournalItems).where(eq(taxJournalItems.companyId, fixture.companyId));
-    await db.delete(payments).where(eq(payments.companyId, fixture.companyId));
-    await db.delete(cashierSessions).where(eq(cashierSessions.cashierId, fixture.actor));
-    await fixture.cleanup();
   });
   test.each([
     { paidPsw: 1000, principalPsw: 0, returnFeePsw: 0, view: 'pickup' },
@@ -156,6 +115,17 @@ describe('return to the original sender', () => {
       expect((await query(view)).data).toMatchObject([
         { id: parcel.id, principalPsw, returnFeePsw },
       ]);
+      expect(
+        (
+          await listSenderReturns({
+            ...actor,
+            branchId: destinationId,
+            view,
+            page: 1,
+            search: parcel.bookingCode,
+          })
+        ).data,
+      ).toHaveLength(0);
       const wrongView = view === 'pickup' ? 'cashier' : 'pickup';
       expect((await query(wrongView)).data).toHaveLength(0);
       await expect(

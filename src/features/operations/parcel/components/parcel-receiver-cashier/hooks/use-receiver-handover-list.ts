@@ -3,7 +3,10 @@ import type {
   ReceiverHandoverPage,
   ReceiverHandoverWatchKey,
 } from '@/shared/shipments/receiver-cashier-signature';
+import { refreshRetryDelay, shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
 import { useWatchReceiverHandoversMutation } from '../services';
+
+const WATCH_TIMEOUT_MS = 10_000;
 
 export function useReceiverHandoverList(
   search: string,
@@ -16,7 +19,7 @@ export function useReceiverHandoverList(
   const [state, setState] = useState<{
     key: string;
     page?: ReceiverHandoverPage;
-    failed?: boolean;
+    failures: number;
   }>();
 
   useEffect(() => {
@@ -24,28 +27,40 @@ export function useReceiverHandoverList(
     let revision: string | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let current: ReturnType<typeof watch> | undefined;
+    let failures = 0;
     const refresh = async () => {
-      current = watch({
+      const request = watch({
         search: search || undefined,
         after,
         parcelId,
         handoverId,
         since: revision,
+        ifChanged: revision ? '1' : undefined,
       });
+      current = request;
+      const timeout = setTimeout(() => request.abort(), WATCH_TIMEOUT_MS);
       try {
-        const page = await current.unwrap();
+        const result = await request.unwrap();
         if (stopped) return;
-        revision = page.revision;
-        setState({ key, page });
+        revision = result.revision;
+        failures = 0;
+        // An unchanged reply keeps the page already shown, including after a transient error.
+        if ('unchanged' in result)
+          setState((previous) => ({ key, page: previous?.page, failures }));
+        else setState({ key, page: result, failures });
         retry = setTimeout(() => void refresh(), 250);
       } catch {
         if (stopped) return;
+        failures += 1;
+        // Keep the records on screen; back off so a struggling server is not polled every few seconds.
         setState((previous) => ({
           key,
           page: previous?.key === key ? previous.page : undefined,
-          failed: true,
+          failures,
         }));
-        retry = setTimeout(() => void refresh(), 3_000);
+        retry = setTimeout(() => void refresh(), refreshRetryDelay(failures));
+      } finally {
+        clearTimeout(timeout);
       }
     };
     void refresh();
@@ -56,5 +71,6 @@ export function useReceiverHandoverList(
     };
   }, [after, handoverId, key, parcelId, search, watch]);
 
-  return state?.key === key ? state : undefined;
+  if (state?.key !== key) return undefined;
+  return { ...state, failed: shouldShowRefreshError(Boolean(state.page), state.failures) };
 }

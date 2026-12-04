@@ -2,6 +2,8 @@ type Scope = { companyId: string; branchId: string };
 
 const bootId = crypto.randomUUID();
 const branches = new Map<string, { version: number; listeners: Set<() => void> }>();
+const WAIT_MS = 4_000;
+const LIST_RECHECK_MS = 15_000;
 
 function branchChanges({ companyId, branchId }: Scope) {
   const key = `${companyId}:${branchId}`;
@@ -23,10 +25,18 @@ export async function waitForReceiverHandoverChange(
   scope: Scope,
   since?: string,
   signal?: AbortSignal,
+  exactHandover = false,
 ) {
   const state = branchChanges(scope);
-  const revision = () => `${bootId}:${state.version}`;
-  if (since === revision() && !signal?.aborted) {
+  const revisionPrefix = () => `${bootId}:${state.version}:`;
+  const prefix = revisionPrefix();
+  const startedAt = Date.now();
+  const readAt = since?.startsWith(prefix) ? Number(since.slice(prefix.length)) : NaN;
+  const recheckAfter = exactHandover ? WAIT_MS : LIST_RECHECK_MS;
+  const recheckAt = readAt + recheckAfter;
+  const matches = Number.isSafeInteger(readAt) && readAt > 0 && readAt <= startedAt;
+
+  if (matches && recheckAt > startedAt && !signal?.aborted) {
     await new Promise<void>((resolve) => {
       const finish = () => {
         clearTimeout(timer);
@@ -34,10 +44,16 @@ export async function waitForReceiverHandoverChange(
         signal?.removeEventListener('abort', finish);
         resolve();
       };
-      const timer = setTimeout(finish, 4_000);
+      const timer = setTimeout(finish, Math.min(WAIT_MS, recheckAt - startedAt));
       state.listeners.add(finish);
       signal?.addEventListener('abort', finish, { once: true });
     });
   }
-  return { revision: revision() };
+  const now = Date.now();
+  const currentPrefix = revisionPrefix();
+  // Local writes wake watchers early. Re-read periodically to catch writes on other processes.
+  if (since && matches && currentPrefix === prefix && now < recheckAt) {
+    return { revision: since, changed: false };
+  }
+  return { revision: `${currentPrefix}${now}`, changed: true };
 }

@@ -1,62 +1,63 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, clearApiInFlightRequests } from '@/services/api';
+import { sessionBranchKey } from '@/shared/auth/branch-switch';
 import { store } from '@/store';
 import { useAuthStore } from '@/stores/auth-store';
-import { verifyDesktopDeviceAccess } from '../services';
+import { monitorDesktopDeviceAccess, verifyDesktopDeviceAccess } from '../services';
 
-type VerificationState = { token: string; status: 'allowed' | 'unavailable' };
+type VerificationState = { session: string; status: 'allowed' | 'unavailable'; verified: boolean };
+
+function verificationSession(state: ReturnType<typeof useAuthStore.getState>) {
+  return `${state.sessionVersion}:${sessionBranchKey(state.user)}`;
+}
 
 export function useDesktopDeviceAccess() {
   const accessToken = useAuthStore((state) => state.accessToken);
+  const session = useAuthStore(verificationSession);
   const [verification, setVerification] = useState<VerificationState | null>(null);
-  const [retryVersion, setRetryVersion] = useState(0);
+  const checkRef = useRef<(() => Promise<void>) | null>(null);
   const isDesktopRuntime =
     typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron/');
 
   useEffect(() => {
     if (!isDesktopRuntime || !accessToken) return;
-    let active = true;
-    let checking = false;
-    const check = async () => {
-      if (checking) return;
-      checking = true;
-      try {
-        const result = await verifyDesktopDeviceAccess(accessToken);
-        if (!active || useAuthStore.getState().accessToken !== accessToken) return;
+    const monitor = monitorDesktopDeviceAccess(
+      () => verifyDesktopDeviceAccess(accessToken),
+      (result) => {
+        const current = useAuthStore.getState();
+        if (current.accessToken !== accessToken || verificationSession(current) !== session) return;
         if (result === 'denied') {
           clearApiInFlightRequests();
           store.dispatch(api.util.resetApiState());
-          useAuthStore.getState().logout();
+          current.logout();
           return;
         }
         if (result !== 'superseded') {
-          setVerification({ token: accessToken, status: result });
+          setVerification((previous) => ({
+            session,
+            status: result,
+            verified: result === 'allowed' || (previous?.session === session && previous.verified),
+          }));
         }
-      } finally {
-        checking = false;
-      }
-    };
-
-    void check();
-    const timer = window.setInterval(() => void check(), 60_000);
-    window.addEventListener('focus', check);
+      },
+    );
+    checkRef.current = monitor.check;
     return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', check);
+      checkRef.current = null;
+      monitor.stop();
     };
-  }, [accessToken, isDesktopRuntime, retryVersion]);
+  }, [accessToken, isDesktopRuntime, session]);
 
-  const isBlocked =
-    isDesktopRuntime &&
-    Boolean(accessToken) &&
-    (verification?.token !== accessToken || verification.status !== 'allowed');
-  const isUnavailable =
-    verification?.token === accessToken && verification.status === 'unavailable';
+  const needsVerification = isDesktopRuntime && Boolean(accessToken);
+  const current = verification?.session === session ? verification : null;
+  const isBlocked = needsVerification && current?.status !== 'allowed';
+  const retry = useCallback(() => void checkRef.current?.(), []);
 
   return {
     isBlocked,
-    isUnavailable,
-    retry: () => setRetryVersion((version) => version + 1),
+    isUnavailable: current?.status === 'unavailable',
+    canMountWorkspace: !needsVerification || current?.verified === true,
+    workspaceKey: isDesktopRuntime ? session : undefined,
+    retry,
   };
 }

@@ -3,6 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { AppState } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
+import { refreshRetryDelay, shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
 import { saveReceiverSignature, watchReceiverSignatures } from '../services';
 import type { PendingReceiverHandoverRow, ReceiverHandoverPage } from '../types';
 
@@ -26,23 +27,38 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
       let stopped = false;
       let revision: string | undefined;
       let busy = false;
+      let failures = 0;
+      let hasPage = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const load = async () => {
         if (stopped || busy || AppState.currentState === 'background') return;
         busy = true;
         let delay = 250;
         try {
-          const page = await withAuth((token) =>
-            watchReceiverSignatures(token, { ...query, since: revision }),
+          const result = await withAuth((token) =>
+            watchReceiverSignatures(token, {
+              ...query,
+              since: revision,
+              ifChanged: revision ? '1' : undefined,
+            }),
           );
           if (stopped) return;
-          revision = page.revision;
-          setData({ key: scopeKey, page });
+          revision = result.revision;
+          failures = 0;
+          // An unchanged reply keeps the page already shown.
+          if (!('unchanged' in result)) {
+            hasPage = true;
+            setData({ key: scopeKey, page: result });
+          }
           setLoadError('');
         } catch (error) {
           if (stopped) return;
-          setLoadError(getMobileErrorMessage(error, 'Unable to load signatures.'));
-          delay = 3_000;
+          failures += 1;
+          // Keep shown signatures through brief failures and back off while the server struggles.
+          if (shouldShowRefreshError(hasPage, failures)) {
+            setLoadError(getMobileErrorMessage(error, 'Unable to load signatures.'));
+          }
+          delay = refreshRetryDelay(failures);
         } finally {
           busy = false;
           if (!stopped) timer = setTimeout(() => void load(), delay);

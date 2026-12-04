@@ -5,18 +5,28 @@ The changes on this branch are evaluated locally before any production promotion
 
 | Stage | Decision and evidence required                                                                                                                                                                                                                                                       |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A     | Local baseline captured. Read-only database diagnostics, optional resource settings and bounded self-service cleanup implemented. Production collection pending.                                                                                                                     |
+| A     | Local baseline and a busy production host interval captured. Read-only database diagnostics, optional resource settings and bounded self-service cleanup implemented. Database-level production capture pending.                                                                     |
 | B     | Fresh public submit reduced by two SQL reads. Parcel plans, indexes, caching and frontend changes require peak query and client traces.                                                                                                                                              |
 | C     | Static admission controls, coarse performance samples and bounded shutdown implemented. Redis changes, adaptive modes, outbox and workload splits need staging evidence.                                                                                                             |
 | D     | All five local Husky quality checks passed. The pre-push suite recorded 545 passes and zero failures. The separate focused suite and 25-client HTTP smoke run passed. Capacity acceptance and provider/worker failure testing need an approved production-equivalent staging target. |
 
-The 18:52 quiet snapshot, 19:57 all-container and process capture, and the busy-period Webmin
-screenshots have been recorded.
-The database interval comparator is available for a paired capture. Process and container CPU
-during a spike remain open. The 50,000-parcel local index trial reduced
+The assessment records the December 2 quiet snapshots and busy-period Webmin screenshots.
+The two December 4 synchronized captures identified PostgreSQL as the largest measured CPU
+workload. All ten of the busiest PostgreSQL processes in both captures belonged to
+`vipex_live_db`. The follow-up showed 21 consecutive near-saturated seconds with little CPU
+steal. Read-only database samples then identified concurrent parcel search counts and row
+projections. The server lacks `pg_stat_statements`. The 50,000-parcel local index trial reduced
 ordered queue latency without changing returned rows, order or totals. The trial SQL is available
-for isolated staging and is outside automatic migrations. Peak production attribution still
-requires host and database measurements. Production Redis, the deployed image, the peak workload
+for isolated staging and is outside automatic migrations. Receiver Cashier signature watching no
+longer re-reads the pending list on quiet four-second waits for clients that send `ifChanged=1`.
+Older mobile builds keep the previous behavior until updated. Parcel search now filters on the parcel row
+without three customer joins and stops counting at 1,000 matches ("1,000+" on screen). Live
+tables keep rows visible during refreshes, and signature lists back off after failures instead of
+showing "retrying" over loaded records. Staged trigram index SQL for parcel search is in
+`ops/performance/` (phase 1 customers helps the current search; once phase 2 parcels is valid, the API
+switches itself to an index-friendly search within five minutes, with `PARCEL_SEARCH_TRIGRAM=0`
+as a kill switch) and has not been run on staging or production. Production execution plans, latency
+by request filter, Redis, the deployed image, the peak workload
 mix and capacity at 150 or 500 users remain unverified.
 
 - [Production assessment](01-production-performance-assessment.md) and [root-cause register](02-root-cause-analysis.md)

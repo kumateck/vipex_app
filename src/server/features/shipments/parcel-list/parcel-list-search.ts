@@ -1,0 +1,71 @@
+import { ilike, or, sql, type SQL } from 'drizzle-orm';
+import { parcels } from '@/db/schemas';
+
+/**
+ * `scan` filters each parcel in scope; `indexed` lets PostgreSQL combine one index per condition
+ * and is chosen only while every search index is valid (see parcel-search-index-readiness.ts).
+ * Without those indexes `indexed` is much slower, so callers must not pick it themselves.
+ */
+export type ParcelSearchMode = 'scan' | 'indexed';
+
+/**
+ * Parcel search that reads only the parcel row, so lists and counts do not join three customer
+ * records just to filter. Both modes match exactly what the former joined search matched:
+ * - codes, return tag and staff name on the parcel itself;
+ * - a sender, receiver or second-receiver name from the parcel's snapshot when it is not blank,
+ *   otherwise from the linked customer's full name (the list's displayed name);
+ * - the linked sender, receiver or second receiver's primary or secondary phone.
+ */
+export function parcelSearchCondition(search: string, mode: ParcelSearchMode = 'scan'): SQL {
+  const pattern = `%${search}%`;
+  const parcelColumns = [
+    ilike(parcels.bookingCode, pattern),
+    ilike(parcels.relatedStaffNameSnapshot, pattern),
+    ilike(parcels.returnTag, pattern),
+    ilike(parcels.trackingCode, pattern),
+  ];
+  const parties = [
+    [sql`${parcels.senderNameSnapshot}`, sql`${parcels.senderId}`],
+    [sql`${parcels.receiverNameSnapshot}`, sql`${parcels.receiverId}`],
+    [sql`${parcels.secondReceiverNameSnapshot}`, sql`${parcels.secondReceiverId}`],
+  ] as const;
+  const conditions = mode === 'indexed' ? indexedParty(pattern) : scannedParty(pattern);
+  return or(
+    ...parcelColumns,
+    ...parties.map(([snapshot, customerId]) => conditions.name(snapshot, customerId)),
+    ...parties.map(([, customerId]) => conditions.phone(customerId)),
+  )!;
+}
+
+function scannedParty(pattern: string) {
+  const nameCustomers = sql`(select search_name.id from customers search_name where search_name.fullname ilike ${pattern})`;
+  const phoneCustomers = sql`(select search_phone.id from customers search_phone where search_phone.telephone ilike ${pattern} or search_phone.telephone2 ilike ${pattern})`;
+  return {
+    name: (snapshot: SQL, customerId: SQL) =>
+      sql`(case when coalesce(btrim(${snapshot}), '') <> ''
+        then btrim(${snapshot}) ilike ${pattern}
+        else ${customerId} in ${nameCustomers} end)`,
+    phone: (customerId: SQL) => sql`${customerId} in ${phoneCustomers}`,
+  };
+}
+
+/**
+ * Same matches as `scannedParty`, written so each branch can use an index: the trimmed snapshot
+ * through its trigram index and customer IDs through the parcel's customer ID index. A blank
+ * snapshot can only differ here when the pattern matches an empty string, and such a pattern
+ * also matches every booking code, so the overall result is unchanged.
+ */
+function indexedParty(pattern: string) {
+  const customerIds = (match: SQL) =>
+    sql`array(select search_customer.id from customers search_customer where ${match})`;
+  const nameIds = customerIds(sql`search_customer.fullname ilike ${pattern}`);
+  const phoneIds = customerIds(
+    sql`search_customer.telephone ilike ${pattern} or search_customer.telephone2 ilike ${pattern}`,
+  );
+  return {
+    name: (snapshot: SQL, customerId: SQL) =>
+      sql`(btrim(${snapshot}) ilike ${pattern}
+        or (coalesce(btrim(${snapshot}), '') = '' and ${customerId} = any(${nameIds})))`,
+    phone: (customerId: SQL) => sql`${customerId} = any(${phoneIds})`,
+  };
+}

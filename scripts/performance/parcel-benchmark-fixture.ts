@@ -22,6 +22,15 @@ export async function createParcelBenchmarkFixture(size: number) {
       fullname: 'Synthetic Dispatch',
       createdBy: fixture.actor,
     });
+    // A pool of distinct customers, so customer-ID estimates resemble production's spread.
+    const customerPool = Math.max(100, Math.floor(size / 5));
+    const customerPrefix = `${fixture.companyId.slice(0, 12)}-c-`;
+    await sql`
+      insert into customers (id, company_id, fullname, telephone, created_by)
+      select ${customerPrefix} || n, ${fixture.companyId}, 'Bench Customer ' || n,
+        '059' || lpad(n::text, 7, '0'), ${fixture.actor}
+      from generate_series(1, ${customerPool}::int) as seed(n)
+    `;
     await db.insert(branches).values(
       otherBranches.map((id, index) => ({
         id,
@@ -42,7 +51,9 @@ export async function createParcelBenchmarkFixture(size: number) {
         (${sql.array(destinations)}::text[])[(n % 5) + 1], ${base.bookingId},
         'BENCH-' || n, 'BENCH-TRACK-' || n,
         case when n % 17 = 0 then upper(${fixture.companyId.slice(0, 12)}) || '-R-' || n end,
-        case when n % 53 = 0 then ${dispatchSender} else ${base.senderId} end, ${base.receiverId},
+        case when n % 53 = 0 then ${dispatchSender}
+          else ${customerPrefix} || ((n * 7) % ${customerPool}::int + 1) end,
+        ${customerPrefix} || (n % ${customerPool}::int + 1),
         'Synthetic box', 'Synthetic contents',
         case when n % 7 = 0 then ${ParcelStatus.DELIVERED_BY_OFFICE}::smallint else ${ParcelStatus.AWAITING_PICKUP}::smallint end,
         ${fixture.actor}, 2200, case when n % 3 = 0 then 0 else 2200 end,
@@ -60,7 +71,7 @@ export async function createParcelBenchmarkFixture(size: number) {
       from parcels
       where company_id = ${fixture.companyId} and planned_tobepaid_psw = 0
     `;
-    await sql.unsafe('analyze parcels; analyze payments');
+    await sql.unsafe('analyze parcels; analyze payments; analyze customers');
     return {
       ...fixture,
       cleanup,

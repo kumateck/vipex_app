@@ -1,13 +1,12 @@
 # Production diagnostics runbook
 
-Run with an approved read-only database role. `pg_read_all_stats` visibility may be needed for
-statement IDs belonging to other roles. Keep `VIPEX_DIAGNOSTICS_DATABASE_URL` in the approved
-secret environment. The Bun collector uses one connection, read-only transactions and short
-query/lock timeouts. It emits aggregate activity, relation stats, and up to 100 query IDs where the
-extension is available. It omits credentials, raw SQL, binds and customer records.
+For an active CPU spike, paste the [host capture block](#capture-an-active-cpu-spike) directly into
+the production SSH terminal. It works from the home directory and uses the host's existing tools.
+Bun lives in the VIPEX app image. The repository scripts' relative paths resolve from a VIPEX
+checkout. The short host snapshot script is for a checkout on the Linux host being measured.
 
 ```sh
-bun scripts/performance/production-diagnostics.ts
+# Optional, from a VIPEX checkout on the Linux host with access to Docker.
 bash ops/performance/host-diagnostics.sh vipex_app_prod
 ```
 
@@ -17,9 +16,68 @@ container/image. Check Redis presence by printing only a boolean for `process.en
 inside the verified container. Compare the findings with app workload samples and access volume.
 Label a low-traffic evening sample as the quiet window. Record one start and one end sample
 for each window with UTC timestamps and a note about the workload. The first `vmstat` CPU line
-is averaged since boot. Use the following interval lines for the snapshot comparison. At a spike,
-collect all active containers in one Docker sample. When available, `pidstat` adds a three-second
-per-process CPU average. Process titles and connection states alone cannot attribute CPU.
+is averaged since boot. Use the following interval lines for the snapshot comparison. Process
+titles and connection states alone cannot attribute CPU.
+
+## Capture an active CPU spike
+
+Start this block in the production SSH terminal while the dashboard is still high. It collects
+host, process and container measurements in the same window using the tools confirmed on this
+host. It takes about a minute and stores permission-restricted logs for review. The commands
+read metrics and use process names without arguments. If a command fails, check its log for
+permission or tool errors and retain the other samples.
+
+```sh
+capture_dir=$(mktemp -d) && (
+  export TZ=UTC LC_ALL=C
+  date -u > "$capture_dir/window.txt"
+  vmstat -t 1 61 > "$capture_dir/host.txt" 2>&1 &
+  pidstat -u 2 30 > "$capture_dir/processes.txt" 2>&1 &
+  for sample in 1 2 3 4 5 6; do
+    date -u
+    timeout -k 2s 7s docker stats --no-stream \
+      --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.BlockIO}}' ||
+      printf 'Docker sample %s failed or timed out\n' "$sample"
+    if [ "$sample" -lt 6 ]; then sleep 8; fi
+  done > "$capture_dir/containers.txt" 2>&1 &
+  wait
+  date -u >> "$capture_dir/window.txt"
+  printf 'Capture saved in %s\n' "$capture_dir"
+)
+```
+
+Compare interval idle, I/O wait and steal with the processes and containers active during
+that window. Docker uses one CPU core as its 100% reference. If the spike has already ended,
+label the output as recovery. Check previously configured host metrics for the incident window
+if they exist. If PostgreSQL leads during the spike, split the workload by database and use
+paired database samples to identify statements that accumulated the most execution time.
+
+## Compare a database interval
+
+During a PostgreSQL spike on a shared host, capture which databases and backend types are active.
+Run this in an approved PostgreSQL session with visibility into active backends. It records
+counts and wait types without raw SQL, user names or client addresses. Repeat during the host
+capture. Active backends without a reported wait are candidates for CPU attribution.
+
+```sql
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '3s';
+SELECT statement_timestamp() AS captured_at, datname, backend_type,
+       COALESCE(wait_event_type, 'none reported') AS wait_type, count(*) AS backends
+FROM pg_stat_activity
+WHERE pid <> pg_backend_pid()
+  AND (state = 'active' OR backend_type IN ('autovacuum worker', 'parallel worker'))
+GROUP BY datname, backend_type, wait_event_type
+ORDER BY backends DESC, datname, backend_type;
+COMMIT;
+```
+
+Run from a VIPEX checkout with Bun and connectivity to the database. Use an approved read-only
+database role and keep `VIPEX_DIAGNOSTICS_DATABASE_URL` in the approved secret environment.
+`pg_read_all_stats` visibility may be needed for statement IDs belonging to other roles. The
+collector uses one connection, read-only transactions and short query/lock timeouts. It emits
+aggregate activity, relation stats and up to 100 query IDs where the extension is available. It
+omits credentials, raw SQL, binds and customer records.
 
 For the database, capture both ends of a five-minute window with the same read-only role and
 database. Write JSON to files on the operator machine and run the comparator there.
@@ -29,6 +87,15 @@ bun scripts/performance/production-diagnostics.ts > peak-start.json
 # Repeat five minutes later while the incident window is active.
 bun scripts/performance/production-diagnostics.ts > peak-end.json
 bun scripts/performance/compare-diagnostics.ts peak-start.json peak-end.json
+```
+
+If the running Docker image contains the collector and already has the approved diagnostic
+connection configured, the equivalent collection command from SSH is below. It saves the snapshot
+on the SSH host. The promotion workflow configures the app's database connection. The collector
+requires its own approved read-only connection.
+
+```sh
+docker exec -w /app vipex_app_prod bun scripts/performance/production-diagnostics.ts > peak-start.json
 ```
 
 Repeat over a comparable quiet window when possible. The comparator refuses a database restart,

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { PaginationMeta } from '@/server/types/pagination.types';
+import { formatRecordTotal } from '@/shared/pagination/record-total';
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;
@@ -29,13 +30,18 @@ export function DataTablePagination<TData>({
   const state = table.getState().pagination;
   const pageIndex = mode === 'server' ? Math.max((meta?.page ?? 1) - 1, 0) : state.pageIndex;
   const pageSize = mode === 'server' ? (meta?.pageSize ?? state.pageSize) : state.pageSize;
-  const pageCount = mode === 'server' ? (meta?.totalPages ?? table.getPageCount()) : table.getPageCount();
-  const totalRows = mode === 'server' ? (meta?.totalRecords ?? 0) : table.getFilteredRowModel().rows.length;
+  const pageCount =
+    mode === 'server' ? (meta?.totalPages ?? table.getPageCount()) : table.getPageCount();
+  const totalRows =
+    mode === 'server' ? (meta?.totalRecords ?? 0) : table.getFilteredRowModel().rows.length;
+  // A capped search total reads "1,000+" and its page count "50+".
+  const isLowerBound = mode === 'server' && meta?.totalRecordsIsLowerBound === true;
 
   return (
     <div className="flex items-center justify-between px-2 py-4">
       <div className="flex-1 text-sm text-muted-foreground">
-        {table.getFilteredSelectedRowModel().rows.length} of {totalRows} row(s) selected.
+        {table.getFilteredSelectedRowModel().rows.length} of{' '}
+        {formatRecordTotal(totalRows, isLowerBound)} row(s) selected.
       </div>
       <div className="flex items-center space-x-6 lg:space-x-8">
         <div className="flex items-center space-x-2">
@@ -60,6 +66,7 @@ export function DataTablePagination<TData>({
         </div>
         <div className="flex w-[100px] items-center justify-center text-sm font-medium">
           Page {pageIndex + 1} of {pageCount}
+          {isLowerBound ? '+' : ''}
         </div>
         <div className="flex items-center space-x-2">
           <Button

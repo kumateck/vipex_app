@@ -21,6 +21,8 @@ export interface PaginationRequestDto<TFilters = Record<string, PrimitiveFilterV
 
 export interface PaginationMeta {
   totalRecords: number;
+  /** True when a search stopped counting at a limit; show the total as "N+". */
+  totalRecordsIsLowerBound?: boolean;
   totalPages: number;
   page: number;
   pageSize: number;

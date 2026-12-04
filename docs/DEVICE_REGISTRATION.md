@@ -72,15 +72,16 @@ separate from device blocking.
 
 On mobile startup, a saved session is restored only after authenticated policy/access checking;
 an offline check fails closed. The Electron shell checks the same access policy before showing
-an authenticated page and again every minute or when focused. If its access token has expired,
+an authenticated page and again every minute, when focused, and when connectivity returns. If its access token has expired,
 the desktop client performs one shared refresh and retries the policy check with the new token.
-Normal web/desktop API requests share that refresh operation, so simultaneous 401 responses do
-not rotate the same refresh token twice. A confirmed invalid refresh session or denied device
+Normal web/desktop API requests share that refresh operation, so simultaneous 401 responses use
+one token rotation. A routine token rotation for the same signed-in session and branch keeps the
+workspace visible during the new check. A confirmed invalid refresh session or denied device
 clears the desktop login. A network failure, 10-second request timeout, 5xx response, or malformed
-policy response instead hides authenticated content and shows a Retry action without deleting
-the saved login; an unavailable refresh likewise retains the login for retry. This is fail-closed
-for protected content, not a bypass of device approval. Mobile keeps its existing native session
-behavior. When enabled, communication WebSocket handshakes validate the device credential, and
+policy response hides authenticated content, preserves open work and shows a **Retry** action.
+The app automatically retries after 3, 6, 12, 24 and up to 30 seconds, and restores the workspace
+only after a successful check. At startup or after changing account or branch, a successful check
+is required before the workspace opens. When enabled, communication WebSocket handshakes validate the device credential, and
 local open sockets close when access is removed. Enabling the module closes local company sockets
 so they reconnect under the new
 policy. For multiple backend instances, cross-instance socket disconnection is not yet
@@ -103,8 +104,8 @@ desktop header allow-list also covers matching `ws://`/`wss://` communication up
   disabled; when enabled, the native session and credential are checked first. Invalid sessions
   receive 401. Native clients fail closed if this check fails.
 - Desktop clients retry this check after a shared refresh on 401. A second 401 or a confirmed
-  invalid refresh session ends access. A temporary connection/server failure blocks the screen
-  with Retry and keeps local credentials; it must not be interpreted as revocation.
+  invalid refresh session ends access. A temporary connection/server failure hides protected
+  content and preserves the session and open work for recovery after successful verification.
 - List/review without `CanApproveRegisteredDevices` and without the head-office `CanUpdateUsers`
   fallback: 403 ("Registered device approval permission is required"). Cross-company or
   missing device: 404. Self-approval: 403. Invalid/stale status transition: 409. Missing reason
@@ -161,12 +162,14 @@ future requests still require explicit approval. Do not describe this as biometr
 12. Enable the module while a native user has an unbound session. Protected requests and refresh
     must fail immediately, and local communication sockets must reconnect under the new policy.
 13. Leave desktop idle beyond the access-token lifetime (8 hours by default), then focus it.
-    Verify one refresh, a successful policy retry, and no login prompt; repeat with simultaneous
-    protected API 401 responses and verify only one refresh token rotation.
+    Verify one token rotation, a successful policy retry, and no workspace reload. Repeat
+    with simultaneous protected API 401 responses and an open parcel dialog.
 14. While desktop is signed in, interrupt the network or return 503 from the policy or refresh
     endpoint. Verify protected content is hidden, Retry is available, and credentials remain.
-    Restore connectivity and verify Retry succeeds without another login. Repeat with a revoked
-    device or invalid refresh token and verify access remains denied and login is cleared.
+    Restore connectivity and verify the app automatically returns to the same parcel dialog and
+    draft. Repeat at startup, after switching branch, and with a revoked device or invalid refresh
+    token. The new workspace must wait for verification, and confirmed denial must clear the login.
+    Automated: `tests/utils/desktop-device-gate.spec.tsx`.
 15. Confirm Device Approvals appears under Platform Configuration (not User Management), that
     `/users/devices` redirects to it, that tabs filter and count correctly, and that the mobile
     Register button stays disabled until email and password are entered.

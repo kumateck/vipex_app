@@ -8,5 +8,6 @@ export function useBatchSignatureRequests(workflow: BatchHandoverWorkflow, searc
     { pollingInterval: 4000, refetchOnFocus: true, refetchOnMountOrArgChange: true },
   );
   const rows = query.currentData?.rows.filter((row) => row.workflow === workflow);
-  return { rows, failed: query.isError, retry: query.refetch };
+  // A failed poll keeps the requests already shown; the error appears only when nothing loaded.
+  return { rows, failed: query.isError && !rows, retry: query.refetch };
 }

@@ -9,35 +9,25 @@ import { useReceiverReceiptReprint } from '../../hooks';
 import { SenderReturnsPanel } from '../../sender-returns';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { DataTable } from '@/components/datatable';
-import { ParcelStatus } from '@/db/schemas/enums';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { ParcelReceiptActions } from '../parcel-receipt-actions';
 import { ParcelSessionGuard } from '../parcel-session-guard';
 import { AwaitingPickupMatchesNotice } from './awaiting-pickup-matches-notice';
 import { ReceiverHandoverList } from './receiver-handover-list';
-import { ReceiverCashierTabs, type ReceiverCashierView } from './receiver-cashier-tabs';
+import { ReceiverCashierTabs } from './receiver-cashier-tabs';
 import { PAYMENT_TYPE_LEGEND } from './receiver-cashier-constants';
 import { ReceiverPaymentDeliveryDialog } from './receiver-payment-delivery-dialog';
 import { EMPTY_META } from './receiver-cashier-types';
 import { useParcelReceiverCashierColumns } from './use-parcel-receiver-cashier-columns';
 import { useParcelReceiverCashierWorkflow } from './use-parcel-receiver-cashier-workflow';
+import { useReceiverCashierView } from './use-receiver-cashier-view';
 import { EditIncomingTransitParcelDialog } from '../parcel-in-transit/edit-incoming-transit-parcel-dialog';
 
 export function ParcelReceiverCashier() {
   const workflow = useParcelReceiverCashierWorkflow();
   const { context, table, dialog, receipt, edit } = workflow;
   const reprint = useReceiverReceiptReprint();
-  const [view, setView] = useState<ReceiverCashierView>('awaiting');
-  const { setStatus } = table;
-  const changeView = useCallback(
-    (next: ReceiverCashierView) => {
-      setView(next);
-      setStatus(
-        next === 'delivered' ? ParcelStatus.DELIVERED_BY_OFFICE : ParcelStatus.AWAITING_PICKUP,
-      );
-    },
-    [setStatus],
-  );
+  const { view, senderReturnSearch, changeView } = useReceiverCashierView(table.setStatus);
   const showAwaiting = useCallback(() => changeView('awaiting'), [changeView]);
 
   const columns = useParcelReceiverCashierColumns({
@@ -86,8 +76,9 @@ export function ParcelReceiverCashier() {
               <ReceiverCashierTabs value={view} onChange={changeView} />
               {view === 'returns' || view === 'return-receipts' ? (
                 <SenderReturnsPanel
-                  key={view}
+                  key={`${view}:${senderReturnSearch}`}
                   view={view === 'returns' ? 'cashier' : 'cashier-history'}
+                  initialSearch={senderReturnSearch}
                 />
               ) : (
                 <>
@@ -113,6 +104,7 @@ export function ParcelReceiverCashier() {
                   {view === 'signatures' && table.query.search && table.rows.length ? (
                     <AwaitingPickupMatchesNotice
                       count={table.listQuery.currentData?.meta?.totalRecords ?? table.rows.length}
+                      isLowerBound={table.listQuery.currentData?.meta?.totalRecordsIsLowerBound}
                       search={table.query.search}
                       onShow={showAwaiting}
                     />

@@ -48,3 +48,27 @@ To reproduce on an isolated temporary PostgreSQL Unix socket, migrate the dispos
 The script inserts synthetic rows, runs the two actual SQL plans with `EXPLAIN ANALYZE`, removes
 the experimental index and removes the fixture rows. Use a disposable database because historical
 booking reference reservations are intentionally retained by the database.
+
+### Parcel search without customer joins (December 2026)
+
+Same 50,000-parcel dataset and script, 15 samples, baseline `HEAD` versus the parcel-only search
+with the 1,000 count cap. Totals matched in every scenario.
+
+| Scenario           | Baseline p95 | Candidate p95 | Count SQL from EXPLAIN, before → after |
+| ------------------ | -----------: | ------------: | -------------------------------------: |
+| Awaiting Pickup    |     50.12 ms |      51.61 ms |                         1.99 → 2.26 ms |
+| Cashier collection |     98.51 ms |      92.72 ms |                       42.79 → 42.25 ms |
+| Sender name search |     30.55 ms |      20.73 ms |                         9.56 → 9.08 ms |
+| Exact codes        | 6.40–7.65 ms |  6.04–6.65 ms |                           0.02 ms each |
+
+Local name search improved by about a third. The count cap is not exercised by this dataset
+(162 name matches); production searches matching thousands of parcels gain most from it.
+
+### Search trigram indexes (December 2026)
+
+`PERFORMANCE_TRY_SEARCH_INDEXES=1` builds the indexes from the `ops/performance` trigram SQL
+files, checks that the indexed search was selected and returns the same pages and totals, then
+drops them. The fixture now spreads parcels over `max(100, rows / 5)` customers, and two
+company-wide (Super Search) scenarios were added, so earlier tables in this file are not
+directly comparable. Results are in the
+[database analysis](03-database-query-analysis.md#index-aware-search-mode-implemented).

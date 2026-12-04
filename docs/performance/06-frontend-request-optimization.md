@@ -13,3 +13,17 @@ board refresh and focused tag invalidation. For payments and signature pending s
 time to confirmation and reconnect recovery before changing polling. A transient 503 carries
 `Retry-After: 2` when an opt-in application cap rejects an excess request. A submit retry must
 reuse the existing request ID or self-service token.
+
+Receiver Cashier signature watching is a four-second long-poll. Previously every reply re-read
+the pending handover list, so each open screen ran that query about every four seconds while idle.
+Web, Desktop and current mobile builds now send `ifChanged=1` and receive an unchanged marker
+without a database read between rechecks. The server re-reads the branch list after 15 seconds
+and the exact parcel in an open handover dialog after four seconds to recover changes saved on
+another process. The request still passes authentication on each wait.
+
+Signature watchers on web, Electron and mobile now back off after failures (3, 6, 12, 24, then
+30 seconds) instead of retrying every 3 seconds, so slow responses do not multiply requests.
+Live pickup queue reloads are at least two seconds apart. Shared tables keep their rows during
+background refreshes. Together these remove the constant skeleton and **Retrying…** flashes that
+staff reported on Shelf Picker Update and Receiver Cashier. Its production
+traffic share and CPU effect remain unmeasured.

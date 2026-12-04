@@ -18,15 +18,16 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
    same parcel. In Chrome or Edge on Windows and in Windows Vipex Desktop, use **Sign on Wacom**
    for a connected STU-300. A signature submission records the drawing and leaves the handover pending.
 3. In Vipex Desktop, **Receiver Cashier → Receiver signatures** changes to **Ready to confirm**
-   as soon as the signature is saved. The open dialog automatically loads the preview and enables
+   after the signature is saved. The open dialog automatically loads the preview and enables
    **Confirm Received** when the preview is ready. Confirm when the customer has the parcel. The
    server records payment, posts applicable tax, marks it delivered, and closes the pickup ticket
    in one transaction. A failure rolls back all of these changes and preserves the signed request
    for retry. The desktop app then prints the receipt by default. If Digital Receipts
    is enabled, the cashier chooses delivery options in this confirmation dialog.
 
-The lists reconcile automatically, with a four second refresh fallback if the two clients reach
-different API processes. Users need `CanCreateReceiverPayments` and an assigned destination branch.
+The open single-parcel dialog checks the saved handover about every four seconds. The single-parcel
+lists reconcile about every 15 seconds. Both update sooner when the same API process handles the
+save and the watch. Users need `CanCreateReceiverPayments` and an assigned destination branch.
 Desktop confirmation requires an open cashier session. Web Receiver Cashier can initiate a
 signature request, capture on Wacom, and see its status. Desktop owns confirmation and physical printing.
 
@@ -67,6 +68,16 @@ phone of the sender, main receiver, second receiver or collector. Pending
 requests appear in Receiver signatures even when their principal balance is zero or the branch
 has since disabled signature requirements. Search changes reset the pending list to its first
 page. The pending request stays out of the ordinary payment table to prevent a second collection.
+
+The single-parcel list and an open handover dialog wait up to four seconds for a change on the API
+process handling the watch. Web, Desktop and current mobile builds keep their current page when a
+quiet wait returns an unchanged marker. The server re-reads an exact handover after four seconds
+and list pages after 15 seconds, so a save on another process still appears automatically. A server
+restart also forces a fresh read. Older mobile builds re-read the list after each wait. On web and
+Desktop, a stalled watch is retried after a ten-second request timeout. Failed refreshes keep the
+shown requests. **Unable to refresh signatures. Retrying…** appears only before the first page loads
+or after three consecutive failures. Retries back off from 3 to 30 seconds. The main Receiver
+Cashier table keeps its rows during background refreshes and shows **Updating…**.
 
 ### Continue after a delivery reversal or a lost request
 
@@ -252,6 +263,15 @@ An existing delivery reversal clears the active delivery snapshot.
   ticket if needed, and complete with another authorized cashier. Confirm historical paid requests
   reuse their payments and new requests post exactly once against the final cashier.
 - Automated resumption/search coverage: `tests/server/receiver-handover-resumption.spec.ts`.
+- Leave Receiver signatures open on web or Desktop with no handover activity. Verify that the list
+  stays visible and quiet waits return `unchanged` between 15-second database rechecks. Request or
+  sign a handover from another device on the same API process and verify that the list updates
+  within about a second. Repeat with signing and watching on separate API processes. Verify the
+  open Desktop dialog loads the preview within about four seconds and the list shows **Ready to
+  confirm** within about 15 seconds. Repeat after restarting the server. Stall a web/Desktop watch
+  and verify it retries after the ten-second timeout and the initial three-second backoff.
+  Automated coverage: `tests/server/receiver-handover-watch.spec.ts` and
+  `tests/server/receiver-cashier-signatures.service.spec.ts`.
 - Confirm a signed handover, reverse the delivery, then search Receiver Cashier by booking code
   and by the second receiver's phone. In the Receiver signatures tab the search shows the
   Awaiting Pickup notice and **Show in Awaiting Pickup** keeps the search. Request a new signature,
