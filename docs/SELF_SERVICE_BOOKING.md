@@ -16,8 +16,8 @@ Subsequent public requests send the issued value in the `x-self-service-session`
 
 One QR scan allows up to **10 successful bookings**, including the first booking, within the
 original 15-minute server deadline. Each token can submit only one draft. On success, bookings
-1–9 return a replacement one-use token for **New booking**; booking 10 returns no continuation
-and asks the customer to scan again. New booking opens a completely blank form and displays
+1–9 return a replacement one-use token for **New booking** if the sender quota and session allow
+a continuation. Booking 10 asks the customer to scan again. New booking opens a blank form and displays
 the completed count (for example, “3 of 10”). The server validates
 the branch and expiry on every public API request; consuming the token uses an atomic database
 delete in the draft-creation transaction, so only one concurrent submission may proceed.
@@ -41,11 +41,20 @@ that marker and starts a fresh batch. Browser storage being disabled does not bl
 page's in-memory continuation, but persistence across reloads is unavailable. These are public
 static QR links: the service can bound each token chain, but cannot distinguish a camera scan
 from someone reopening that same scan URL.
-Creation failures retain the server message and a **Try again** action, including rate limiting
-(30 session starts per forwarded IP per 15 minutes); recovery does not bypass that limit.
-Draft submission abuse quotas are 50 attempts per sender telephone and 200 per forwarded IP
-per 24 hours, allowing a full ten-booking batch from the same sender. Rescanning does not reset
-these separate daily quotas; failures after acquiring a submission token may count toward them.
+Creation failures retain the server message and a **Try again** action. Session creation allows
+30 starts per forwarded IP per 15 minutes. Draft submission allows ten successful bookings per
+normalized sender phone and company within 15 minutes of its first booking. Booking ten starts
+a full 15-minute cooldown and ends the current continuation. The web success screen tells the
+customer to wait and scan again. During the cooldown, even a fresh session or a different branch
+in the same company receives HTTP 429 with `Retry-After` in seconds. The review screen displays
+the remaining wait and preserves the entered fields. Repeated attempts leave the cooldown deadline
+fixed. Matching retries still return the original receipt. The separate network quota allows 200
+submission attempts per forwarded IP per 24 hours.
+
+The sender quota uses an expiring row in the existing `self_service_sessions` table. Its key uses
+a keyed digest of the company and phone. The quota, draft and receipt commit together. A failed
+draft save rolls back the sender count, and the quota survives restarts and use of multiple API
+processes. The existing expiry sweep removes expired quota rows. No new migration is required.
 
 Migration `0087_self_service_sessions` creates `self_service_sessions` with a SHA-256-derived
 token key, branch/timestamp/booking-number payload and indexed `expires_at`. The same table
@@ -371,6 +380,10 @@ is held in the current screen's memory; after leaving it, use the existing parce
   `self-service-session.service.spec.ts`, `self-service-session-store.spec.ts`,
   `self-service-session-storage.test.ts`, `self-service-session-screen.test.tsx`, and optional
   `redis-cache.integration.spec.ts` with `REDIS_TEST_URL` pointing to disposable Redis.
+- Submit ten bookings for the same sender, then open a fresh scan. Submit with the same phone
+  in a different format and verify 429, the remaining wait, preserved form fields and a usable
+  session. Retry just before the deadline and confirm the wait does not extend. After the deadline,
+  submit successfully. Automated coverage: `tests/server/self-service-booking-continuation.spec.ts`.
 
 - On a short web/desktop viewport, scroll from the summary through destination, pricing, CS,
   parcel details and Complete Booking; verify the final button remains reachable after resizing.
@@ -433,10 +446,11 @@ is held in the current screen's memory; after leaving it, use the existing parce
 
 - Submit ten drafts using one scan and the same sender telephone. After submissions 1–9,
   **New booking** opens a blank sender step, retaining only the branch and server-authorized
-  count. Each draft has distinct sender/receiver/content values and no prior form data leaks.
+  count. Enter the sender again and verify receiver and contents are blank in the new form.
 - After the tenth, confirm **New booking** is absent, the count is 10 of 10 and rescan guidance
-  is shown. Refresh and confirm no new token is issued. Scan the branch QR again and confirm
-  a new batch starts at 1; an expired continuation recovers without pretending submission failed.
+  includes the 15-minute wait. Refresh and confirm no new token is issued. Scan again immediately
+  and verify the same sender receives 429 on submission. After the cooldown, the next successful
+  booking starts a fresh quota window. An expired session can use **Start new booking**.
 - Duplicate/concurrent requests using a consumed token create only one draft and one continuation
   and return that original successful response. Different details with the same consumed token
   return 409 instead of creating another draft. Submission receipts last until the draft deadline

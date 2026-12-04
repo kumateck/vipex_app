@@ -14,12 +14,20 @@ time to confirmation and reconnect recovery before changing polling. A transient
 `Retry-After: 2` when an opt-in application cap rejects an excess request. A submit retry must
 reuse the existing request ID or self-service token.
 
-Receiver Cashier signature watching is a four-second long-poll. Previously every reply re-read
-the pending handover list, so each open screen ran that query about every four seconds while idle.
-Web, Desktop and current mobile builds now send `ifChanged=1` and receive an unchanged marker
-without a database read between rechecks. The server re-reads the branch list after 15 seconds
-and the exact parcel in an open handover dialog after four seconds to recover changes saved on
-another process. The request still passes authentication on each wait.
+Receiver Cashier signature watching uses short checks on updated web, Desktop and mobile. At
+14:44 UTC on December 4, Apache prefork reached `MaxRequestWorkers` while access logs showed
+207 successful `/v1/payments/receiver-handovers` requests in one minute from one logged source.
+The previous protocol could hold a worker for four seconds per quiet request. The logs establish
+worker saturation and request volume. They cannot identify every request holding a worker or
+attribute a logged source to an individual workstation or bot.
+
+Updated clients send `wait=0` and wait locally for the next check. The branch list checks about
+every 7.5 seconds while visible and the open dialog checks the exact parcel about every four
+seconds. `ifChanged=1` still skips a database read for an unchanged revision between rechecks.
+The branch list rechecks after 15 seconds and an exact parcel after four seconds to recover
+changes saved on another process. Each check is authenticated. Older clients keep the legacy
+server wait. Deploy the API first, reload old web/Desktop sessions, then release mobile. Verify
+the request cadence, completion time and Apache worker saturation during comparable peak windows.
 
 Signature watchers on web, Electron and mobile now back off after failures (3, 6, 12, 24, then
 30 seconds) instead of retrying every 3 seconds, so slow responses do not multiply requests.

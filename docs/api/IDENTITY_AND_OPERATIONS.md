@@ -263,15 +263,14 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   the authenticated destination branch, regardless of the current signature setting or balance.
   The main web/Desktop Receiver Cashier search also filters this pending list. A desktop
   dialog filters by exact `parcelId` and `handoverId` to watch one request independently of
-  the visible page. Pass the returned `revision` as `since` to wait up to four seconds for a change.
-  Without `ifChanged`, the server re-reads and returns the full page when the wait ends, even when
-  nothing changed. Clients that also send `ifChanged=1` receive `{ unchanged: true, revision }`
-  when the revision still matches and the next database recheck is still pending. The revision
-  is opaque to clients. An exact `parcelId` and `handoverId` recheck after four seconds. List
-  pages recheck after 15 seconds. These rechecks return a full page so other processes' changes
-  are visible. A missing, stale or other-process `since` also returns the full page. Current web,
-  Desktop and mobile builds send `ifChanged=1` after their first page. Older mobile builds keep
-  the full-page behavior until updated.
+  the visible page. Pass the opaque `revision` as `since` and use `wait=0` for an immediate check.
+  Omitting `wait` keeps the four-second long-poll behavior. Without `ifChanged`, the response
+  contains the full page. With `ifChanged=1`, a matching revision returns
+  `{ unchanged: true, revision }` until a database recheck is due. An exact `parcelId` and
+  `handoverId` recheck after four seconds. List pages recheck after 15 seconds. These rechecks return
+  a full page so other processes' changes are visible. A missing, stale or other-process `since`
+  also returns the full page. Updated web, Desktop and mobile builds use `wait=0` and send
+  `ifChanged=1` after the first page. Deploy the API before releasing the mobile client.
 - `POST /payments/receiver-handovers/:parcelId/signature` accepts `{ handoverId, signature }`.
   Mobile sends `{ source: "touchscreen", signatureImage }`. Desktop Topaz sends
   `{ source: "topaz", signatureImage, sigString }`. Browser and Desktop Wacom send
@@ -543,8 +542,13 @@ branch identity, original `issuedAt`/`expiresAt`, and the next `bookingNumber`. 
 that number from the consumed stored token, never from request body input. The consumed token,
 draft insert, next token insert and submission receipt are one transaction. Identical concurrent
 or retried submissions return the same successful response without another insert or counter
-increment. Different details under a consumed token return 409; unknown/expired tokens return 410. Receipt expiry matches the draft deadline; failed persistence rolls back consumption. Daily submission quotas are 50 attempts per sender phone and
-200 per forwarded IP; QR issuance remains 30 per IP per 15 minutes. See
+increment. Different details under a consumed token return 409 and unknown or expired tokens return 410.
+Receipt expiry matches the draft deadline. Failed persistence rolls back token consumption and
+the sender quota. Ten successful drafts for the same normalized phone and company within 15 minutes
+start a full 15-minute cooldown. The tenth returns `bookingCooldownUntil` and `nextSession: null`.
+Further submissions during the cooldown return 429 with `Retry-After` in seconds, including with a
+new QR token. The network quota is 200 submission attempts per forwarded IP per 24 hours and QR
+issuance allows 30 per IP per 15 minutes. See
 [Self-service booking](../SELF_SERVICE_BOOKING.md).
 
 Parcel sender correction (web/desktop source branch):

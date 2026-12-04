@@ -38,6 +38,7 @@ export function useSelfServiceGuidedFlow(
   const [stageIndex, setStageIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [submission, setSubmission] = useState<SubmitSelfServiceDraftResponse | null>(null);
+  const [quotaMessage, setQuotaMessage] = useState<string>();
   const [submitDraft, { isLoading: isSubmitting }] = useSubmitSelfServiceDraftMutation();
 
   const form = useForm<SelfServiceBookingFormValues>({
@@ -50,6 +51,7 @@ export function useSelfServiceGuidedFlow(
   const submit = async () => {
     if (submitting.current) return;
     submitting.current = true;
+    setQuotaMessage(undefined);
     const values = form.getValues();
     try {
       const parcelValueCedis = sanitizeNumber(sanitizeString(values.parcelValue).replace(/,/g, ''));
@@ -81,9 +83,14 @@ export function useSelfServiceGuidedFlow(
         onSessionExpired();
         return;
       }
+      const message = getErrorMessage(error);
+      if (getErrorStatus(error) === 429 && message) {
+        setQuotaMessage(message);
+        return;
+      }
       // Data entered so far is preserved - the form is untouched on failure,
       // so the customer can just retry without retyping anything.
-      toast.error(getErrorMessage(error) ?? 'Failed to submit your booking. Please try again.');
+      toast.error(message ?? 'Failed to submit your booking. Please try again.');
     } finally {
       submitting.current = false;
     }
@@ -110,6 +117,7 @@ export function useSelfServiceGuidedFlow(
   const goToStage = (target: SelfServiceStage) => {
     const targetIndex = SELF_SERVICE_STAGES.indexOf(target);
     if (targetIndex >= 0 && targetIndex <= stageIndex) {
+      if (target === 'sender') setQuotaMessage(undefined);
       setDirection(targetIndex < stageIndex ? -1 : 1);
       setStageIndex(targetIndex);
     }
@@ -126,5 +134,6 @@ export function useSelfServiceGuidedFlow(
     isSubmitting,
     submittedDraftId: submission?.draftId,
     submission,
+    quotaMessage,
   };
 }

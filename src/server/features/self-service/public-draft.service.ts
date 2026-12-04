@@ -1,12 +1,12 @@
 import type { PublicDraftSubmission } from './public-draft.types';
 import { fingerprintPublicDraft } from './draft-request-fingerprint';
 import { readSubmittedDraft, recoverSubmittedDraft } from './submission-receipt';
-import { BadRequest, NotFound, TooManyRequests } from '@/server/utils/http-error';
-import { getCacheStore } from '@/server/services/cache';
+import { BadRequest, NotFound } from '@/server/utils/http-error';
 import { toPesewas } from '@/server/utils/gh-money';
 import { getBranchRepo } from '@/server/features/branches/repository';
 import { BranchType, SelfServiceDraftStatus } from '@/db/schemas/enums';
 import { persistPublicDraft } from './persist-public-draft';
+import { applySelfServiceSubmissionQuota } from './submission-quota';
 import { validateSelfServiceCustomerHintSvc } from './customer-lookup.service';
 import { validateSelfServiceDestinationSvc } from './destination.service';
 import { validateSelfServiceSessionSvc } from './session.service';
@@ -20,24 +20,6 @@ const PHONE_DIGITS = 10;
 
 function normalizePhone(value: string): string {
   return value.trim().replace(/[()\-\s]/g, '');
-}
-
-async function rateLimitPublicSubmission(phone: string, ip: string | null) {
-  const cache = getCacheStore();
-  const phoneCount = await cache.incr(`rl:self-service-draft:phone:${phone}`, 24 * 60 * 60);
-  if (phoneCount > 50) {
-    throw TooManyRequests(
-      'Too many self-service submissions from this phone today. Please try again later.',
-    );
-  }
-  if (ip) {
-    const ipCount = await cache.incr(`rl:self-service-draft:ip:${ip}`, 24 * 60 * 60);
-    if (ipCount > 200) {
-      throw TooManyRequests(
-        'Too many self-service submissions from this network today. Please try again later.',
-      );
-    }
-  }
 }
 
 export async function getSelfServiceBranchInfoSvc(input: {
@@ -84,7 +66,7 @@ export async function submitSelfServiceDraftSvc(input: PublicDraftSubmission) {
   const receiverPhone2 = input.receiver.phone2 ? normalizePhone(input.receiver.phone2) : null;
   const parcelContent = input.parcelContent.trim();
 
-  if (!senderFullname || senderPhone.length !== PHONE_DIGITS) {
+  if (!senderFullname || !/^\d{10}$/.test(senderPhone)) {
     throw BadRequest(`A valid sender name and ${PHONE_DIGITS}-digit phone number are required`);
   }
   if (!receiverFullname || receiverPhone.length !== PHONE_DIGITS) {
@@ -128,7 +110,8 @@ export async function submitSelfServiceDraftSvc(input: PublicDraftSubmission) {
   const now = Date.now();
   return persistPublicDraft({
     fingerprint,
-    beforeCreate: () => rateLimitPublicSubmission(senderPhone, input.requestIp ?? null),
+    applyQuota: (tx) =>
+      applySelfServiceSubmissionQuota(tx, branch.companyId, senderPhone, input.requestIp ?? null),
     sessionToken: input.sessionToken,
     branchName: branch.name,
     values: {
