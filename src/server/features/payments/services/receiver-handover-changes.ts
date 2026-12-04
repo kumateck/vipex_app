@@ -39,5 +39,6 @@ export async function waitForReceiverHandoverChange(
       signal?.addEventListener('abort', finish, { once: true });
     });
   }
-  return { revision: revision() };
+  const current = revision();
+  return { revision: current, changed: since !== current };
 }

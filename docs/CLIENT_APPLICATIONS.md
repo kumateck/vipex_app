@@ -138,6 +138,24 @@ Desktop update feeds are public to installed clients but reveal only the release
 - Preserve safe form state when a request fails.
 - Retrying must not duplicate parcel creation, payment, completion, or transfer acknowledgement.
 - Real-time disconnection must fall back to an explicit refresh or polling path where required.
+- Shared web and Electron DataTables show the loading skeleton only when they have no rows. During
+  a background refresh, rows already shown stay visible and a small **Updating…** badge appears in
+  the table corner, with `aria-busy` set. Screens that keep previous rows during a page change
+  show the badge over the old page until the new one arrives. Screens that clear rows for new
+  arguments still show the skeleton.
+- Parcel searches with more than 1,000 matches show the total as **1,000+** and the pager as
+  **Page x of y+** on web and Electron (shared DataTable pagination, Receiver Cashier awaiting
+  pickup notice, Shelf Pickup Reassignment and Delivery Reversal). The server sets
+  `meta.totalRecordsIsLowerBound`; current mobile builds ignore it and show 1,000 as the total.
+- Live signature lists keep their records through failed background refreshes. On web, Electron
+  and mobile, the receiver signature list, receiver handover dialog and mobile multiple-parcel
+  signature list show a refresh error only when nothing has loaded or after three consecutive
+  failures. Retries back off from 3 to 6, 12, 24 and then 30 seconds. The web multiple-parcel list
+  keeps its 4-second poll and shows an error only when it has no rows.
+- QA: open Receiver Cashier with records, then block the API for one or two refreshes. Records
+  stay visible without a **Retrying…** message. Keep it blocked for three refreshes and verify
+  the message appears, then restore the API and verify that it clears. Automated:
+  `tests/utils/refresh-backoff.spec.ts` and `tests/utils/datatable-refresh-loading.spec.tsx`.
 - Update download failure must not prevent use of the currently installed compatible version unless the release is explicitly mandatory.
 
 ## Release Verification

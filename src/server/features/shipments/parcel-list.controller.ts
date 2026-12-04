@@ -34,7 +34,7 @@ export async function listParcelsCtrl(
   }>,
 ): Promise<PaginatedResponseDto<unknown>> {
   const pagination = normalizePagination(q, { pageSize: 20, maxPageSize: 200 });
-  const { data, totalRecords } = await listParcelsSvc({
+  const { data, totalRecords, totalRecordsIsLowerBound } = await listParcelsSvc({
     limit: pagination.pageSize,
     offset: pagination.offset,
     companyId: q.filters?.companyId ?? null,
@@ -86,6 +86,7 @@ export async function listParcelsCtrl(
     })),
     meta: buildPaginationMeta({
       totalRecords,
+      totalRecordsIsLowerBound,
       page: pagination.page,
       pageSize: pagination.pageSize,
     }),

@@ -2,14 +2,17 @@ import { api } from '@/services/api';
 import type {
   ReceiverCashierSignature,
   ReceiverHandoverListQuery,
-  ReceiverHandoverPage,
+  ReceiverHandoverWatchResult,
 } from '@/shared/shipments/receiver-cashier-signature';
 
 type HandoverKey = { parcelId: string; handoverId: string };
 
 const receiverHandoversApi = api.injectEndpoints({
   endpoints: (builder) => ({
-    watchReceiverHandovers: builder.mutation<ReceiverHandoverPage, ReceiverHandoverListQuery>({
+    watchReceiverHandovers: builder.mutation<
+      ReceiverHandoverWatchResult,
+      ReceiverHandoverListQuery
+    >({
       query: (params) => ({ url: '/payments/receiver-handovers', params }),
     }),
     getReceiverHandoverPreview: builder.query<

@@ -333,6 +333,17 @@ results for active tickets only when the branch uses pickup queues. QA: compare 
 with queues enabled and one with queues disabled, then search for parcels with an active ticket,
 only an ended ticket, and no ticket.
 
+Shelf Picker Update, the Pickup Queue Board and mobile queue screens reload after live queue
+changes. Bursts of changes produce one reload, and at least two seconds separate the end of one
+reload from the start of the next. Previously a busy branch could keep Shelf Picker Update
+reloading back-to-back, with a heavy list query each time. On web and Electron, the
+loading skeleton shows only on first load and after a page, page-size or search change.
+Background live reloads update rows in place. A response that arrives after a newer one is
+discarded. QA: leave Shelf Picker Update open while another device calls and completes several
+tickets at the same branch. Verify that the table stays visible without flashing, that requests
+are at least two seconds apart, and that the final state appears within a few seconds.
+Automated scheduler coverage: `tests/utils/pickup-queue-refresh-scheduler.spec.ts`.
+
 On **Shelf Picker Update**, typing in the search field changes only the draft text; it no longer
 fetches parcels or staff on each keystroke. Pressing **Search** commits the trimmed term and
 loads the matching parcel list. Pagination keeps that submitted term, and pressing **Search**
@@ -1271,6 +1282,12 @@ Arrival**, select **Receive at Source**, and scan or enter the parcel’s return
 Handover** shows which queue has the parcel. Staff can review the original booking and open
 reconciliation by booking code if they have the relevant grant.
 
+For a return with an amount due, staff with `CanCreateReceiverPayments` can select **Open in
+Receiver Cashier** from **Awaiting Handover**. The link opens **Sender Returns** with the original
+booking code already searched. Cashiers can also search that tab directly under their source branch.
+The list refreshes when opened, when the app regains focus or reconnects, and when staff submit
+the same search again.
+
 | Amount still due at source                  | Staff action when the original sender collects                                                                                 |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Fully paid and no return fee                | **Waiting for Pickup → Sender Returns**. Verify the original sender’s identity, capture their signature, and confirm handover. |
@@ -1294,6 +1311,11 @@ Historical deliveries without handover evidence remain available through parcel 
 QA: Run all four payment cases, including a partially paid transport balance. Verify
 wrong-branch arrival, wrong return tag, missing arrival, stale balances, wrong sender,
 missing signature, open reconciliation and a missing cashier session block the action.
+Use a second cashier session in the browser or desktop app to search for a return with an amount
+due before arrival. Record arrival on another terminal, repeat the same search, then open the
+direct link from **Awaiting Handover**. Check that both paths show the same booking and amount.
+Verify the link is hidden without `CanCreateReceiverPayments` and the list is empty at the
+original destination branch.
 Confirm twice concurrently and verify one completion, one posting per applicable charge,
 one audit trail, and the same booking and tracking identifiers. Check the completing
 cashier’s sales and closeout. Compare original destination flows and confirm source
@@ -1699,8 +1721,24 @@ behavior:
   the backend to establish connections with this setting; a frontend/mobile update alone does
   not apply it. No migration is needed.
 - The row query and the count query run in parallel.
-- The count query joins customers for search, consignment tables for consignment filters, and
-  pickup queues for queue and picker filters. The queue join returns at most one row per parcel.
+- Search reads only the parcel row (`parcelSearchCondition`, December 2026). Name terms match
+  the trimmed snapshot when it is not blank, otherwise the linked customer through an ID
+  subquery; phone terms match linked customer IDs whose primary or secondary phone matches.
+  Neither the row query nor the count joins three customer records to filter. Results are the
+  same set the joined search returned; `tests/server/parcel-list-search-equivalence.spec.ts`
+  compares both over blank, whitespace, null, `%`, `_` and phone cases.
+- **Search totals stop at 1,000.** When `search` is present, the count stops after
+  `max(1000, offset + limit)` matches. If more exist, `totalRecords` is that bound and the
+  response meta adds `totalRecordsIsLowerBound: true`; screens show "1,000+" (and "Page x of
+  y+"). A page past 1,000 still counts far enough to be reachable, and `hasNextPage` stays true
+  while more matches may exist. Lists without a search keep their exact total. Users narrow a
+  broad search with a code, phone or full name instead of paging through thousands of matches.
+- Optional trigram indexes for search are staged in `ops/performance/` and are not applied by
+  migrations; see the [deployment plan](performance/12-production-deployment-plan.md#parcel-search-trigram-indexes-staged-rollout).
+  They change speed only, not results. Once all of them are valid, the API switches search to
+  an index-friendly form within five minutes; `PARCEL_SEARCH_TRIGRAM=0` keeps the original form.
+- The count query joins consignment tables for consignment filters and pickup queues for queue
+  and picker filters. The queue join returns at most one row per parcel.
 - When a filter needs the company's storage policy, the list loads it once and reuses it for the
   storage snapshot.
 - Migration `0083_parcel_search_indexes` adds `parcels (company_id, destination_id, status)`
@@ -1725,6 +1763,12 @@ list; enter an invalid date and confirm the validation message.
 QA: search a booking code, phone and name on Waiting for Pickup and Receiver Cashier at a busy
 branch and confirm results in under 2 s with an unchanged result count; page through results
 and confirm the total and page count stay consistent.
+QA (search cap): search a common word such as a frequent first name at a busy branch on Super
+Search, Receiver Cashier, Shelf Pickup Reassignment and Delivery Reversal; confirm the total reads
+"1,000+" and the pager reads "Page 1 of 50+"; go to the next pages and confirm rows keep
+loading. Search a rare name with fewer than 1,000 matches and confirm the exact total without
+"+". Clear the search and confirm the unfiltered list shows its exact total. Older mobile builds
+ignore the flag and show 1,000 as the total.
 
 For reconciliation, test booking-code searches for both source-branch and destination-branch
 matches and linked duplicate searches. Confirm the correct saved parcel/amounts are returned

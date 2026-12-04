@@ -8,13 +8,16 @@ import {
   useReceiveSenderReturnMutation,
 } from '../services/sender-returns.api';
 
-export function useSenderReturns(view: SenderReturnView) {
+export function useSenderReturns(view: SenderReturnView, initialSearch: string) {
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [selected, setSelected] = useState<SenderReturnRow | null>(null);
   const [receipt, setReceipt] = useState<{ id: string; duplicate: boolean } | null>(null);
-  const query = useListSenderReturnsQuery({ view, page, search });
+  const query = useListSenderReturnsQuery(
+    { view, page, search },
+    { refetchOnMountOrArgChange: true, refetchOnFocus: true, refetchOnReconnect: true },
+  );
   const [receive, receiving] = useReceiveSenderReturnMutation();
   const [deliver, delivering] = useDeliverSenderReturnMutation();
   const busy = receiving.isLoading || delivering.isLoading;
@@ -61,7 +64,12 @@ export function useSenderReturns(view: SenderReturnView) {
     setReceipt,
     submit,
     search: () => {
-      setSearch(searchInput.trim());
+      const term = searchInput.trim();
+      if (page === 1 && term === search) {
+        void query.refetch();
+        return;
+      }
+      setSearch(term);
       setPage(1);
     },
   };

@@ -7,7 +7,21 @@ const requests: unknown[] = [];
 const cancels: unknown[] = [];
 const resolved = <T,>(value: T) => ({ unwrap: async () => value });
 
+const idleQuery = () => ({
+  currentData: undefined,
+  isFetching: false,
+  isError: false,
+  refetch: () => resolved(undefined),
+});
+const idleMutation = () => [async () => undefined, { isLoading: false }];
+
+// Bun module mocks are process-wide, so stub every export other test files may import.
 mock.module('@/features/operations/parcel-batch-handover/services', () => ({
+  useListBatchSignaturesQuery: idleQuery,
+  useConfirmBatchHandoverMutation: idleMutation,
+  useRequestBatchOtpMutation: idleMutation,
+  useSearchBatchParcelsMutation: idleMutation,
+  useVerifyBatchOtpMutation: idleMutation,
   useGetBatchSignatureQuery: () => ({
     currentData: undefined,
     isFetching: false,

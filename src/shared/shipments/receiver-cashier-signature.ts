@@ -30,12 +30,16 @@ export type ReceiverHandoverListQuery = Partial<ReceiverHandoverWatchKey> & {
   after?: string;
   search?: string;
   since?: string;
+  /** `1` lets the server answer an unchanged `since` revision without re-reading the list. */
+  ifChanged?: '1';
 };
 export type ReceiverHandoverPage = {
   rows: PendingReceiverHandoverRow[];
   next: string | null;
   revision: string;
 };
+export type ReceiverHandoverUnchanged = { unchanged: true; revision: string };
+export type ReceiverHandoverWatchResult = ReceiverHandoverPage | ReceiverHandoverUnchanged;
 
 export function isReceiverCashierSignature(signature: ReceiverCashierSignature) {
   if (signature.source === 'touchscreen')
