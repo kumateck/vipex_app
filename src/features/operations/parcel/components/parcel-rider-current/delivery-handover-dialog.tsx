@@ -81,6 +81,7 @@ export function DeliveryHandoverDialog({
   onConfirm,
   otp,
 }: DeliveryHandoverDialogProps) {
+  const otpRequired = selected?.requirePickupOtp ?? true;
   return (
     <Dialog open={Boolean(selected)} onOpenChange={(open) => (!open ? onClose() : null)}>
       <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
@@ -252,11 +253,17 @@ export function DeliveryHandoverDialog({
               ) : null}
             </div>
 
-            <RiderDeliveryOtpFields otp={otp} />
-            {otp.token ? (
+            {otpRequired ? (
+              <RiderDeliveryOtpFields otp={otp} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Receiver OTP is disabled for this branch. Capture the receiver's signature.
+              </p>
+            )}
+            {!otpRequired || otp.token ? (
               <div className="space-y-2">
                 <Label>Receiver Signature</Label>
-                <ReactSignature key={otp.token} onChange={onSignatureImageChange} />
+                <ReactSignature key={otp.token ?? 'no-otp'} onChange={onSignatureImageChange} />
               </div>
             ) : null}
           </div>
@@ -267,7 +274,7 @@ export function DeliveryHandoverDialog({
           </Button>
           <Button
             onClick={() => void onConfirm()}
-            disabled={isConfirming || isUploadingSignature || !otp.token}
+            disabled={isConfirming || isUploadingSignature || (otpRequired && !otp.token)}
           >
             {isUploadingSignature
               ? 'Uploading Signature...'

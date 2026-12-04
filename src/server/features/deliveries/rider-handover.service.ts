@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { parcels } from '@/db/schemas';
+import { branches, parcels } from '@/db/schemas';
 import { db } from '@/db/config';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { getParcelRepo, updateParcelRepo } from '@/server/features/shipments/parcels.repository';
@@ -19,7 +19,8 @@ export type RiderHandoverInput = {
   parcelId: string;
   riderUserId: string;
   signatureImage: string;
-  receiverOtpVerificationToken: string;
+  /** Required only when the destination branch requires pickup OTP. */
+  receiverOtpVerificationToken?: string | null;
   principalAmountCedis?: number | string | null;
   deliveryFeeAmountCedis?: number | string | null;
   secondReceiverId?: string | null;
@@ -63,15 +64,26 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       input.secondReceiverId,
       target,
     );
-    const verified = await assertReceiverOtpVerifiedSvc(
-      {
-        parcelId: input.parcelId,
-        targetReceiver: target,
-        verificationToken: input.receiverOtpVerificationToken,
-        deliveryRiderId: input.riderUserId,
-      },
-      tx,
-    );
+    // Doorstep handover follows the destination branch's pickup OTP setting, like office pickup.
+    const [branch] = await tx
+      .select({ requirePickupOtp: branches.requirePickupOtp })
+      .from(branches)
+      .where(eq(branches.id, parcel.destinationId));
+    const otpRequired = branch?.requirePickupOtp ?? true;
+    let verified: { id: string } | null = null;
+    if (otpRequired) {
+      if (!input.receiverOtpVerificationToken)
+        throw BadRequest('Verify the receiver OTP before handover');
+      verified = await assertReceiverOtpVerifiedSvc(
+        {
+          parcelId: input.parcelId,
+          targetReceiver: target,
+          verificationToken: input.receiverOtpVerificationToken,
+          deliveryRiderId: input.riderUserId,
+        },
+        tx,
+      );
+    }
     const secondReceiverChanged = Boolean(
       secondReceiver && secondReceiver.id !== parcel.secondReceiverId,
     );
@@ -139,7 +151,7 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       tx,
     );
 
-    await consumeReceiverOtpTokenSvc(verified.id, tx);
+    if (verified) await consumeReceiverOtpTokenSvc(verified.id, tx);
     await auditRiderSecondReceiver(tx, parcel, input.riderUserId, secondReceiver, target);
     return { id: delivery.id };
   });

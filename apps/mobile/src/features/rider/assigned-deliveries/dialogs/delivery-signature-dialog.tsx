@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -30,6 +31,7 @@ type Props = {
 export function DeliverySignatureDialog(props: Props) {
   const { theme } = useAppearance();
   const form = useDeliveryHandoverForm(props.delivery, props.busy, props.onConfirm);
+  const [signing, setSigning] = useState(false);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
@@ -66,6 +68,7 @@ export function DeliverySignatureDialog(props: Props) {
           </View>
 
           <ScrollView
+            scrollEnabled={!signing}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
@@ -81,20 +84,32 @@ export function DeliverySignatureDialog(props: Props) {
               onPrincipalChange={form.setPrincipal}
               onDeliveryFeeChange={form.setDeliveryFee}
             />
-            <RiderDeliveryOtpFields
-              otp={form.otp}
-              disabled={props.busy || Boolean(form.receiver.error)}
-              telephone={
-                form.receiver.target === 'second'
-                  ? form.receiver.secondPhone
-                  : form.receiver.mainPhone
-              }
-            />
-            {form.otp.token ? (
+            {form.otpRequired ? (
+              <RiderDeliveryOtpFields
+                otp={form.otp}
+                disabled={props.busy || Boolean(form.receiver.error)}
+                telephone={
+                  form.receiver.target === 'second'
+                    ? form.receiver.secondPhone
+                    : form.receiver.mainPhone
+                }
+              />
+            ) : (
+              <View style={[styles.notice, { borderColor: theme.colors.warning }]}>
+                <Text style={[styles.noticeTitle, { color: theme.colors.text }]}>
+                  Receiver OTP is disabled for this branch
+                </Text>
+                <Text style={[styles.noticeHint, { color: theme.colors.textSubtle }]}>
+                  Capture the receiver's signature to confirm handover.
+                </Text>
+              </View>
+            )}
+            {form.canSign ? (
               <CustomerSignaturePad
                 key={form.signatureKey}
                 disabled={props.busy}
                 onChange={form.setSignatureImage}
+                onSigningChange={setSigning}
               />
             ) : null}
             {!form.amountsValid ? (
@@ -159,6 +174,9 @@ const styles = StyleSheet.create({
   close: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   content: { gap: mobileSpacing.lg, paddingBottom: mobileSpacing.xs },
   error: { ...mobileTextStyles.footnote, fontWeight: '600' },
+  notice: { borderWidth: 1, borderRadius: mobileRadius.md, padding: mobileSpacing.md, gap: 2 },
+  noticeTitle: { ...mobileTextStyles.subhead, fontWeight: '700' },
+  noticeHint: { ...mobileTextStyles.caption1 },
   actions: { flexDirection: 'row', gap: mobileSpacing.sm },
   actionSecondary: { flex: 0.7 },
   actionPrimary: { flex: 1.3 },
