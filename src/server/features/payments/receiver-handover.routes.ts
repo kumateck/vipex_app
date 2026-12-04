@@ -34,13 +34,12 @@ export const receiverHandoverRoutes = new Elysia({ name: 'receiver-handovers' })
     '/receiver-handovers',
     async ({ user, query, request, set }) => {
       const branch = scope(user as AuthUser);
-      const { ifChanged, since, ...listQuery } = query;
-      const { revision, changed } = await waitForReceiverHandoverChange(
-        branch,
-        since,
-        request.signal,
-        Boolean(query.parcelId && query.handoverId),
-      );
+      const { ifChanged, since, wait, ...listQuery } = query;
+      const { revision, changed } = await waitForReceiverHandoverChange(branch, since, {
+        signal: request.signal,
+        exactHandover: Boolean(query.parcelId && query.handoverId),
+        wait: wait !== '0',
+      });
       set.headers['cache-control'] = 'no-store';
       // Opted-in clients keep their current page until a change or the database recheck.
       if (ifChanged && !changed) return { unchanged: true as const, revision };
@@ -56,6 +55,7 @@ export const receiverHandoverRoutes = new Elysia({ name: 'receiver-handovers' })
         search: t.Optional(t.String({ maxLength: 100 })),
         since: t.Optional(t.String({ maxLength: 80 })),
         ifChanged: t.Optional(t.Literal('1')),
+        wait: t.Optional(t.Literal('0')),
       }),
     },
   )

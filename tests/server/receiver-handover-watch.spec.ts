@@ -41,8 +41,18 @@ test('finds a saved signature even when the watching API process was not notifie
     expect(list.rows).toMatchObject([unsigned]);
     dialogQuery.set('since', dialog.revision);
     dialogQuery.set('ifChanged', '1');
+    dialogQuery.set('wait', '0');
     listQuery.set('since', list.revision);
     listQuery.set('ifChanged', '1');
+    listQuery.set('wait', '0');
+
+    // A quiet short poll must complete before the legacy four-second wait, with no full page.
+    const deadline = AbortSignal.timeout(2_000);
+    expect(await watch(dialogQuery, deadline)).toEqual({
+      unchanged: true,
+      revision: dialog.revision,
+    });
+    expect(deadline.aborted).toBe(false);
 
     const [saved] = await db
       .select({ pending: parcels.pendingReceiverHandover })
@@ -77,22 +87,20 @@ test('finds a saved signature even when the watching API process was not notifie
       .where(eq(parcels.id, parcel.id));
 
     const signed = { ...unsigned, signedAt };
-    expect(await watch(dialogQuery)).toMatchObject({ rows: [signed] });
-    expect(
-      await get(`/receiver-handovers/${parcel.id}/signature`, new URLSearchParams({ handoverId })),
-    ).toEqual({ signatureImage, signedAt });
-    expect(await watch(listQuery, AbortSignal.abort())).toEqual({
-      unchanged: true,
-      revision: list.revision,
-    });
-
-    // Advance the list's reconciliation deadline without extending the test by another wait.
-    const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + 15_000);
+    expect(await watch(listQuery)).toEqual({ unchanged: true, revision: list.revision });
+    const now = Date.now();
+    const clock = spyOn(Date, 'now').mockReturnValue(now + 4_000);
     try {
+      expect(await watch(dialogQuery)).toMatchObject({ rows: [signed] });
+      expect(await watch(listQuery)).toEqual({ unchanged: true, revision: list.revision });
+      clock.mockReturnValue(now + 15_000);
       expect(await watch(listQuery)).toMatchObject({ rows: [signed] });
     } finally {
       clock.mockRestore();
     }
+    expect(
+      await get(`/receiver-handovers/${parcel.id}/signature`, new URLSearchParams({ handoverId })),
+    ).toEqual({ signatureImage, signedAt });
   } finally {
     await fixture.cleanup();
   }

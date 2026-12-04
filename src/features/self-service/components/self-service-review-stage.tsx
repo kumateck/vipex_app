@@ -19,6 +19,7 @@ type SelfServiceReviewStageProps = {
   onNext: () => void;
   onEdit: (stage: SelfServiceStage) => void;
   isSubmitting: boolean;
+  quotaMessage?: string;
 };
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
@@ -66,6 +67,7 @@ export function SelfServiceReviewStage({
   onNext,
   onEdit,
   isSubmitting,
+  quotaMessage,
 }: SelfServiceReviewStageProps) {
   const values = useWatch({ control });
   const destinationBranchId = sanitizeString(values.destinationBranchId);
@@ -112,6 +114,11 @@ export function SelfServiceReviewStage({
         </ReviewSection>
 
         <SelfServiceTermsConsent control={control} />
+        {quotaMessage ? (
+          <p role="alert" className="text-sm text-[#ff9ca1]">
+            {quotaMessage}
+          </p>
+        ) : null}
       </div>
     </SelfServiceStageShell>
   );

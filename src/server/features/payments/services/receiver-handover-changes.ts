@@ -24,8 +24,15 @@ export function signalReceiverHandoverChange(scope: Scope) {
 export async function waitForReceiverHandoverChange(
   scope: Scope,
   since?: string,
-  signal?: AbortSignal,
-  exactHandover = false,
+  {
+    signal,
+    exactHandover = false,
+    wait = true,
+  }: {
+    signal?: AbortSignal;
+    exactHandover?: boolean;
+    wait?: boolean;
+  } = {},
 ) {
   const state = branchChanges(scope);
   const revisionPrefix = () => `${bootId}:${state.version}:`;
@@ -36,7 +43,7 @@ export async function waitForReceiverHandoverChange(
   const recheckAt = readAt + recheckAfter;
   const matches = Number.isSafeInteger(readAt) && readAt > 0 && readAt <= startedAt;
 
-  if (matches && recheckAt > startedAt && !signal?.aborted) {
+  if (wait && matches && recheckAt > startedAt && !signal?.aborted) {
     await new Promise<void>((resolve) => {
       const finish = () => {
         clearTimeout(timer);

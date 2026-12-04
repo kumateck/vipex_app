@@ -36,6 +36,7 @@ export type SubmitSelfServiceDraftResponse = {
   draftId: string;
   expiresAt: string;
   bookingsCompleted: number;
+  bookingCooldownUntil?: string;
   nextSession: SelfServiceSession | null;
 };
 

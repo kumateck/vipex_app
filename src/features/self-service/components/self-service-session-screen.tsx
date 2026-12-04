@@ -14,7 +14,7 @@ const COPY = {
   limit: {
     title: 'Scan the QR code again',
     description:
-      'You have used all 10 bookings for this scan. Scan the branch QR code again to start a new set.',
+      'You have used all 10 bookings for this scan. If your phone number reached its limit, wait 15 minutes before scanning the branch QR code again.',
   },
   expired: {
     title: 'Start a new booking',

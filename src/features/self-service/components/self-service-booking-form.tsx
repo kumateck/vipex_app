@@ -37,8 +37,17 @@ export function SelfServiceBookingForm({
 }: SelfServiceBookingFormProps) {
   const prefersReducedMotion = useReducedMotion();
   const flowRootRef = useRef<HTMLDivElement>(null);
-  const { form, stage, direction, goNext, goBack, goToStage, isSubmitting, submission } =
-    useSelfServiceGuidedFlow(branchId, sessionToken, onSessionConsumed, onSessionExpired);
+  const {
+    form,
+    stage,
+    direction,
+    goNext,
+    goBack,
+    goToStage,
+    isSubmitting,
+    submission,
+    quotaMessage,
+  } = useSelfServiceGuidedFlow(branchId, sessionToken, onSessionConsumed, onSessionExpired);
 
   useEffect(() => {
     const scrollContainer = flowRootRef.current?.closest<HTMLElement>(
@@ -53,6 +62,7 @@ export function SelfServiceBookingForm({
         branchName={branchName}
         bookingsCompleted={submission.bookingsCompleted}
         bookingCode={submission.draftId}
+        bookingCooldownUntil={submission.bookingCooldownUntil}
         onNewBooking={submission.nextSession ? onNewBooking : undefined}
       />
     );
@@ -117,6 +127,7 @@ export function SelfServiceBookingForm({
                   onNext={goNext}
                   onEdit={goToStage}
                   isSubmitting={isSubmitting}
+                  quotaMessage={quotaMessage}
                 />
               ) : null}
             </m.div>

@@ -6,6 +6,7 @@ type SelfServiceSuccessScreenProps = {
   branchName: string;
   bookingsCompleted: number;
   bookingCode?: string;
+  bookingCooldownUntil?: string;
   onNewBooking?: () => void;
 };
 
@@ -13,6 +14,7 @@ export function SelfServiceSuccessScreen({
   branchName,
   bookingsCompleted,
   bookingCode,
+  bookingCooldownUntil,
   onNewBooking,
 }: SelfServiceSuccessScreenProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -63,7 +65,9 @@ export function SelfServiceSuccessScreen({
           ) : (
             <div className="mt-8 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white/65">
               <QrCode className="size-4 shrink-0 text-[#ff7279]" />
-              Scan the branch QR code again to start a new set of bookings.
+              {bookingCooldownUntil
+                ? 'This phone number has reached the booking limit. Wait 15 minutes from booking 10, then scan the branch QR code again.'
+                : 'Scan the branch QR code again to start a new set of bookings.'}
             </div>
           )}
         </div>

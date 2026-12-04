@@ -26,12 +26,17 @@ export type PendingReceiverHandoverRow = ParcelHandoverNoteIndicator &
   };
 
 export type ReceiverHandoverWatchKey = { parcelId: string; handoverId?: string };
+export const RECEIVER_HANDOVER_DIALOG_POLL_MS = 4_000;
+export const RECEIVER_HANDOVER_LIST_POLL_MS = 7_500;
+
 export type ReceiverHandoverListQuery = Partial<ReceiverHandoverWatchKey> & {
   after?: string;
   search?: string;
   since?: string;
   /** `1` lets the server answer an unchanged `since` revision without re-reading the list. */
   ifChanged?: '1';
+  /** `0` returns the current result without waiting for a future change. */
+  wait?: '0';
 };
 export type ReceiverHandoverPage = {
   rows: PendingReceiverHandoverRow[];

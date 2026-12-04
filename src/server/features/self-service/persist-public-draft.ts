@@ -12,7 +12,9 @@ import {
 export async function persistPublicDraft(input: {
   sessionToken: string;
   fingerprint: string;
-  beforeCreate?: () => Promise<void>;
+  applyQuota?: (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ) => Promise<string | undefined>;
   branchName: string;
   values: Parameters<typeof createSelfServiceDraftRepo>[0];
 }): Promise<PublicDraftResult> {
@@ -26,18 +28,21 @@ export async function persistPublicDraft(input: {
         },
         tx,
       );
-      await input.beforeCreate?.();
+      const bookingCooldownUntil = await input.applyQuota?.(tx);
       // A draft may only be inserted after this request wins token consumption.
       const created = await createSelfServiceDraftRepo(
         { ...input.values, branchId: consumed.branchId },
         tx,
       );
       if (!created) throw Conflict('Unable to submit your booking right now. Please retry.');
-      const nextSession = await continueSelfServiceSessionSvc(consumed, cache, input.sessionToken);
+      const nextSession = bookingCooldownUntil
+        ? null
+        : await continueSelfServiceSessionSvc(consumed, cache, input.sessionToken);
       const result = {
         draftId: created.id,
         expiresAt: created.expiresAt.toISOString(),
         bookingsCompleted: consumed.bookingNumber,
+        ...(bookingCooldownUntil ? { bookingCooldownUntil } : {}),
         nextSession: nextSession ? { ...nextSession, branchName: input.branchName } : null,
       };
       await saveSubmissionReceipt(
