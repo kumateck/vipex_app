@@ -34,6 +34,7 @@ export async function listReceiverHandovers(
       id: parcels.id,
       handoverId: sql<string>`${parcels.pendingReceiverHandover}->>'id'`,
       bookingCode: parcels.bookingCode,
+      callSender: parcels.callSender,
       ...handoverNoteProjection,
       trackingCode: parcels.trackingCode,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,

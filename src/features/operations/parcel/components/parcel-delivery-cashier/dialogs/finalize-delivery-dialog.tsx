@@ -1,4 +1,5 @@
 import { DeliveryFeeEditButton } from '@/features/operations/delivery-fee';
+import { CallSenderBadge } from '../../call-sender-badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -92,7 +93,10 @@ export function FinalizeDeliveryDialog({
           <div className="text-sm">
             <strong>Receiver:</strong>
             <div className="mt-1 leading-tight">
-              <div>{parcel?.receiverName ?? '-'}</div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span>{parcel?.receiverName ?? '-'}</span>
+                <CallSenderBadge callSender={parcel?.callSender} />
+              </div>
               <div className="text-xs text-muted-foreground">
                 {formatPhones(parcel?.receiverPhone, parcel?.receiverPhone2)}
               </div>

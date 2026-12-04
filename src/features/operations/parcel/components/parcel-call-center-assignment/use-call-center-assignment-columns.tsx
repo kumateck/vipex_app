@@ -87,7 +87,7 @@ export function useCallCenterAssignmentColumns({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 font-medium">
             {row.original.receiverName ?? '-'}
-            {row.original.callSender ? <CallSenderBadge /> : null}
+            <CallSenderBadge callSender={row.original.callSender} />
             {row.original.homeDeliveryRequested ? <strong>Home delivery</strong> : null}
           </div>
           <div className="text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
@@ -32,6 +33,7 @@ export function ConsignmentReceivingChecklist({
                 <div className="leading-tight">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium">{item.bookingCode}</p>
+                    <CallSenderBadge callSender={item.callSender} />
                     <ParcelHandoverNoteAction
                       parcelId={item.parcelId}
                       hasHandoverNote={item.hasHandoverNote}

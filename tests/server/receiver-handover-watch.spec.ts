@@ -13,6 +13,7 @@ test('finds a saved signature even when the watching API process was not notifie
   const fixture = await createReceiverCashierSignatureFixture();
   try {
     const { parcel, payment } = await fixture.setup();
+    await db.update(parcels).set({ callSender: true }).where(eq(parcels.id, parcel.id));
     const { handoverId } = await collectReceiverPaymentAndDeliverSvc(payment);
     if (!handoverId) throw new Error('Expected a signature request');
     const token = await createTestAccessToken({
@@ -36,7 +37,7 @@ test('finds a saved signature even when the watching API process was not notifie
     const dialogQuery = new URLSearchParams({ parcelId: parcel.id, handoverId });
     const listQuery = new URLSearchParams({ search: parcel.trackingCode });
     const [dialog, list] = await Promise.all([watch(dialogQuery), watch(listQuery)]);
-    const unsigned = { id: parcel.id, handoverId, signedAt: null };
+    const unsigned = { id: parcel.id, handoverId, signedAt: null, callSender: true };
     expect(dialog.rows).toMatchObject([unsigned]);
     expect(list.rows).toMatchObject([unsigned]);
     dialogQuery.set('since', dialog.revision);

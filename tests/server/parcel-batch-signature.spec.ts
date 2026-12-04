@@ -145,6 +145,7 @@ describe('desktop batch signatures captured on mobile', () => {
   test('rejects wrong scope and stale selection, retains the first capture, and expires the request', async () => {
     const f = await createBatchSignatureFixture(false);
     try {
+      await db.update(parcels).set({ callSender: true }).where(eq(parcels.id, f.rows[1]!.id));
       await expect(
         requestBatchSignature(f.actor, { ...f.input, verificationToken: 'invalid' }),
       ).rejects.toMatchObject({ status: 403 });
@@ -160,9 +161,14 @@ describe('desktop batch signatures captured on mobile', () => {
       expect(
         (await listBatchSignatures({ ...f.reader, workflows: ['receiver-cashier'] }, {})).rows,
       ).toHaveLength(0);
-      expect(
-        (await listBatchSignatures(f.reader, { search: f.rows[1]!.trackingCode })).rows,
-      ).toHaveLength(1);
+      const { rows } = await listBatchSignatures(f.reader, { search: f.rows[1]!.trackingCode });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.parcels).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: f.rows[0]!.id, callSender: false }),
+          expect.objectContaining({ id: f.rows[1]!.id, callSender: true }),
+        ]),
+      );
       await expect(
         captureBatchSignature({ ...f.reader, branchId: 'other' }, capture),
       ).rejects.toMatchObject({ status: 404 });

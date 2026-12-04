@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ export function ReceiverHandoverList({
             className="flex flex-wrap items-center justify-between gap-3 py-3"
           >
             <div className="space-y-0.5">
+              <CallSenderBadge callSender={row.callSender} />
               <p className="font-medium">{row.bookingCode}</p>
               <p className="text-sm">
                 {row.receiverName || 'Receiver'}

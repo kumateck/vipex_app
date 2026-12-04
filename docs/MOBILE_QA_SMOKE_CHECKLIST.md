@@ -308,6 +308,9 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
 9. Customers:
    - Search, inspect read-only, update limited contact fields, and handle duplicate-phone conflict.
 10. Super Search parcel details (see [Parcel details and history](PARCEL_DETAILS.md#clients)):
+    - Search for a saved CS parcel and an unflagged parcel. Verify **CS · Call sender** on the
+      flagged result and details. Compare the same parcel in receiving, pickup, and receiver
+      signatures, and check a batch with one flagged and one unflagged parcel.
     - Open a home-delivered parcel; switch Overview, People, Payments, Delivery, History.
     - Overview: status, rider line and Created By under it; a deleted parcel shows who deleted it
       and why.

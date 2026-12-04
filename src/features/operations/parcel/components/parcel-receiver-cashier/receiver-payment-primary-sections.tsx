@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
@@ -98,6 +99,7 @@ function ParcelSummary({ dialog, parcel }: { dialog: WorkflowDialog; parcel: Sel
       <p>
         <strong>Booking:</strong> {parcel.bookingCode}
       </p>
+      <CallSenderBadge callSender={parcel.callSender} />
       <ParcelPickupOffice parcel={parcel} />
       <p>
         <strong>Receiver:</strong> {parcel.receiverName ?? '-'} ({parcel.receiverPhone ?? '-'})

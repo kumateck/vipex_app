@@ -14,6 +14,7 @@ export type PendingReceiverHandoverRow = ParcelHandoverNoteIndicator &
     handoverId: string;
     trackingCode: string;
     bookingCode: string;
+    callSender?: boolean;
     receiverName: string;
     receiverTelephone: string | null;
     parcelDetails: string;

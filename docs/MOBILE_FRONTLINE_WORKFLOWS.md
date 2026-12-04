@@ -112,6 +112,10 @@ Receiver**. The selected value is saved with the parcel and appears as `CS` on t
 sticker while receiver name and telephone remain visible. Resetting the form clears the switch.
 QA: create with CS on and off, including the receiver-paid print path and sticker retry.
 
+Staff parcel cards and details show **CS · Call sender** for a flagged parcel. Check it in Super
+Search, receiving checklists, Waiting for Pickup, handover and signature requests, call-center
+work, and rider assignments and history. A mixed batch shows the badge on each flagged parcel.
+
 For fully receiver-paid bookings, staff may tick **Complete & print sticker**. A sender or full
 cashier must have an active session, or must have assigned the staff member to that active session
 from web session controls or the mobile cashier dashboard. The server completes the parcel in the

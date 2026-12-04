@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { router, useLocalSearchParams } from '@mobile/navigation/router-compat';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -133,6 +134,7 @@ export function RiderHistoryScreen() {
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Parcel Details</Text>
             <AppStatusChip label={selectedRow.deliveryStatus} />
           </View>
+          <ParcelInstructions callSender={selectedRow.callSender} />
           <View style={styles.detailList}>
             <DetailRow first label="Booking" value={selectedRow.bookingCode} />
             <DetailRow label="Receiver" value={selectedRow.receiverName ?? '-'} />

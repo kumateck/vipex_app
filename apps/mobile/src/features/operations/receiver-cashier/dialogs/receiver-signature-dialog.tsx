@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 import type { BatchSignatureParcel } from '@/shared/shipments/batch-signature-request';
-import { CustomerSignaturePad } from '@mobile/components/courier';
+import { CustomerSignaturePad, ParcelInstructions } from '@mobile/components/courier';
 import { AppButton } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -14,6 +14,7 @@ type Props = {
   trackingCode: string;
   pickup: ParcelReceivingOffice;
   parcels?: BatchSignatureParcel[];
+  callSender?: boolean;
   busy: boolean;
   error: string;
   onClose: () => void;
@@ -25,6 +26,7 @@ export function ReceiverSignatureDialog({
   trackingCode,
   pickup,
   parcels,
+  callSender,
   busy,
   error,
   onClose,
@@ -43,6 +45,7 @@ export function ReceiverSignatureDialog({
           <Text style={[mobileTextStyles.title3, { color: theme.colors.text }]}>
             Signature for {trackingCode}
           </Text>
+          <ParcelInstructions callSender={callSender} />
           <PickupOfficeText
             location={pickup.pickupLocationName}
             office={pickup.receivingOfficeName}
@@ -57,11 +60,7 @@ export function ReceiverSignatureDialog({
               style={{ maxHeight: 140 }}
               data={parcels}
               keyExtractor={(parcel) => parcel.id}
-              renderItem={({ item }) => (
-                <Text style={{ color: theme.colors.text }}>
-                  {item.bookingCode} · {item.trackingCode}
-                </Text>
-              )}
+              renderItem={renderBatchSignatureParcel}
             />
           ) : null}
           <CustomerSignaturePad disabled={busy} onChange={setDrawing} />
@@ -86,6 +85,22 @@ export function ReceiverSignatureDialog({
         </View>
       </View>
     </Modal>
+  );
+}
+
+function renderBatchSignatureParcel({ item }: { item: BatchSignatureParcel }) {
+  return <BatchSignatureParcelRow parcel={item} />;
+}
+
+function BatchSignatureParcelRow({ parcel }: { parcel: BatchSignatureParcel }) {
+  const { theme } = useAppearance();
+  return (
+    <View>
+      <Text style={{ color: theme.colors.text }}>
+        {parcel.bookingCode} · {parcel.trackingCode}
+      </Text>
+      <ParcelInstructions callSender={parcel.callSender} />
+    </View>
   );
 }
 

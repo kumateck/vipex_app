@@ -58,6 +58,7 @@ export function isCompletedStatus(status?: string | null) {
 export function doorstepToParcelRow(row: RiderDoorstepRecord) {
   return {
     bookingCode: row.bookingCode,
+    callSender: row.callSender,
     parcelDetails: row.parcelDetails,
     receiverName: row.receiverName ?? null,
     receiverPhone: row.receiverPhone ?? null,

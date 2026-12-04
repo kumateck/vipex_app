@@ -138,6 +138,7 @@ describe('batch parcel handover', () => {
 
   test('searches only the matched receiver and applies permission to each route', async () => {
     const { ids } = await setup(0);
+    await db.update(parcels).set({ callSender: true }).where(eq(parcels.id, ids[0]!));
     const [other] = await db
       .insert(customers)
       .values({
@@ -152,6 +153,7 @@ describe('batch parcel handover', () => {
       telephone: '+233 24 123 4567',
     });
     expect(result.rows.map(({ id }) => id)).toEqual(ids.slice(0, 2));
+    expect(result.rows.map(({ callSender }) => callSender)).toEqual([true, false]);
     const token = await createTestAccessToken({
       userId: fixture.actor,
       email: `${fixture.actor}@example.test`,

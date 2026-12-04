@@ -50,7 +50,7 @@ export function RiderCurrentTable({
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <p>{row.original.receiverName ?? '-'}</p>
-              {row.original.callSender ? <CallSenderBadge /> : null}
+              <CallSenderBadge callSender={row.original.callSender} />
             </div>
             {row.original.receiverPhone ? (
               <p className="text-xs text-muted-foreground">{row.original.receiverPhone}</p>

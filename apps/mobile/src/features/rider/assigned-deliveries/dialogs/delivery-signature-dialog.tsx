@@ -14,7 +14,7 @@ import { AppButton } from '@mobile/components/ui';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
-import { CustomerSignaturePad } from '@mobile/components/courier';
+import { CustomerSignaturePad, ParcelInstructions } from '@mobile/components/courier';
 import { RiderDeliveryOtpFields } from '../components/assigned-deliveries/rider-delivery-otp-fields';
 import { RiderCollectionFields } from '../components/rider-collection-fields';
 import { RiderThirdPartyFields } from '../components/rider-third-party-fields';
@@ -73,6 +73,7 @@ export function DeliverySignatureDialog(props: Props) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
+            <ParcelInstructions callSender={props.delivery.callSender} />
             <RiderThirdPartyFields
               receiver={form.receiver}
               disabled={props.busy || form.otp.busy}
