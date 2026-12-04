@@ -51,6 +51,17 @@ export function ParcelReturnToSourcePage() {
                 <Button size="sm" variant="outline" onClick={() => setSelected(row.id)}>
                   Review Details
                 </Button>
+                {view === 'received' &&
+                row.principalPsw + row.returnFeePsw > 0 &&
+                permissions?.includes(PermissionKeys.CanCreateReceiverPayments) ? (
+                  <Button size="sm" variant="outline" asChild>
+                    <Link
+                      to={`/parcels/receiver-cashier?senderReturn=${encodeURIComponent(row.bookingCode)}`}
+                    >
+                      Open in Receiver Cashier
+                    </Link>
+                  </Button>
+                ) : null}
                 {permissions?.includes(PermissionKeys.CanReadParcelReconciliation) ? (
                   <Button size="sm" variant="outline" asChild>
                     <Link

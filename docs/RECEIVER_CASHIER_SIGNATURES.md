@@ -68,6 +68,17 @@ requests appear in Receiver signatures even when their principal balance is zero
 has since disabled signature requirements. Search changes reset the pending list to its first
 page. The pending request stays out of the ordinary payment table to prevent a second collection.
 
+The single-parcel list and an open handover dialog wait up to four seconds for a branch change
+and update immediately when one arrives. Web, Desktop and current mobile builds re-read the list
+only after a change. A quiet four-second wait returns an unchanged marker and the screen keeps its
+current page. Older mobile builds still re-read the list after each wait. A failed refresh keeps
+the shown requests. **Unable to refresh signatures. Retrying…** appears only before the first
+page loads or after three consecutive failures. Retries back off from 3 to 30 seconds. The main
+Receiver Cashier table keeps its rows during background refreshes and shows **Updating…** instead
+of the loading skeleton. The change counter is
+held in memory per server process, so a restart or a second process makes clients load the full
+page again.
+
 ### Continue after a delivery reversal or a lost request
 
 **Receiver signatures** lists only parcels with a pending request. A parcel has none when the
@@ -252,6 +263,12 @@ An existing delivery reversal clears the active delivery snapshot.
   ticket if needed, and complete with another authorized cashier. Confirm historical paid requests
   reuse their payments and new requests post exactly once against the final cashier.
 - Automated resumption/search coverage: `tests/server/receiver-handover-resumption.spec.ts`.
+- Leave Receiver signatures open on web or Desktop with no handover activity. Verify that the list
+  stays visible and that API requests every four seconds return `unchanged` without re-reading
+  the list. Then request or sign a handover from another device and verify that the list updates
+  within about a second. Repeat after restarting the server. Automated:
+  `tests/server/receiver-cashier-signatures.service.spec.ts` covers unchanged, opt-out and stale
+  revisions.
 - Confirm a signed handover, reverse the delivery, then search Receiver Cashier by booking code
   and by the second receiver's phone. In the Receiver signatures tab the search shows the
   Awaiting Pickup notice and **Show in Awaiting Pickup** keeps the search. Request a new signature,

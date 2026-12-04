@@ -57,6 +57,14 @@ function UsersTable() {
 }
 ```
 
+## Loading behavior
+
+`loading` shows the skeleton only when `data` is empty. When rows are present, they stay visible
+and an **Updating…** badge appears in the table corner with `aria-busy`. Passing a query's
+`isFetching` therefore no longer hides a loaded table during background refreshes. To show the
+skeleton for new arguments, pass the query's `currentData` rows, which are empty until the new
+arguments load.
+
 ## Client Example
 
 ```tsx

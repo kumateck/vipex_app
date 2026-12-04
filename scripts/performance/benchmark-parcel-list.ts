@@ -4,7 +4,9 @@ import { closeSql, sql } from '@/db/config';
 import { ParcelStatus } from '@/db/schemas';
 import { listParcelsRepo } from '@/server/features/shipments/parcel-repositories/parcel-list.repository';
 import type { ListParcelsParams } from '@/server/features/shipments/parcel-repositories/parcel-repository.types';
+import { parcelSearchMode } from '@/server/features/shipments/parcel-list/parcel-search-index-readiness';
 import { createParcelBenchmarkFixture } from './parcel-benchmark-fixture';
+import { buildSearchIndexes, dropSearchIndexes } from './parcel-search-index-trial';
 
 if (
   process.env.NODE_ENV !== 'test' ||
@@ -93,6 +95,14 @@ try {
     exactReturnTag: { ...base, parcelCode: fixture.returnTag.toLowerCase() },
     nameSearch: { ...base, search: 'Synthetic Dispatch' },
     cashierCollection: { ...base, cashierCollectionRequired: true, storageFeePerDayPsw: 100 },
+    // Super Search shape: the whole company, no branch or status filter.
+    companyNameSearch: {
+      companyId: fixture.companyId,
+      search: 'Synthetic Dispatch',
+      limit: 20,
+      offset: 0,
+    },
+    companyCodeSearch: { companyId: fixture.companyId, search: 'TRACK-4999', limit: 20, offset: 0 },
   };
   async function measure() {
     const results: Record<string, unknown> = {};
@@ -161,6 +171,24 @@ try {
       await sql.unsafe('drop index bench_parcels_destination_queue_order');
     }
   }
+  let searchIndexTrial: Record<string, unknown> | undefined;
+  if (process.env.PERFORMANCE_TRY_SEARCH_INDEXES === '1') {
+    await buildSearchIndexes();
+    try {
+      parcelSearchMode.reset();
+      if ((await parcelSearchMode.resolve()) !== 'indexed') {
+        throw new Error('Search indexes were built but the indexed search was not selected');
+      }
+      const trial = await measure();
+      if (JSON.stringify(baseline.signatures) !== JSON.stringify(trial.signatures)) {
+        throw new Error('Indexed search changed page order or record totals');
+      }
+      searchIndexTrial = trial.results;
+    } finally {
+      await dropSearchIndexes();
+      parcelSearchMode.reset();
+    }
+  }
   console.log(
     JSON.stringify(
       {
@@ -169,6 +197,7 @@ try {
         results: baseline.results,
         candidate,
         candidateIndexBytes,
+        searchIndexTrial,
       },
       null,
       2,

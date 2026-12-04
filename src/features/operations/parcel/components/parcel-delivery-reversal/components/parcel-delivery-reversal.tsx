@@ -1,3 +1,4 @@
+import { formatRecordTotal } from '@/shared/pagination/record-total';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,7 +86,10 @@ export function ParcelDeliveryReversal() {
           )}
         </div>
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>{state.meta?.totalRecords ?? 0} parcels</span>
+          <span>
+            {formatRecordTotal(state.meta?.totalRecords ?? 0, state.meta?.totalRecordsIsLowerBound)}{' '}
+            parcels
+          </span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

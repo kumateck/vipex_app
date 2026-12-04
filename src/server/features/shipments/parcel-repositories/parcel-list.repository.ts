@@ -5,9 +5,11 @@ import {
 } from '../parcel-receiving-office/projection';
 import { createParcelListContext } from '../parcel-list/parcel-list-context';
 import { createParcelListOrder } from '../parcel-list/parcel-list-order';
+import { parcelSearchMode } from '../parcel-list/parcel-search-index-readiness';
 import { handoverNoteProjection } from '../handover-note/projection';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
+import { SEARCH_COUNT_LIMIT } from '@/shared/pagination/record-total';
 import {
   receivingOffices,
   parcels,
@@ -78,6 +80,7 @@ export async function listParcelsRepo(
     settledStoragePsw: number;
   })[];
   totalRecords: number;
+  totalRecordsIsLowerBound: boolean;
 }> {
   const context = createParcelListContext(p);
   const {
@@ -108,14 +111,19 @@ export async function listParcelsRepo(
     paidStoragePsw,
     waivedStoragePsw,
   } = context;
-  const { orderBy, pickupQueueJoin, whereClause } = createParcelListOrder(p, context);
-  let countQuery = executor.select({ c: count() }).from(parcels).$dynamic();
-  if (p.search) {
-    countQuery = countQuery
-      .leftJoin(s, eq(parcels.senderId, s.id))
-      .leftJoin(r, eq(parcels.receiverId, r.id))
-      .leftJoin(sr, eq(parcels.secondReceiverId, sr.id));
-  }
+  const searchMode = p.search ? await parcelSearchMode.resolve() : 'scan';
+  const { orderBy, pickupQueueJoin, whereClause } = createParcelListOrder(
+    p,
+    context,
+    new Date(),
+    searchMode,
+  );
+  // Searches count at most `countLimit` matches; the search condition reads only the parcel row.
+  const countLimit = p.search ? Math.max(SEARCH_COUNT_LIMIT, p.offset + p.limit) : null;
+  let countQuery = executor
+    .select(countLimit ? { c: sql<number>`1` } : { c: count() })
+    .from(parcels)
+    .$dynamic();
   if (p.sentDate || p.consignmentNumber?.trim()) {
     countQuery = countQuery
       .leftJoin(ci, and(eq(ci.parcelId, parcels.id), isNull(ci.removedAt)))
@@ -129,9 +137,12 @@ export async function listParcelsRepo(
   ) {
     countQuery = countQuery.leftJoin(pickupQueues, pickupQueueJoin);
   }
-  const countPromise = countQuery
+  const filteredCount = countQuery
     .leftJoin(deliveries, eq(deliveries.parcelId, parcels.id))
     .where(whereClause);
+  const countPromise = countLimit
+    ? executor.select({ c: count() }).from(filteredCount.limit(countLimit + 1).as('search_matches'))
+    : filteredCount;
   const rowsPromise = executor
     .select({
       id: parcels.id,
@@ -276,6 +287,11 @@ export async function listParcelsRepo(
     .limit(p.limit)
     .offset(p.offset);
   const [[countRow], rows] = await Promise.all([countPromise, rowsPromise]);
-  const totalRecords = Number((countRow?.c as unknown as bigint) ?? 0n);
-  return { data: rows, totalRecords };
+  const matched = Number((countRow?.c as unknown as bigint) ?? 0n);
+  const totalRecordsIsLowerBound = countLimit !== null && matched > countLimit;
+  return {
+    data: rows,
+    totalRecords: totalRecordsIsLowerBound ? countLimit : matched,
+    totalRecordsIsLowerBound,
+  };
 }
