@@ -1282,6 +1282,12 @@ Arrival**, select **Receive at Source**, and scan or enter the parcel’s return
 Handover** shows which queue has the parcel. Staff can review the original booking and open
 reconciliation by booking code if they have the relevant grant.
 
+For a return with an amount due, staff with `CanCreateReceiverPayments` can select **Open in
+Receiver Cashier** from **Awaiting Handover**. The link opens **Sender Returns** with the original
+booking code already searched. Cashiers can also search that tab directly under their source branch.
+The list refreshes when opened, when the app regains focus or reconnects, and when staff submit
+the same search again.
+
 | Amount still due at source                  | Staff action when the original sender collects                                                                                 |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Fully paid and no return fee                | **Waiting for Pickup → Sender Returns**. Verify the original sender’s identity, capture their signature, and confirm handover. |
@@ -1305,6 +1311,11 @@ Historical deliveries without handover evidence remain available through parcel 
 QA: Run all four payment cases, including a partially paid transport balance. Verify
 wrong-branch arrival, wrong return tag, missing arrival, stale balances, wrong sender,
 missing signature, open reconciliation and a missing cashier session block the action.
+Use a second cashier session in the browser or desktop app to search for a return with an amount
+due before arrival. Record arrival on another terminal, repeat the same search, then open the
+direct link from **Awaiting Handover**. Check that both paths show the same booking and amount.
+Verify the link is hidden without `CanCreateReceiverPayments` and the list is empty at the
+original destination branch.
 Confirm twice concurrently and verify one completion, one posting per applicable charge,
 one audit trail, and the same booking and tracking identifiers. Check the completing
 cashier’s sales and closeout. Compare original destination flows and confirm source

@@ -31,13 +31,15 @@ const ghanaTime = new Intl.DateTimeFormat('en-GH', {
 export function SenderReturnsPanel({
   view,
   allowAction = true,
+  initialSearch = '',
   rowActions,
 }: {
   view: SenderReturnView;
   allowAction?: boolean;
+  initialSearch?: string;
   rowActions?: (row: SenderReturnRow) => ReactNode;
 }) {
-  const list = useSenderReturns(view);
+  const list = useSenderReturns(view, initialSearch);
   const completed = view === 'history' || view === 'cashier-history';
   const { currentData, isFetching, isError } = list.query;
   const meta = currentData?.meta;

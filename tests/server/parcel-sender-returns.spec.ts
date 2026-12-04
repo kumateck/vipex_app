@@ -156,6 +156,17 @@ describe('return to the original sender', () => {
       expect((await query(view)).data).toMatchObject([
         { id: parcel.id, principalPsw, returnFeePsw },
       ]);
+      expect(
+        (
+          await listSenderReturns({
+            ...actor,
+            branchId: destinationId,
+            view,
+            page: 1,
+            search: parcel.bookingCode,
+          })
+        ).data,
+      ).toHaveLength(0);
       const wrongView = view === 'pickup' ? 'cashier' : 'pickup';
       expect((await query(wrongView)).data).toHaveLength(0);
       await expect(
