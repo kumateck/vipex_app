@@ -32,8 +32,25 @@ export type SubmitSelfServiceDraftInput = {
   termsVersion: string;
 };
 
+export type SubmitSelfServiceGroupDraftInput = {
+  sessionToken: string;
+  branchId: string;
+  sender: SelfServiceDraftContact;
+  receivers: Array<{
+    receiver: SelfServiceDraftContact;
+    destinationBranchId: string;
+    parcelContent: string;
+    parcelValueCedis: number | string;
+  }>;
+  termsAccepted: true;
+  termsVersion: string;
+};
+
 export type SubmitSelfServiceDraftResponse = {
   draftId: string;
+  /** Multiple-receiver submissions only: the group and every draft in receiver order. */
+  groupId?: string;
+  drafts?: Array<{ draftId: string; position: number }>;
   expiresAt: string;
   bookingsCompleted: number;
   bookingCooldownUntil?: string;
@@ -116,6 +133,17 @@ export const selfServicePublicApi = api.injectEndpoints({
         body,
       }),
     }),
+    submitSelfServiceGroupDraft: builder.mutation<
+      SubmitSelfServiceDraftResponse,
+      SubmitSelfServiceGroupDraftInput
+    >({
+      query: ({ sessionToken, ...body }) => ({
+        url: '/self-service/drafts/group',
+        method: 'POST',
+        headers: { 'x-self-service-session': sessionToken },
+        body,
+      }),
+    }),
   }),
 });
 
@@ -126,4 +154,5 @@ export const {
   useListSelfServiceDestinationBranchesQuery,
   useListSelfServiceDestinationLocationsQuery,
   useSubmitSelfServiceDraftMutation,
+  useSubmitSelfServiceGroupDraftMutation,
 } = selfServicePublicApi;

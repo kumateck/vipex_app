@@ -9,9 +9,12 @@ import {
   type SelfServiceSessionStore,
 } from './session-store';
 import { BadRequest, Gone, NotFound, TooManyRequests } from '@/server/utils/http-error';
+import { SELF_SERVICE_SUBMISSIONS_PER_WINDOW } from '@/shared/self-service/limits';
 
 export const SELF_SERVICE_SESSION_TTL_SECONDS = 15 * 60;
-export const SELF_SERVICE_BOOKINGS_PER_SCAN = 10;
+export const SELF_SERVICE_BOOKINGS_PER_SCAN = SELF_SERVICE_SUBMISSIONS_PER_WINDOW;
+// Tokens issued before the limit dropped from 10 to 5 stay readable until they expire (15 minutes).
+const LEGACY_BOOKINGS_PER_SCAN = 10;
 
 const SESSION_KEY_PREFIX = 'self-service:session:';
 const SESSION_ISSUE_LIMIT_PER_IP = 30;
@@ -50,7 +53,7 @@ function parseSession(value: string | null): SelfServiceSessionPayload | null {
     if (
       !Number.isInteger(bookingNumber) ||
       bookingNumber < 1 ||
-      bookingNumber > SELF_SERVICE_BOOKINGS_PER_SCAN
+      bookingNumber > LEGACY_BOOKINGS_PER_SCAN
     )
       return null;
     return { ...parsed, bookingNumber } as SelfServiceSessionPayload;

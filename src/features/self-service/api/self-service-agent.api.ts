@@ -18,6 +18,10 @@ export type SelfServiceDraft = {
   parcelContent: string;
   parcelValuePsw: number;
   callSender: boolean;
+  /** Set for drafts saved together by one multiple-receiver submission. */
+  groupId?: string | null;
+  groupPosition?: number | null;
+  groupSize?: number | null;
   termsVersion: string | null;
   termsAcceptedAt: string | null;
   expiresAt: string;

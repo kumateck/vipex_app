@@ -1,37 +1,31 @@
 import type { PublicDraftSubmission } from './public-draft.types';
 import { fingerprintPublicDraft } from './draft-request-fingerprint';
 import { readSubmittedDraft, recoverSubmittedDraft } from './submission-receipt';
-import { BadRequest, NotFound } from '@/server/utils/http-error';
-import { toPesewas } from '@/server/utils/gh-money';
-import { getBranchRepo } from '@/server/features/branches/repository';
-import { BranchType, SelfServiceDraftStatus } from '@/db/schemas/enums';
+import { BadRequest } from '@/server/utils/http-error';
+import { SelfServiceDraftStatus } from '@/db/schemas/enums';
 import { persistPublicDraft } from './persist-public-draft';
 import { applySelfServiceSubmissionQuota } from './submission-quota';
 import { validateSelfServiceCustomerHintSvc } from './customer-lookup.service';
 import { validateSelfServiceDestinationSvc } from './destination.service';
 import { validateSelfServiceSessionSvc } from './session.service';
 import {
+  getSelfServiceBookingBranch,
+  normalizeDraftContact,
+  normalizeDraftParcel,
+} from './public-draft.validation';
+import {
   SELF_SERVICE_TERMS_VERSION,
   hasAcceptedCurrentSelfServiceTerms,
 } from '@/shared/self-service/terms';
 
-const DRAFT_TTL_MS = 60 * 60 * 1000; // 1 hour: unclaimed/incomplete drafts are hard-deleted after this
-const PHONE_DIGITS = 10;
-
-function normalizePhone(value: string): string {
-  return value.trim().replace(/[()\-\s]/g, '');
-}
+export const SELF_SERVICE_DRAFT_TTL_MS = 60 * 60 * 1000; // unclaimed/incomplete drafts are hard-deleted after this
 
 export async function getSelfServiceBranchInfoSvc(input: {
   branchId: string;
   sessionToken: string;
 }) {
   await validateSelfServiceSessionSvc(input);
-  const branch = await getBranchRepo(input.branchId);
-  if (!branch || branch.isDeleted) throw NotFound('Branch not found');
-  if (branch.type === BranchType.HEADOFFICE) {
-    throw BadRequest('Self-service booking is not available for this branch');
-  }
+  const branch = await getSelfServiceBookingBranch(input.branchId);
   return { branchId: branch.id, branchName: branch.name };
 }
 
@@ -52,52 +46,14 @@ export async function submitSelfServiceDraftSvc(input: PublicDraftSubmission) {
   } catch (error) {
     return recoverSubmittedDraft(error, input.sessionToken, input.branchId, fingerprint);
   }
-  const branch = await getBranchRepo(input.branchId);
-  if (!branch || branch.isDeleted) throw NotFound('Branch not found');
-  if (branch.type === BranchType.HEADOFFICE) {
-    throw BadRequest('Self-service booking is not available for this branch');
-  }
-
-  const senderFullname = input.sender.fullname.trim();
-  const senderPhone = normalizePhone(input.sender.phone);
-  const senderPhone2 = input.sender.phone2 ? normalizePhone(input.sender.phone2) : null;
-  const receiverFullname = input.receiver.fullname.trim();
-  const receiverPhone = normalizePhone(input.receiver.phone);
-  const receiverPhone2 = input.receiver.phone2 ? normalizePhone(input.receiver.phone2) : null;
-  const parcelContent = input.parcelContent.trim();
-
-  if (!senderFullname || !/^\d{10}$/.test(senderPhone)) {
-    throw BadRequest(`A valid sender name and ${PHONE_DIGITS}-digit phone number are required`);
-  }
-  if (!receiverFullname || receiverPhone.length !== PHONE_DIGITS) {
-    throw BadRequest(`A valid receiver name and ${PHONE_DIGITS}-digit phone number are required`);
-  }
-  if (senderPhone2 && senderPhone2.length !== PHONE_DIGITS) {
-    throw BadRequest(`Sender alternate phone must be ${PHONE_DIGITS} digits`);
-  }
-  if (receiverPhone2 && receiverPhone2.length !== PHONE_DIGITS) {
-    throw BadRequest(`Receiver alternate phone must be ${PHONE_DIGITS} digits`);
-  }
-  if (!parcelContent) {
-    throw BadRequest('Parcel content is required');
-  }
-
-  const parcelValuePsw = Number(toPesewas(input.parcelValueCedis ?? 0));
-  if (!Number.isFinite(parcelValuePsw) || parcelValuePsw < 0) {
-    throw BadRequest('Enter a valid parcel value');
-  }
+  const branch = await getSelfServiceBookingBranch(input.branchId);
+  const sender = normalizeDraftContact(input.sender, 'sender');
+  const receiver = normalizeDraftContact(input.receiver, 'receiver', { digitsOnly: false });
+  const parcel = normalizeDraftParcel(input.parcelContent, input.parcelValueCedis);
 
   const [senderCustomerId, receiverCustomerId, destination] = await Promise.all([
-    validateSelfServiceCustomerHintSvc({
-      companyId: branch.companyId,
-      customerId: input.sender.customerId,
-      phone: senderPhone,
-    }),
-    validateSelfServiceCustomerHintSvc({
-      companyId: branch.companyId,
-      customerId: input.receiver.customerId,
-      phone: receiverPhone,
-    }),
+    validateSelfServiceCustomerHintSvc({ companyId: branch.companyId, ...sender }),
+    validateSelfServiceCustomerHintSvc({ companyId: branch.companyId, ...receiver }),
     validateSelfServiceDestinationSvc({
       sourceBranchId: branch.id,
       companyId: branch.companyId,
@@ -111,31 +67,32 @@ export async function submitSelfServiceDraftSvc(input: PublicDraftSubmission) {
   return persistPublicDraft({
     fingerprint,
     applyQuota: (tx) =>
-      applySelfServiceSubmissionQuota(tx, branch.companyId, senderPhone, input.requestIp ?? null),
+      applySelfServiceSubmissionQuota(tx, branch.companyId, sender.phone, input.requestIp ?? null),
     sessionToken: input.sessionToken,
     branchName: branch.name,
-    values: {
-      companyId: branch.companyId,
-      branchId: branch.id,
-      status: SelfServiceDraftStatus.PENDING,
-      senderFullname,
-      senderPhone,
-      senderPhone2,
-      senderCustomerId,
-      receiverFullname,
-      receiverPhone,
-      receiverPhone2,
-      receiverCustomerId,
-      destinationBranchId: destination.destinationBranchId,
-      destinationLocationId: destination.destinationLocationId,
-      parcelContent,
-      parcelValuePsw,
-      // Customers no longer choose CS; staff set it when completing the draft.
-      callSender: false,
-      termsVersion: SELF_SERVICE_TERMS_VERSION,
-      termsAcceptedAt: new Date(now),
-      expiresAt: new Date(now + DRAFT_TTL_MS),
-      requestIp: input.requestIp ?? null,
-    },
+    drafts: [
+      {
+        companyId: branch.companyId,
+        branchId: branch.id,
+        status: SelfServiceDraftStatus.PENDING,
+        senderFullname: sender.fullname,
+        senderPhone: sender.phone,
+        senderPhone2: sender.phone2,
+        senderCustomerId,
+        receiverFullname: receiver.fullname,
+        receiverPhone: receiver.phone,
+        receiverPhone2: receiver.phone2,
+        receiverCustomerId,
+        destinationBranchId: destination.destinationBranchId,
+        destinationLocationId: destination.destinationLocationId,
+        ...parcel,
+        // Customers no longer choose CS; staff set it when completing the draft.
+        callSender: false,
+        termsVersion: SELF_SERVICE_TERMS_VERSION,
+        termsAcceptedAt: new Date(now),
+        expiresAt: new Date(now + SELF_SERVICE_DRAFT_TTL_MS),
+        requestIp: input.requestIp ?? null,
+      },
+    ],
   });
 }

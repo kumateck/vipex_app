@@ -12,8 +12,11 @@ import {
 
 export function SelfServiceParcelFields({
   control,
+  autoFocus = true,
 }: {
   control: Control<SelfServiceBookingFormValues>;
+  /** The receiver editor starts at the phone field, so it turns this off. */
+  autoFocus?: boolean;
 }) {
   return (
     <div className="space-y-5">
@@ -33,7 +36,7 @@ export function SelfServiceParcelFields({
             <FormControl>
               <Textarea
                 {...field}
-                autoFocus
+                autoFocus={autoFocus}
                 placeholder="e.g. 2 shirts and one pair of shoes"
                 className={SELF_SERVICE_TEXTAREA_CLASS}
               />

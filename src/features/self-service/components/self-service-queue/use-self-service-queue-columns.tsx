@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
 import { formatDateTime } from '@/lib/dates';
 import type { SelfServiceDraft } from '../../api/self-service-agent.api';
+import { formatSelfServiceGroupLabel } from '@/shared/self-service/group-label';
 
 export function useSelfServiceQueueColumns(input: {
   canComplete: boolean;
@@ -15,7 +16,21 @@ export function useSelfServiceQueueColumns(input: {
 }) {
   return useMemo<ColumnDef<SelfServiceDraft>[]>(
     () => [
-      { accessorKey: 'id', header: 'Booking code' },
+      {
+        id: 'bookingCode',
+        header: 'Booking code',
+        // Includes the group code so searching it lists every draft of the submission.
+        accessorFn: (row) => `${row.id} ${formatSelfServiceGroupLabel(row) ?? ''}`,
+        cell: ({ row }) => {
+          const group = formatSelfServiceGroupLabel(row.original);
+          return (
+            <div>
+              <div>{row.original.id}</div>
+              {group ? <div className="text-xs text-muted-foreground">{group}</div> : null}
+            </div>
+          );
+        },
+      },
       ...(['sender', 'receiver'] as const).map(
         (role): ColumnDef<SelfServiceDraft> => ({
           id: role,
