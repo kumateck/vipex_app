@@ -2,6 +2,7 @@ import { Clock3, QrCode, RefreshCw } from 'lucide-react';
 import logoPng from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { SELF_SERVICE_SUBMISSIONS_PER_WINDOW } from '@/shared/self-service/limits';
 
 type SelfServiceSessionScreenProps = {
   state: 'limit' | 'loading' | 'expired' | 'error' | 'invalid';
@@ -14,7 +15,7 @@ const COPY = {
   limit: {
     title: 'Scan the QR code again',
     description:
-      'You have used all 10 bookings for this scan. If your phone number reached its limit, wait 15 minutes before scanning the branch QR code again.',
+      `You have used all ${SELF_SERVICE_SUBMISSIONS_PER_WINDOW} bookings for this scan. If your phone number reached its limit, wait 15 minutes before scanning the branch QR code again.`,
   },
   expired: {
     title: 'Start a new booking',

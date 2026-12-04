@@ -32,13 +32,15 @@ export type CommunicationSocketEvent =
       type: 'delivery.rider.assigned';
       payload: { riderUserId: string; parcelIds: string[]; assignedAt: string };
     }
-  | { type: 'pickup-queue.changed' | 'pickup-queue.assigned' }
+  | { type: 'pickup-queue.changed' | 'pickup-queue.assigned' | 'receiver-handover.changed' }
   | { type: 'communication.pong'; payload: { at: string } };
 
 export type UseCommunicationSocketOptions = {
   pickupQueue?: boolean;
   onPickupQueueChanged?: () => void;
   onShelfPickerAssigned?: () => void;
+  /** Needs `pickupQueue`; sent to users who can create receiver payments. */
+  onReceiverHandoverChanged?: () => void;
   onThreadCreated?: (payload: { id: string; threadType: string; userId: string }) => void;
   onMessageCreated?: (payload: CommunicationMessage) => void;
   onCallCreated?: (payload: CommunicationCallSession) => void;
@@ -169,6 +171,8 @@ export function handleSocketMessage(
       return safeInvoke(endpointUrl, parsed.type, options.onShelfPickerAssigned);
     if (parsed.type === 'pickup-queue.changed')
       return safeInvoke(endpointUrl, parsed.type, options.onPickupQueueChanged);
+    if (parsed.type === 'receiver-handover.changed')
+      return safeInvoke(endpointUrl, parsed.type, options.onReceiverHandoverChanged);
     if (parsed.type === 'communication.thread.created')
       return safeInvoke(endpointUrl, parsed.type, () => options.onThreadCreated?.(parsed.payload));
     if (parsed.type === 'communication.message.created')

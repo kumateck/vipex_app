@@ -1,4 +1,13 @@
-import { bigint, boolean, index, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  index,
+  pgTable,
+  smallint,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import { createId } from '@paralleldrive/cuid2';
 import { sql } from 'drizzle-orm';
 import { branches, companies, locations, users } from './core';
@@ -79,6 +88,10 @@ export const selfServiceBookingDrafts = pgTable(
     cancelReason: varchar('cancel_reason', { length: 1000 }),
 
     requestIp: varchar('request_ip', { length: 64 }),
+    // Set when one multiple-receiver submission saved several drafts together (migration 0106).
+    groupId: uuid('group_id'),
+    groupPosition: smallint('group_position'),
+    groupSize: smallint('group_size'),
     createdAt: timestamp('created_at', { withTimezone: false }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: false }).notNull().defaultNow(),
   },
@@ -87,5 +100,8 @@ export const selfServiceBookingDrafts = pgTable(
     byCompany: index('self_service_drafts_company_idx').on(t.companyId),
     bySenderPhone: index('self_service_drafts_sender_phone_idx').on(t.senderPhone),
     byStatusExpires: index('self_service_drafts_status_expires_idx').on(t.status, t.expiresAt),
+    byGroup: index('self_service_drafts_group_idx')
+      .on(t.groupId)
+      .where(sql`${t.groupId} is not null`),
   }),
 );

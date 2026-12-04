@@ -4,12 +4,19 @@ import { AppState } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { refreshRetryDelay, shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
-import { RECEIVER_HANDOVER_LIST_POLL_MS } from '@/shared/shipments/receiver-cashier-signature';
+import {
+  RECEIVER_HANDOVER_LIST_POLL_MS,
+  RECEIVER_HANDOVER_PUSH_SAFETY_POLL_MS,
+} from '@/shared/shipments/receiver-cashier-signature';
+import { usePickupQueueRealtime } from '@mobile/features/operations/queue-management/components/pickup-queue-realtime-provider';
 import { saveReceiverSignature, watchReceiverSignatures } from '../services';
 import type { PendingReceiverHandoverRow, ReceiverHandoverPage } from '../types';
 
 export function useReceiverSignatures(branchId: string | undefined, allowed: boolean) {
   const { withAuth } = useAuth();
+  // Change notices arrive over the branch WebSocket; polling only backs them up.
+  const { connected, subscribeHandovers } = usePickupQueueRealtime();
+  const pollMs = connected ? RECEIVER_HANDOVER_PUSH_SAFETY_POLL_MS : RECEIVER_HANDOVER_LIST_POLL_MS;
   const [query, setQuery] = useState<{ search: string; after?: string }>({ search: '' });
   const [refreshKey, setRefreshKey] = useState(0);
   const [data, setData] = useState<{ key: string; page: ReceiverHandoverPage }>();
@@ -28,20 +35,27 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
       let stopped = false;
       let revision: string | undefined;
       let busy = false;
+      let again = false;
+      let pushed = false;
       let failures = 0;
       let hasPage = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let isActive = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
       const load = async () => {
+        if (busy) again = true;
         if (stopped || busy || !isActive) return;
         busy = true;
-        let delay = RECEIVER_HANDOVER_LIST_POLL_MS;
+        // After a push, skip the revision check: another API process may have made the change.
+        const known = pushed ? undefined : revision;
+        again = false;
+        pushed = false;
+        let delay = pollMs;
         try {
           const result = await withAuth((token) =>
             watchReceiverSignatures(token, {
               ...query,
-              since: revision,
-              ifChanged: revision ? '1' : undefined,
+              since: known,
+              ifChanged: known ? '1' : undefined,
               wait: '0',
             }),
           );
@@ -64,9 +78,16 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
           delay = refreshRetryDelay(failures);
         } finally {
           busy = false;
-          if (!stopped && isActive) timer = setTimeout(() => void load(), delay);
+          // A notice that arrived mid-request is answered straight away.
+          if (!stopped && isActive)
+            timer = setTimeout(() => void load(), again && !failures ? 0 : delay);
         }
       };
+      const unsubscribe = subscribeHandovers(() => {
+        pushed = true;
+        clearTimeout(timer);
+        void load();
+      });
       const appState = AppState.addEventListener('change', (state) => {
         isActive = state === 'active';
         clearTimeout(timer);
@@ -77,8 +98,9 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
         stopped = true;
         clearTimeout(timer);
         appState.remove();
+        unsubscribe();
       };
-    }, [allowed, branchId, query, scopeKey, withAuth]),
+    }, [allowed, branchId, pollMs, query, scopeKey, subscribeHandovers, withAuth]),
   );
 
   const select = (row: PendingReceiverHandoverRow) => {
