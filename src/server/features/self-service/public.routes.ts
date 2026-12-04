@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { UUID, Telephone } from '../../schemas/common';
 import { SELF_SERVICE_TERMS_VERSION } from '@/shared/self-service/terms';
+import { HttpError } from '@/server/utils/http-error';
 import {
   getSelfServiceBranchInfoCtrl,
   issueSelfServiceSessionCtrl,
@@ -87,20 +88,20 @@ export const selfServicePublicRoutes = new Elysia({ name: 'self-service-public' 
   )
   .post(
     '/drafts',
-    async ({ body, request }) =>
-      submitSelfServiceDraftCtrl({
-        branchId: body.branchId,
-        sender: body.sender,
-        receiver: body.receiver,
-        destinationBranchId: body.destinationBranchId,
-        destinationLocationId: body.destinationLocationId,
-        parcelContent: body.parcelContent,
-        parcelValueCedis: body.parcelValueCedis,
-        termsAccepted: body.termsAccepted,
-        termsVersion: body.termsVersion,
-        requestIp: clientIp(request),
-        sessionToken: sessionToken(request),
-      }),
+    async ({ body, request, set }) => {
+      try {
+        return await submitSelfServiceDraftCtrl({
+          ...body,
+          requestIp: clientIp(request),
+          sessionToken: sessionToken(request),
+        });
+      } catch (error) {
+        const retryAfter =
+          error instanceof HttpError ? error.details?.retryAfterSeconds : undefined;
+        if (typeof retryAfter === 'number') set.headers['retry-after'] = String(retryAfter);
+        throw error;
+      }
+    },
     {
       body: t.Object({
         branchId: UUID,

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { refreshRetryDelay, shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
+import { RECEIVER_HANDOVER_LIST_POLL_MS } from '@/shared/shipments/receiver-cashier-signature';
 import { saveReceiverSignature, watchReceiverSignatures } from '../services';
 import type { PendingReceiverHandoverRow, ReceiverHandoverPage } from '../types';
 
@@ -30,16 +31,18 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
       let failures = 0;
       let hasPage = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let isActive = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
       const load = async () => {
-        if (stopped || busy || AppState.currentState === 'background') return;
+        if (stopped || busy || !isActive) return;
         busy = true;
-        let delay = 250;
+        let delay = RECEIVER_HANDOVER_LIST_POLL_MS;
         try {
           const result = await withAuth((token) =>
             watchReceiverSignatures(token, {
               ...query,
               since: revision,
               ifChanged: revision ? '1' : undefined,
+              wait: '0',
             }),
           );
           if (stopped) return;
@@ -61,19 +64,18 @@ export function useReceiverSignatures(branchId: string | undefined, allowed: boo
           delay = refreshRetryDelay(failures);
         } finally {
           busy = false;
-          if (!stopped) timer = setTimeout(() => void load(), delay);
+          if (!stopped && isActive) timer = setTimeout(() => void load(), delay);
         }
       };
       const appState = AppState.addEventListener('change', (state) => {
-        if (state === 'active') {
-          if (timer) clearTimeout(timer);
-          void load();
-        }
+        isActive = state === 'active';
+        clearTimeout(timer);
+        if (isActive) void load();
       });
       void load();
       return () => {
         stopped = true;
-        if (timer) clearTimeout(timer);
+        clearTimeout(timer);
         appState.remove();
       };
     }, [allowed, branchId, query, scopeKey, withAuth]),

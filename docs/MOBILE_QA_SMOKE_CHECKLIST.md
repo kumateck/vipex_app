@@ -458,7 +458,9 @@ unchanged and no duplicate customer or premature booking should be created.
 - Leave a single-parcel handover dialog and Receiver signatures list open in Vipex Desktop.
   Save a signature from mobile. Repeat with the two clients using different API processes.
   Verify the preview loads within about four seconds and the list shows **Ready to confirm**
-  within about 15 seconds, without reloading either screen.
+  within about 15 seconds, without reloading either screen. While mobile Receiver Signatures is
+  open, put the app in the background and verify the checks pause, then resume on return. In the
+  foreground, confirm single-parcel requests use `wait=0` about every 7.5 seconds.
 
 ## Rider queue and OTP recovery
 
