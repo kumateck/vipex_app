@@ -14,11 +14,14 @@ Subsequent public requests send the issued value in the `x-self-service-session`
 
 ### Session lifetime and recovery
 
-One QR scan allows up to **10 successful bookings**, including the first booking, within the
-original 15-minute server deadline. Each token can submit only one draft. On success, bookings
-1–9 return a replacement one-use token for **New booking** if the sender quota and session allow
-a continuation. Booking 10 asks the customer to scan again. New booking opens a blank form and displays
-the completed count (for example, “3 of 10”). The server validates
+One QR scan allows up to **5 successful submissions**, including the first, within the
+original 15-minute server deadline. A submission is either one single-receiver booking or one
+multiple-receiver booking of 2–5 receivers, so one scan can save at most 25 parcels. Each token
+can submit only once. On success, submissions 1–4 return a replacement one-use token for
+**New booking** / **Book more parcels** if the sender quota and session allow a continuation.
+Submission 5 asks the customer to scan again. The next form is blank and shows the completed
+count (for example, “3 of 5”). Tokens issued before this change (up to booking 10) remain
+readable until they expire. The server validates
 the branch and expiry on every public API request; consuming the token uses an atomic database
 delete in the draft-creation transaction, so only one concurrent submission may proceed.
 Draft persistence, token consumption and continuation creation commit or roll back together.
@@ -35,18 +38,19 @@ or older branch link without that flag starts a session if no usable token is st
 used or missing server token shows **Start a new booking**, with a **Start new booking** button;
 the customer does not need to scan again. This begins a fresh form, not a second submission of
 the previous form. Successful submission stores the continuation token when available. After
-booking 10 it clears the token and stores a branch-specific exhausted-scan marker, so refreshing
+submission 5 it clears the token and stores a branch-specific exhausted-scan marker, so refreshing
 shows the rescan message with no new-booking/retry button. Opening the QR's `?scan=1` entry clears
 that marker and starts a fresh batch. Browser storage being disabled does not block the current
 page's in-memory continuation, but persistence across reloads is unavailable. These are public
 static QR links: the service can bound each token chain, but cannot distinguish a camera scan
 from someone reopening that same scan URL.
 Creation failures retain the server message and a **Try again** action. Session creation allows
-30 starts per forwarded IP per 15 minutes. Draft submission allows ten successful bookings per
-normalized sender phone and company within 15 minutes of its first booking. Booking ten starts
+30 starts per forwarded IP per 15 minutes. Draft submission allows five successful submissions per
+normalized sender phone and company within 15 minutes of its first submission. A multiple-receiver
+submission counts once, however many receivers it has. Submission five starts
 a full 15-minute cooldown and ends the current continuation. The web success screen tells the
 customer to wait and scan again. During the cooldown, even a fresh session or a different branch
-in the same company receives HTTP 429 with `Retry-After` in seconds. The review screen displays
+in the same company receives HTTP 429 with `Retry-After` in seconds and the message “reached the limit of 5 bookings in 15 minutes”. The review screen displays
 the remaining wait and preserves the entered fields. Repeated attempts leave the cooldown deadline
 fixed. Matching retries still return the original receipt. The separate network quota allows 200
 submission attempts per forwarded IP per 24 hours.
@@ -54,7 +58,46 @@ submission attempts per forwarded IP per 24 hours.
 The sender quota uses an expiring row in the existing `self_service_sessions` table. Its key uses
 a keyed digest of the company and phone. The quota, draft and receipt commit together. A failed
 draft save rolls back the sender count, and the quota survives restarts and use of multiple API
-processes. The existing expiry sweep removes expired quota rows. No new migration is required.
+processes. The existing expiry sweep removes expired quota rows. The quota itself needs no new
+migration; multiple-receiver groups need `0106_self_service_draft_groups` (see below).
+
+Customer phone lookup allows 15 lookups per session token (keyed by a SHA-256 digest of the
+token, expiring with the session) and 300 per forwarded IP per hour as a backstop for shared
+networks. Past the session limit the form shows “Too many phone lookups for this booking. Enter
+the name instead.” and the customer types the name manually; submission is not blocked.
+
+### Multiple receivers
+
+After the sender step the customer chooses **One receiver** or **Multiple receivers**.
+
+- **One receiver** keeps the existing steps: receiver, destination, parcel, review, save.
+- **Multiple receivers** shows a receiver list. **Add receiver** opens one screen with the
+  receiver's name and phones, destination branch, contents and declared value. Each entry can be
+  edited or removed. The list allows 2–5 receivers and shows how many more are allowed. A hint
+  warns when the same receiver phone and destination are added twice; it does not block.
+- **Back** works on every step. Leaving the receiver editor with Back discards unsaved edits to
+  that entry only.
+- The single review offers **Add another receiver**, which keeps the entered receiver as
+  receiver 1 and switches to the multiple flow. A list with exactly one receiver offers
+  **Send to one receiver instead**, which continues as a single booking.
+- The multiple review lists the sender once and every receiver with destination, contents and
+  value, then requires terms acceptance. Submit sends all receivers in one request.
+- The saved page for a multiple booking shows “N parcels booked”, each parcel's booking code with
+  its receiver and destination, the group code, and the submission count (“x of 5 bookings”).
+
+`POST /v1/self-service/drafts/group` saves all receivers in one database transaction: one draft
+per receiver, one token consumption, one sender-quota count and one idempotency receipt. If any
+receiver is invalid (contact, contents, value or destination), nothing is saved and the token
+stays usable. Each draft stores `group_id` (uuid), `group_position` (1-based) and `group_size`.
+Staff claim, edit, price, complete, print and cancel each draft individually exactly as single
+drafts. Web and mobile staff lists show “Group XXXXXXXX · n of N” under the booking code, where
+XXXXXXXX is the first eight characters of the group id; searching the group code finds every
+draft in the group.
+
+Migration `0106_self_service_draft_groups` adds the three nullable columns and a partial index on
+`group_id`. Existing drafts keep null values and display as single drafts. Deploy order:
+apply 0106, deploy the backend, then deploy the web client. An older web client keeps using the
+single endpoint.
 
 Migration `0087_self_service_sessions` creates `self_service_sessions` with a SHA-256-derived
 token key, branch/timestamp/booking-number payload and indexed `expires_at`. The same table
@@ -101,6 +144,7 @@ already network-addressed origins remain unchanged.
 | Customer lookup | Find an exact phone match and return only the limited customer identity required by the form.  |
 | Destinations    | List allowed destination branches. The response retains receiving locations for older clients. |
 | Draft creation  | Submit sender, receiver, destination branch, contents, value, and explicit terms acceptance.   |
+| Group drafts    | Submit one sender with 2–5 receivers (each with destination, contents, value) in one request.  |
 
 Public responses must minimize personal data. Phone lookup must not expose a customer directory or fuzzy-search results.
 
@@ -356,7 +400,7 @@ is held in the current screen's memory; after leaving it, use the existing parce
   entries. A stalled worker does not extend eligibility. Completed and cancelled drafts are
   retained. See [self-service performance](performance/04-self-service-optimization.md).
 - Expired or invalid public sessions require a fresh branch session, available through **Start new booking**;
-  an exhausted ten-booking batch instead requires reopening the branch QR scan entry.
+  an exhausted five-submission batch instead requires reopening the branch QR scan entry.
 - Invalid customer input keeps the draft form editable and does not leak account data.
 - A lost claim should become available according to the configured recovery policy or be released by an authorized agent.
 - Failed completion leaves the draft recoverable and does not create partial authoritative records.
@@ -380,7 +424,7 @@ is held in the current screen's memory; after leaving it, use the existing parce
   `self-service-session.service.spec.ts`, `self-service-session-store.spec.ts`,
   `self-service-session-storage.test.ts`, `self-service-session-screen.test.tsx`, and optional
   `redis-cache.integration.spec.ts` with `REDIS_TEST_URL` pointing to disposable Redis.
-- Submit ten bookings for the same sender, then open a fresh scan. Submit with the same phone
+- Submit five submissions for the same sender, then open a fresh scan. Submit with the same phone
   in a different format and verify 429, the remaining wait, preserved form fields and a usable
   session. Retry just before the deadline and confirm the wait does not extend. After the deadline,
   submit successfully. Automated coverage: `tests/server/self-service-booking-continuation.spec.ts`.
@@ -442,12 +486,12 @@ is held in the current screen's memory; after leaving it, use the existing parce
 - Terms dialog readability on mobile, unticked-by-default consent, blocked submission without
   consent, and server rejection of missing, false, or outdated terms versions.
 
-### Ten-booking continuation QA
+### Five-submission continuation QA
 
-- Submit ten drafts using one scan and the same sender telephone. After submissions 1–9,
+- Submit five times using one scan and the same sender telephone. After submissions 1–4,
   **New booking** opens a blank sender step, retaining only the branch and server-authorized
   count. Enter the sender again and verify receiver and contents are blank in the new form.
-- After the tenth, confirm **New booking** is absent, the count is 10 of 10 and rescan guidance
+- After the fifth, confirm **New booking** is absent, the count is 5 of 5 and rescan guidance
   includes the 15-minute wait. Refresh and confirm no new token is issued. Scan again immediately
   and verify the same sender receives 429 on submission. After the cooldown, the next successful
   booking starts a fresh quota window. An expired session can use **Start new booking**.
@@ -458,7 +502,7 @@ is held in the current screen's memory; after leaving it, use the existing parce
   Try a database failure while saving and confirm the token remains usable and count unchanged.
   Restart or switch backend instance between bookings and verify the count/deadline persist.
 - Refresh between bookings and retain the next token/count; changing the phone's clock must not
-  reset the count or extend the original deadline. The 15-minute deadline can end a batch before 10.
+  reset the count or extend the original deadline. The 15-minute deadline can end a batch before 5.
 - Backend response adds `bookingsCompleted` and nullable `nextSession` (branch, token, original
   timestamps, next `bookingNumber`). Existing stored payloads without a count start at 1.
   Deploy the backend before the web update; no migration beyond the pending `0087` is required.
@@ -472,6 +516,25 @@ normalizes names/phones/value and excludes changing request IP and server timest
 submissions do not increment the booking count or daily counters. Using **New booking** intentionally
 starts another blank parcel form with its next token; the service does not merge separate intended
 parcels merely because they have the same sender or contents.
+
+### Multiple-receiver scenarios
+
+- Choose **Multiple receivers**, add three receivers with two destinations, submit once. Verify
+  three drafts, positions 1–3, the same group code in staff lists, a quota count of 1 and the
+  saved page listing three booking codes.
+- Submit with 1 or 6 receivers through the API: HTTP 400, nothing saved.
+- Make one receiver's destination invalid: HTTP 400, no drafts saved, the same token still
+  submits after correction.
+- Double-tap submit or retry after a lost response: the same response, no extra drafts. Retry the
+  used token with changed receivers: HTTP 409.
+- Press Back from every step, including from the receiver editor; entered sender and saved
+  receivers stay. Switch single → multiple from the review and multiple → single with one
+  receiver.
+- Submit five times in one scan (mixing single and multiple): the fifth asks for a rescan; a
+  sixth submission by the same sender within 15 minutes receives 429.
+- Do 16 phone lookups in one session: the 16th shows the manual-name message.
+- Automated coverage: `self-service-group-drafts.spec.ts`, `self-service-flow.test.ts`,
+  `self-service-receiver-entry.test.ts`, `group-label.test.ts`.
 
 ## Exempt Customer Completion
 

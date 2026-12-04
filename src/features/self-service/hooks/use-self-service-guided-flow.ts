@@ -1,13 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { normalizePhoneDigits } from '@/lib/phone';
-import { sanitizeNumber, sanitizeString } from '@/lib/utils';
-import { SELF_SERVICE_TERMS_VERSION } from '@/shared/self-service/terms';
-import {
-  type SubmitSelfServiceDraftResponse,
-  useSubmitSelfServiceDraftMutation,
-} from '../api/self-service-public.api';
+import { SELF_SERVICE_MIN_GROUP_RECEIVERS } from '@/shared/self-service/limits';
+import type { SubmitSelfServiceDraftResponse } from '../api/self-service-public.api';
 import {
   createInitialSelfServiceFormValues,
   SELF_SERVICE_STAGE_FIELDS,
@@ -15,18 +10,9 @@ import {
   type SelfServiceBookingFormValues,
   type SelfServiceStage,
 } from '../types/self-service-form.types';
-
-function getErrorMessage(error: unknown): string | null {
-  if (!error || typeof error !== 'object' || !('data' in error)) return null;
-  const data = (error as { data?: { error?: { message?: string } } }).data;
-  return data?.error?.message ?? null;
-}
-
-function getErrorStatus(error: unknown): number | null {
-  if (!error || typeof error !== 'object' || !('status' in error)) return null;
-  const status = (error as { status?: unknown }).status;
-  return typeof status === 'number' ? status : null;
-}
+import { getNextSelfServiceStage, getPreviousSelfServiceStage } from '../utils/self-service-flow';
+import { useSelfServiceReceiverList } from './use-self-service-receiver-list';
+import { useSelfServiceSubmit } from './use-self-service-submit';
 
 export function useSelfServiceGuidedFlow(
   branchId: string,
@@ -34,106 +20,96 @@ export function useSelfServiceGuidedFlow(
   onSessionConsumed: (response: SubmitSelfServiceDraftResponse) => void,
   onSessionExpired: () => void,
 ) {
-  const submitting = useRef(false);
-  const [stageIndex, setStageIndex] = useState(0);
+  const [stage, setStage] = useState<SelfServiceStage>('sender');
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [submission, setSubmission] = useState<SubmitSelfServiceDraftResponse | null>(null);
-  const [quotaMessage, setQuotaMessage] = useState<string>();
-  const [submitDraft, { isLoading: isSubmitting }] = useSubmitSelfServiceDraftMutation();
-
   const form = useForm<SelfServiceBookingFormValues>({
     defaultValues: createInitialSelfServiceFormValues(),
     mode: 'onSubmit',
   });
+  const receivers = useSelfServiceReceiverList(form);
+  const submit = useSelfServiceSubmit(branchId, sessionToken, onSessionConsumed, onSessionExpired);
+  const count = receivers.entries.length;
 
-  const stage = SELF_SERVICE_STAGES[stageIndex] ?? 'sender';
-
-  const submit = async () => {
-    if (submitting.current) return;
-    submitting.current = true;
-    setQuotaMessage(undefined);
-    const values = form.getValues();
-    try {
-      const parcelValueCedis = sanitizeNumber(sanitizeString(values.parcelValue).replace(/,/g, ''));
-      const response = await submitDraft({
-        sessionToken,
-        branchId,
-        sender: {
-          fullname: values.sender.fullname.trim(),
-          phone: normalizePhoneDigits(values.sender.phone),
-          phone2: values.sender.phone2 ? normalizePhoneDigits(values.sender.phone2) : null,
-          customerId: values.sender.customerId || null,
-        },
-        receiver: {
-          fullname: values.receiver.fullname.trim(),
-          phone: normalizePhoneDigits(values.receiver.phone),
-          phone2: values.receiver.phone2 ? normalizePhoneDigits(values.receiver.phone2) : null,
-          customerId: values.receiver.customerId || null,
-        },
-        destinationBranchId: values.destinationBranchId,
-        parcelContent: values.parcelContent.trim(),
-        parcelValueCedis,
-        termsAccepted: true,
-        termsVersion: SELF_SERVICE_TERMS_VERSION,
-      }).unwrap();
-      onSessionConsumed(response);
-      setSubmission(response);
-    } catch (error) {
-      if (getErrorStatus(error) === 410) {
-        onSessionExpired();
-        return;
-      }
-      const message = getErrorMessage(error);
-      if (getErrorStatus(error) === 429 && message) {
-        setQuotaMessage(message);
-        return;
-      }
-      // Data entered so far is preserved - the form is untouched on failure,
-      // so the customer can just retry without retyping anything.
-      toast.error(message ?? 'Failed to submit your booking. Please try again.');
-    } finally {
-      submitting.current = false;
-    }
+  const move = (target: SelfServiceStage, towards: 1 | -1) => {
+    setDirection(towards);
+    setStage(target);
   };
 
   const goNext = async () => {
     const fields = SELF_SERVICE_STAGE_FIELDS[stage];
-    const isValid = fields.length ? await form.trigger(fields) : true;
-    if (!isValid) return;
+    if (fields.length && !(await form.trigger(fields))) return;
 
-    if (stage === 'review') {
-      await submit();
+    if (stage === 'review') return submit.submitSingle(form.getValues());
+    if (stage === 'group-review') return submit.submitGroup(form.getValues(), receivers.entries);
+    if (stage === 'receivers' && count < SELF_SERVICE_MIN_GROUP_RECEIVERS) {
+      toast.error(`Add at least ${SELF_SERVICE_MIN_GROUP_RECEIVERS} receivers to continue.`);
       return;
     }
-    setDirection(1);
-    setStageIndex((index) => Math.min(index + 1, SELF_SERVICE_STAGES.length - 1));
+    if (stage === 'receiver-entry') receivers.save();
+    move(getNextSelfServiceStage(stage, form.getValues('mode'), count), 1);
   };
 
   const goBack = () => {
-    setDirection(-1);
-    setStageIndex((index) => Math.max(index - 1, 0));
+    if (stage === 'receiver-entry') receivers.cancel();
+    move(getPreviousSelfServiceStage(stage, count), -1);
   };
 
+  /** Single review "Edit" links: only steps already passed on the single path. */
   const goToStage = (target: SelfServiceStage) => {
-    const targetIndex = SELF_SERVICE_STAGES.indexOf(target);
-    if (targetIndex >= 0 && targetIndex <= stageIndex) {
-      if (target === 'sender') setQuotaMessage(undefined);
-      setDirection(targetIndex < stageIndex ? -1 : 1);
-      setStageIndex(targetIndex);
-    }
+    const targetIndex = SELF_SERVICE_STAGES.indexOf(target as (typeof SELF_SERVICE_STAGES)[number]);
+    const currentIndex = SELF_SERVICE_STAGES.indexOf(stage as (typeof SELF_SERVICE_STAGES)[number]);
+    if (targetIndex < 0 || targetIndex > currentIndex) return;
+    if (target === 'sender') submit.clearQuotaMessage();
+    move(target, targetIndex < currentIndex ? -1 : 1);
+  };
+
+  const addReceiver = () => {
+    receivers.startNew();
+    move('receiver-entry', 1);
+  };
+
+  const editReceiver = (index: number) => {
+    receivers.edit(index);
+    move('receiver-entry', -1);
+  };
+
+  const editSender = () => {
+    submit.clearQuotaMessage();
+    move('sender', -1);
+  };
+
+  /** From the single review: keep this receiver as receiver 1 and add another. */
+  const switchToMultiple = () => {
+    receivers.adoptCurrent();
+    form.setValue('mode', 'multiple');
+    move('receiver-entry', 1);
+  };
+
+  /** From a one-receiver list: continue as a single booking with that receiver. */
+  const switchToSingle = () => {
+    if (!receivers.takeSingle()) return;
+    form.setValue('mode', 'single');
+    move('review', 1);
   };
 
   return {
     form,
     stage,
-    stageIndex,
     direction,
     goNext,
     goBack,
     goToStage,
-    isSubmitting,
-    submittedDraftId: submission?.draftId,
-    submission,
-    quotaMessage,
+    receivers,
+    addReceiver,
+    editReceiver,
+    editSender,
+    switchToMultiple,
+    switchToSingle,
+    isSubmitting: submit.isSubmitting,
+    submittedDraftId: submit.submission?.draftId,
+    submission: submit.submission,
+    quotaMessage: submit.quotaMessage,
   };
 }
+
+export type SelfServiceGuidedFlow = ReturnType<typeof useSelfServiceGuidedFlow>;

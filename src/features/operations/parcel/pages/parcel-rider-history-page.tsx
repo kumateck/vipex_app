@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../components/call-sender-badge';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/datatable';
@@ -22,6 +23,12 @@ export function ParcelRiderHistoryPage() {
         header: 'Receiver',
         accessorFn: (row) =>
           `${row.receiverName ?? '-'}${row.receiverPhone ? ` (${row.receiverPhone})` : ''}`,
+        cell: ({ row, getValue }) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>{getValue<string>()}</span>
+            <CallSenderBadge callSender={row.original.callSender} />
+          </div>
+        ),
       },
       {
         id: 'status',

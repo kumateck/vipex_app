@@ -19,6 +19,7 @@ import {
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
 export type ConsignmentItemDetailRow = ParcelHandoverNoteIndicator & {
+  callSender: boolean;
   parcelId: string;
   trackingCode: string;
   bookingCode: string;
@@ -48,6 +49,7 @@ export async function listConsignmentItemsRepo(
       trackingCode: parcels.trackingCode,
       bookingCode: parcels.bookingCode,
       parcelDetails: parcels.parcelDetails,
+      callSender: parcels.callSender,
       ...handoverNoteProjection,
       pickupLocationName: locations.name,
       receivingOfficeName: receivingOffices.name,

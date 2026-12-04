@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -71,6 +72,7 @@ export function ParcelInternalTransfersHistoryPreviewCard({
                 <div key={item.parcelId} className="rounded-lg border p-3 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium">{item.bookingCode}</p>
+                    <CallSenderBadge callSender={item.callSender} />
                     <ViewParcelDetailsButton parcelId={item.parcelId} />
                   </div>
                   <p className="text-muted-foreground">

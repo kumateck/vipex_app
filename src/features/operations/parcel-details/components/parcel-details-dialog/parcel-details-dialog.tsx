@@ -51,7 +51,7 @@ export function ParcelDetailsDialog({
             {details ? (
               <Badge variant="secondary">{parcelStatusLabel(details.parcel.status)}</Badge>
             ) : null}
-            {details?.parcel.callSender ? <CallSenderBadge /> : null}
+            <CallSenderBadge callSender={details?.parcel.callSender} />
             {details?.parcel.homeDeliveryRequested ? <Badge>Home delivery</Badge> : null}
           </DialogTitle>
           <DialogDescription>

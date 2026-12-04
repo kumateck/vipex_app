@@ -90,6 +90,7 @@ function pendingOtpQuery(executor: DbExecutor, input: QueueScope, scope?: SQL) {
     .select({
       id: parcels.id,
       bookingCode: parcels.bookingCode,
+      callSender: parcels.callSender,
       trackingCode: parcels.trackingCode,
       receiverId: parcels.receiverId,
       receiverNameSnapshot: parcels.receiverNameSnapshot,

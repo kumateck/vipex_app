@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { useState } from 'react';
@@ -37,6 +38,7 @@ function ParcelRow({
             </Text>
           ) : null}
         </View>
+        <ParcelInstructions callSender={parcel.callSender} />
         <Text style={[pickupStyles.text, { color: theme.colors.textMuted }]}>
           Receiver: {parcel.receiverName ?? '-'} · {parcel.receiverPhone ?? '-'}
         </Text>

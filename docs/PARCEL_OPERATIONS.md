@@ -1792,6 +1792,25 @@ Run the database-level regression with `POSTGRES_SESSION_SETTINGS_TEST=1 TEST_DA
 bun test tests/server/postgres-session-settings.integration.spec.ts`; it requires a local database,
 reserves three independent connections and verifies zero parallel workers and JIT off on each.
 
+### Call Sender badge
+
+**CS** signals that staff should call the sender before giving the parcel to the receiver. The
+amber badge appears beside the receiver in web and desktop Super Search and In Transit. Other
+staff views show it beside the receiver or parcel reference, including bookings, receiving
+checklists, pickup and cashier queues, handover signatures, call-center and rider work, and
+internal transfers. On Android and iOS, the parcel cards and staff handover screens show
+**CS · Call sender**. Each view uses the saved parcel flag in its existing response.
+
+Parcels with `callSender: false` or an absent flag render without the badge. A discrepancy for
+which no parcel record exists also renders without it. The badge is a reminder and leaves
+receiving, payment, signature, and handover rules in place.
+
+QA: use one previously saved CS parcel and one unflagged parcel. Compare the same booking in In
+Transit, Super Search, and parcel details on web and desktop. On Android and iOS, check Super
+Search, receiving, office pickup, receiver signatures and rider history as the parcel progresses.
+Check a mixed batch to confirm that only the flagged parcel shows CS. Verify the receiver name
+and phone fields are still readable beside the badge at narrow widths.
+
 ### Storage fee indicator in parcel searches
 
 Every web and mobile parcel search result backed by the parcel list API shows a

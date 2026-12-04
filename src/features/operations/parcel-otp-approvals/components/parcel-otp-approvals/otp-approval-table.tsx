@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { memo } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +37,7 @@ export const OtpApprovalTable = memo(function OtpApprovalTable({ items, onSelect
           {items.map((parcel) => (
             <TableRow key={parcel.id}>
               <TableCell>
+                <CallSenderBadge callSender={parcel.callSender} />
                 <div className="font-medium">{parcel.bookingCode}</div>
                 <div className="text-xs text-muted-foreground">{parcel.trackingCode}</div>
               </TableCell>

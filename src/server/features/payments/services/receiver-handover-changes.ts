@@ -1,4 +1,10 @@
+import { sql } from '@/db/config';
+import { logger } from '@/server/utils/logger';
+
 type Scope = { companyId: string; branchId: string };
+
+/** PostgreSQL channel that tells every API process a branch's handovers changed. */
+export const RECEIVER_HANDOVER_CHANNEL = 'vipex_receiver_handover';
 
 const bootId = crypto.randomUUID();
 const branches = new Map<string, { version: number; listeners: Set<() => void> }>();
@@ -19,6 +25,11 @@ export function signalReceiverHandoverChange(scope: Scope) {
   const state = branchChanges(scope);
   state.version += 1;
   for (const listener of state.listeners) listener();
+  // Open screens subscribed over the WebSocket refresh on this; a lost notice is caught by their
+  // slow safety refresh, so a failure here never fails the write that caused it.
+  sql
+    .notify(RECEIVER_HANDOVER_CHANNEL, JSON.stringify([scope.companyId, scope.branchId]))
+    .catch((error: unknown) => logger.warn({ error }, 'Receiver handover change notice failed'));
 }
 
 export async function waitForReceiverHandoverChange(

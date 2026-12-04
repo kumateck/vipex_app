@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../../call-sender-badge';
 import { formatRecordTotal } from '@/shared/pagination/record-total';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ export function ParcelDeliveryReversal() {
                 <tr key={row.id} className="border-b last:border-0">
                   <td className="p-3 font-medium">
                     {row.bookingCode}
+                    <CallSenderBadge callSender={row.callSender} />
                     <div className="text-muted-foreground">{row.trackingCode}</div>
                   </td>
                   <td className="p-3">{row.senderName ?? '—'}</td>

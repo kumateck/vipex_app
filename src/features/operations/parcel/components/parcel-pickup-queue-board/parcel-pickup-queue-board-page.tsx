@@ -124,7 +124,7 @@ export function ParcelPickupQueueBoardPage({
                         <p className="text-sm font-medium text-muted-foreground">
                           {card.receiverName ?? 'Unknown Receiver'}
                         </p>
-                        {card.callSender ? <CallSenderBadge /> : null}
+                        <CallSenderBadge callSender={card.callSender} />
                       </div>
                     </div>
                     <Badge variant={card.id === nextId ? 'default' : 'secondary'}>

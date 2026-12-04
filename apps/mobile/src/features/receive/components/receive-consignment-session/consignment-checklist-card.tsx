@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
@@ -34,6 +35,7 @@ export function ConsignmentChecklistCard({ items, loading }: ConsignmentChecklis
             >
               <View style={styles.itemText}>
                 <Text style={[styles.code, { color: theme.colors.text }]}>{item.bookingCode}</Text>
+                <ParcelInstructions callSender={item.callSender} />
                 <ParcelHandoverNoteAction
                   parcelId={item.parcelId}
                   hasHandoverNote={item.hasHandoverNote}

@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -69,6 +70,7 @@ export function useHomeDeliveryDispatchColumns(input: {
                 )}
               </span>
             ) : null}
+            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),

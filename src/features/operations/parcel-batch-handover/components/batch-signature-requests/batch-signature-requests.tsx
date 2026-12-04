@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
 import { memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
@@ -46,6 +47,7 @@ export const BatchSignatureRequests = memo(function BatchSignatureRequests({
                 <li key={parcel.id} className="text-sm">
                   <span className="font-medium">{parcel.bookingCode}</span>
                   <span className="text-muted-foreground"> · {parcel.parcelDetails}</span>
+                  <CallSenderBadge callSender={parcel.callSender} />
                   <ParcelHandoverNoteAction
                     parcelId={parcel.id}
                     hasHandoverNote={parcel.hasHandoverNote}

@@ -47,6 +47,7 @@ export type ParcelInternalTransferDetails = {
     parcelDetails: string;
     receiverId: string;
     receiverName: string | null;
+    callSender?: boolean;
     receiverPhone: string | null;
     status: number;
     addedAt: string | null;
@@ -107,6 +108,7 @@ export type ConsignmentDetail = Omit<IncomingConsignmentRow, 'sourceName' | 'arr
 };
 
 export type ConsignmentItemRow = ParcelHandoverNoteIndicator & {
+  callSender?: boolean;
   pickupLocationName?: string | null;
   receivingOfficeName?: string | null;
   parcelId: string;

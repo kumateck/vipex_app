@@ -40,6 +40,13 @@ Parcel search and details return the current receiving office at the pickup loca
 receiving office setup, arrival and reassignment endpoints are documented under
 [Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
 
+Staff parcel list and detail responses include the saved `callSender` boolean. Consignment items,
+internal transfer items, linked discrepancies, OTP approval candidates, single receiver handovers,
+and batch pickup and signature rows also carry the flag on the individual parcel. A discrepancy
+without a linked parcel can return `null`. Older pending batch signature snapshots can omit it.
+Web, desktop, Android and iOS show CS when the value is true. See
+[Parcel operations](PARCEL_OPERATIONS.md#call-sender-badge).
+
 `GET /shipments/parcels` accepts optional `parcelCode` for an exact, case-sensitive tracking
 or booking code match before pagination. It takes 1–255 characters, trims surrounding
 whitespace, and combines with the other filters. Mobile Waiting for Pickup uses it for
@@ -824,12 +831,23 @@ separately from individual parcel OTPs. See [Parcel operations](PARCEL_OPERATION
 ### Self-service booking
 
 Self-service public `POST /v1/self-service/drafts` returns `bookingsCompleted` and nullable
-`nextSession` alongside `draftId` and `expiresAt`. One QR scan permits ten successful drafts within
-its original 15-minute deadline. A company and normalized sender phone may submit ten bookings
-within 15 minutes of the first booking. The tenth starts a new 15-minute cooldown, returns
+`nextSession` alongside `draftId` and `expiresAt`. One QR scan permits five successful submissions
+within its original 15-minute deadline. A company and normalized sender phone may make five
+submissions within 15 minutes of the first. The fifth starts a new 15-minute cooldown, returns
 `bookingCooldownUntil`, and ends the continuation. During cooldown, new submissions receive
 429 with `Retry-After` and `error.details.retryAfterSeconds`. Matching POST retries recover the
 saved result. Changing details under a consumed token returns 409. See [Self-service booking](SELF_SERVICE_BOOKING.md).
+
+Public `POST /v1/self-service/drafts/group` (header `x-self-service-session`) saves one sender's
+booking for 2–5 receivers. Body: `branchId`, `sender` (`fullname`, `phone`, optional `phone2`),
+`receivers[]` (each `receiver`, `destinationBranchId`, `parcelContent`, `parcelValueCedis`),
+`termsAccepted: true` and `termsVersion`. Fewer than 2 or more than 5 receivers returns 400.
+All drafts, the token consumption, one sender-quota count and the receipt commit together; any
+invalid receiver returns 400 and saves nothing. The response matches the single endpoint
+(`draftId` is the first draft) plus `groupId` and `drafts: [{ draftId, position }]`. Retries,
+409, 410 and 429 behave as for single drafts. Staff draft lists return nullable `groupId`,
+`groupPosition` and `groupSize`. Requires migration `0106_self_service_draft_groups`.
+Public phone lookup allows 15 calls per session token and 300 per IP per hour.
 
 Delivery Cashier can manage a second receiver before rider handover, including Address Collected
 and Dispatched parcels, through the existing permission-guarded receiver endpoint. Mobile rider
@@ -978,6 +996,13 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   handover access and an assigned branch. Its `pickup-queue.changed` event invalidates branch
   queue data. `pickup-queue.assigned` is sent to the newly assigned picker. Events are published
   after the database commits. Clients reload their authorized list and reconcile on reconnect.
+  `receiver-handover.changed` is sent only to users with `CanCreateReceiverPayments` on that
+  branch when a receiver handover is requested, signed, confirmed or has its delegation
+  cancelled. It is published through PostgreSQL `NOTIFY vipex_receiver_handover` (payload
+  `[companyId, branchId]`) so every API process forwards it. Clients then call
+  `GET /v1/payments/receiver-handovers` without `since`/`ifChanged`. While connected they poll
+  every 60 seconds as a safety net; when disconnected they poll every 4 seconds (dialog) or 7.5
+  seconds (lists).
   Web, Desktop and mobile live boards merge bursts of events into one reload and wait at least
   two seconds after a reload finishes before starting the next. A change during a reload still
   produces one follow-up reload.

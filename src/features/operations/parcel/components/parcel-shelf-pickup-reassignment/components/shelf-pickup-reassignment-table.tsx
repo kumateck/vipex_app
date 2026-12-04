@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { Button } from '@/components/ui/button';
 import { ParcelStorageFeeBadge } from '../../parcel-storage-fee-badge';
@@ -32,6 +33,7 @@ export function ShelfPickupReassignmentTable({
                 <p className="font-medium">{parcel.bookingCode}</p>
                 <p className="text-xs text-muted-foreground">{parcel.trackingCode}</p>
                 <ParcelPickupOffice parcel={parcel} className="text-xs text-muted-foreground" />
+                <CallSenderBadge callSender={parcel.callSender} />
                 <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
               </td>
               <td className="p-3">

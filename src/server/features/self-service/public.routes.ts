@@ -9,7 +9,12 @@ import {
   listSelfServiceDestinationLocationsCtrl,
   lookupSelfServiceCustomerCtrl,
   submitSelfServiceDraftCtrl,
+  submitSelfServiceGroupDraftCtrl,
 } from './public.controller';
+import {
+  SELF_SERVICE_MAX_RECEIVERS,
+  SELF_SERVICE_MIN_GROUP_RECEIVERS,
+} from '@/shared/self-service/limits';
 
 function clientIp(request: Request): string | null {
   const header = request.headers.get('x-forwarded-for');
@@ -19,6 +24,24 @@ function clientIp(request: Request): string | null {
 function sessionToken(request: Request): string {
   return request.headers.get('x-self-service-session')?.trim() ?? '';
 }
+
+/** Copies a quota's retry delay to the `Retry-After` header before rethrowing. */
+async function withRetryAfter<T>(set: { headers: Record<string, unknown> }, run: () => Promise<T>) {
+  try {
+    return await run();
+  } catch (error) {
+    const retryAfter = error instanceof HttpError ? error.details?.retryAfterSeconds : undefined;
+    if (typeof retryAfter === 'number') set.headers['retry-after'] = String(retryAfter);
+    throw error;
+  }
+}
+
+const DraftContact = t.Object({
+  fullname: t.String({ minLength: 1, maxLength: 255 }),
+  phone: Telephone,
+  phone2: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
+  customerId: t.Optional(t.Union([UUID, t.Null()])),
+});
 
 // Customers have no staff identity, so these routes use a short-lived,
 // branch-bound self-service session instead of staff authentication.
@@ -88,35 +111,19 @@ export const selfServicePublicRoutes = new Elysia({ name: 'self-service-public' 
   )
   .post(
     '/drafts',
-    async ({ body, request, set }) => {
-      try {
-        return await submitSelfServiceDraftCtrl({
+    async ({ body, request, set }) =>
+      withRetryAfter(set, () =>
+        submitSelfServiceDraftCtrl({
           ...body,
           requestIp: clientIp(request),
           sessionToken: sessionToken(request),
-        });
-      } catch (error) {
-        const retryAfter =
-          error instanceof HttpError ? error.details?.retryAfterSeconds : undefined;
-        if (typeof retryAfter === 'number') set.headers['retry-after'] = String(retryAfter);
-        throw error;
-      }
-    },
+        }),
+      ),
     {
       body: t.Object({
         branchId: UUID,
-        sender: t.Object({
-          fullname: t.String({ minLength: 1, maxLength: 255 }),
-          phone: Telephone,
-          phone2: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
-          customerId: t.Optional(t.Union([UUID, t.Null()])),
-        }),
-        receiver: t.Object({
-          fullname: t.String({ minLength: 1, maxLength: 255 }),
-          phone: Telephone,
-          phone2: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
-          customerId: t.Optional(t.Union([UUID, t.Null()])),
-        }),
+        sender: DraftContact,
+        receiver: DraftContact,
         destinationBranchId: UUID,
         destinationLocationId: t.Optional(t.Union([UUID, t.Null()])),
         parcelContent: t.String({ minLength: 1, maxLength: 255 }),
@@ -127,5 +134,37 @@ export const selfServicePublicRoutes = new Elysia({ name: 'self-service-public' 
         termsVersion: t.Literal(SELF_SERVICE_TERMS_VERSION),
       }),
       detail: { tags: ['Self-Service'], summary: 'Submit a self-service booking draft' },
+    },
+  )
+  .post(
+    '/drafts/group',
+    async ({ body, request, set }) =>
+      withRetryAfter(set, () =>
+        submitSelfServiceGroupDraftCtrl({
+          ...body,
+          requestIp: clientIp(request),
+          sessionToken: sessionToken(request),
+        }),
+      ),
+    {
+      body: t.Object({
+        branchId: UUID,
+        sender: DraftContact,
+        receivers: t.Array(
+          t.Object({
+            receiver: DraftContact,
+            destinationBranchId: UUID,
+            parcelContent: t.String({ minLength: 1, maxLength: 255 }),
+            parcelValueCedis: t.Union([t.Number({ minimum: 0 }), t.String()]),
+          }),
+          { minItems: SELF_SERVICE_MIN_GROUP_RECEIVERS, maxItems: SELF_SERVICE_MAX_RECEIVERS },
+        ),
+        termsAccepted: t.Literal(true),
+        termsVersion: t.Literal(SELF_SERVICE_TERMS_VERSION),
+      }),
+      detail: {
+        tags: ['Self-Service'],
+        summary: 'Submit one sender\'s drafts for 2–5 receivers in one transaction',
+      },
     },
   );

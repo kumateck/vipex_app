@@ -308,6 +308,9 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
 9. Customers:
    - Search, inspect read-only, update limited contact fields, and handle duplicate-phone conflict.
 10. Super Search parcel details (see [Parcel details and history](PARCEL_DETAILS.md#clients)):
+    - Search for a saved CS parcel and an unflagged parcel. Verify **CS · Call sender** on the
+      flagged result and details. Compare the same parcel in receiving, pickup, and receiver
+      signatures, and check a batch with one flagged and one unflagged parcel.
     - Open a home-delivered parcel; switch Overview, People, Payments, Delivery, History.
     - Overview: status, rider line and Created By under it; a deleted parcel shows who deleted it
       and why.
@@ -368,8 +371,11 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
   the corrected contacts, contents and value.
 
 Public self-service in a phone browser: submit a booking, use **New booking** to open a blank
-form, and repeat up to 10 total successful bookings for one scan. Verify completed count,
-receiver/content isolation, the shared 15-minute server deadline and no New booking button after 10. Refresh after the limit and require a rescan; rescan and start a fresh batch. This applies to
+form, and repeat up to 5 total successful submissions for one scan. Verify completed count,
+receiver/content isolation, the shared 15-minute server deadline and no New booking button after 5.
+Also choose **Multiple receivers**, add 2–5 receivers, use Back from each step, submit once and
+verify one booking code per receiver plus the group code; in staff mobile lists verify the
+“Group XXXXXXXX · n of N” label and group-code search. Refresh after the limit and require a rescan; rescan and start a fresh batch. This applies to
 the public QR website; the staff mobile completion/print workflow is unchanged.
 
 Self-service duplicate prevention: double-tap Submit, retry after a lost response, and send two
@@ -460,7 +466,12 @@ unchanged and no duplicate customer or premature booking should be created.
   Verify the preview loads within about four seconds and the list shows **Ready to confirm**
   within about 15 seconds, without reloading either screen. While mobile Receiver Signatures is
   open, put the app in the background and verify the checks pause, then resume on return. In the
-  foreground, confirm single-parcel requests use `wait=0` about every 7.5 seconds.
+  foreground, confirm single-parcel requests use `wait=0` about every 60 seconds while the
+  WebSocket is connected, with an immediate request after each saved or confirmed signature.
+- Live push: with the Desktop dialog and list open, save a signature on mobile and verify both
+  update within about a second. Block the WebSocket (for example, airplane mode on the desktop's
+  network briefly, or stop nginx WebSocket proxying on a test server) and verify the screens fall
+  back to the four-second and 7.5-second checks, then return to push after reconnect.
 
 ## Rider queue and OTP recovery
 

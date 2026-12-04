@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -48,6 +49,7 @@ export function useParcelReceiveColumns({
               hasHandoverNote={row.original.hasHandoverNote}
               handoverNoteCritical={row.original.handoverNoteCritical}
             />
+            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),
