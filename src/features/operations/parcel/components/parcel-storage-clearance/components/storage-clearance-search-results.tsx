@@ -1,4 +1,5 @@
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
+import { CallSenderBadge } from '../../call-sender-badge';
 import { Button } from '@/components/ui/button';
 import { formatStorageMoney } from '../utils';
 import type { StorageClearanceCreateState as State } from '../types';
@@ -20,7 +21,12 @@ export function StorageClearanceSearchResults({ state }: { state: State }) {
               className={`w-full rounded-md border p-3 text-left ${state.selected?.id === parcel.id ? 'border-primary' : ''}`}
               onClick={() => state.setSelected(parcel)}
             >
-              <strong>{parcel.bookingCode}</strong> · {parcel.trackingCode}
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span>
+                  <strong>{parcel.bookingCode}</strong> · {parcel.trackingCode}
+                </span>
+                <CallSenderBadge callSender={parcel.callSender} />
+              </span>
               {parcel.receivingOfficeName ? (
                 <p className="text-sm">
                   {pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName)}

@@ -17,7 +17,7 @@ export const ParcelCustomerCell = memo(function ParcelCustomerCell({
       <div className="leading-tight">
         <div className="flex items-center gap-1.5">
           <p className="font-medium">{parcel.receiverName ?? '-'}</p>
-          {parcel.callSender ? <CallSenderBadge /> : null}
+          <CallSenderBadge callSender={parcel.callSender} />
         </div>
         <p className="text-muted-foreground text-xs">
           {phones(parcel.receiverPhone, parcel.receiverPhone2)}

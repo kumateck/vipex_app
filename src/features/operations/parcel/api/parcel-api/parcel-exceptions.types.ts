@@ -80,6 +80,7 @@ export type ParcelDiscrepancyRow = {
   createdByName: string | null;
   createdAt: string;
   parcelStatus: number | null;
+  callSender?: boolean | null;
   sourceId: string | null;
   destinationId: string | null;
   pickupLocationId: string | null;

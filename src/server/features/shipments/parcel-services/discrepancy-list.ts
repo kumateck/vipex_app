@@ -79,6 +79,7 @@ export async function listOpenParcelDiscrepanciesSvc(input: {
         createdByName: null,
         createdAt: noteByParcelId.get(parcel.id)?.createdAt ?? parcel.updatedAt,
         parcelStatus: parcel.status,
+        callSender: parcel.callSender,
         sourceId: parcel.sourceId,
         destinationId: parcel.destinationId,
         pickupLocationId: parcel.pickupLocationId,

@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../../api/parcel.api';
 
@@ -23,6 +24,7 @@ export function ReturnedRiderRecipientCell({ row }: { row: ParcelSearchRow }) {
   return (
     <div className="space-y-1 leading-tight">
       <p className="font-medium">{row.receiverName ?? '—'}</p>
+      <CallSenderBadge callSender={row.callSender} />
       <p className="text-xs text-muted-foreground">Telephone: {row.receiverPhone ?? '—'}</p>
       <p className="text-xs text-muted-foreground">Home Address: {row.dropoffAddress ?? '—'}</p>
     </div>

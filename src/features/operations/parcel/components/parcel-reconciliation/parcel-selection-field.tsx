@@ -1,3 +1,4 @@
+import { CallSenderBadge } from '../call-sender-badge';
 import {
   Select,
   SelectContent,
@@ -43,6 +44,7 @@ export function ParcelSelectionField({
             <SelectItem key={parcel.id} value={parcel.id}>
               <span className="flex flex-wrap items-center gap-2">
                 {parcelSelectLabel(parcel)}
+                <CallSenderBadge callSender={parcel.callSender} />
                 <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
               </span>
             </SelectItem>
@@ -54,6 +56,7 @@ export function ParcelSelectionField({
           <span>
             {selectedPrefix}: {parcelSelectLabel(selectedParcel)}
           </span>
+          <CallSenderBadge callSender={selectedParcel.callSender} />
           <ParcelStorageFeeBadge storageChargePsw={selectedParcel.storageChargePsw} />
         </div>
       ) : null}

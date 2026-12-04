@@ -9,6 +9,7 @@ export type ShelfPickupParcel = Pick<
   | 'receiverName'
   | 'receiverPhone'
   | 'parcelDetails'
+  | 'callSender'
   | 'storageChargePsw'
   | 'pickupLocationName'
   | 'receivingOfficeName'

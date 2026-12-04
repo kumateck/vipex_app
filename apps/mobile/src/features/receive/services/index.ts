@@ -6,6 +6,7 @@ import {
 } from '@mobile/lib/api';
 
 export type ReceivingConsignmentItem = ConsignmentItem & {
+  callSender?: boolean;
   pickupLocationName?: string | null;
   receivingOfficeName?: string | null;
 };

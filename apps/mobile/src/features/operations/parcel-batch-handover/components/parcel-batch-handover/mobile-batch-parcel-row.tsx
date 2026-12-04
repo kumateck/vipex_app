@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -42,6 +43,7 @@ export const MobileBatchParcelRow = memo(function MobileBatchParcelRow({
           <Text style={{ color: theme.colors.textMuted }}>
             {row.bookingCode} · {row.parcelDetails}
           </Text>
+          <ParcelInstructions callSender={row.callSender} />
           <PickupOfficeText
             location={row.pickupLocationName}
             office={row.receivingOfficeName}

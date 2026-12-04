@@ -1,3 +1,4 @@
+import { ParcelInstructions } from '@mobile/components/courier';
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { useState } from 'react';
@@ -97,6 +98,7 @@ export function ReceiverSignaturesScreen() {
             {row.receiverTelephone ? ` · ${row.receiverTelephone}` : ''}
           </Text>
           <Text style={{ color: theme.colors.textMuted }}>{row.parcelDetails}</Text>
+          <ParcelInstructions callSender={row.callSender} />
           <ParcelHandoverNoteAction
             parcelId={row.id}
             hasHandoverNote={row.hasHandoverNote}
@@ -135,6 +137,7 @@ export function ReceiverSignaturesScreen() {
           collector={selected.collectorName}
           trackingCode={selected.trackingCode}
           pickup={selected}
+          callSender={selected.callSender}
           busy={signatures.saving}
           error={signatures.saveError}
           onClose={signatures.close}
