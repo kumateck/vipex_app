@@ -32,7 +32,9 @@ export const riderHandoverRoutes = new Elysia({ name: 'rider-handover' })
       body: t.Object({
         riderUserId: UUID,
         signatureImage: t.String({ minLength: 10 }),
-        receiverOtpVerificationToken: t.String({ minLength: 1, maxLength: 64 }),
+        receiverOtpVerificationToken: t.Optional(
+          t.Union([t.String({ minLength: 1, maxLength: 64 }), t.Null()]),
+        ),
         principalAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         deliveryFeeAmountCedis: t.Optional(t.Union([t.Number(), t.String(), t.Null()])),
         handoverTarget: t.Optional(t.Union([t.Literal('main'), t.Literal('second')])),

@@ -468,6 +468,11 @@ unchanged and no duplicate customer or premature booking should be created.
   interrupted send/verify response. The same rider and receiver can resume a valid session.
   A different rider or receiver cannot use the original code or token. A successful
   handover consumes the token.
+- Turn **pickup OTP off** for the destination branch and refresh Assigned Deliveries. Open
+  Confirm handover: the "Receiver OTP is disabled" notice shows, there are no OTP fields, and
+  the signature pad shows straight away. Confirm stays disabled until the receiver signs, then
+  succeeds. Repeat on web Rider Current. Turn the setting back on without refreshing and confirm
+  the server rejects the handover with "Verify the receiver OTP"; refresh and the OTP step returns.
 
 ## Live mobile Queue Management
 

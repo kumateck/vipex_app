@@ -2,7 +2,8 @@ export type AssignedDeliveryAction = 'delivered' | 'returned';
 
 export type DeliveryHandoverInput = {
   signatureImage: string;
-  receiverOtpVerificationToken: string;
+  /** Omitted when the destination branch has pickup OTP disabled. */
+  receiverOtpVerificationToken?: string;
   principalAmountCedis: number;
   deliveryFeeAmountCedis: number;
   secondReceiverId?: string;

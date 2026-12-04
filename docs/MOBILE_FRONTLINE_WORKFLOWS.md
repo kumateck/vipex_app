@@ -71,6 +71,22 @@ signature and amounts. Selection and receipt identity are audited atomically wit
 The optional second contact stays on the parcel even when the main receiver collects. No new
 mobile cashier screen or schema migration is introduced for this workflow.
 
+### Rider receiver OTP follows the branch pickup OTP setting
+
+Doorstep handover uses the parcel destination branch's `requirePickupOtp`, the same setting as
+office pickup. `GET /deliveries/dd/rider/:riderUserId` returns it per row as `requirePickupOtp`.
+
+- **Enabled (default):** the rider sends and verifies the receiver OTP. The signature pad
+  appears only after verification. The server rejects a handover without a verified token
+  with 400 (`Verify the receiver OTP before handover`) and consumes the token on success.
+- **Disabled:** mobile and web show "Receiver OTP is disabled for this branch", hide the
+  OTP fields and show the signature pad straight away. The server skips OTP checks and
+  ignores any token sent. **The signature is still required** (400 when blank), as in office pickup.
+
+The server reads the setting inside the handover transaction, so a change takes effect on the
+next confirmation. A rider whose list predates the change gets a 400 if OTP was just turned
+on and should refresh. A missing value from an older server is treated as OTP required.
+
 ## Parcel Creation and Customer Reuse
 
 The mobile parcel creation form automatically searches for the sender and recipient when a

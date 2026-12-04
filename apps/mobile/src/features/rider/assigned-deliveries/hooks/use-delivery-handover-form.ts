@@ -21,9 +21,11 @@ export function useDeliveryHandoverForm(
     (getOutstandingDeliveryFeePsw(delivery) / 100).toFixed(2),
   );
   const [target, setTarget] = useState<'main' | 'second'>('main');
+  const otpRequired = delivery.requirePickupOtp ?? true;
   const receiverKey = `${target}:${delivery.secondReceiverId ?? ''}`;
   const otp = useRiderDeliveryOtp(delivery.parcelId, target, receiverKey);
-  const signatureKey = `${receiverKey}:${otp.token ?? ''}`;
+  const signatureKey = otpRequired ? `${receiverKey}:${otp.token ?? ''}` : receiverKey;
+  const canSign = !otpRequired || Boolean(otp.token);
   const signatureImage = signature.key === signatureKey ? signature.image : '';
   const setSignatureImage = useCallback(
     (image: string) => {
@@ -40,12 +42,7 @@ export function useDeliveryHandoverForm(
     principalAmountCedis >= 0 &&
     deliveryFeeAmountCedis >= 0;
   const canSubmit =
-    Boolean(signatureImage) &&
-    amountsValid &&
-    !receiver.error &&
-    Boolean(otp.token) &&
-    !busy &&
-    !otp.busy;
+    Boolean(signatureImage) && amountsValid && !receiver.error && canSign && !busy && !otp.busy;
   const changeReceiver = (update: () => void) => {
     update();
     setSignatureImage('');
@@ -53,6 +50,8 @@ export function useDeliveryHandoverForm(
 
   return {
     otp,
+    otpRequired,
+    canSign,
     principal,
     setPrincipal,
     deliveryFee,
@@ -72,14 +71,14 @@ export function useDeliveryHandoverForm(
       setTarget: (value: 'main' | 'second') => changeReceiver(() => setTarget(value)),
     },
     confirm: () => {
-      if (canSubmit && otp.token)
-        onConfirm({
-          signatureImage,
-          receiverOtpVerificationToken: otp.token,
-          principalAmountCedis,
-          deliveryFeeAmountCedis,
-          ...receiver.input,
-        });
+      if (!canSubmit) return;
+      onConfirm({
+        signatureImage,
+        ...(otpRequired && otp.token ? { receiverOtpVerificationToken: otp.token } : {}),
+        principalAmountCedis,
+        deliveryFeeAmountCedis,
+        ...receiver.input,
+      });
     },
   };
 }

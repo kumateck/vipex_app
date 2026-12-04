@@ -33,6 +33,8 @@ export type RiderDeliveryRow = {
   chargePsw: number;
   destinationId: string;
   destinationName: string | null;
+  /** Destination branch `requirePickupOtp`; doorstep handover follows office pickup. */
+  requirePickupOtp: boolean;
   receiverId: string;
   receiverName: string | null;
   receiverPhone: string | null;
@@ -131,6 +133,7 @@ export async function listDoorstepByRiderRepo(input: {
     .select({
       ...riderDeliverySelection,
       destinationName: destination.name,
+      requirePickupOtp: sql<boolean>`coalesce(${destination.requirePickupOtp}, true)`,
       receiverId: parcels.receiverId,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
       receiverPhone: receiver.telephone,
@@ -166,6 +169,7 @@ export async function listDoorstepByBranchRepo(input: {
     .select({
       ...riderDeliverySelection,
       destinationName: destination.name,
+      requirePickupOtp: sql<boolean>`coalesce(${destination.requirePickupOtp}, true)`,
       receiverId: parcels.receiverId,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
       receiverPhone: receiver.telephone,
