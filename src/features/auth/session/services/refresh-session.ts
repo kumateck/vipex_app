@@ -114,7 +114,7 @@ export function refreshAuthSession(
       const user = data.user?.id === originalUserId ? data.user : latest.user;
       if (!user) return { status: 'superseded' };
 
-      useAuthStore.getState().setAuth({ user, accessToken, refreshToken });
+      useAuthStore.getState().setAuth({ user, accessToken, refreshToken }, { renewing: true });
       return { status: 'refreshed', accessToken, refreshToken, user };
     } catch {
       return { status: 'unavailable' };

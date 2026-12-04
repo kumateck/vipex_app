@@ -147,6 +147,7 @@ export function useDataTable<TData, TValue, TFilters = Record<string, unknown>>(
   const table = useReactTable({
     data: props.data,
     columns: props.columns,
+    getRowId: props.getRowId,
     pageCount: serverTotalPages,
     state: {
       pagination: isGrid ? undefined : pagination,

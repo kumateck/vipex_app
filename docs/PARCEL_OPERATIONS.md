@@ -333,16 +333,21 @@ results for active tickets only when the branch uses pickup queues. QA: compare 
 with queues enabled and one with queues disabled, then search for parcels with an active ticket,
 only an ended ticket, and no ticket.
 
-Shelf Picker Update, the Pickup Queue Board and mobile queue screens reload after live queue
-changes. Bursts of changes produce one reload, and at least two seconds separate the end of one
-reload from the start of the next. Previously a busy branch could keep Shelf Picker Update
-reloading back-to-back, with a heavy list query each time. On web and Electron, the
-loading skeleton shows only on first load and after a page, page-size or search change.
-Background live reloads update rows in place. A response that arrives after a newer one is
-discarded. QA: leave Shelf Picker Update open while another device calls and completes several
-tickets at the same branch. Verify that the table stays visible without flashing, that requests
-are at least two seconds apart, and that the final state appears within a few seconds.
-Automated scheduler coverage: `tests/utils/pickup-queue-refresh-scheduler.spec.ts`.
+Shelf Picker Update, the Pickup Queue Board and mobile queue screens refresh after live queue
+changes. Bursts of changes produce one refresh, and at least two seconds separate scheduled reads.
+On web and Electron Shelf Picker Update, an uncached search, page or page-size change can show a
+skeleton. A background refresh keeps the current results and updates rows by parcel ID. Scheduled
+reads wait while a parcel menu, assignment, edit, second-receiver form or parcel details is open.
+The socket stays connected, so changes during the action result in one follow-up refresh when it
+closes. A read already in progress can still finish. An assignment save explicitly refreshes the
+current search and page. If another picker assigns the parcel first, the server still checks the
+original assignment when staff save.
+
+QA: on web and Electron, open a parcel action menu, start an assignment and choose a staff member.
+From a second device, call and complete several tickets at the same branch. Verify the menu or
+dialog stays open during the action, the staff selection stays set, and the table catches up after
+the action closes without resetting the search or page. Repeat with disconnected live updates and
+with a failed background read. Automated: `tests/utils/pickup-queue-refresh-scheduler.spec.ts`.
 
 On **Shelf Picker Update**, typing in the search field changes only the draft text; it no longer
 fetches parcels or staff on each keystroke. Pressing **Search** commits the trimmed term and

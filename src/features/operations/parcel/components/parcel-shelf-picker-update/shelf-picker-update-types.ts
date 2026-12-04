@@ -1,5 +1,6 @@
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import type { ParcelReceivingOffice } from '@/shared/shipments/receiving-office';
+import type { PaginationMeta } from '@/server/types/pagination.types';
 
 export type StaffOption = {
   id: string;
@@ -32,9 +33,8 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     storageChargePsw?: number | null;
   };
 
-export const EMPTY_META = {
-  total: 0,
-  page: 1,
-  pageSize: 20,
-  pageCount: 0,
+export type ShelfPickerListResponse = {
+  data: ParcelRow[];
+  meta: PaginationMeta;
+  usePickupQueue?: boolean;
 };

@@ -455,6 +455,10 @@ unchanged and no duplicate customer or premature booking should be created.
 - In Receiver Cashier, delegate a parcel to another receiver cashier in Assist and Cover.
   Verify OTP and save the signature from mobile. Confirm and print in Vipex Desktop, then
   check the original owner's session amount and the report's delegate name.
+- Leave a single-parcel handover dialog and Receiver signatures list open in Vipex Desktop.
+  Save a signature from mobile. Repeat with the two clients using different API processes.
+  Verify the preview loads within about four seconds and the list shows **Ready to confirm**
+  within about 15 seconds, without reloading either screen.
 
 ## Rider queue and OTP recovery
 

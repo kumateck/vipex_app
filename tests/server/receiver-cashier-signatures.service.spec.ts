@@ -161,7 +161,7 @@ describe('Receiver Cashier signature handover', () => {
     // A stale revision always returns the page, even with the opt-in.
     expect(
       await settledWatch({ handoverId: action.handoverId, since: 'stale:0', ifChanged: '1' }),
-    ).toMatchObject({ rows: [pending!], revision: dialog.revision });
+    ).toMatchObject({ rows: [pending!], revision: expect.any(String) });
     expect((await watchDialog(undefined, fixture.oldPicker)).rows).toEqual([]);
     const desktopUpdate = watchDialog(dialog.revision);
     const signed = await captureReceiverHandoverSignature({

@@ -191,9 +191,10 @@ revoke, block, unblock, or permanently deny; others receive 403.
 Native login/refresh and bound authenticated requests require the matching approved credential
 only while that company module is enabled; otherwise native sign-in proceeds without registration.
 Desktop clients retry `GET /v1/auth/devices/access` after refreshing an expired access token.
-They block protected content, but keep the saved session for Retry, when this check or its refresh
-request is temporarily unavailable. A confirmed invalid refresh session or denied device clears
-the local login. The same refresh operation is shared with ordinary web/desktop API requests.
+When the policy check or its refresh is temporarily unavailable, Desktop hides protected content,
+keeps open work and the saved session, and retries automatically. A confirmed invalid refresh
+session or denied device clears the local login. Desktop and ordinary web API requests share the
+same refresh operation.
 
 `GET /v1/reports/parcel-analytics` and `/v1/reports/parcel-analytics/details` provide live
 global, branch, and status parcel KPIs plus paginated drill-down. Both require
@@ -793,9 +794,10 @@ phones. The main web/Desktop Receiver
 Cashier search includes this pending list, so another authorized cashier at the destination
 branch can find an earlier handover. Requests are not restricted to the initiating operator or
 day; financial, signature and ticket confirmation guards remain enforced.
-With `since` plus `ifChanged=1`, a wait that ends without a branch change returns
-`{ unchanged: true, revision }` instead of re-reading the list. Omitting `ifChanged` keeps the
-previous full-page response.
+With `since` plus `ifChanged=1`, a quiet wait returns `{ unchanged: true, revision }` until the
+database recheck is due. An exact `parcelId` and `handoverId` recheck after four seconds. List
+pages recheck after 15 seconds. Both return a fresh page sooner on a local branch change.
+Omitting `ifChanged` returns the full page after each wait.
 Each row also returns `receiverName` (parcel snapshot, else current customer name),
 `receiverTelephone` (current primary phone, nullable) and `parcelDetails` so clients can show the
 booking code and receiver instead of internal IDs. Web/Desktop Receiver Cashier also reads

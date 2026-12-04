@@ -14,6 +14,7 @@ const shelfPickerOptions = {
   onEditSecondReceiver: () => {},
   canManageSecondReceiver: false,
   onRequestDelivery: async () => {},
+  onMenuOpenChange: () => {},
   isRequestingDelivery: false,
   canRequestDelivery: false,
 };
@@ -28,14 +29,14 @@ test('all four parcel operation tables keep one combined date column', () => {
     rows: [],
     onToggleAll: () => {},
   });
-  const shelfPickerColumns = useShelfPickerUpdateColumns({
-    ...shelfPickerOptions,
-    isPickupQueueEnabled: false,
-  });
-
+  let shelfPickerColumns: ColumnDef<ParcelRow>[] = [];
   let waitingColumns: ColumnDef<ParcelSearchRow>[] = [];
   let cashierColumns: ColumnDef<ParcelSearchRow>[] = [];
   function DateColumnsProbe() {
+    shelfPickerColumns = useShelfPickerUpdateColumns({
+      ...shelfPickerOptions,
+      isPickupQueueEnabled: false,
+    });
     waitingColumns = useWaitingPickupColumns({
       page: 1,
       pageSize: 20,
@@ -73,10 +74,15 @@ test('all four parcel operation tables keep one combined date column', () => {
 });
 
 test('Shelf Picker Update shows a queue number column only with branch queues enabled', () => {
-  const getColumn = (isPickupQueueEnabled: boolean) =>
-    useShelfPickerUpdateColumns({ ...shelfPickerOptions, isPickupQueueEnabled }).find(
-      (column) => column.id === 'pickupQueueNumber',
-    );
+  const getColumn = (isPickupQueueEnabled: boolean) => {
+    let columns: ColumnDef<ParcelRow>[] = [];
+    function QueueColumnProbe() {
+      columns = useShelfPickerUpdateColumns({ ...shelfPickerOptions, isPickupQueueEnabled });
+      return null;
+    }
+    renderToStaticMarkup(<QueueColumnProbe />);
+    return columns.find((column) => column.id === 'pickupQueueNumber');
+  };
 
   expect(getColumn(false)).toBeUndefined();
   const column = getColumn(true);

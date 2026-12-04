@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
+import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { act } from 'react-test-renderer';
 import type { ColumnDef } from '@tanstack/react-table';
-import { DataTable } from '@/components/datatable';
+import { DataTable, useDataTable } from '@/components/datatable';
+import { renderHook } from './render-hook';
 
 type Row = { id: string; name: string };
 const columns: ColumnDef<Row>[] = [{ accessorKey: 'name', header: 'Name' }];
@@ -34,4 +37,28 @@ test('shows the skeleton only when there are no rows to keep', () => {
   const idle = render([{ id: '1', name: 'Idle row' }], false);
   expect(idle).not.toContain('Updating…');
   expect(idle).not.toContain('aria-busy');
+});
+
+test('keeps selection on the same parcel when refreshed rows move', async () => {
+  const first = { id: 'parcel-1', name: 'First parcel' };
+  const second = { id: 'parcel-2', name: 'Second parcel' };
+  const harness = await renderHook(() => {
+    const [rows, setRows] = useState([first, second]);
+    const { table } = useDataTable({
+      mode: 'grid',
+      data: rows,
+      columns,
+      getRowId: (row) => row.id,
+    });
+    return { setRows, table };
+  });
+  try {
+    await act(async () => harness.current.table.getRow(first.id).toggleSelected(true));
+    await act(async () => harness.current.setRows([second, first]));
+    expect(harness.current.table.getSelectedRowModel().rows.map((row) => row.original.id)).toEqual([
+      first.id,
+    ]);
+  } finally {
+    await harness.unmount();
+  }
 });
