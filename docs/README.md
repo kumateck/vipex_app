@@ -10,6 +10,7 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Feature catalog](FEATURE_CATALOG.md)
 - [Architecture](ARCHITECTURE.md)
 - [Production performance and optimization progress](performance/16-implementation-progress.md)
+- [nginx front proxy migration (applied 2026-12-04)](performance/17-nginx-front-proxy-migration.md)
 - [API surface](API.md)
 - [Developer onboarding](ONBOARDING.md)
 - [Documentation coverage](DOCUMENTATION_COVERAGE.md)

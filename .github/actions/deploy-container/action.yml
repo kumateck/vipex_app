@@ -8,6 +8,7 @@ inputs:
   container_name:
     required: true
   host_port:
+    description: Host port published on 127.0.0.1 only; nginx proxies public traffic to it
     required: true
   runtime_settings:
     description: JSON object of optional Docker and VIPEX runtime settings
@@ -292,7 +293,7 @@ runs:
 
           echo "Running the new container"
           docker run -d --restart always --net sail ${DOCKER_RESOURCE_ARGS} \
-            -p "${HOST_PORT}:${CONTAINER_PORT}" \
+            -p "127.0.0.1:${HOST_PORT}:${CONTAINER_PORT}" \
             --name "${CONTAINER_NAME}" \
             ${DOCKER_ENV_ARGS} \
             "${IMAGE}"
