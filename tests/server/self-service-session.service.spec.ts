@@ -4,6 +4,7 @@ import {
   consumeSelfServiceSessionSvc,
   continueSelfServiceSessionSvc,
   createSelfServiceSessionToken,
+  SELF_SERVICE_BOOKINGS_PER_SCAN,
   validateSelfServiceSessionSvc,
 } from '../../src/server/features/self-service/session.service';
 
@@ -87,11 +88,11 @@ describe('Self-service session tokens', () => {
       }),
     ).resolves.toMatchObject({ branchId: 'branch-a' });
   });
-  test('allows ten single-use bookings with the original deadline and no eleventh token', async () => {
+  test('allows five single-use bookings with the original deadline and no sixth token', async () => {
     const cache = new MemoryCacheStore();
     const first = await createSelfServiceSessionToken({ branchId: 'branch-a', cache });
     let session: typeof first | null = first;
-    for (let booking = 1; booking <= 10; booking++) {
+    for (let booking = 1; booking <= SELF_SERVICE_BOOKINGS_PER_SCAN; booking++) {
       expect(session?.bookingNumber).toBe(booking);
       expect(session?.expiresAt).toBe(first.expiresAt);
       const consumed = await consumeSelfServiceSessionSvc({

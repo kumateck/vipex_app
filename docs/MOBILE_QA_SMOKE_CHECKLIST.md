@@ -368,8 +368,11 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
   the corrected contacts, contents and value.
 
 Public self-service in a phone browser: submit a booking, use **New booking** to open a blank
-form, and repeat up to 10 total successful bookings for one scan. Verify completed count,
-receiver/content isolation, the shared 15-minute server deadline and no New booking button after 10. Refresh after the limit and require a rescan; rescan and start a fresh batch. This applies to
+form, and repeat up to 5 total successful submissions for one scan. Verify completed count,
+receiver/content isolation, the shared 15-minute server deadline and no New booking button after 5.
+Also choose **Multiple receivers**, add 2–5 receivers, use Back from each step, submit once and
+verify one booking code per receiver plus the group code; in staff mobile lists verify the
+“Group XXXXXXXX · n of N” label and group-code search. Refresh after the limit and require a rescan; rescan and start a fresh batch. This applies to
 the public QR website; the staff mobile completion/print workflow is unchanged.
 
 Self-service duplicate prevention: double-tap Submit, retry after a lost response, and send two

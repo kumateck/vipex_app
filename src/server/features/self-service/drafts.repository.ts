@@ -11,6 +11,19 @@ export async function createSelfServiceDraftRepo(
   return row ?? null;
 }
 
+/** Inserts drafts in one statement and returns them in the order given. */
+export async function createSelfServiceDraftsRepo(
+  values: Array<typeof selfServiceBookingDrafts.$inferInsert>,
+  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+) {
+  if (!values.length) return [];
+  const rows = await executor.insert(selfServiceBookingDrafts).values(values).returning();
+  const order = new Map(values.map((value, index) => [value.id, index]));
+  return values.every((value) => value.id)
+    ? rows.toSorted((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    : rows;
+}
+
 export async function getSelfServiceDraftRepo(id: string, companyId: string) {
   const [row] = await db
     .select()

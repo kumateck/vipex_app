@@ -17,6 +17,7 @@ import { resetCacheStoreForTests } from '@/server/services/cache';
 import { errorHandler } from '@/server/middlewares/error-handler';
 import { selfServicePublicRoutes } from '@/server/features/self-service/public.routes';
 import { SELF_SERVICE_TERMS_VERSION } from '@/shared/self-service/terms';
+import { SELF_SERVICE_SUBMISSIONS_PER_WINDOW } from '@/shared/self-service/limits';
 import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
 
 describe('self-service persisted continuation', () => {
@@ -80,16 +81,18 @@ describe('self-service persisted continuation', () => {
       sessionToken,
       fingerprint: 'test-request',
       branchName: 'Test branch',
-      values: {
-        companyId,
-        branchId: sourceBranchId,
-        senderFullname: 'Sender',
-        senderPhone: '0551112222',
-        receiverFullname: 'Receiver',
-        receiverPhone: '0553334444',
-        parcelContent: 'Documents',
-        expiresAt: new Date(Date.now() + 3600000),
-      },
+      drafts: [
+        {
+          companyId,
+          branchId: sourceBranchId,
+          senderFullname: 'Sender',
+          senderPhone: '0551112222',
+          receiverFullname: 'Receiver',
+          receiverPhone: '0553334444',
+          parcelContent: 'Documents',
+          expiresAt: new Date(Date.now() + 3600000),
+        },
+      ],
     });
   const publicDraft = (phone = '0551112222') => ({
     branchId: fixture.branchId,
@@ -104,10 +107,10 @@ describe('self-service persisted continuation', () => {
   const publicSubmit = (sessionToken: string, phone?: string) =>
     submitSelfServiceDraftSvc({ ...publicDraft(phone), sessionToken });
 
-  test('accepts ten drafts, enforces a fresh 15-minute phone cooldown and preserves retries', async () => {
+  test('accepts five drafts, enforces a fresh 15-minute phone cooldown and preserves retries', async () => {
     let session: Awaited<ReturnType<typeof start>> | null = await start();
     let cooldownUntil: string | undefined;
-    for (let count = 1; count <= 10; count++) {
+    for (let count = 1; count <= SELF_SERVICE_SUBMISSIONS_PER_WINDOW; count++) {
       const current = session!;
       const result = await publicSubmit(current.sessionToken);
       expect(result.bookingsCompleted).toBe(count);
@@ -117,12 +120,12 @@ describe('self-service persisted continuation', () => {
       if (session) tokens.push(session.sessionToken);
     }
     expect(session).toBeNull();
-    if (!cooldownUntil) throw new Error('Expected the tenth booking to start a cooldown');
+    if (!cooldownUntil) throw new Error('Expected the fifth booking to start a cooldown');
     const rows = await db
       .select()
       .from(selfServiceBookingDrafts)
       .where(eq(selfServiceBookingDrafts.companyId, fixture.companyId));
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(SELF_SERVICE_SUBMISSIONS_PER_WINDOW);
     for (const row of rows) {
       expect(row).toMatchObject({
         destinationBranchId: destinationId,
@@ -136,16 +139,18 @@ describe('self-service persisted continuation', () => {
         sessionToken: firstToken,
         fingerprint: 'changed-request',
         branchName: 'Test branch',
-        values: {
-          companyId: fixture.companyId,
-          branchId: fixture.branchId,
-          senderFullname: 'Changed',
-          senderPhone: '0551112222',
-          receiverFullname: 'Receiver',
-          receiverPhone: '0553334444',
-          parcelContent: 'Other contents',
-          expiresAt: new Date(),
-        },
+        drafts: [
+          {
+            companyId: fixture.companyId,
+            branchId: fixture.branchId,
+            senderFullname: 'Changed',
+            senderPhone: '0551112222',
+            receiverFullname: 'Receiver',
+            receiverPhone: '0553334444',
+            parcelContent: 'Other contents',
+            expiresAt: new Date(),
+          },
+        ],
       }),
     ).rejects.toMatchObject({ status: 409 });
     expect((await publicSubmit(firstToken)).draftId).toBe(original.draftId);
@@ -206,7 +211,7 @@ describe('self-service persisted continuation', () => {
   test('concurrent scans can only use the final sender booking slot once', async () => {
     const phone = '0551114444';
     let session = await start();
-    for (let index = 0; index < 9; index++) {
+    for (let index = 0; index < SELF_SERVICE_SUBMISSIONS_PER_WINDOW - 1; index++) {
       const saved = await publicSubmit(session.sessionToken, phone);
       if (!saved.nextSession) throw new Error('Expected a continuation');
       session = saved.nextSession;

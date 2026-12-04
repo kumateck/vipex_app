@@ -1,3 +1,4 @@
+import { SELF_SERVICE_SUBMISSIONS_PER_WINDOW } from '@/shared/self-service/limits';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -89,7 +90,8 @@ export function useSelfServiceSession(branchId: string, isScanEntry: boolean) {
 
   const markCompleted = useCallback(
     (response: SubmitSelfServiceDraftResponse) => {
-      if (response.bookingsCompleted >= 10) setSelfServiceScanLimit(branchId, true);
+      if (response.bookingsCompleted >= SELF_SERVICE_SUBMISSIONS_PER_WINDOW)
+        setSelfServiceScanLimit(branchId, true);
       if (response.nextSession) saveSelfServiceSession(response.nextSession);
       else clearSelfServiceSession(branchId);
       setState((current) => ({

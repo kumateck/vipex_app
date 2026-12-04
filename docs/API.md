@@ -824,12 +824,23 @@ separately from individual parcel OTPs. See [Parcel operations](PARCEL_OPERATION
 ### Self-service booking
 
 Self-service public `POST /v1/self-service/drafts` returns `bookingsCompleted` and nullable
-`nextSession` alongside `draftId` and `expiresAt`. One QR scan permits ten successful drafts within
-its original 15-minute deadline. A company and normalized sender phone may submit ten bookings
-within 15 minutes of the first booking. The tenth starts a new 15-minute cooldown, returns
+`nextSession` alongside `draftId` and `expiresAt`. One QR scan permits five successful submissions
+within its original 15-minute deadline. A company and normalized sender phone may make five
+submissions within 15 minutes of the first. The fifth starts a new 15-minute cooldown, returns
 `bookingCooldownUntil`, and ends the continuation. During cooldown, new submissions receive
 429 with `Retry-After` and `error.details.retryAfterSeconds`. Matching POST retries recover the
 saved result. Changing details under a consumed token returns 409. See [Self-service booking](SELF_SERVICE_BOOKING.md).
+
+Public `POST /v1/self-service/drafts/group` (header `x-self-service-session`) saves one sender's
+booking for 2–5 receivers. Body: `branchId`, `sender` (`fullname`, `phone`, optional `phone2`),
+`receivers[]` (each `receiver`, `destinationBranchId`, `parcelContent`, `parcelValueCedis`),
+`termsAccepted: true` and `termsVersion`. Fewer than 2 or more than 5 receivers returns 400.
+All drafts, the token consumption, one sender-quota count and the receipt commit together; any
+invalid receiver returns 400 and saves nothing. The response matches the single endpoint
+(`draftId` is the first draft) plus `groupId` and `drafts: [{ draftId, position }]`. Retries,
+409, 410 and 429 behave as for single drafts. Staff draft lists return nullable `groupId`,
+`groupPosition` and `groupSize`. Requires migration `0106_self_service_draft_groups`.
+Public phone lookup allows 15 calls per session token and 300 per IP per hour.
 
 Delivery Cashier can manage a second receiver before rider handover, including Address Collected
 and Dispatched parcels, through the existing permission-guarded receiver endpoint. Mobile rider

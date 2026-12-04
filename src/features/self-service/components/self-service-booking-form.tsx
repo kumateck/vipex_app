@@ -1,14 +1,12 @@
 import type { SubmitSelfServiceDraftResponse } from '../api/self-service-public.api';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
+import { useWatch } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
 import { useSelfServiceGuidedFlow } from '../hooks/use-self-service-guided-flow';
-import { SelfServiceContactStage } from './self-service-contact-stage';
-import { SelfServiceDestinationStage } from './self-service-destination-stage';
-import { SelfServiceParcelStage } from './self-service-parcel-stage';
+import { SelfServiceBookingSuccess } from './self-service-booking-success';
 import { SelfServiceProgress } from './self-service-progress';
-import { SelfServiceReviewStage } from './self-service-review-stage';
-import { SelfServiceSuccessScreen } from './self-service-success-screen';
+import { SelfServiceStageContent } from './self-service-stage-content';
 
 type SelfServiceBookingFormProps = {
   branchId: string;
@@ -37,17 +35,9 @@ export function SelfServiceBookingForm({
 }: SelfServiceBookingFormProps) {
   const prefersReducedMotion = useReducedMotion();
   const flowRootRef = useRef<HTMLDivElement>(null);
-  const {
-    form,
-    stage,
-    direction,
-    goNext,
-    goBack,
-    goToStage,
-    isSubmitting,
-    submission,
-    quotaMessage,
-  } = useSelfServiceGuidedFlow(branchId, sessionToken, onSessionConsumed, onSessionExpired);
+  const flow = useSelfServiceGuidedFlow(branchId, sessionToken, onSessionConsumed, onSessionExpired);
+  const { form, stage, direction, submission } = flow;
+  const mode = useWatch({ control: form.control, name: 'mode' });
 
   useEffect(() => {
     const scrollContainer = flowRootRef.current?.closest<HTMLElement>(
@@ -58,12 +48,13 @@ export function SelfServiceBookingForm({
 
   if (submission) {
     return (
-      <SelfServiceSuccessScreen
+      <SelfServiceBookingSuccess
+        branchId={branchId}
         branchName={branchName}
-        bookingsCompleted={submission.bookingsCompleted}
-        bookingCode={submission.draftId}
-        bookingCooldownUntil={submission.bookingCooldownUntil}
-        onNewBooking={submission.nextSession ? onNewBooking : undefined}
+        sessionToken={sessionToken}
+        submission={submission}
+        entries={flow.receivers.entries}
+        onNewBooking={onNewBooking}
       />
     );
   }
@@ -75,7 +66,7 @@ export function SelfServiceBookingForm({
           ref={flowRootRef}
           className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden"
         >
-          <SelfServiceProgress stage={stage} />
+          <SelfServiceProgress stage={stage} mode={mode} />
           <AnimatePresence mode="wait" custom={direction} initial={false}>
             <m.div
               key={stage}
@@ -87,49 +78,11 @@ export function SelfServiceBookingForm({
               transition={prefersReducedMotion ? { duration: 0 } : STAGE_TRANSITION}
               className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden"
             >
-              {stage === 'sender' ? (
-                <SelfServiceContactStage
-                  control={form.control}
-                  branchId={branchId}
-                  sessionToken={sessionToken}
-                  role="sender"
-                  onNext={goNext}
-                />
-              ) : null}
-              {stage === 'receiver' ? (
-                <SelfServiceContactStage
-                  control={form.control}
-                  branchId={branchId}
-                  sessionToken={sessionToken}
-                  role="receiver"
-                  onBack={goBack}
-                  onNext={goNext}
-                />
-              ) : null}
-              {stage === 'destination' ? (
-                <SelfServiceDestinationStage
-                  control={form.control}
-                  branchId={branchId}
-                  sessionToken={sessionToken}
-                  onBack={goBack}
-                  onNext={goNext}
-                />
-              ) : null}
-              {stage === 'parcel' ? (
-                <SelfServiceParcelStage control={form.control} onBack={goBack} onNext={goNext} />
-              ) : null}
-              {stage === 'review' ? (
-                <SelfServiceReviewStage
-                  control={form.control}
-                  branchId={branchId}
-                  sessionToken={sessionToken}
-                  onBack={goBack}
-                  onNext={goNext}
-                  onEdit={goToStage}
-                  isSubmitting={isSubmitting}
-                  quotaMessage={quotaMessage}
-                />
-              ) : null}
+              <SelfServiceStageContent
+                flow={flow}
+                branchId={branchId}
+                sessionToken={sessionToken}
+              />
             </m.div>
           </AnimatePresence>
         </div>
