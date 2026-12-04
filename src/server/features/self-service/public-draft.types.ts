@@ -22,6 +22,7 @@ export type PublicDraftResult = {
   draftId: string;
   expiresAt: string;
   bookingsCompleted: number;
+  bookingCooldownUntil?: string;
   nextSession:
     | (Awaited<ReturnType<typeof createSelfServiceSessionToken>> & { branchName: string })
     | null;

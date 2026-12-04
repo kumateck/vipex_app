@@ -794,10 +794,11 @@ phones. The main web/Desktop Receiver
 Cashier search includes this pending list, so another authorized cashier at the destination
 branch can find an earlier handover. Requests are not restricted to the initiating operator or
 day; financial, signature and ticket confirmation guards remain enforced.
-With `since` plus `ifChanged=1`, a quiet wait returns `{ unchanged: true, revision }` until the
-database recheck is due. An exact `parcelId` and `handoverId` recheck after four seconds. List
-pages recheck after 15 seconds. Both return a fresh page sooner on a local branch change.
-Omitting `ifChanged` returns the full page after each wait.
+Send `wait=0` for an immediate check. Omitting `wait` preserves the four-second long poll for
+older clients. With `since` plus `ifChanged=1`, a quiet check returns `{ unchanged: true, revision }`
+until the database recheck is due. An exact `parcelId` and `handoverId` recheck after four seconds.
+List pages recheck after 15 seconds. Both return a fresh page sooner on a local branch change.
+Omitting `ifChanged` returns a full page on each response.
 Each row also returns `receiverName` (parcel snapshot, else current customer name),
 `receiverTelephone` (current primary phone, nullable) and `parcelDetails` so clients can show the
 booking code and receiver instead of internal IDs. Web/Desktop Receiver Cashier also reads
@@ -822,12 +823,13 @@ separately from individual parcel OTPs. See [Parcel operations](PARCEL_OPERATION
 
 ### Self-service booking
 
-Self-service public `POST /self-service/drafts` now returns `bookingsCompleted` and nullable
-`nextSession` alongside `draftId`/`expiresAt`. One QR scan permits ten successful drafts within
-its original 15-minute deadline; tokens remain single-use. Persistence and continuation issuance
-are atomic. Matching draft POST retries return the saved response; changing the details under
-a consumed token returns 409. See [Self-service booking](SELF_SERVICE_BOOKING.md) for refresh/rescan behavior and
-separate daily abuse quotas. Staff completion and sticker APIs are unchanged.
+Self-service public `POST /v1/self-service/drafts` returns `bookingsCompleted` and nullable
+`nextSession` alongside `draftId` and `expiresAt`. One QR scan permits ten successful drafts within
+its original 15-minute deadline. A company and normalized sender phone may submit ten bookings
+within 15 minutes of the first booking. The tenth starts a new 15-minute cooldown, returns
+`bookingCooldownUntil`, and ends the continuation. During cooldown, new submissions receive
+429 with `Retry-After` and `error.details.retryAfterSeconds`. Matching POST retries recover the
+saved result. Changing details under a consumed token returns 409. See [Self-service booking](SELF_SERVICE_BOOKING.md).
 
 Delivery Cashier can manage a second receiver before rider handover, including Address Collected
 and Dispatched parcels, through the existing permission-guarded receiver endpoint. Mobile rider

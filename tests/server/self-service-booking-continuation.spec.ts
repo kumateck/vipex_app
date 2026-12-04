@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+import { Elysia } from 'elysia';
 import { db } from '@/db/config';
 import { branches, locations, selfServiceBookingDrafts } from '@/db/schemas';
 import {
@@ -12,7 +13,9 @@ import { persistPublicDraft } from '@/server/features/self-service/persist-publi
 import { createId } from '@paralleldrive/cuid2';
 import { submitSelfServiceDraftSvc } from '@/server/features/self-service/public-draft.service';
 import { env } from '@/server/utils/env';
-import { resetCacheStoreForTests, getCacheStore } from '@/server/services/cache';
+import { resetCacheStoreForTests } from '@/server/services/cache';
+import { errorHandler } from '@/server/middlewares/error-handler';
+import { selfServicePublicRoutes } from '@/server/features/self-service/public.routes';
 import { SELF_SERVICE_TERMS_VERSION } from '@/shared/self-service/terms';
 import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
 
@@ -51,6 +54,12 @@ describe('self-service persisted continuation', () => {
     env.REDIS_URL = redisUrl;
     resetCacheStoreForTests();
     if (fixture) {
+      for (const phone of ['0551112222', '0551113333', '0551114444']) {
+        const digest = createHmac('sha256', env.JWT_SECRET)
+          .update(`${fixture.companyId}:${phone}`)
+          .digest('hex');
+        await store.del(`self-service:sender-quota:${digest}`);
+      }
       await db
         .delete(selfServiceBookingDrafts)
         .where(eq(selfServiceBookingDrafts.companyId, fixture.companyId));
@@ -82,29 +91,33 @@ describe('self-service persisted continuation', () => {
         expiresAt: new Date(Date.now() + 3600000),
       },
     });
-  const publicSubmit = (sessionToken: string) =>
-    submitSelfServiceDraftSvc({
-      sessionToken,
-      branchId: fixture.branchId,
-      sender: { fullname: 'Sender', phone: '0551112222' },
-      receiver: { fullname: 'Receiver', phone: '0553334444' },
-      destinationBranchId: destinationId,
-      parcelContent: 'Documents',
-      parcelValueCedis: 0,
-      termsAccepted: true,
-      termsVersion: SELF_SERVICE_TERMS_VERSION,
-    });
-  test('accepts ten public drafts from one phone and replays successful retries', async () => {
+  const publicDraft = (phone = '0551112222') => ({
+    branchId: fixture.branchId,
+    sender: { fullname: 'Sender', phone },
+    receiver: { fullname: 'Receiver', phone: '0553334444' },
+    destinationBranchId: destinationId,
+    parcelContent: 'Documents',
+    parcelValueCedis: 0,
+    termsAccepted: true,
+    termsVersion: SELF_SERVICE_TERMS_VERSION,
+  });
+  const publicSubmit = (sessionToken: string, phone?: string) =>
+    submitSelfServiceDraftSvc({ ...publicDraft(phone), sessionToken });
+
+  test('accepts ten drafts, enforces a fresh 15-minute phone cooldown and preserves retries', async () => {
     let session: Awaited<ReturnType<typeof start>> | null = await start();
+    let cooldownUntil: string | undefined;
     for (let count = 1; count <= 10; count++) {
       const current = session!;
       const result = await publicSubmit(current.sessionToken);
       expect(result.bookingsCompleted).toBe(count);
       expect(await publicSubmit(current.sessionToken)).toEqual(result);
+      cooldownUntil = result.bookingCooldownUntil;
       session = result.nextSession;
       if (session) tokens.push(session.sessionToken);
     }
     expect(session).toBeNull();
+    if (!cooldownUntil) throw new Error('Expected the tenth booking to start a cooldown');
     const rows = await db
       .select()
       .from(selfServiceBookingDrafts)
@@ -116,7 +129,6 @@ describe('self-service persisted continuation', () => {
         destinationLocationId: null,
       });
     }
-    expect(await getCacheStore().get('rl:self-service-draft:phone:0551112222')).toBe('10');
     const firstToken = tokens[0]!;
     const original = await publicSubmit(firstToken);
     await expect(
@@ -137,20 +149,88 @@ describe('self-service persisted continuation', () => {
       }),
     ).rejects.toMatchObject({ status: 409 });
     expect((await publicSubmit(firstToken)).draftId).toBe(original.draftId);
+
+    const app = new Elysia().use(errorHandler).use(selfServicePublicRoutes);
+    const blockedSession = await start();
+    const blocked = await app.handle(
+      new Request('http://localhost/drafts', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-self-service-session': blockedSession.sessionToken,
+        },
+        body: JSON.stringify(publicDraft('055-111-2222')),
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    const retryAfter = Number(blocked.headers.get('retry-after'));
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(900);
+    await expect(
+      validateSelfServiceSessionSvc({
+        branchId: fixture.branchId,
+        sessionToken: blockedSession.sessionToken,
+      }),
+    ).resolves.toMatchObject({ bookingNumber: 1 });
+
+    const resumesAt = Date.parse(cooldownUntil);
+    const clock = spyOn(Date, 'now').mockReturnValue(resumesAt - 1_000);
+    try {
+      const early = await start();
+      await expect(publicSubmit(early.sessionToken)).rejects.toMatchObject({
+        status: 429,
+        details: { retryAfterSeconds: 1 },
+      });
+      clock.mockReturnValue(resumesAt);
+      const result = await publicSubmit(early.sessionToken);
+      expect(result.bookingsCompleted).toBe(1);
+      expect(result.bookingCooldownUntil).toBeUndefined();
+      if (result.nextSession) tokens.push(result.nextSession.sessionToken);
+    } finally {
+      clock.mockRestore();
+    }
   });
   test('concurrent submissions return the same draft and continuation', async () => {
     const session = await start();
     const results = await Promise.allSettled([
-      publicSubmit(session.sessionToken),
-      publicSubmit(session.sessionToken),
+      publicSubmit(session.sessionToken, '0551113333'),
+      publicSubmit(session.sessionToken, '0551113333'),
     ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
-    expect(await getCacheStore().get('rl:self-service-draft:phone:0551112222')).toBe('11');
     if (results[0]?.status === 'fulfilled' && results[1]?.status === 'fulfilled')
       expect(results[0].value).toEqual(results[1].value);
     for (const result of results)
       if (result.status === 'fulfilled' && result.value.nextSession)
         tokens.push(result.value.nextSession.sessionToken);
+  });
+  test('concurrent scans can only use the final sender booking slot once', async () => {
+    const phone = '0551114444';
+    let session = await start();
+    for (let index = 0; index < 9; index++) {
+      const saved = await publicSubmit(session.sessionToken, phone);
+      if (!saved.nextSession) throw new Error('Expected a continuation');
+      session = saved.nextSession;
+      tokens.push(session.sessionToken);
+    }
+    const otherScan = await start();
+    const contenders = [session, otherScan];
+    const results = await Promise.allSettled(
+      contenders.map(({ sessionToken }) => publicSubmit(sessionToken, phone)),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    for (const [index, result] of results.entries()) {
+      const { sessionToken } = contenders[index]!;
+      if (result.status === 'fulfilled') {
+        expect(result.value.bookingCooldownUntil).toBeDefined();
+        expect(result.value.nextSession).toBeNull();
+        expect(await publicSubmit(sessionToken, phone)).toEqual(result.value);
+      } else {
+        expect(result.reason).toMatchObject({ status: 429 });
+        await expect(
+          validateSelfServiceSessionSvc({ branchId: fixture.branchId, sessionToken }),
+        ).resolves.toBeDefined();
+      }
+    }
   });
   test('rolls back consumption on branch mismatch or draft write failure', async () => {
     const session = await start();

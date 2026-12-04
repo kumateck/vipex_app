@@ -1,7 +1,7 @@
 import { index, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 // Tokens are random secrets; only their SHA-256-derived cache key is persisted.
-// Payload holds session metadata or submission receipts (draft ID/request fingerprint).
+// Payload holds session metadata, submission receipts, or a short-lived sender quota count.
 // Receipt continuations omit raw tokens and customer contact details.
 export const selfServiceSessions = pgTable(
   'self_service_sessions',

@@ -26,8 +26,8 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
    is enabled, the cashier chooses delivery options in this confirmation dialog.
 
 The open single-parcel dialog checks the saved handover about every four seconds. The single-parcel
-lists reconcile about every 15 seconds. Both update sooner when the same API process handles the
-save and the watch. Users need `CanCreateReceiverPayments` and an assigned destination branch.
+lists check about every 7.5 seconds and reconcile with the database about every 15 seconds.
+Users need `CanCreateReceiverPayments` and an assigned destination branch.
 Desktop confirmation requires an open cashier session. Web Receiver Cashier can initiate a
 signature request, capture on Wacom, and see its status. Desktop owns confirmation and physical printing.
 
@@ -69,15 +69,17 @@ requests appear in Receiver signatures even when their principal balance is zero
 has since disabled signature requirements. Search changes reset the pending list to its first
 page. The pending request stays out of the ordinary payment table to prevent a second collection.
 
-The single-parcel list and an open handover dialog wait up to four seconds for a change on the API
-process handling the watch. Web, Desktop and current mobile builds keep their current page when a
-quiet wait returns an unchanged marker. The server re-reads an exact handover after four seconds
-and list pages after 15 seconds, so a save on another process still appears automatically. A server
-restart also forces a fresh read. Older mobile builds re-read the list after each wait. On web and
-Desktop, a stalled watch is retried after a ten-second request timeout. Failed refreshes keep the
-shown requests. **Unable to refresh signatures. Retrying…** appears only before the first page loads
-or after three consecutive failures. Retries back off from 3 to 30 seconds. The main Receiver
-Cashier table keeps its rows during background refreshes and shows **Updating…**.
+Web, Desktop and updated mobile builds use brief requests to check for single-parcel signatures.
+When a check returns an unchanged marker, the screen keeps its current page. The server re-reads
+an exact handover after four seconds and list pages after 15 seconds to catch saves on another
+process. A local change or server restart forces a fresh read on the next check. Web and Desktop
+pause checks in hidden windows and check on return. Mobile pauses when the screen loses focus
+or the app goes to the background. Older clients keep the four-second long-poll protocol.
+
+On web and Desktop, a stalled check has a ten-second request timeout. Failed refreshes keep the
+shown requests. **Unable to refresh signatures. Retrying…** appears only before the first page
+loads or after three consecutive failures. Retries back off from 3 to 30 seconds. The main
+Receiver Cashier table keeps its rows during background refreshes and shows **Updating…**.
 
 ### Continue after a delivery reversal or a lost request
 
@@ -264,12 +266,13 @@ An existing delivery reversal clears the active delivery snapshot.
   reuse their payments and new requests post exactly once against the final cashier.
 - Automated resumption/search coverage: `tests/server/receiver-handover-resumption.spec.ts`.
 - Leave Receiver signatures open on web or Desktop with no handover activity. Verify that the list
-  stays visible and quiet waits return `unchanged` between 15-second database rechecks. Request or
-  sign a handover from another device on the same API process and verify that the list updates
-  within about a second. Repeat with signing and watching on separate API processes. Verify the
-  open Desktop dialog loads the preview within about four seconds and the list shows **Ready to
-  confirm** within about 15 seconds. Repeat after restarting the server. Stall a web/Desktop watch
-  and verify it retries after the ten-second timeout and the initial three-second backoff.
+  stays visible, quiet requests complete without a server wait and return `unchanged` between
+  15-second database rechecks. Verify checks pause when the window is hidden and resume when it
+  becomes visible. Request or sign a handover from another device on the same API process and verify
+  the list updates on its next check. Repeat with separate API processes. Verify the open Desktop
+  dialog loads the preview within about four seconds and the list shows **Ready to confirm** within
+  about 15 seconds. Repeat after restarting the server. Stall a web/Desktop check and verify it
+  retries after the ten-second timeout and initial three-second backoff.
   Automated coverage: `tests/server/receiver-handover-watch.spec.ts` and
   `tests/server/receiver-cashier-signatures.service.spec.ts`.
 - Confirm a signed handover, reverse the delivery, then search Receiver Cashier by booking code
