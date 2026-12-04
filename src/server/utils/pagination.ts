@@ -42,6 +42,7 @@ export function normalizePagination<TFilters = Record<string, PrimitiveFilterVal
 
 export function buildPaginationMeta(args: {
   totalRecords: number;
+  totalRecordsIsLowerBound?: boolean;
   page: number;
   pageSize: number;
 }): PaginationMeta {
@@ -55,5 +56,6 @@ export function buildPaginationMeta(args: {
     pageSize: args.pageSize,
     hasNextPage: safePage < totalPages,
     hasPreviousPage: safePage > 1,
+    ...(args.totalRecordsIsLowerBound ? { totalRecordsIsLowerBound: true } : {}),
   };
 }

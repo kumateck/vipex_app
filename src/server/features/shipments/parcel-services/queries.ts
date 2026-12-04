@@ -28,7 +28,7 @@ export async function listParcelsSvc(p: ListParcelsParams) {
     ? await getCompanyParcelAgeingPolicy(policyCompanyId)
     : DEFAULT_PARCEL_AGEING_POLICY;
 
-  const { data, totalRecords } = await listParcelsRepo({
+  const { data, totalRecords, totalRecordsIsLowerBound } = await listParcelsRepo({
     ...p,
     ageThresholdMonths: p.ageThresholdMonths ?? policy.agedThresholdMonths,
     storageGraceDays: p.storageGraceDays ?? policy.gracePeriodDays,
@@ -68,6 +68,7 @@ export async function listParcelsSvc(p: ListParcelsParams) {
       };
     }),
     totalRecords,
+    totalRecordsIsLowerBound,
   };
 }
 

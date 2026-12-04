@@ -31,6 +31,9 @@ export function DataTable<TData, TValue, TFilters = Record<string, unknown>>(
   const [tableSize, setTableSize] = React.useState<TableSize>(initialTableSize);
   const { table, state } = useDataTable(props);
   const parentRef = React.useRef<HTMLDivElement | null>(null);
+  // Rows already on screen stay visible during a refresh; the skeleton is only for an empty table.
+  const hasRows = props.data.length > 0;
+  const showSkeleton = loading && !hasRows;
 
   return (
     <div className={cn('w-full space-y-4', className)}>
@@ -47,11 +50,20 @@ export function DataTable<TData, TValue, TFilters = Record<string, unknown>>(
 
       <div
         ref={parentRef}
+        aria-busy={loading || undefined}
         className={cn(
           'relative rounded-md border',
           enableVirtualization ? 'h-[600px] overflow-auto' : 'overflow-hidden',
         )}
       >
+        {loading && hasRows ? (
+          <span
+            role="status"
+            className="absolute right-2 top-2 z-10 rounded bg-background/90 px-2 py-0.5 text-xs text-muted-foreground shadow-sm"
+          >
+            Updating…
+          </span>
+        ) : null}
         <UiTable
           className={cn(
             tableSize === 'small' ? 'text-sm' : tableSize === 'large' ? 'text-lg' : '',
@@ -60,14 +72,14 @@ export function DataTable<TData, TValue, TFilters = Record<string, unknown>>(
         >
           <DataTableHeader table={table} sticky={stickyHeader} />
 
-          {loading ? (
+          {showSkeleton ? (
             <DataTableSkeleton columnCount={props.columns.length} rowCount={10} />
           ) : enableVirtualization ? (
             <DataTableVirtualBody table={table} parentRef={parentRef} tableSize={tableSize} />
           ) : (
             <DataTableBody
               table={table}
-              isLoading={loading}
+              isLoading={showSkeleton}
               columns={props.columns}
               emptyMessage={emptyMessage}
             />

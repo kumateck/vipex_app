@@ -139,6 +139,29 @@ describe('Receiver Cashier signature handover', () => {
     };
     const dialog = await watchDialog();
     expect(dialog.rows).toEqual([pending!]);
+    // An aborted signal ends the wait at once, standing in for the four-second timeout.
+    const settledWatch = async (params: Record<string, string>) => {
+      const query = new URLSearchParams({ parcelId: parcel.id, ...params });
+      const res = await app.handle(
+        new Request(`http://localhost/payments/receiver-handovers?${query}`, {
+          headers: { authorization: `Bearer ${token}`, 'x-vipex-client': 'desktop' },
+          signal: AbortSignal.abort(),
+        }),
+      );
+      expect(res.status).toBe(200);
+      return res.json() as Promise<Record<string, unknown>>;
+    };
+    expect(
+      await settledWatch({ handoverId: action.handoverId, since: dialog.revision, ifChanged: '1' }),
+    ).toEqual({ unchanged: true, revision: dialog.revision });
+    // Clients without the opt-in, such as older mobile builds, still receive the full page.
+    expect(
+      await settledWatch({ handoverId: action.handoverId, since: dialog.revision }),
+    ).toMatchObject({ rows: [pending!], revision: dialog.revision });
+    // A stale revision always returns the page, even with the opt-in.
+    expect(
+      await settledWatch({ handoverId: action.handoverId, since: 'stale:0', ifChanged: '1' }),
+    ).toMatchObject({ rows: [pending!], revision: dialog.revision });
     expect((await watchDialog(undefined, fixture.oldPicker)).rows).toEqual([]);
     const desktopUpdate = watchDialog(dialog.revision);
     const signed = await captureReceiverHandoverSignature({

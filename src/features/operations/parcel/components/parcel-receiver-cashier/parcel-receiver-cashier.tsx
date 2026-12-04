@@ -113,6 +113,7 @@ export function ParcelReceiverCashier() {
                   {view === 'signatures' && table.query.search && table.rows.length ? (
                     <AwaitingPickupMatchesNotice
                       count={table.listQuery.currentData?.meta?.totalRecords ?? table.rows.length}
+                      isLowerBound={table.listQuery.currentData?.meta?.totalRecordsIsLowerBound}
                       search={table.query.search}
                       onShow={showAwaiting}
                     />

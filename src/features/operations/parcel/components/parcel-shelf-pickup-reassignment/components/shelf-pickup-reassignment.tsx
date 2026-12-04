@@ -1,3 +1,4 @@
+import { formatRecordTotal } from '@/shared/pagination/record-total';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,7 +50,13 @@ export function ShelfPickupReassignment() {
             onSelect={state.setSelected}
           />
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>{state.result.currentData?.meta.totalRecords ?? 0} parcels</span>
+            <span>
+              {formatRecordTotal(
+                state.result.currentData?.meta.totalRecords ?? 0,
+                state.result.currentData?.meta.totalRecordsIsLowerBound,
+              )}{' '}
+              parcels
+            </span>
             <div className="flex gap-2">
               <Button
                 variant="outline"

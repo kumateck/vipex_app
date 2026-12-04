@@ -4,10 +4,16 @@ import { ParcelStatus } from '@/db/schemas/enums';
 import type { ListParcelsParams } from '../parcel-repositories/parcel-repository.types';
 import { createParcelListContext } from './parcel-list-context';
 import { createParcelListOrder } from './parcel-list-order';
+import type { ParcelSearchMode } from './parcel-list-search';
 
-function buildWhereClause(filters: Partial<ListParcelsParams>) {
+function buildWhereClause(filters: Partial<ListParcelsParams>, mode: ParcelSearchMode = 'scan') {
   const params = { limit: 20, offset: 0, ...filters };
-  const { whereClause } = createParcelListOrder(params, createParcelListContext(params));
+  const { whereClause } = createParcelListOrder(
+    params,
+    createParcelListContext(params),
+    new Date(),
+    mode,
+  );
   return new PgDialect().sqlToQuery(whereClause!);
 }
 
@@ -21,20 +27,34 @@ function buildQueueJoin(
 }
 
 describe('parcel list search', () => {
-  test('matches both codes, sender and receiver names, and their two phone slots', () => {
+  test('indexed mode uses index-friendly name and phone conditions', () => {
+    const query = buildWhereClause({ search: 'Find me' }, 'indexed');
+    expect(query.sql).not.toContain('case when');
+    expect(query.sql).not.toMatch(/ in \(select/);
+    expect(query.sql).toContain('btrim("parcels"."sender_name_snapshot") ilike');
+    expect(query.sql).toContain('"parcels"."second_receiver_id" = any(array(select');
+    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(6);
+  });
+
+  test('matches codes, names and both phone slots without joining customer rows', () => {
     const query = buildWhereClause({ search: 'Find me' });
-    for (const column of [
+    for (const fragment of [
       '"parcels"."booking_code" ilike',
       '"parcels"."tracking_code" ilike',
-      '"s"."fullname"',
-      '"s"."telephone" ilike',
-      '"s"."telephone2" ilike',
-      '"r"."fullname"',
-      '"r"."telephone" ilike',
-      '"r"."telephone2" ilike',
+      '"parcels"."return_tag" ilike',
+      'btrim("parcels"."sender_name_snapshot") ilike',
+      'btrim("parcels"."receiver_name_snapshot") ilike',
+      'btrim("parcels"."second_receiver_name_snapshot") ilike',
+      '"parcels"."sender_id" in (select search_name.id',
+      '"parcels"."sender_id" in (select search_phone.id',
+      '"parcels"."receiver_id" in (select search_phone.id',
+      '"parcels"."second_receiver_id" in (select search_phone.id',
+      'search_phone.telephone2 ilike',
     ]) {
-      expect(query.sql).toContain(column);
+      expect(query.sql).toContain(fragment);
     }
+    // The search reads only the parcel row; customer aliases belong to the row projection.
+    expect(query.sql).not.toMatch(/"(s|r|sr)"\./);
     expect(query.params).toContain('%Find me%');
   });
 

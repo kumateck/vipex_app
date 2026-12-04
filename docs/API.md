@@ -221,7 +221,12 @@ payment. Super Search uses these fields only for delivered-parcel payer badges; 
 [Parcel operations](PARCEL_OPERATIONS.md). Delivery fees, storage, and voided payments are excluded.
 
 `GET /v1/shipments/parcels` retains its case-insensitive search, company/branch filters and
-pagination response. To prevent PostgreSQL parallel-query shared-memory failures from producing
+pagination response. With `search`, the total stops counting at `max(1000, offset + limit)`
+matches; when more exist, `meta.totalRecords` is that bound and `meta.totalRecordsIsLowerBound`
+is `true` (omitted otherwise). `totalPages` and `hasNextPage` follow the bound, so clients show
+"1,000+" and keep paging. Search reads only the parcel row and returns the same matches as the
+former customer-joined search; see
+[Parcel search performance](PARCEL_OPERATIONS.md#parcel-search-performance). To prevent PostgreSQL parallel-query shared-memory failures from producing
 500 responses, app connections send `max_parallel_workers_per_gather: '0'` as a **string**;
 the driver silently omits numeric `0`. Deploy/restart the backend to replace existing connections.
 No migration, permission change or parcel repair is required. The read-only booking-search
@@ -788,6 +793,9 @@ phones. The main web/Desktop Receiver
 Cashier search includes this pending list, so another authorized cashier at the destination
 branch can find an earlier handover. Requests are not restricted to the initiating operator or
 day; financial, signature and ticket confirmation guards remain enforced.
+With `since` plus `ifChanged=1`, a wait that ends without a branch change returns
+`{ unchanged: true, revision }` instead of re-reading the list. Omitting `ifChanged` keeps the
+previous full-page response.
 Each row also returns `receiverName` (parcel snapshot, else current customer name),
 `receiverTelephone` (current primary phone, nullable) and `parcelDetails` so clients can show the
 booking code and receiver instead of internal IDs. Web/Desktop Receiver Cashier also reads
@@ -966,6 +974,9 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   handover access and an assigned branch. Its `pickup-queue.changed` event invalidates branch
   queue data. `pickup-queue.assigned` is sent to the newly assigned picker. Events are published
   after the database commits. Clients reload their authorized list and reconcile on reconnect.
+  Web, Desktop and mobile live boards merge bursts of events into one reload and wait at least
+  two seconds after a reload finishes before starting the next. A change during a reload still
+  produces one follow-up reload.
 
 ## Parcel booking, returns and rider handover updates
 

@@ -7,6 +7,7 @@ import type {
   BatchSignaturePage,
   BatchSignatureRow,
 } from '@/shared/shipments/batch-signature-request';
+import { shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
 import { listBatchSignatures, saveBatchSignature } from '../services';
 
 export function useBatchSignatures(branchId: string | undefined, search: string, allowed: boolean) {
@@ -29,17 +30,25 @@ export function useBatchSignatures(branchId: string | undefined, search: string,
       if (!allowed || !branchId) return;
       let stopped = false;
       let busy = false;
+      let failures = 0;
+      let hasPage = false;
       const load = async () => {
         if (stopped || busy || AppState.currentState === 'background') return;
         busy = true;
         try {
           const page = await withAuth((token) => listBatchSignatures(token, { search, after }));
           if (!stopped) {
+            failures = 0;
+            hasPage = true;
             setData({ key, page });
             setError('');
           }
         } catch (failure) {
-          if (!stopped) setError(getMobileErrorMessage(failure, 'Unable to load batch signatures'));
+          if (stopped) return;
+          failures += 1;
+          // Keep shown requests through brief failures; report only repeated ones.
+          if (shouldShowRefreshError(hasPage, failures))
+            setError(getMobileErrorMessage(failure, 'Unable to load batch signatures'));
         } finally {
           busy = false;
         }
