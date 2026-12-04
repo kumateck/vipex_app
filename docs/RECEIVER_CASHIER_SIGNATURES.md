@@ -25,8 +25,15 @@ only storage fees due. **Require receiver OTP** remains a separate branch settin
    for retry. The desktop app then prints the receipt by default. If Digital Receipts
    is enabled, the cashier chooses delivery options in this confirmation dialog.
 
-The open single-parcel dialog checks the saved handover about every four seconds. The single-parcel
-lists check about every 7.5 seconds and reconcile with the database about every 15 seconds.
+Open screens update live. Web Receiver Cashier, Vipex Desktop and mobile Receiver Signatures
+subscribe to the branch WebSocket (`channel=pickup-queues`). Each handover change (a new signature
+request, a saved signature, a confirmation or a cancelled delegation) publishes a
+`receiver-handover.changed` notice after its database commit, on every API process. Open screens
+then re-read their list straight away, without using the revision shortcut. While connected,
+screens also re-check every 60 seconds to catch changes that sent no notice. If the socket is
+down, they fall back to polling: the open single-parcel dialog about every four seconds, and the
+lists about every 7.5 seconds, reconciling with the database about every 15 seconds. Older mobile
+builds keep polling.
 Users need `CanCreateReceiverPayments` and an assigned destination branch.
 Desktop confirmation requires an open cashier session. Web Receiver Cashier can initiate a
 signature request, capture on Wacom, and see its status. Desktop owns confirmation and physical printing.
