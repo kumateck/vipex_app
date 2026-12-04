@@ -43,7 +43,7 @@ gives the parcel history evidence that holds up in a dispute.
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Sender at drop-off     | None beyond customer lookup by phone                                                                                  | [Parcel operations](PARCEL_OPERATIONS.md)                   |
 | Receiver office pickup | SMS/WhatsApp OTP enforced server-side by branch `requirePickupOtp` / `requireReceiverOtp`; ID card optional and typed | [Parcel operations — Receiver OTP](PARCEL_OPERATIONS.md)    |
-| Rider doorstep         | Signature image only                                                                                                  | [Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md) |
+| Rider doorstep         | Signature always; receiver OTP enforced server-side when destination branch `requirePickupOtp` is on                  | [Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md) |
 | Staff approvals        | Password session and RBAC permission only                                                                             | [Platform and access control](PLATFORM_AND_ACCESS.md)       |
 
 ## Planned Touchpoints

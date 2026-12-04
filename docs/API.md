@@ -67,6 +67,12 @@ return 422. Invalid or expired OTP returns 401, missing or out-of-scope parcels 
 and stale parcel, collector or queue state returns 409. Deploy the endpoint before the mobile build.
 See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependencies).
 
+`POST /deliveries/dd/:parcelId/rider-given` (rider doorstep handover) requires `signatureImage`.
+`receiverOtpVerificationToken` is optional in the schema. It is required only when the parcel
+destination branch has `requirePickupOtp=true`; then a missing token returns 400 and an invalid one 401. When the setting is off, any token is ignored and no OTP is consumed. Rider list rows
+include `requirePickupOtp` so clients can hide the OTP step. See
+[Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md#rider-receiver-otp-follows-the-branch-pickup-otp-setting).
+
 System Admin maintenance endpoints:
 
 - `GET /maintenance/scripts`: all eleven supported booking-code operations, descriptors,
