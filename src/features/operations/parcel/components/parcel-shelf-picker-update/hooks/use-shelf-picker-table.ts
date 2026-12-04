@@ -1,0 +1,59 @@
+import { useCallback, useState } from 'react';
+import type { ParcelRow } from '../shelf-picker-update-types';
+import { useListShelfPickerParcelsQuery } from '../services';
+
+type TableQuery = { page?: number; pageSize?: number; search?: string };
+const EMPTY_ROWS: ParcelRow[] = [];
+
+export function useShelfPickerTable(
+  scope: { companyId: string; branchId: string; userId: string },
+  enabled: boolean,
+) {
+  const [query, setQuery] = useState({ page: 1, pageSize: 20, search: '' });
+  const [searchInput, setSearchInput] = useState('');
+  const { page, pageSize, search } = query;
+  const { currentData, isFetching, refetch } = useListShelfPickerParcelsQuery(
+    { ...scope, page, pageSize, search: search || undefined },
+    { skip: !enabled, refetchOnMountOrArgChange: true, refetchOnReconnect: false },
+  );
+  const refresh = useCallback(() => {
+    if (enabled) return refetch();
+  }, [enabled, refetch]);
+
+  const onRequestChange = useCallback(({ page, pageSize }: TableQuery) => {
+    setQuery((prev) => {
+      const nextPage = page ?? prev.page;
+      const nextPageSize = pageSize ?? prev.pageSize;
+      if (prev.page === nextPage && prev.pageSize === nextPageSize) return prev;
+      return { ...prev, page: nextPage, pageSize: nextPageSize };
+    });
+  }, []);
+
+  const handleSearchSubmit = () => {
+    const nextSearch = searchInput.trim();
+    if (page === 1 && search === nextSearch) {
+      void refresh();
+      return;
+    }
+    setQuery((prev) => ({ ...prev, page: 1, search: nextSearch }));
+  };
+
+  return {
+    refresh,
+    isPickupQueueEnabled: currentData?.usePickupQueue === true,
+    rows: currentData?.data ?? EMPTY_ROWS,
+    meta: currentData?.meta ?? {
+      page,
+      pageSize,
+      totalRecords: 0,
+      totalPages: 0,
+      hasNextPage: false,
+      hasPreviousPage: page > 1,
+    },
+    isLoading: isFetching && !currentData,
+    searchInput,
+    setSearchInput,
+    onRequestChange,
+    handleSearchSubmit,
+  };
+}

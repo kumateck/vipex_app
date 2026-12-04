@@ -65,6 +65,9 @@ and an **Updating…** badge appears in the table corner with `aria-busy`. Passi
 skeleton for new arguments, pass the query's `currentData` rows, which are empty until the new
 arguments load.
 
+Pass `getRowId` when live records can reorder. The table uses that ID for row components and
+selection, so a refresh keeps selection on the same record.
+
 ## Client Example
 
 ```tsx

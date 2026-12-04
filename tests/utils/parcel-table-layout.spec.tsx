@@ -74,6 +74,7 @@ function ShelfTable() {
     onEditSecondReceiver: noop,
     canManageSecondReceiver: false,
     onRequestDelivery: requestDelivery,
+    onMenuOpenChange: noop,
     isRequestingDelivery: false,
     canRequestDelivery: false,
   });

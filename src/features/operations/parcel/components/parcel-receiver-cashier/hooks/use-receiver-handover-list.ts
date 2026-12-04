@@ -6,6 +6,8 @@ import type {
 import { refreshRetryDelay, shouldShowRefreshError } from '@/shared/realtime/refresh-backoff';
 import { useWatchReceiverHandoversMutation } from '../services';
 
+const WATCH_TIMEOUT_MS = 10_000;
+
 export function useReceiverHandoverList(
   search: string,
   after?: string,
@@ -27,7 +29,7 @@ export function useReceiverHandoverList(
     let current: ReturnType<typeof watch> | undefined;
     let failures = 0;
     const refresh = async () => {
-      current = watch({
+      const request = watch({
         search: search || undefined,
         after,
         parcelId,
@@ -35,8 +37,10 @@ export function useReceiverHandoverList(
         since: revision,
         ifChanged: revision ? '1' : undefined,
       });
+      current = request;
+      const timeout = setTimeout(() => request.abort(), WATCH_TIMEOUT_MS);
       try {
-        const result = await current.unwrap();
+        const result = await request.unwrap();
         if (stopped) return;
         revision = result.revision;
         failures = 0;
@@ -55,6 +59,8 @@ export function useReceiverHandoverList(
           failures,
         }));
         retry = setTimeout(() => void refresh(), refreshRetryDelay(failures));
+      } finally {
+        clearTimeout(timeout);
       }
     };
     void refresh();

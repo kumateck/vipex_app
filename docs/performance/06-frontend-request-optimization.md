@@ -17,7 +17,9 @@ reuse the existing request ID or self-service token.
 Receiver Cashier signature watching is a four-second long-poll. Previously every reply re-read
 the pending handover list, so each open screen ran that query about every four seconds while idle.
 Web, Desktop and current mobile builds now send `ifChanged=1` and receive an unchanged marker
-without a database read. The request still passes authentication on each wait.
+without a database read between rechecks. The server re-reads the branch list after 15 seconds
+and the exact parcel in an open handover dialog after four seconds to recover changes saved on
+another process. The request still passes authentication on each wait.
 
 Signature watchers on web, Electron and mobile now back off after failures (3, 6, 12, 24, then
 30 seconds) instead of retrying every 3 seconds, so slow responses do not multiply requests.

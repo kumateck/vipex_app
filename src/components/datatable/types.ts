@@ -21,6 +21,7 @@ export type TableSize = 'small' | 'medium' | 'large';
 export interface DataTableCommonProps<TData, TValue> {
   data: TData[];
   columns: ColumnDef<TData, TValue>[];
+  getRowId?: (row: TData) => string;
   className?: string;
   tableSize?: TableSize;
   loading?: boolean;

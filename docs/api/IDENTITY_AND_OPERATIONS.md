@@ -266,10 +266,12 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   the visible page. Pass the returned `revision` as `since` to wait up to four seconds for a change.
   Without `ifChanged`, the server re-reads and returns the full page when the wait ends, even when
   nothing changed. Clients that also send `ifChanged=1` receive `{ unchanged: true, revision }`
-  when the revision still matches, with no database read. They keep their current page and wait
-  again. A missing, stale or other-boot `since` always returns the full page. Current web, Desktop
-  and mobile builds send `ifChanged=1` after their first page. Older mobile builds keep the full-page
-  behavior until updated.
+  when the revision still matches and the next database recheck is still pending. The revision
+  is opaque to clients. An exact `parcelId` and `handoverId` recheck after four seconds. List
+  pages recheck after 15 seconds. These rechecks return a full page so other processes' changes
+  are visible. A missing, stale or other-process `since` also returns the full page. Current web,
+  Desktop and mobile builds send `ifChanged=1` after their first page. Older mobile builds keep
+  the full-page behavior until updated.
 - `POST /payments/receiver-handovers/:parcelId/signature` accepts `{ handoverId, signature }`.
   Mobile sends `{ source: "touchscreen", signatureImage }`. Desktop Topaz sends
   `{ source: "topaz", signatureImage, sigString }`. Browser and Desktop Wacom send

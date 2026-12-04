@@ -29,7 +29,11 @@ export interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
-  setAuth: (payload: { user: AuthUser; accessToken: string; refreshToken: string }) => void;
+  sessionVersion: number;
+  setAuth: (
+    payload: { user: AuthUser; accessToken: string; refreshToken: string },
+    options?: { renewing?: boolean },
+  ) => void;
   updateUser: (patch: Partial<AuthUser>) => void;
   logout: () => void;
 }
@@ -43,8 +47,9 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
-      setAuth: ({ user, accessToken, refreshToken }) =>
-        set({
+      sessionVersion: 0,
+      setAuth: ({ user, accessToken, refreshToken }, options) =>
+        set((state) => ({
           user: {
             ...user,
             cashierType: user.cashierType ?? null,
@@ -52,11 +57,18 @@ export const useAuthStore = create<AuthState>()(
           accessToken,
           refreshToken,
           isAuthenticated: true,
-        }),
+          sessionVersion: options?.renewing ? state.sessionVersion : state.sessionVersion + 1,
+        })),
       updateUser: (patch) =>
         set((state) => (state.user ? { user: { ...state.user, ...patch } } : state)),
       logout: () =>
-        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
+        set((state) => ({
+          user: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+          sessionVersion: state.sessionVersion + 1,
+        })),
     }),
     { name: AUTH_STORAGE_KEY },
   ),
