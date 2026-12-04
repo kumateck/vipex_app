@@ -14,6 +14,8 @@ export type RiderDoorstepRecord = {
   secondReceiverName?: string | null;
   secondReceiverPhone?: string | null;
   dropoffAddress?: string | null;
+  /** Destination branch pickup OTP setting; absent on older servers, so treat as required. */
+  requirePickupOtp?: boolean;
   deliveryStatus: string;
   hasPendingDeliveryChange?: boolean;
   deliveryFeePsw?: number;

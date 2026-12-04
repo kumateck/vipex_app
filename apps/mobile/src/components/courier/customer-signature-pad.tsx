@@ -22,6 +22,8 @@ type Stroke = Point[];
 type Props = {
   disabled?: boolean;
   onChange: (signatureImage: string) => void;
+  /** Fires true when a stroke starts and false when it ends, so a parent can lock scrolling. */
+  onSigningChange?: (signing: boolean) => void;
 };
 
 function SignatureLine({ from, to }: { from: Point; to: Point }) {
@@ -58,16 +60,25 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
     return { x: pageX - originRef.current.x, y: pageY - originRef.current.y };
   }, []);
 
+  const { onChange, onSigningChange } = props;
   const publish = useCallback(() => {
+    onSigningChange?.(false);
     const { width, height } = sizeRef.current;
-    props.onChange(encodeHandoverSignature(strokesRef.current, width, height));
-  }, [props.onChange]);
+    onChange(encodeHandoverSignature(strokesRef.current, width, height));
+  }, [onChange, onSigningChange]);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => !props.disabled,
         onMoveShouldSetPanResponder: () => !props.disabled,
+        onStartShouldSetPanResponderCapture: () => !props.disabled,
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (event) => {
+          // Re-anchor on every stroke: the pad can move after layout (scroll, keyboard
+          // dismissal, sheet resize), which would otherwise offset ink outside the pad.
+          const { pageX, pageY, locationX, locationY } = event.nativeEvent;
+          originRef.current = { x: pageX - locationX, y: pageY - locationY };
+          onSigningChange?.(true);
           strokesRef.current.push([getLocalPoint(event)]);
           setVersion((value) => value + 1);
         },
@@ -83,7 +94,7 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
         onPanResponderRelease: publish,
         onPanResponderTerminate: publish,
       }),
-    [getLocalPoint, props.disabled, publish],
+    [getLocalPoint, onSigningChange, props.disabled, publish],
   );
 
   const clear = () => {
@@ -120,9 +131,9 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
         style={[styles.pad, { borderColor: theme.colors.border }]}
       >
         {strokesRef.current.length === 0 ? (
-          <Text pointerEvents="none" style={styles.placeholder}>
-            Sign here with a finger
-          </Text>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Text style={styles.placeholder}>Sign here with a finger</Text>
+          </View>
         ) : null}
         {strokesRef.current.flatMap((stroke, strokeIndex) =>
           stroke

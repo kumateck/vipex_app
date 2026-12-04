@@ -52,7 +52,7 @@ export const parcelApiPart5 = api.injectEndpoints({
         parcelId: string;
         riderUserId: string;
         signatureImage: string;
-        receiverOtpVerificationToken: string;
+        receiverOtpVerificationToken?: string;
         handoverTarget?: 'main' | 'second';
         secondReceiverId?: string | null;
         cardId?: string | null;

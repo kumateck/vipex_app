@@ -111,7 +111,8 @@ export function ParcelRiderCurrentPage() {
   }
 
   const onConfirm = async () => {
-    if (!selected || !otp.token) return;
+    const otpRequired = selected?.requirePickupOtp ?? true;
+    if (!selected || (otpRequired && !otp.token)) return;
     if (!signatureImage) {
       toast.error('Receiver signature is required');
       return;
@@ -156,7 +157,7 @@ export function ParcelRiderCurrentPage() {
         parcelId: selected.parcelId,
         riderUserId,
         signatureImage: signatureUrl,
-        receiverOtpVerificationToken: otp.token,
+        receiverOtpVerificationToken: otpRequired ? (otp.token ?? undefined) : undefined,
         handoverTarget,
         secondReceiverId: secondReceiverId ?? null,
         cardId: mainCard?.cardId ?? null,

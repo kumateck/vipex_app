@@ -211,6 +211,8 @@ export type RiderDoorstepRecord = {
   deliveryStatus: string;
   signatureImage: string | null;
   dropoffAddress: string | null;
+  /** Destination branch pickup OTP setting; absent on older servers, so treat as required. */
+  requirePickupOtp?: boolean;
   deliveryFeePsw: number;
   amountPaidPsw: number;
   riderCollectedPrincipalPsw: number;
