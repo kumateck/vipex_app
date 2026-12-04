@@ -12,12 +12,13 @@ export function createPickupQueueRefreshScheduler(
   let reading = false;
   let pending = false;
   let active = true;
+  let paused = false;
   let lastFinishedAt = Number.NEGATIVE_INFINITY;
 
   function request() {
     if (!active) return;
     pending = true;
-    if (reading || timer !== undefined) return;
+    if (paused || reading || timer !== undefined) return;
     const delay = Math.max(debounceMs, lastFinishedAt + minGapMs - Date.now());
     timer = setTimeout(async () => {
       timer = undefined;
@@ -37,6 +38,14 @@ export function createPickupQueueRefreshScheduler(
 
   return {
     request,
+    setPaused(next: boolean) {
+      if (paused === next) return;
+      paused = next;
+      if (paused) {
+        clearTimeout(timer);
+        timer = undefined;
+      } else if (pending) request();
+    },
     close: () => {
       active = false;
       if (timer !== undefined) clearTimeout(timer);

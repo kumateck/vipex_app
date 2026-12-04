@@ -60,3 +60,62 @@ test('waits the minimum gap after a read before the next refresh', async () => {
     scheduler.close();
   }
 });
+
+test('holds automatic reads during a parcel action and coalesces changes on close', async () => {
+  let reads = 0;
+  const refreshed = Promise.withResolvers<void>();
+  const scheduler = createPickupQueueRefreshScheduler(
+    () => {
+      reads += 1;
+      refreshed.resolve();
+    },
+    10,
+    0,
+  );
+  try {
+    scheduler.request();
+    scheduler.setPaused(true);
+    scheduler.request();
+    scheduler.request();
+    await Bun.sleep(30);
+    expect(reads).toBe(0);
+    scheduler.setPaused(false);
+    await refreshed.promise;
+    expect(reads).toBe(1);
+  } finally {
+    scheduler.close();
+  }
+});
+
+test('finishes an in-flight read and holds trailing changes until the parcel action closes', async () => {
+  const release = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  const refreshed = Promise.withResolvers<void>();
+  let reads = 0;
+  const scheduler = createPickupQueueRefreshScheduler(
+    () => {
+      reads += 1;
+      if (reads === 1) {
+        started.resolve();
+        return release.promise;
+      }
+      refreshed.resolve();
+    },
+    0,
+    0,
+  );
+  try {
+    scheduler.request();
+    await started.promise;
+    scheduler.setPaused(true);
+    scheduler.request();
+    release.resolve();
+    await Bun.sleep(20);
+    expect(reads).toBe(1);
+    scheduler.setPaused(false);
+    await refreshed.promise;
+    expect(reads).toBe(2);
+  } finally {
+    scheduler.close();
+  }
+});
