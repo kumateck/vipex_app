@@ -80,7 +80,9 @@ value).
    echo "allow 203.0.113.10;" | sudo tee /etc/nginx/webmin-allow.conf   # optional, your own address
    ```
 
-4. **mailcow is down.** `https://mail.kumateck.com/` returned 503 on 2026-12-05 (backend on 8444).
+4. **Three sites had no backend.** mail.kumateck.com (mailcow, 8444), api.vipexparcel.com (8010)
+   and app.gigiandsiri.com (taskmanager, 8989) answered 503 on 2026-12-05. They are retired: see
+   "Retired sites and host MongoDB" below.
 
 ### Immediate block for old.vipexparcel.com (Apache, before the move)
 
@@ -165,6 +167,31 @@ sudo apt-get -s remove apache2 apache2-bin apache2-data libapache2-mod-php7.4 | 
 `apt-get remove` keeps the configuration files, so `apt-get install apache2 libapache2-mod-php7.4`
 followed by `finish-apache.sh undo <backup>` brings the old setup back.
 
+### Retired sites and host MongoDB (applied 2026-12-05)
+
+**Status:** applied 2026-12-05: the three sites answer 410 since 07:39 UTC; the host MongoDB was
+stopped, archived and removed at 07:41 UTC.
+
+| Name or service             | Why it is retired                                                                                                                                                                                                                                       | Now                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| mail.kumateck.com           | kumateck.com mail is on Zoho (MX `mx.zoho.com`, SPF `include:zohomail.com`); `/opt/mailcow-dockerized` has no containers                                                                                                                                | nginx answers 410                                      |
+| api.vipexparcel.com         | Nothing on the server runs on port 8010 (no unit, no container); Apache logged 19 requests                                                                                                                                                              | nginx answers 410                                      |
+| app.gigiandsiri.com         | `taskmanager.service` (port 8989) was stopped and disabled; its `.env` holds the leaked secrets                                                                                                                                                         | nginx answers 410; unit file moved to `/root/archive/` |
+| Host MongoDB 4.4 (`mongod`) | Out of support; no client connected. Only `/var/www/election_monitor_new/.env` and `/var/www/qcs_mobile/.env` point at it, neither app runs, and its databases (`qcs`, `qcs_mobile`) are under 1 MB. The `mongo:latest` container is separate and stays | stopped, data archived, packages removed               |
+
+The certificates stay, so HTTPS still answers cleanly with 410 and renewals keep passing. The
+folders `/opt/mailcow-dockerized`, `/var/www/taskmanager` and the MongoDB data folder are left on
+disk; the MongoDB archive is `/root/archive/host-mongodb-4.4-2026-12-05.tgz`.
+
+Before stopping `mongod`, the procedure checks that it has no established connection, that no
+container mounts its data folder and that no process runs from either of those two app folders, and stops without changes otherwise. `certbot` must still link
+to the snap before `apt-get autoremove` (the autoremove list includes the unused
+`python3-certbot` 0.40 libraries and `apache2-utils`).
+
+To bring a site back, restore its `location` block from git history and reinstall. To bring the
+host MongoDB back, reinstall the `mongodb-org` 4.4 packages and unpack the archive over its data
+folder before starting `mongod`.
+
 ## Test scenarios
 
 - Proxied sites: `/` returns the same status through nginx as through Apache; real client IP in
@@ -177,6 +204,8 @@ followed by `finish-apache.sh undo <backup>` brings the old setup back.
   cached for a year; unknown paths return the 404 page with status 404.
 - www.vipexparcel.com/anything → `https://vipexparcel.com/anything` with a valid certificate.
 - old.vipexparcel.com → 410.
+- mail.kumateck.com, api.vipexparcel.com, app.gigiandsiri.com → 410 over HTTPS with a valid
+  certificate; `systemctl is-active mongod` → inactive; the `mongo:latest` container still running.
 
 ## Run log
 
@@ -197,3 +226,5 @@ followed by `finish-apache.sh undo <backup>` brings the old setup back.
 | 2026-12-05 | rotation   | MariaDB `root@localhost` given a new password (login via `unix_socket` or password, so `sudo mysql` needs none; old password line removed from `/root/.my.cnf`, backup kept); `sekhani@localhost` locked (reverted, see incident below); Postgres `postgres` given a new password. The archived and dead apps' `.env` files still hold the old value and need the new one if revived.                                                                                                                                                                                                      |
 | 2026-12-05 | incident   | Locking `sekhani@localhost` broke sign-in on app.vipexparcel.com (07:10–07:20 UTC, 500 "Access denied, this account is locked"): the live app `/var/www/complete_vipex` (`vipex_latest.service`, port 8895) connects as `sekhani`, although its `.env` says `DB_USER=root`. Account unlocked; sign-in works. The app's real settings live in `/etc/systemd/system/vipex_latest.service` (`Environment=` lines override `.env`). Lesson: check which running process uses an account before locking or rotating it, not only which files name it.                                           |
 | 2026-12-05 | rotation   | app.vipexparcel.com: `sekhani` given a random password and `JWT_SECRET` replaced in `vipex_latest.service`; `JWT_SECRET` and `SESSION_SECRET` replaced in `/var/www/complete_vipex/.env`; service restarted (users sign in again once). Verified: no leaked secret left in either file, `sekhani` no longer accepts the leaked password, sign-in works. `.env` still holds the old root password in its unused `DB_PASS`/`DATABASE_URL` lines (invalid since root was rotated). Backups `/root/vipex_latest.service.bak-*`, `/root/complete_vipex.env.bak-*`.                              |
+| 2026-12-05 | retire     | mail.kumateck.com, api.vipexparcel.com and app.gigiandsiri.com answer 410 (install backup `/root/nginx-before-apache-sites-2026-12-05-0739.tgz`); app.vipexparcel.com still 200. The first install that morning reused the old file (the copy had not reached the server) and changed nothing.                                                                                                                                                                                                                                                                                             |
+| 2026-12-05 | mongodb    | Guard passed (no client, no container on `/var/lib/mongodb`, neither app running). `mongod` stopped and disabled; data (503 MB on disk) archived to `/root/archive/host-mongodb-4.4-2026-12-05.tgz` (202 MB); `mongodb-org` 4.4.29 packages and apt source removed. `apt-get autoremove` removed 28 unused packages, including `python3-certbot` 0.40, `apache2-utils` (no `htpasswd` command now; use `openssl passwd`) and `mongodb-database-tools`. `taskmanager.service` moved to `/root/archive/`. Check: `mongod` inactive, certbot 5.10.0 (snap), `mongo:latest` container up.      |
