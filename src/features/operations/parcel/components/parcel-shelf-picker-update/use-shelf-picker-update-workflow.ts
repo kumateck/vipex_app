@@ -34,7 +34,7 @@ export function useShelfPickerUpdateWorkflow() {
     { companyId, branchId, userId },
     { skip: !enabled },
   );
-  const { refresh, isPickupQueueEnabled, ...table } = useShelfPickerTable(
+  const { refresh, isPickupQueueEnabled, isSearching, ...table } = useShelfPickerTable(
     { companyId, branchId, userId },
     enabled,
   );
@@ -52,6 +52,7 @@ export function useShelfPickerUpdateWorkflow() {
       isViewingDetails ||
       Boolean(selectedParcel || edit.editingParcel || secondReceiver.parcel) ||
       isRequestingDelivery,
+    !isSearching,
   );
 
   const onMenuOpenChange = useCallback((parcelId: string, open: boolean) => {
