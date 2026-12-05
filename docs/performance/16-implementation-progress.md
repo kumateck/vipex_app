@@ -96,6 +96,11 @@ payment types, the Receiver Cashier queue, queue-number then id, and tracking co
 covers an offset past the end and a parcel with two deliveries (one row per delivery, a page that ends
 between them). On the seeded database, nine further list modes returned identical rows and totals
 from both implementations.
+On December 5, a slow-statement log showed open Shelf Picker Update pages with an active search
+re-running the full awaiting-pickup search on every pickup-queue notice (about 106 s of 142 s of
+slow statement time; see the [deployment plan](12-production-deployment-plan.md)). Web and Electron
+Shelf Picker Update now skip live refreshes while a search is submitted and refresh once when it is
+cleared. The mobile Awaiting Pickup and handover note queues still refresh live during a search.
 
 - [Production assessment](01-production-performance-assessment.md) and [root-cause register](02-root-cause-analysis.md)
 - [Database](03-database-query-analysis.md), [self-service](04-self-service-optimization.md), [cache](05-caching-architecture.md) and [frontend](06-frontend-request-optimization.md)
