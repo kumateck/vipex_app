@@ -134,11 +134,83 @@ first and was planned differently, so it never chose that plan.
   parallel. Tested in `tests/server/parcel-list-search-timeout.spec.ts`.
 
 **Lesson.** A plan change that removes joins can change how PostgreSQL evaluates subqueries in the
-filter. Production now has no statement timeout for the API as a whole; a pool-wide limit is a
-separate change, because migrations and scripts share the same pool settings.
+filter. The API as a whole had no statement timeout at the time, because migrations and scripts
+shared the same pool settings; the next section adds one for the API only.
 
 - [Production assessment](01-production-performance-assessment.md) and [root-cause register](02-root-cause-analysis.md)
 - [Database](03-database-query-analysis.md), [self-service](04-self-service-optimization.md), [cache](05-caching-architecture.md) and [frontend](06-frontend-request-optimization.md)
 - [Isolation](07-workload-isolation.md), [adaptive protection](08-adaptive-performance-mode.md) and [observability](09-monitoring-and-observability.md)
 - [Load testing](10-load-testing-strategy.md) and [benchmark results](11-performance-benchmark-results.md)
 - [Deployment](12-production-deployment-plan.md), [rollback](13-rollback-and-recovery-plan.md), [diagnostics](14-production-diagnostics-runbook.md) and [capacity](15-capacity-planning.md)
+
+## API database guardrails (2026-12-05)
+
+After the runaway-search incident, nothing but the parcel search's own 20 s limit bounded how long
+an API query could hold a connection: PostgreSQL kept running a query after the browser or nginx
+gave up, and parcel searches and reports drew from the same 10-connection pool as everything else.
+Four guardrails now apply to the API server process (`bun src/index.tsx`). Settings are listed in
+[database query analysis](03-database-query-analysis.md).
+
+1. **API-wide statement timeout.** API connections start with `statement_timeout` 30 s
+   (`DB_STATEMENT_TIMEOUT_MS`). A statement past it fails with SQLSTATE 57014 and the request gets
+   the standard `500 INTERNAL_SERVER_ERROR` response; there is no dedicated timeout response yet.
+   Parcel searches keep their tighter 20 s limit (`parcel-list-search-timeout.ts`).
+2. **Idle-in-transaction timeout.** API connections start with
+   `idle_in_transaction_session_timeout` 60 s (`DB_IDLE_TRANSACTION_TIMEOUT_MS`). PostgreSQL ends a
+   session that leaves a transaction open and idle that long, releasing its locks; the next
+   statement on it fails and postgres.js opens a new connection.
+3. **Cancel on disconnect.** Each API request runs in a database scope
+   (`src/server/middlewares/database-request-scope.ts`, `src/db/request-scope.ts`) holding the
+   request's abort signal. Bun aborts it when the client disconnects, when nginx closes the upstream
+   connection on its proxy timeout, or when Bun's 60 s idle timeout closes the socket. The drizzle
+   `db` client (`src/db/request-aware-client.ts`) then cancels that request's queries, including
+   those inside transactions: a query still waiting for a pooled connection is dropped without
+   reaching PostgreSQL, a running one gets a PostgreSQL cancel request sent on a separate socket
+   (postgres.js `query.cancel()`, so it needs no pool connection), and a query started after the
+   abort fails at once. This applies to every API route, not only the parcel list. Not covered:
+   the raw postgres.js `sql` client, which is used directly in a few places, and drizzle queries
+   built inside a request but awaited outside it.
+4. **Heavy-read bulkhead.** The API has a second pool of 3 connections (`DB_HEAVY_POOL_MAX`,
+   `application_name` `vipex-api-heavy`, statement timeout `DB_HEAVY_STATEMENT_TIMEOUT_MS`).
+   `/v1/reports/*` requests and every parcel search's statements run on it, so at most 3 heavy reads
+   run at once and the rest wait in the API process without holding main-pool connections.
+
+**How callers choose the heavy pool.** Nobody passes a client. The request scope names the pool,
+and `db` sends each query to the pool its scope names. Report requests are recognised by path in
+the same place as the existing admission classification (`classifyWorkload`), so their
+repositories, and any shared helpers they call, need no change. Code inside a non-report request
+opts in with `runOnHeavyReadPool(() => …)`; `withParcelSearchTimeout` does this, so every
+`listParcelsRepo` caller with a search (parcel list, discrepancy list, digital receipts, maintenance
+inspections) is covered without edits. A caller that passes its own transaction keeps it on that
+transaction's pool. The alternative, a separate `heavyDb` imported by about 20 reporting files and
+the helpers they share, was rejected: more churn, and a forgotten import silently falls back to the
+main pool.
+
+**Scripts and migrations.** The API role is decided by the entry module, not the environment, so a
+script started with `docker exec` inside the API container is still a script: one pool, no
+statement or idle-in-transaction timeout unless `DB_SCRIPT_STATEMENT_TIMEOUT_MS` or
+`DB_SCRIPT_IDLE_TRANSACTION_TIMEOUT_MS` is set, and no heavy-read pool. `scripts/migrate.ts` builds
+its own one-connection clients and is unaffected.
+
+**Capacity.** Each API process now opens up to `DB_POOL_MAX` + `DB_HEAVY_POOL_MAX` connections
+(13 by default) instead of 10. Check this against PostgreSQL `max_connections` with any scripts
+running alongside.
+
+**Tests.**
+
+- `tests/server/db-pool-guardrails.spec.ts`: defaults and overrides per pool, script isolation,
+  entry-module detection, report routing, and that `scripts/migrate.ts` reads no pool settings.
+- `tests/server/db-script-timeouts.spec.ts` (PostgreSQL): API connections report `30s` and `1min`,
+  an API statement past its limit fails with 57014, a script importing `src/db/config.ts` keeps
+  the server defaults with 1 ms API limits configured, and `scripts/migrate.ts` succeeds with them.
+- `tests/server/db-request-cancellation.spec.ts` (PostgreSQL): abort cancels a running query, a
+  query in a transaction and a query queued for a connection; an already-aborted request sends
+  nothing; a real HTTP client disconnect through `Bun.serve` stops the query in
+  `pg_stat_activity`; the heavy pool is separate, parses values like the main pool, and a saturated
+  heavy pool does not delay main-pool queries.
+- `tests/server/parcel-list-search-timeout.spec.ts`: parcel searches run on the heavy-read pool.
+
+**Rollout.** No migration. Watch `vipex-api` and `vipex-api-heavy` in `pg_stat_activity` and the
+API's 500 rate after deploy. To relax a limit without a code change, set the matching runtime
+setting (the deploy action accepts `DB_HEAVY_POOL_MAX` and `DB_HEAVY_STATEMENT_TIMEOUT_MS` as well
+as the existing ones); `0` disables a timeout.

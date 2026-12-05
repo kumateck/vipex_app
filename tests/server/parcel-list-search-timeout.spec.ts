@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/config';
+import { currentDatabaseScope } from '@/db/request-scope';
 import {
   PARCEL_SEARCH_STATEMENT_TIMEOUT,
   withParcelSearchTimeout,
@@ -27,6 +28,13 @@ describe('parcel search statement timeout', () => {
     // 57014 is PostgreSQL's query_canceled (statement timeout); drizzle wraps it as the cause.
     const error = (await run.catch((e: unknown) => e)) as { cause?: { code?: string } };
     expect(error?.cause?.code).toBe('57014');
+  });
+
+  test('runs on the heavy-read pool so searches cannot take the main pool', async () => {
+    expect(await withParcelSearchTimeout(db, async () => currentDatabaseScope()?.pool)).toBe(
+      'heavy',
+    );
+    expect(currentDatabaseScope()).toBeUndefined();
   });
 
   test("leaves a caller's own transaction unchanged", async () => {

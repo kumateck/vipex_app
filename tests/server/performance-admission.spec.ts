@@ -10,8 +10,8 @@ describe('performance configuration', () => {
       connection: { jit: 'off', max_parallel_workers_per_gather: '0' },
     });
     expect(
-      resolveDatabasePoolSettings({ DB_POOL_MAX: '7', DB_STATEMENT_TIMEOUT_MS: '2000' }),
-    ).toMatchObject({ max: 7, connection: { statement_timeout: '2000' } });
+      resolveDatabasePoolSettings({ DB_POOL_MAX: '7', DB_STATEMENT_TIMEOUT_MS: '2000' }, 'api'),
+    ).toMatchObject({ max: 7, connection: { statement_timeout: 2000 } });
     expect(() => resolveDatabasePoolSettings({ DB_POOL_MAX: '0' })).toThrow('DB_POOL_MAX');
     expect(() => resolveDatabasePoolSettings({ DB_LOCK_TIMEOUT_MS: '10x' })).toThrow(
       'DB_LOCK_TIMEOUT_MS',

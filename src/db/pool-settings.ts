@@ -1,6 +1,17 @@
 import { positiveEnvInteger } from '../server/utils/positive-env-integer';
+import { resolveConnectionTimeouts, type DatabasePool } from './connection-timeouts';
 
-export function resolveDatabasePoolSettings(values: Record<string, string | undefined>) {
+export type { DatabasePool } from './connection-timeouts';
+
+/**
+ * postgres.js options for one pool. `api` and `script` share `DB_POOL_MAX`; `api-heavy` is the
+ * API's separate pool for parcel searches and reports (`DB_HEAVY_POOL_MAX`, default 3), so heavy
+ * reads queue among themselves instead of taking the connections other requests need.
+ */
+export function resolveDatabasePoolSettings(
+  values: Record<string, string | undefined>,
+  pool: DatabasePool = 'script',
+) {
   const applicationName = values.DB_APPLICATION_NAME ?? 'vipex-api';
   if (!/^[A-Za-z0-9_.-]{1,63}$/.test(applicationName)) {
     throw new Error(
@@ -8,13 +19,11 @@ export function resolveDatabasePoolSettings(values: Record<string, string | unde
     );
   }
 
-  const timeouts = [
-    ['DB_STATEMENT_TIMEOUT_MS', 'statement_timeout'],
-    ['DB_LOCK_TIMEOUT_MS', 'lock_timeout'],
-    ['DB_IDLE_TRANSACTION_TIMEOUT_MS', 'idle_in_transaction_session_timeout'],
-  ] as const;
   return {
-    max: positiveEnvInteger(values, 'DB_POOL_MAX', { defaultValue: 10, max: 50 }),
+    max:
+      pool === 'api-heavy'
+        ? positiveEnvInteger(values, 'DB_HEAVY_POOL_MAX', { defaultValue: 3, max: 20 })
+        : positiveEnvInteger(values, 'DB_POOL_MAX', { defaultValue: 10, max: 50 }),
     connect_timeout: positiveEnvInteger(values, 'DB_CONNECT_TIMEOUT_SECONDS', {
       defaultValue: 30,
       max: 120,
@@ -28,27 +37,11 @@ export function resolveDatabasePoolSettings(values: Record<string, string | unde
       max: 86400,
     }),
     connection: {
-      application_name: applicationName,
+      application_name:
+        pool === 'api-heavy' ? `${applicationName}-heavy`.slice(0, 63) : applicationName,
       jit: 'off',
       max_parallel_workers_per_gather: '0',
-      ...Object.fromEntries(
-        timeouts.flatMap(([setting, parameter]) =>
-          values[setting] === undefined
-            ? []
-            : [
-                [
-                  parameter,
-                  String(
-                    positiveEnvInteger(values, setting, {
-                      defaultValue: 0,
-                      min: 0,
-                      max: 3_600_000,
-                    }),
-                  ),
-                ],
-              ],
-        ),
-      ),
+      ...resolveConnectionTimeouts(values, pool),
     },
   };
 }
