@@ -1,22 +1,42 @@
 # Database query analysis
 
-The runtime has a single shared pool. Its existing effective defaults are 10 connections,
-30 seconds to connect, 20 seconds idle and a 1,800-second lifetime. The following runtime variables
-now allow per-environment overrides. Limits apply per process.
+The API server has two connection pools; scripts, jobs and migrations have one. Limits apply per
+process. Code in `src/db/config.ts`, settings in `src/db/pool-settings.ts` and
+`src/db/connection-timeouts.ts`.
 
-| Setting                                                                           | Default or range                                                                                             |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `DB_POOL_MAX`                                                                     | 10, range 1–50                                                                                               |
-| `DB_CONNECT_TIMEOUT_SECONDS`                                                      | 30, range 1–120                                                                                              |
-| `DB_IDLE_TIMEOUT_SECONDS`                                                         | 20, range 1–3,600                                                                                            |
-| `DB_MAX_LIFETIME_SECONDS`                                                         | 1,800, range 1–86,400                                                                                        |
-| `DB_STATEMENT_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_IDLE_TRANSACTION_TIMEOUT_MS` | Unset uses the PostgreSQL setting. Explicit range 0–3,600,000. Zero disables that timeout on the connection. |
-| `DB_APPLICATION_NAME`                                                             | `vipex-api`, up to 63 ASCII letters, digits, dots, underscores or hyphens                                    |
+- **Main pool** (`vipex-api`): every API request except reports. A parcel-list request uses it
+  for everything except its search statements.
+- **Heavy-read pool** (`vipex-api-heavy`, 3 connections): `/v1/reports/*` requests and the
+  statements of every parcel search. Heavy reads queue among themselves here instead of taking
+  main-pool connections. See [implementation progress](16-implementation-progress.md#api-database-guardrails-2026-12-05).
+- **Scripts** (any entry other than `src/index.tsx`, including `docker exec … bun scripts/…`):
+  one pool sized by `DB_POOL_MAX`, with no statement or idle-in-transaction timeout by default.
+  `scripts/migrate.ts` creates its own one-connection clients and reads none of these settings.
 
-JIT stays off and parallel workers per gather stay at zero for the API connection. Optional HTTP
-admission caps bound requests competing for the pool. Direct library calls and development tools
-can still queue in the driver. PostgreSQL snapshots expose connection and wait counts. Direct
-Postgres.js acquisition latency and per-transaction histograms are pending instrumentation.
+| Setting                                 | Applies to             | Default or range                                                                                     |
+| --------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `DB_POOL_MAX`                           | API main pool, scripts | 10, range 1–50                                                                                       |
+| `DB_HEAVY_POOL_MAX`                     | API heavy-read pool    | 3, range 1–20                                                                                        |
+| `DB_CONNECT_TIMEOUT_SECONDS`            | all                    | 30, range 1–120                                                                                      |
+| `DB_IDLE_TIMEOUT_SECONDS`               | all                    | 20, range 1–3,600                                                                                    |
+| `DB_MAX_LIFETIME_SECONDS`               | all                    | 1,800, range 1–86,400                                                                                |
+| `DB_STATEMENT_TIMEOUT_MS`               | API main pool          | 30,000                                                                                               |
+| `DB_HEAVY_STATEMENT_TIMEOUT_MS`         | API heavy-read pool    | `DB_STATEMENT_TIMEOUT_MS`, else 30,000                                                               |
+| `DB_IDLE_TRANSACTION_TIMEOUT_MS`        | both API pools         | 60,000                                                                                               |
+| `DB_SCRIPT_STATEMENT_TIMEOUT_MS`        | scripts                | unset: PostgreSQL setting                                                                            |
+| `DB_SCRIPT_IDLE_TRANSACTION_TIMEOUT_MS` | scripts                | unset: PostgreSQL setting                                                                            |
+| `DB_LOCK_TIMEOUT_MS`                    | all                    | unset: PostgreSQL setting                                                                            |
+| `DB_APPLICATION_NAME`                   | all                    | `vipex-api` (heavy pool adds `-heavy`), up to 63 ASCII letters, digits, dots, underscores or hyphens |
+
+Every `*_MS` value is an integer from 0 to 3,600,000; 0 disables that timeout on the connection.
+Before 2026-12-05 the three API timeouts had no default and applied to scripts as well.
+Parcel searches set their own 20 s limit inside their transaction, which overrides the pool value.
+
+JIT stays off and parallel workers per gather stay at zero on every connection. Optional HTTP
+admission caps bound requests competing for the pool. API requests also cancel their queries when
+the HTTP client disconnects. Direct library calls and development tools can still queue in the
+driver. PostgreSQL snapshots expose connection and wait counts. Direct Postgres.js acquisition
+latency and per-transaction histograms are pending instrumentation.
 
 The cleanup uses existing draft `(status, expires_at)` and session `(expires_at)` indexes.
 For parcels, classify the top statement IDs into filter, sort, exact count and data projection.

@@ -5,6 +5,7 @@ import { requestId } from './middlewares/requestId';
 import { logger } from './middlewares/logger';
 import { auditTrail } from './middlewares/audit-trail';
 import { withRequestAdmission } from './middlewares/request-admission';
+import { withDatabaseRequestScope } from './middlewares/database-request-scope';
 import { errorHandler } from './middlewares/error-handler';
 import { errorMonitorPlugin } from './services/observability/error-monitor/plugin';
 import { rateLimit } from './middlewares/rate-limit';
@@ -175,4 +176,4 @@ export const app = new Elysia()
 
 startBookingReferenceCapacityMonitor();
 
-export const apiFetch = withRequestAdmission(app.handle);
+export const apiFetch = withRequestAdmission(withDatabaseRequestScope(app.handle));
