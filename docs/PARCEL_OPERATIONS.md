@@ -349,6 +349,22 @@ dialog stays open during the action, the staff selection stays set, and the tabl
 the action closes without resetting the search or page. Repeat with disconnected live updates and
 with a failed background read. Automated: `tests/utils/pickup-queue-refresh-scheduler.spec.ts`.
 
+While a submitted search term is active, web and Electron Shelf Picker Update no longer refresh
+live. A search drops the queued-only filter and reads every awaiting-pickup parcel in the branch,
+so live queue changes and the 15-second fallback (used without a socket) are ignored rather than
+held. Submitting a search, pressing **Search** again with the same term, paging, and the page's own
+actions (assign picker, edit, second receiver, request home delivery) still reload the list.
+Clearing the search and pressing **Search** reloads the queue list once and resumes live updates;
+changes that happened during the search are not replayed as an extra read. Only the submitted term
+counts; typing in the search field does not pause updates. The Pickup Queue Board has no search
+and is unchanged. Waiting for Pickup, Receiver Cashier and Call Center Assignment do not use
+pickup-queue live refresh. Mobile is unchanged: Awaiting Pickup (office pickup) and the handover
+note queues still refresh on live queue changes while a search is active.
+QA: open Shelf Picker Update with live updates connected, submit a search, then call and complete
+tickets from a second device; verify no list request follows. Clear the search and verify one list
+request, then further queue changes refresh the list again. Automated:
+`tests/utils/live-pickup-queue-search.spec.tsx`.
+
 On **Shelf Picker Update**, typing in the search field changes only the draft text; it no longer
 fetches parcels or staff on each keystroke. Pressing **Search** commits the trimmed term and
 loads the matching parcel list. Pagination keeps that submitted term, and pressing **Search**

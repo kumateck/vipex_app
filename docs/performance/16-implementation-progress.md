@@ -31,6 +31,77 @@ been run anywhere (see the production run in the [deployment plan](12-production
 by request filter, Redis, the deployed image, the peak workload
 mix and capacity at 150 or 500 users remain unverified.
 
+## Two-step parcel list (2026-12-05)
+
+Addresses the second fix named in the [load diagnosis](12-production-deployment-plan.md). Before this
+change `listParcelsRepo` built a full display row (about 20 joined tables, payment and storage
+subqueries, about 6 KB a row) for every parcel matching the filters, sorted all of them and kept one
+page. It now runs two statements:
+
+1. **Page keys** (`parcel-list/parcel-list-matches.ts`): `parcels` with only the joins the filters and
+   sort read, using the same `where` and `order by` as before, then `limit`/`offset`. Consignment
+   items and consignments join only for the send-date and consignment-number filters. Pickup queues
+   join only for the queue filters (`hasPickupQueue`, shelf picker assignment, queue code), the shelf
+   picker order and the queue-number sort. The count uses the same builder, so the page and the total
+   always agree.
+2. **Display rows** (`parcel-list/parcel-list-rows.ts`): the previous projection and joins for those
+   keys alone, ordered by their position in the page (`array_position`).
+
+Results, order, totals and the response shape are unchanged. Two details keep that exact:
+
+- `deliveries` has no unique index per parcel, and `createDeliverySvc` does not check for an existing
+  delivery. A parcel with two deliveries has therefore always shown one row per delivery, and the
+  total has counted both. Step 1 keeps the `deliveries` join and returns (parcel, delivery) keys, so
+  pages still break between those rows exactly as before. A unique index on `deliveries(parcel_id)`,
+  after merging any duplicates, would let step 1 drop this join. That is a separate data change.
+- Every other display join matches at most one row per parcel (primary keys, the active
+  consignment-item unique index, the open-ticket-per-day unique index, or the single-row "latest
+  ticket" subquery), so moving those joins to step 2 does not change which rows exist.
+
+Known difference: the two statements no longer share one snapshot. If a delivery is removed between
+them, that row drops from the page. If a parcel without a delivery gains one in that gap, the parcel
+keeps its row. The count already ran as a separate statement.
+
+**Measurements.** A local PostgreSQL 18.1 database with `shared_buffers` 128 MB (the same as
+production) was seeded with `ops/performance/parcel-list-seed.sql`: 120,000 parcels, 110,000
+consignment items, 35,000 deliveries, 15,000 pickup tickets, 80,000 customers, plus the phase 1
+customer trigram indexes. Each statement was captured from the real code and run 7 times with
+`EXPLAIN (ANALYZE, BUFFERS)`, warm cache. The table gives the median. "Generic" forces the prepared
+generic plan that production uses after repeated executions; "custom" plans with the actual
+values. The count statement is unchanged and not included.
+
+| List (page of 20)                                                                           | Plan    | Before                        | After (step 1 + step 2)             |
+| ------------------------------------------------------------------------------------------- | ------- | ----------------------------- | ----------------------------------- |
+| Shelf Picker Update search, branch with 19,000 awaiting-pickup parcels, term matching 1,400 | generic | 143.6 ms, 37,446 buffers      | 72.6 + 2.3 ms, 4,897 + 666 buffers  |
+|                                                                                             | custom  | 68.8 ms, 37,446 buffers       | 19.7 + 2.4 ms, 4,915 + 666 buffers  |
+| Company-wide list, no filters, 120,000 parcels                                              | generic | 223.3 ms, 8,814 buffers       | 24.0 + 1.5 ms, 10,298 + 691 buffers |
+|                                                                                             | custom  | 1,624.2 ms, 1,275,486 buffers | 24.8 + 1.5 ms, 10,298 + 691 buffers |
+| Super Search, undelivered first, term matching 1,000+                                       | generic | 76.7 ms, 9,533 buffers        | 70.5 + 1.6 ms, 11,044 + 662 buffers |
+|                                                                                             | custom  | 177.4 ms, 98,932 buffers      | 76.6 + 1.6 ms, 11,044 + 662 buffers |
+
+In the Shelf Picker search, the old plan read all of `consignment_items` and `deliveries` for hash
+joins and sorted 1,400 rows of about 6 KB. The new step 1 reads no `consignment_items`. Its remaining
+time is the parcel search filter (about 33 ms; the phase 2 parcel trigram indexes target this) and
+the open-ticket join, which both plans run as a nested loop over every open ticket of the day (420,000
+rows removed by the join filter with 300 open tickets). That join is a separate follow-up. On the
+company-wide list, step 1 still hash-joins `deliveries` (see above), but it sorts 34-byte keys instead
+of full rows. These are synthetic-data numbers; production plans and latencies are not yet measured.
+
+**Tests.** `tests/server/parcel-list-two-step.spec.ts` compares the new list with a reference copy
+of the single query (`tests/utils/parcel-list-single-query.ts`) in 24 list modes, full and in pages
+of three: default, both searches, call-center order (all and one assignee), Shelf Picker
+(queued-only, search, assigned to me, any assignee), undelivered first (search and newest-first),
+send date, consignment serial and code, rider returned, received/not received, sender paid, the three
+payment types, the Receiver Cashier queue, queue-number then id, and tracking code descending. It also
+covers an offset past the end and a parcel with two deliveries (one row per delivery, a page that ends
+between them). On the seeded database, nine further list modes returned identical rows and totals
+from both implementations.
+On December 5, a slow-statement log showed open Shelf Picker Update pages with an active search
+re-running the full awaiting-pickup search on every pickup-queue notice (about 106 s of 142 s of
+slow statement time; see the [deployment plan](12-production-deployment-plan.md)). Web and Electron
+Shelf Picker Update now skip live refreshes while a search is submitted and refresh once when it is
+cleared. The mobile Awaiting Pickup and handover note queues still refresh live during a search.
+
 - [Production assessment](01-production-performance-assessment.md) and [root-cause register](02-root-cause-analysis.md)
 - [Database](03-database-query-analysis.md), [self-service](04-self-service-optimization.md), [cache](05-caching-architecture.md) and [frontend](06-frontend-request-optimization.md)
 - [Isolation](07-workload-isolation.md), [adaptive protection](08-adaptive-performance-mode.md) and [observability](09-monitoring-and-observability.md)

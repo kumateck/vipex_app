@@ -87,6 +87,13 @@ generic plan of that statement reads all of `consignment_items` (about 110,000 r
 cause. Fixes, not yet made: do not live-refresh a searched Shelf Picker list, and select the page
 of parcel ids before joining the display tables in `listParcelsRepo`.
 
+**Follow-up: page-first parcel list (implemented 2026-12-05, not yet deployed).** The second fix
+above is implemented: `listParcelsRepo` now picks the page with only the joins the filters and sort
+read, then builds display rows for that page alone. Results, order and totals are unchanged. On
+seeded local data at production volume, the Shelf Picker search's generic plan fell from 144 ms to
+75 ms and no longer reads `consignment_items`. Details, measurements and the remaining costs are in
+[implementation progress](16-implementation-progress.md#two-step-parcel-list-2026-12-05).
+
 QA after phase 1 (staging, then production): on Super Search, Receiver Cashier and Waiting for
 Pickup, search a partial phone (4+ digits), a partial customer name, a booking code and a
 two-character term. Confirm the same results and totals as before and faster responses for the

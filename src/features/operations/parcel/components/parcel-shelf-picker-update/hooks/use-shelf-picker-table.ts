@@ -40,6 +40,8 @@ export function useShelfPickerTable(
 
   return {
     refresh,
+    // A submitted search reads every awaiting-pickup parcel, so it is not refreshed live.
+    isSearching: Boolean(search),
     isPickupQueueEnabled: currentData?.usePickupQueue === true,
     rows: currentData?.data ?? EMPTY_ROWS,
     meta: currentData?.meta ?? {
