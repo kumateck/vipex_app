@@ -84,15 +84,36 @@ generic plan of that statement reads all of `consignment_items` (about 110,000 r
 1,273) and only then sorts and keeps one page. A one-minute table sample at the same time showed
 `bookings`, `consignment_items` and `deliveries` read in full about 37 times a minute and
 `customers` 72 times. The call-center list (310 ms, index and primary-key joins only) is not a
-cause. Fixes, not yet made: do not live-refresh a searched Shelf Picker list, and select the page
-of parcel ids before joining the display tables in `listParcelsRepo`.
+cause. Fixes: do not live-refresh a searched Shelf Picker list (PR #406), and select the page of
+parcel ids before joining the display tables in `listParcelsRepo` (PR #407). Both deployed on
+2026-12-05; results below.
 
-**Follow-up: page-first parcel list (implemented 2026-12-05, not yet deployed).** The second fix
+**Follow-up: page-first parcel list (deployed 2026-12-05).** The second fix
 above is implemented: `listParcelsRepo` now picks the page with only the joins the filters and sort
 read, then builds display rows for that page alone. Results, order and totals are unchanged. On
 seeded local data at production volume, the Shelf Picker search's generic plan fell from 144 ms to
 75 ms and no longer reads `consignment_items`. Details, measurements and the remaining costs are in
 [implementation progress](16-implementation-progress.md#two-step-parcel-list-2026-12-05).
+
+**Production after both fixes (2026-12-05, one-minute table samples at 11:42 and 11:55 UTC).**
+
+| Measure                                      | 10:00 UTC, before      | 11:42 UTC, after       | 11:55 UTC, after       |
+| -------------------------------------------- | ---------------------- | ---------------------- | ---------------------- |
+| `customers` full scans a minute (rows read)  | 72 (12.0 million)      | 4 (0.67 million)       | 4 (0.67 million)       |
+| `bookings` full scans a minute               | 37 (7.2 million rows)  | none in the top tables | none in the top tables |
+| `consignment_items` full scans a minute      | 36 (6.9 million rows)  | none in the top tables | none in the top tables |
+| `deliveries` full scans a minute             | 39 (0.34 million rows) | 27 (0.24 million rows) | 57 (0.50 million rows) |
+| `parcels` full scans a minute (rows read)    | 2 (0.39 million)       | 0                      | 6 (1.16 million)       |
+| `parcels` rows read through indexes a minute | 1.49 million           | 0.37 million           | 0.63 million           |
+| Host CPU idle (`top`, 5 s)                   | 45–52%                 | 91%                    | 80%                    |
+| Busiest app Postgres connection              | 33–71% CPU             | 9% CPU                 | 37% CPU                |
+
+`deliveries` is still read in full by the list's page and count step, which joins it on purpose
+(a parcel can have more than one delivery row, which changes the count; see
+`parcel-list-matches.ts`). The table is small (about 8,800 rows), so this is left as is. Staff traffic was not compared between the two
+samples, so the drop is indicative rather than a controlled benchmark. The 11:55 sample was busier: six
+full `parcels` scans (about 194,000 rows each) are parcel-column searches (booking, tracking,
+return tag, staff and name snapshots), which phase 2 of the trigram indexes would serve.
 
 QA after phase 1 (staging, then production): on Super Search, Receiver Cashier and Waiting for
 Pickup, search a partial phone (4+ digits), a partial customer name, a booking code and a
