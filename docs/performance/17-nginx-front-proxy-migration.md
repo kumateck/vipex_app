@@ -74,7 +74,8 @@ Limits chosen: request bodies up to 100 MB (largest app upload is 12 MB), API re
 - apt sources (2026-12-04): the mosh PPA and MongoDB 4.4 lists moved to
   `/root/apt-sources-disabled/`, the MariaDB 10.5 mirror line commented out in
   `/etc/apt/sources.list`, the Yarn key refreshed; `apt-get update` is clean. MariaDB 10.5 and
-  MongoDB 4.4 stay installed but are end of life and receive no security fixes.
+  MongoDB 4.4 were end of life; the host MongoDB was removed on 2026-12-05 (doc 18) and the
+  MariaDB upgrade is planned in [doc 19](19-mariadb-10-11-upgrade.md).
 - Some sites, including `vipexparcel.com`, are files served from folders under `/var/www`
   rather than proxied containers. When one moves to nginx it needs `root /var/www/<folder>;`
   (and PHP-FPM if it runs PHP) instead of `proxy_pass`. Map them before moving:
