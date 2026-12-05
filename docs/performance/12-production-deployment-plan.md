@@ -62,6 +62,38 @@ cancelled build; run the rollback file, then retry. They are safe to rerun when 
 valid. Record disk use, parcel insert/update latency and WAL before and after phase 2, since
 every parcel write updates seven more indexes. Production adoption requires separate approval.
 
+**Production run, phase 1 (2026-12-05, approved by the owner, no staging run first).** Before:
+Postgres used about three of eight cores; the parcel list and its search count were the only
+queries active in ten one-second samples; none of the eleven indexes existed. Since the restart
+20 hours earlier, `customers` (about 166,000 rows, 70 MB) had been read in full 332,576 times,
+about 4.6 times a second. Phase 1 built the three customer indexes in seconds (8.4 MB, 5.3 MB,
+0.6 MB) at 09:37 UTC, all valid. In the next three minutes full `customers` scans fell to about
+0.7 a second (126) and the indexes served about 1,100 lookups. CPU stayed high, so the remaining
+load is elsewhere. Phase 2 not run. Undo: the rollback file.
+
+**Diagnosis of the remaining load (2026-12-05, 10:02–10:05 UTC, statements over 50 ms logged
+without parameter values).** 374 slow statements took 142 s in three minutes. 152 were the Shelf
+Picker Update list with a search term (`GET /v1/shipments/parcels/shelf-picker`, average 587 ms,
+up to 1.2 s) and 153 its search count (average 109 ms): about 106 s of the 142 s. Four or five
+identical statements started within milliseconds of each other every five to seven seconds: each
+open Shelf Picker Update page refetches on every pickup-queue socket event (at most every two
+seconds per page, `createPickupQueueRefreshScheduler`), including while a search is active, when
+the list leaves its queued-only mode and searches every awaiting-pickup parcel in the branch. The
+generic plan of that statement reads all of `consignment_items` (about 110,000 rows) and
+`deliveries` for hash joins, because it builds full rows for every matching parcel (estimated
+1,273) and only then sorts and keeps one page. A one-minute table sample at the same time showed
+`bookings`, `consignment_items` and `deliveries` read in full about 37 times a minute and
+`customers` 72 times. The call-center list (310 ms, index and primary-key joins only) is not a
+cause. Fixes, not yet made: do not live-refresh a searched Shelf Picker list, and select the page
+of parcel ids before joining the display tables in `listParcelsRepo`.
+
+**Follow-up: page-first parcel list (implemented 2026-12-05, not yet deployed).** The second fix
+above is implemented: `listParcelsRepo` now picks the page with only the joins the filters and sort
+read, then builds display rows for that page alone. Results, order and totals are unchanged. On
+seeded local data at production volume, the Shelf Picker search's generic plan fell from 144 ms to
+75 ms and no longer reads `consignment_items`. Details, measurements and the remaining costs are in
+[implementation progress](16-implementation-progress.md#two-step-parcel-list-2026-12-05).
+
 QA after phase 1 (staging, then production): on Super Search, Receiver Cashier and Waiting for
 Pickup, search a partial phone (4+ digits), a partial customer name, a booking code and a
 two-character term. Confirm the same results and totals as before and faster responses for the
