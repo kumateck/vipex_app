@@ -57,6 +57,10 @@ reload_or_restore() {
 cmd=${1:-}
 case "$cmd" in
   install)
+    # Webmin gate (admin.chipsoftgh.com): never install it without a password file.
+    [ -s /etc/nginx/webmin.htpasswd ] ||
+      { echo "Create /etc/nginx/webmin.htpasswd first (see docs); nothing changed."; exit 1; }
+    touch /etc/nginx/webmin-allow.conf
     backup=/root/nginx-before-apache-sites-$(date +%F-%H%M).tgz
     tar czf "$backup" -C /etc nginx
     install -m 644 "$SRC/conf.d/site-maps.conf" /etc/nginx/conf.d/site-maps.conf
