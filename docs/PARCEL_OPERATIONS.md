@@ -1754,6 +1754,10 @@ behavior:
   y+"). A page past 1,000 still counts far enough to be reachable, and `hasNextPage` stays true
   while more matches may exist. Lists without a search keep their exact total. Users narrow a
   broad search with a code, phone or full name instead of paging through thousands of matches.
+- **Searches stop after 20 seconds.** A parcel list request with `search` runs its statements on
+  one database connection with a 20-second statement timeout. A search that would take longer fails
+  with a server error instead of holding a pooled connection; other requests are unaffected. No
+  normal search comes near the limit (they finish in well under a second).
 - Optional trigram indexes for search are staged in `ops/performance/` and are not applied by
   migrations; see the [deployment plan](performance/12-production-deployment-plan.md#parcel-search-trigram-indexes-staged-rollout).
   They change speed only, not results. Once all of them are valid, the API switches search to

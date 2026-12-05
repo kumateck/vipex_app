@@ -6,6 +6,7 @@ import {
 import { createParcelListOrder } from '../parcel-list/parcel-list-order';
 import { selectParcelListRows } from '../parcel-list/parcel-list-rows';
 import { parcelSearchMode } from '../parcel-list/parcel-search-index-readiness';
+import { withParcelSearchTimeout } from '../parcel-list/parcel-list-search-timeout';
 import { db } from '@/db/config';
 import { type DbExecutor, type ParcelRow, type ListParcelsParams } from './parcel-repository.types';
 
@@ -74,6 +75,17 @@ export async function listParcelsRepo(
   const context = createParcelListContext(p);
   const searchMode = p.search ? await parcelSearchMode.resolve() : 'scan';
   const order = createParcelListOrder(p, context, new Date(), searchMode);
+  if (p.search) {
+    // Searches run one after another on a single connection with a statement timeout.
+    return withParcelSearchTimeout(executor, async (tx) => {
+      const total = await countParcelListMatches(p, context, order, tx);
+      const keys = await selectParcelListPageKeys(p, context, order, tx);
+      const data = keys.length
+        ? await selectParcelListRows(keys, context, order.pickupQueueJoin, tx)
+        : [];
+      return { data, ...total };
+    });
+  }
   const [total, keys] = await Promise.all([
     countParcelListMatches(p, context, order, executor),
     selectParcelListPageKeys(p, context, order, executor),

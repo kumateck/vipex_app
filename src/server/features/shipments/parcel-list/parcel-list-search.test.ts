@@ -45,14 +45,17 @@ describe('parcel list search', () => {
       'btrim("parcels"."sender_name_snapshot") ilike',
       'btrim("parcels"."receiver_name_snapshot") ilike',
       'btrim("parcels"."second_receiver_name_snapshot") ilike',
-      '"parcels"."sender_id" in (select search_name.id',
-      '"parcels"."sender_id" in (select search_phone.id',
-      '"parcels"."receiver_id" in (select search_phone.id',
-      '"parcels"."second_receiver_id" in (select search_phone.id',
+      '"parcels"."sender_id" = any(array(select search_name.id',
+      '"parcels"."sender_id" = any(array(select search_phone.id',
+      '"parcels"."receiver_id" = any(array(select search_phone.id',
+      '"parcels"."second_receiver_id" = any(array(select search_phone.id',
       'search_phone.telephone2 ilike',
     ]) {
       expect(query.sql).toContain(fragment);
     }
+    // Customer lookups run once per query, never once per parcel (see scannedParty).
+    expect(query.sql).not.toMatch(/ in \(select/);
+    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(6);
     // The search reads only the parcel row; customer aliases belong to the row projection.
     expect(query.sql).not.toMatch(/"(s|r|sr)"\./);
     expect(query.params).toContain('%Find me%');

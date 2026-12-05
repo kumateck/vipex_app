@@ -102,6 +102,41 @@ slow statement time; see the [deployment plan](12-production-deployment-plan.md)
 Shelf Picker Update now skip live refreshes while a search is submitted and refresh once when it is
 cleared. The mobile Awaiting Pickup and handover note queues still refresh live during a search.
 
+## Runaway search incident and fix (2026-12-05)
+
+**Incident.** From about 15:16 UTC the production web app stopped answering: the API's own samples
+showed requests waiting rising from 9 to 850 in five minutes with none completing, while the API
+used 2–3% CPU. Seven PostgreSQL backends had each run for 37–43 minutes at about 97% CPU. All were
+the same company-wide search, the page step of the two-step list
+(`select parcels.id, deliveries.id … where company_id = $1 and (… search …) order by … limit`),
+started one minute apart. Together they held the API's connection pool, so every other request
+queued. They were cancelled with `pg_cancel_backend` at about 15:22 (see the
+[diagnostics runbook](14-production-diagnostics-runbook.md#free-a-pool-held-by-runaway-queries));
+the API recovered within a minute and was restarted at 15:24.
+
+**Cause.** The page step has few joins and a small `limit`, so for a search PostgreSQL may walk
+parcels in sort order and test each one, expecting to find a page quickly. With a rare term it
+walks every parcel in the company. The scan-mode search wrote its six customer name and phone
+checks as `customer_id in (select … from customers …)`, which lets the planner re-run each
+customer lookup for every parcel (cheap-looking once the phase 1 customer trigram indexes existed):
+about 194,000 parcels × 6 lookups per request. The former single query joined every display table
+first and was planned differently, so it never chose that plan.
+
+**Fix.**
+
+- `scannedParty` in `parcel-list/parcel-list-search.ts` uses `customer_id = any(array(select …))`,
+  as the indexed mode already did. PostgreSQL runs each lookup once per query. Matches are
+  unchanged (`tests/server/parcel-list-two-step.spec.ts`, `parcel-list-search-equivalence.spec.ts`).
+- `parcel-list/parcel-list-search-timeout.ts`: a search's count, page and row statements run on one
+  connection with `statement_timeout` 20 s (`set_config(..., true)`, so it ends with the
+  transaction). A runaway search now fails after 20 s instead of holding a connection. A caller's
+  own transaction is left unchanged. Searches run their statements one after another instead of in
+  parallel. Tested in `tests/server/parcel-list-search-timeout.spec.ts`.
+
+**Lesson.** A plan change that removes joins can change how PostgreSQL evaluates subqueries in the
+filter. Production now has no statement timeout for the API as a whole; a pool-wide limit is a
+separate change, because migrations and scripts share the same pool settings.
+
 - [Production assessment](01-production-performance-assessment.md) and [root-cause register](02-root-cause-analysis.md)
 - [Database](03-database-query-analysis.md), [self-service](04-self-service-optimization.md), [cache](05-caching-architecture.md) and [frontend](06-frontend-request-optimization.md)
 - [Isolation](07-workload-isolation.md), [adaptive protection](08-adaptive-performance-mode.md) and [observability](09-monitoring-and-observability.md)
