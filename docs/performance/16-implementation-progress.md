@@ -25,7 +25,9 @@ tables keep rows visible during refreshes, and signature lists back off after fa
 showing "retrying" over loaded records. Staged trigram index SQL for parcel search is in
 `ops/performance/` (phase 1 customers helps the current search; once phase 2 parcels is valid, the API
 switches itself to an index-friendly search within five minutes, with `PARCEL_SEARCH_TRIGRAM=0`
-as a kill switch) and has not been run on staging or production. Production execution plans, latency
+as a kill switch). Phase 1 (customers) was run directly on production on 2026-12-05, without a
+staging run, after CPU sampling showed the search's customer scans dominating; phase 2 has not
+been run anywhere (see the production run in the [deployment plan](12-production-deployment-plan.md)). Production execution plans, latency
 by request filter, Redis, the deployed image, the peak workload
 mix and capacity at 150 or 500 users remain unverified.
 
