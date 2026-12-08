@@ -406,8 +406,8 @@ payment. Executed and rejected cases do not block delivery.
 branch. Success returns the parcel ID and `RETURN_TO_SOURCE` status. It returns 404
 when the parcel is outside that branch, 409 when the parcel is not eligible or has an
 open reconciliation case, and 400 for an invalid reason. Delivery attempts after return
-receive HTTP 409. Web and desktop expose the action in All Parcels Super Search;
-mobile does not expose it.
+receive HTTP 409. Web and desktop expose the action in All Parcels Super Search. Mobile exposes
+the action in parcel details from Super Search.
 
 The legacy `GET /v1/shipments/parcels/return-to-source` list remains available to clients
 with `CanReadParcels`. It searches original source-branch parcels in `RETURN_TO_SOURCE`
@@ -419,8 +419,13 @@ searches by return tag, booking, tracking, sender name or telephone. Every view 
 company and original source branch from the session. See the
 [route grants](ROUTE_PERMISSION_MATRIX.md#sender-return-workflow).
 
-`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and records source
-arrival. A repeated receipt returns `alreadyReceived: true`. The wrong tag returns 400.
+`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and optional integer
+`additionalReturnChargePsw` (pesewas). A positive amount requires `CanUpdateParcels` in addition
+to the receiving grants, or the request returns 403. An omitted or zero amount preserves the
+saved fee. A positive amount adds to the existing fee in the same transaction as source arrival.
+An incorrect tag, a positive amount for an exempt parcel, or a resulting fee above 9,999,999,999
+pesewas returns 400. A repeated receipt returns `alreadyReceived: true` without changing the fee.
+The return list includes `isReturnChargeExempt` for the source-arrival form.
 
 `POST /v1/shipments/parcels/:id/deliver-to-sender` takes `senderId`, `signatureImage`,
 `senderIdentityVerified: true`, `view` (`pickup` or `cashier`), `principalPsw` and

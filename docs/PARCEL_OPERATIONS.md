@@ -1321,9 +1321,15 @@ destination pickup ticket, and records the reason and both branches in the origi
 audit trail. The original booking, tracking code, and shipment stay together throughout.
 
 At the original source branch, open **Parcel Receiving → Returns to Source → Awaiting
-Arrival**, select **Receive at Source**, and scan or enter the parcel’s return tag. **Awaiting
-Handover** shows which queue has the parcel. Staff can review the original booking and open
-reconciliation by booking code if they have the relevant grant.
+Arrival**, select **Receive at Source**, and scan or enter the parcel’s return tag. Staff with
+`CanUpdateParcels` can enter an optional **Additional return charge (GHS)** before selecting
+**Confirm Arrival**. The dialog shows the existing and combined return charges. Leave the field
+blank or enter zero to keep the existing charge. Enter a non-negative amount with up to two
+decimal places. The combined return charge is capped at GHS 99,999,999.99, and charge-exempt
+parcels cannot incur a charge. Arrival and the charge save together and are audited. A repeat
+arrival does not add another charge. **Awaiting Handover** shows the updated amount due and which
+queue has the parcel. Staff can review the original booking and open reconciliation by booking
+code if they have the relevant grant.
 
 For a return with an amount due, staff with `CanCreateReceiverPayments` can select **Open in
 Receiver Cashier** from **Awaiting Handover**. The link opens **Sender Returns** with the original
@@ -1354,6 +1360,12 @@ Historical deliveries without handover evidence remain available through parcel 
 QA: Run all four payment cases, including a partially paid transport balance. Verify
 wrong-branch arrival, wrong return tag, missing arrival, stale balances, wrong sender,
 missing signature, open reconciliation and a missing cashier session block the action.
+At source, add a charge to a fully paid return and verify it moves to Receiver Cashier. Add a
+charge to a return that already has one and verify the combined amount in Awaiting Handover, at
+cashier collection, and on the receipt. Verify a scanner that sends Enter moves focus to the
+charge field when available. Check blank and zero amounts, invalid decimals, the combined cap,
+charge-exempt parcels, missing parcel-update permission, and concurrent arrival confirmation.
+Verify an invalid charge leaves the parcel awaiting arrival and a retry cannot double the fee.
 Use a second cashier session in the browser or desktop app to search for a return with an amount
 due before arrival. Record arrival on another terminal, repeat the same search, then open the
 direct link from **Awaiting Handover**. Check that both paths show the same booking and amount.

@@ -1,3 +1,5 @@
+export const MAX_RETURN_CHARGE_PSW = 9_999_999_999;
+
 export type SenderReturnView =
   | 'incoming'
   | 'received'
@@ -21,7 +23,12 @@ export type SenderReturnRow = {
   deliveredAt: string | null;
   principalPsw: number;
   returnFeePsw: number;
+  isReturnChargeExempt: boolean;
 };
+
+export type SenderReturnEvidence =
+  | { returnTag: string; additionalReturnChargePsw?: number }
+  | { signatureImage: string };
 
 export type SenderReturnReceipt = {
   bookingCode: string;
