@@ -1,19 +1,26 @@
-import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
+import type {
+  BulkCallAttemptInput,
+  CallCenterAttempt,
+} from '@/shared/shipments/call-center-attempt';
+import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
 import { resolveSecondReceiver, mobileApiGet, mobileApiPost } from '@mobile/lib/api';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
-import type { ContactOutcome, SaveCallOutcomeInput } from '../types';
+import type { SaveCallOutcomeInput } from '../types';
 
 type ParcelListResponse = {
   data: ParcelSearchRow[];
   meta?: { totalRecords?: number; totalPages?: number };
 };
 
-export function listAssignedCallParcels(token: string, search: string) {
+export function listAssignedCallParcels(
+  token: string,
+  search: string,
+  includeSavedOutcomes: boolean,
+) {
   return mobileApiGet<ParcelListResponse>({
     path: '/shipments/parcels/call-center/assigned',
     token,
-    query: { page: 1, pageSize: 100, search },
+    query: { page: 1, pageSize: 100, search, includeSavedOutcomes },
   });
 }
 
@@ -32,59 +39,47 @@ export async function saveCallOutcome(token: string, input: SaveCallOutcomeInput
     secondReceiverId = customer.id;
   }
 
-  await mobileApiPost({
+  const saved = await mobileApiPost<{
+    attempt: CallCenterAttempt;
+    notification: ParcelCallNotificationSummary | null;
+  }>({
     path: `/shipments/parcels/${input.parcelId}/call-center/contact`,
     token,
-    body: { outcome: input.outcome, secondReceiverId },
+    body: {
+      outcome: input.outcome,
+      callResult: input.callResult,
+      responseNote: input.responseNote,
+      arrivalAction: input.arrivalAction,
+      expectedAttemptId: input.expectedAttemptId,
+      sendSms: input.sendSms,
+      sendEmail: input.sendEmail,
+      ...(input.secondReceiver ? { secondReceiverId } : {}),
+    },
   });
-
-  if (!input.sendSms && !input.sendEmail) {
-    return { sentCount: 0, failedCount: 0, notificationError: null };
-  }
-
-  try {
-    const result = await mobileApiPost<{
-      sentCount: number;
-      failedCount: number;
-    }>({
-      path: '/notification-hub/events/parcel-status-call',
-      token,
-      body: {
-        parcelId: input.parcelId,
-        outcome: input.outcome,
-        sendSms: input.sendSms,
-        sendEmail: input.sendEmail,
-        includeSecondReceiver: Boolean(secondReceiverId),
-      },
-    });
-    return { ...result, notificationError: null };
-  } catch (error) {
-    return {
-      sentCount: 0,
-      failedCount: 0,
-      notificationError: getMobileErrorMessage(error, '') || 'Notification failed.',
-    };
-  }
+  return saved.notification ?? { sentCount: 0, failedCount: 0, failures: [] };
 }
 
-export const markAssignedParcelCalled = (token: string, parcelId: string) =>
-  mobileApiPost<{ id: string }>({
-    path: `/shipments/parcels/${parcelId}/call-center/contact`,
+export const saveBulkCallOutcome = (token: string, body: BulkCallAttemptInput) =>
+  mobileApiPost<{
+    updatedCount: number;
+    notifications: ParcelCallNotificationSummary & { skippedCount: number };
+  }>({
+    path: '/shipments/parcels/bulk-call-outcome',
     token,
-    body: {},
+    body,
   });
 
-export function outcomeStatus(outcome: ContactOutcome) {
-  if (outcome === 'pickup') return ParcelStatus.AWAITING_PICKUP;
-  if (outcome === 'delivery') return ParcelStatus.HOME_DELIVERY_REQUESTED;
-  return ParcelStatus.AWAITING_PICKUP;
-}
-
-export const markReceiverCalled = (token: string, parcelId: string, userId: string) =>
-  mobileApiPost<{ id: string }>({
-    path: `/deliveries/dd/${parcelId}/call`,
+export const resendArrivalSms = (token: string, parcelId: string, expectedAttemptId: string) =>
+  mobileApiPost<ParcelCallNotificationSummary>({
+    path: '/notification-hub/events/parcel-status-call/resend',
     token,
-    body: { userId },
+    body: {
+      parcelId,
+      expectedOutcome: 'arrival',
+      expectedAttemptId,
+      sendSms: true,
+      sendEmail: false,
+    },
   });
 
 export const collectDoorstepAddress = (

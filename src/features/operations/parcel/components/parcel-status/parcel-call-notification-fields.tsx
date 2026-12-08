@@ -24,7 +24,7 @@ export function ParcelCallNotificationFields({
     <div className="space-y-3 rounded-md border p-3">
       <p className="text-sm font-medium">Send Notification</p>
       <div className="flex items-center justify-between">
-        <Label htmlFor={smsId}>Send SMS</Label>
+        <Label htmlFor={smsId}>Send SMS (optional)</Label>
         <Checkbox
           id={smsId}
           checked={sendSms}

@@ -10,21 +10,18 @@ import { getSavedParcelCallOutcome } from '@/shared/notification-hub';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import type { ParcelStatusTableProps } from '../../types';
-import { canChangeCallOutcome, canReturnToPickup } from './utils';
 
-type Props = Pick<
-  ParcelStatusTableProps,
-  'isSaving' | 'onCallOutcome' | 'onMarkCalled' | 'onReturnToPickup' | 'onResendNotification'
-> & { parcel: ParcelSearchRow };
+type Props = Pick<ParcelStatusTableProps, 'isSaving' | 'onCallOutcome' | 'onResendNotification'> & {
+  parcel: ParcelSearchRow;
+};
 
 export function ParcelStatusRowActions({
   parcel,
   isSaving,
   onCallOutcome,
-  onMarkCalled,
-  onReturnToPickup,
   onResendNotification,
 }: Props) {
+  const notificationOutcome = getSavedParcelCallOutcome(parcel);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -40,27 +37,13 @@ export function ParcelStatusRowActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <ViewParcelDetailsMenuItem parcelId={parcel.id} />
-        {getSavedParcelCallOutcome(parcel) ? (
+        {notificationOutcome ? (
           <DropdownMenuItem onClick={() => onResendNotification(parcel)}>
-            Resend Notification
+            {notificationOutcome === 'arrival' ? 'Send arrival SMS' : 'Resend Notification'}
           </DropdownMenuItem>
         ) : null}
         {!parcel.callCenterCalledAt ? (
-          <>
-            {canChangeCallOutcome(parcel.status) ? (
-              <DropdownMenuItem onClick={() => onCallOutcome(parcel)}>
-                Call Outcome
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem onClick={() => void onMarkCalled(parcel)}>
-              Mark as Called
-            </DropdownMenuItem>
-            {canReturnToPickup(parcel.status) ? (
-              <DropdownMenuItem onClick={() => void onReturnToPickup(parcel)}>
-                Return to Pickup
-              </DropdownMenuItem>
-            ) : null}
-          </>
+          <DropdownMenuItem onClick={() => onCallOutcome(parcel)}>Called</DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

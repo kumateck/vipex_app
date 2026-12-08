@@ -1,5 +1,5 @@
 import { db, sql } from '@/db/config';
-import { locations, rolePermissions } from '@/db/schemas';
+import { bookingReferenceSettings, locations, rolePermissions } from '@/db/schemas';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { createMaintenanceBookingFixture } from './maintenance-booking-fixture';
 import { signAccessToken } from '@/server/utils/jwt';
@@ -10,6 +10,7 @@ import { errorHandler } from '@/server/middlewares/error-handler';
 
 export async function createReceivingWorkflowFixture() {
   const fixture = await createMaintenanceBookingFixture('vipex_receiving_workflow_test');
+  await db.insert(bookingReferenceSettings).values({ id: 1 });
   const app = new Elysia()
     .use(errorHandler)
     .group('/parcels', (route) => route.use(parcelsRoutes))

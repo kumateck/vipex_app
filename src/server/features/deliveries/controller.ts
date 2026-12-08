@@ -2,7 +2,6 @@ import {
   createDeliverySvc,
   doorToDoorAddressCollectedSvc,
   doorToDoorAssignSvc,
-  doorToDoorCallSvc,
   doorToDoorCompleteSvc,
   doorToDoorDispatchBulkSvc,
   doorToDoorFinalizeAtOfficeSvc,
@@ -17,7 +16,6 @@ import { getRiderDailyAnalyticsSvc } from './rider-daily-analytics.service';
 
 export const createDeliveryCtrl = createDeliverySvc;
 export const markOfficePickupCompleteCtrl = markOfficePickupCompleteSvc;
-export const ddCallCtrl = doorToDoorCallSvc;
 export const ddAssignCtrl = doorToDoorAssignSvc;
 export const ddOutCtrl = doorToDoorOutForDeliverySvc;
 export const ddCompleteCtrl = doorToDoorCompleteSvc;

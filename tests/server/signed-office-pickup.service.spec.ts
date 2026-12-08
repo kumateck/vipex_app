@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { branches, customers, parcelReceiverOtps, parcels, pickupQueues } from '@/db/schemas';
-import { ParcelStatus } from '@/db/schemas/enums';
+import {
+  branches,
+  customers,
+  parcelReceiverOtps,
+  parcels,
+  payments,
+  pickupQueues,
+} from '@/db/schemas';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { confirmOfficePickupSvc } from '@/server/features/shipments/parcel-services/confirm-office-pickup';
 import {
   createPickupQueueSvc,
@@ -123,6 +130,26 @@ describe('signed office pickup', () => {
       .where(eq(pickupQueues.parcelId, parcel.id));
     expect(tickets).toHaveLength(2);
     expect(tickets.every((ticket) => ticket.endedAt !== null)).toBe(true);
+  });
+
+  test('routes credit to office pickup and completes it with no principal payment', async () => {
+    const { parcel, input } = await setup();
+    await db
+      .update(parcels)
+      .set({ method: PaymentMethod.CREDIT, chargePsw: 5000 })
+      .where(eq(parcels.id, parcel.id));
+    const list = (cashierCollectionRequired: boolean) =>
+      listParcelsRepo({ parcelId: parcel.id, cashierCollectionRequired, limit: 20, offset: 0 });
+
+    expect((await list(true)).totalRecords).toBe(0);
+    expect((await list(false)).data).toMatchObject([{ id: parcel.id, outstandingPrincipalPsw: 0 }]);
+    await confirmOfficePickupSvc(input);
+    expect((await db.select().from(parcels).where(eq(parcels.id, parcel.id)))[0]).toMatchObject({
+      status: ParcelStatus.DELIVERED_BY_OFFICE,
+    });
+    expect(await db.select().from(payments).where(eq(payments.parcelId, parcel.id))).toHaveLength(
+      0,
+    );
   });
 
   test('rejects missing signatures and out-of-branch requests without consuming OTP or ending the queue', async () => {

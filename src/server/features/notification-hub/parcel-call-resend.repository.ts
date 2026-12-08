@@ -7,6 +7,8 @@ export async function getParcelCallResendTargetRepo(companyId: string, parcelId:
     .select({
       companyId: parcels.companyId,
       destinationId: parcels.destinationId,
+      pickupLocationId: parcels.pickupLocationId,
+      callCenterAttempt: parcels.callCenterAttempt,
       callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
       callCenterCalledAt: parcels.callCenterCalledAt,
       status: parcels.status,

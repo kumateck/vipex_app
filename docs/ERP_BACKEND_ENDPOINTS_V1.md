@@ -16,6 +16,10 @@ Base path: `/v1`
 - `Deliveries`: `/deliveries/*`
 - `Inventory`: `/inventory/*`
 - `Accounting`: `/accounting/taxes/compute`
+- Audit history includes `GET /audit/logs`, `GET /audit/logs/:id`,
+  `GET /audit/entities/:entityType/:entityId`, and `GET /audit/analytics`.
+  `POST /audit/exports` records an export request and returns a `QUEUED` acknowledgement.
+  See [audit trail reports](api/REPORTING.md#audit-trail-reports) for the report endpoints.
 
 ## New endpoint groups scaffolded (typed, pending service implementation)
 
@@ -38,13 +42,6 @@ All endpoints below are now mounted and return `501` until business logic is con
 - `GET /reports/credit-exposure`
 - `GET /reports/tobepaid-outstanding`
 - `GET /reports/parcel-status-summary`
-
-### Audit
-
-- `GET /audit/logs`
-- `GET /audit/logs/:id`
-- `GET /audit/entities/:entityType/:entityId`
-- `POST /audit/exports`
 
 ### HR
 

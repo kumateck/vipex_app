@@ -20,10 +20,14 @@ export function ParcelCallNotificationResendDialog(props: Props) {
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Resend Notification</DialogTitle>
+          <DialogTitle>
+            {props.outcome === 'arrival' ? 'Send arrival SMS' : 'Resend Notification'}
+          </DialogTitle>
           <DialogDescription>
-            Send another message for this saved call outcome. For a previous service error, check
-            the provider’s delivery report before resending.
+            {props.outcome === 'arrival'
+              ? 'Send a parcel arrival SMS to the main receiver.'
+              : 'Send another message for this saved call outcome.'}{' '}
+            For a previous service error, check the provider’s delivery report before resending.
           </DialogDescription>
         </DialogHeader>
         <ParcelCallNotificationResendContent {...props} />

@@ -11,6 +11,7 @@ export interface PrintableReportSection {
 export interface PrintableReportDocumentProps {
   companyName: string;
   title: string;
+  paperSize?: 'Letter' | 'A4';
   subtitle?: string | null;
   generatedAt: string;
   filters?: Array<{ label: string; value: string }>;
@@ -25,16 +26,17 @@ function formatDateTime(value: string) {
 
 export const PrintableReportDocument = forwardRef<HTMLDivElement, PrintableReportDocumentProps>(
   function PrintableReportDocument(
-    { companyName, title, subtitle, generatedAt, filters = [], sections },
+    { companyName, title, paperSize = 'Letter', subtitle, generatedAt, filters = [], sections },
     ref,
   ) {
     return (
       <div ref={ref} className="bg-white text-black">
         <style>
           {`
-            @page { size: Letter portrait; margin: 16mm; }
+            @page { size: ${paperSize} portrait; margin: ${paperSize === 'A4' ? '10mm' : '16mm'}; }
             @media print {
               body { margin: 0; }
+              ${paperSize === 'A4' ? 'thead { display: table-header-group; } tr { break-inside: avoid; } th, td { overflow-wrap: anywhere; }' : ''}
             }
           `}
         </style>

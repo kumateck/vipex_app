@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { PaymentMethod } from '@/db/schemas/enums';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CallCenterAssignmentPaymentCell } from './call-center-assignment-payment-cell';
 
@@ -12,6 +13,21 @@ describe('CallCenterAssignmentPaymentCell', () => {
     expect(markup).toContain('Paid');
     expect(markup).not.toContain('To be paid:');
     expect(markup).toContain('bg-emerald-500');
+  });
+
+  test('identifies credit without displaying a parcel payment amount', () => {
+    const markup = renderToStaticMarkup(
+      <CallCenterAssignmentPaymentCell
+        parcel={{
+          ...base,
+          method: PaymentMethod.CREDIT,
+          plannedToBePaidPsw: 1000,
+        }}
+      />,
+    );
+    expect(markup).toContain('Credit');
+    expect(markup).not.toContain('Paid:');
+    expect(markup).not.toContain('To be paid:');
   });
 
   test('shows to be paid only for an unpaid parcel', () => {

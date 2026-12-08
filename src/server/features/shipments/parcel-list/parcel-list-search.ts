@@ -37,15 +37,21 @@ export function parcelSearchCondition(search: string, mode: ParcelSearchMode = '
   )!;
 }
 
+/**
+ * Customer IDs come from `= any(array(select ...))`, which PostgreSQL runs once per query. The
+ * former `in (select ...)` let the planner re-run each customer lookup for every parcel when a
+ * small `limit` made it walk parcels in sort order; a company-wide search for a rare term then
+ * ran for over 40 minutes per request and exhausted the connection pool (2026-12-05).
+ */
 function scannedParty(pattern: string) {
-  const nameCustomers = sql`(select search_name.id from customers search_name where search_name.fullname ilike ${pattern})`;
-  const phoneCustomers = sql`(select search_phone.id from customers search_phone where search_phone.telephone ilike ${pattern} or search_phone.telephone2 ilike ${pattern})`;
+  const nameCustomers = sql`array(select search_name.id from customers search_name where search_name.fullname ilike ${pattern})`;
+  const phoneCustomers = sql`array(select search_phone.id from customers search_phone where search_phone.telephone ilike ${pattern} or search_phone.telephone2 ilike ${pattern})`;
   return {
     name: (snapshot: SQL, customerId: SQL) =>
       sql`(case when coalesce(btrim(${snapshot}), '') <> ''
         then btrim(${snapshot}) ilike ${pattern}
-        else ${customerId} in ${nameCustomers} end)`,
-    phone: (customerId: SQL) => sql`${customerId} in ${phoneCustomers}`,
+        else ${customerId} = any(${nameCustomers}) end)`,
+    phone: (customerId: SQL) => sql`${customerId} = any(${phoneCustomers})`,
   };
 }
 

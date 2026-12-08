@@ -1,5 +1,5 @@
-import { DataTable } from '@/components/datatable';
 import { Button } from '@/components/ui/button';
+import { DataTable } from '@/components/datatable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import type { ParcelStatusTableProps } from '../../types';
@@ -19,8 +19,6 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     searchInput,
     onSearchInputChange,
     onSearchSubmit,
-    selectedParcelIds,
-    onBatchCallOutcome,
     meta,
     onRequestChange,
     paymentType,
@@ -28,7 +26,9 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     includeSavedOutcomes,
     onIncludeSavedOutcomesChange,
   } = props;
-  const selectedCount = rows.filter((row) => selectedParcelIds.has(row.id)).length;
+  const selectedCount = rows.filter(
+    (row) => props.selectedIds.has(row.id) && !row.callCenterCalledAt,
+  ).length;
   const columns = useParcelStatusColumns(props);
   return (
     <ScrollableWrapper>
@@ -36,8 +36,8 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
         <CardHeader>
           <CardTitle>Parcel Status (Call Receivers)</CardTitle>
           <CardDescription>
-            Assigned parcels needing a call are shown by default. Include saved outcomes to resend
-            their notifications.
+            The queue shows assigned calls and follow-ups. Include saved outcomes to review closed
+            calls.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -56,14 +56,9 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
             />
           </div>
           {selectedCount > 0 ? (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">
-                {selectedCount} parcel(s) selected
-              </span>
-              <Button type="button" onClick={onBatchCallOutcome} disabled={isSaving}>
-                Call Outcome for Selected
-              </Button>
-            </div>
+            <Button type="button" onClick={props.onOpenBulk} disabled={isSaving || loading}>
+              Bulk call outcome ({selectedCount})
+            </Button>
           ) : null}
           <DataTable
             mode="server"

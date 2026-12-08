@@ -13,7 +13,7 @@ function applyPreferredPrinter(request: DesktopPrintRequest): DesktopPrintReques
     const layout = receiptLayoutFromHtml(request.html);
     if (layout) request = { ...request, layout };
   }
-  if (request.deviceName) return request;
+  if (request.deviceName || request.silent === false) return request;
   const deviceName = getPreferredPrinterForLayout(request.layout);
   return deviceName ? { ...request, deviceName, silent: true } : request;
 }

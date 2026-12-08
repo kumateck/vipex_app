@@ -1,8 +1,8 @@
+import { CALLABLE_PARCEL_STATUSES } from '@/shared/shipments/call-center-attempt';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { parcels, users, UserStatus } from '@/db/schemas';
-import { BadRequest, NotFound } from '@/server/utils/http-error';
-import { callCenterAssignmentStatus } from './parcel-call-center-assignment';
+import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import {
   callCenterParcelFilters,
   isParcelInCallCenterScope,
@@ -31,6 +31,7 @@ export async function bulkAssignParcelsToCallCenterSvc(
         pickupLocationId: parcels.pickupLocationId,
         isDeleted: parcels.isDeleted,
         deletedAt: parcels.deletedAt,
+        callCenterCalledAt: parcels.callCenterCalledAt,
         status: parcels.status,
       })
       .from(parcels)
@@ -45,6 +46,12 @@ export async function bulkAssignParcelsToCallCenterSvc(
       )
     )
       throw NotFound('One or more selected parcels are unavailable at your branch and location');
+    if (
+      candidates.some(
+        (parcel) => parcel.callCenterCalledAt || !CALLABLE_PARCEL_STATUSES.includes(parcel.status),
+      )
+    )
+      throw Conflict('Assign eligible parcels with an open call');
 
     const [staff] = await tx
       .select({ id: users.id })
@@ -67,8 +74,6 @@ export async function bulkAssignParcelsToCallCenterSvc(
         .update(parcels)
         .set({
           callCenterAssignedToUserId: staff.id,
-          callCenterCalledAt: null,
-          status: callCenterAssignmentStatus(parcel.status),
           updatedAt: new Date(),
         })
         .where(eq(parcels.id, parcel.id));

@@ -7,7 +7,7 @@ import {
   useAddCustomerCardMutation,
   useResolveSecondReceiverMutation,
 } from '@/features/customers/api';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useAuthStore } from '@/stores/auth-store';
 import {
@@ -176,7 +176,12 @@ export function useParcelReceiverCashierWorkflow() {
       if (receiverDuePsw > 0 || storageOutstandingPsw > 0) {
         void receiptDelivery.deliver([selectedParcel.id], 'receiver_payment');
       }
-      if (receiptDelivery.includesPhysical) dialog.setLastPrintedReceipt(result.receipt);
+      if (
+        receiptDelivery.includesPhysical &&
+        (selectedParcel.method !== PaymentMethod.CREDIT || storageOutstandingPsw > 0)
+      ) {
+        dialog.setLastPrintedReceipt(result.receipt);
+      }
     }
     dialog.setSelectedParcel(null);
     void listQuery.refetch();

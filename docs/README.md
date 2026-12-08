@@ -11,6 +11,8 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Architecture](ARCHITECTURE.md)
 - [Production performance and optimization progress](performance/16-implementation-progress.md)
 - [nginx front proxy migration (applied 2026-12-04)](performance/17-nginx-front-proxy-migration.md)
+- [Remaining Apache sites to nginx (applied 2026-12-05)](performance/18-apache-sites-to-nginx.md)
+- [MariaDB 10.5 to 10.11 upgrade (planned, not applied)](performance/19-mariadb-10-11-upgrade.md)
 - [API surface](API.md)
 - [Developer onboarding](ONBOARDING.md)
 - [Documentation coverage](DOCUMENTATION_COVERAGE.md)
@@ -45,6 +47,7 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Customer wallet and credit](CUSTOMER_WALLET_CREDIT_MODULE.md)
 - [Customer wallet and credit QA](CUSTOMER_WALLET_CREDIT_QA_CHECKLIST.md)
 - [Reporting](REPORTING_MODULE.md)
+- [External audit evidence](AUDIT_EVIDENCE.md)
 - [Parcel analytics](PARCEL_ANALYTICS.md)
 - [Notification hub](NOTIFICATION_HUB_MODULE.md)
 

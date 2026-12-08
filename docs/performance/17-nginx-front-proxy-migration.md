@@ -1,8 +1,10 @@
 # nginx Front Proxy Migration
 
-Status: **phases 0–3 applied on 2026-12-04** (nginx serves 80/443; Vipex apps go to their
-containers, every other site goes to Apache on internal ports). Phase 4 (certificate renewal
-through nginx) is pending. Each phase lists the commands an operator runs; record the date and outcome under "Run log" below.
+Status: **phases 0–4 applied on 2026-12-04; Apache retired on 2026-12-05.** nginx serves every
+site on ports 80 and 443 (the remaining Apache sites moved in
+[18-apache-sites-to-nginx.md](18-apache-sites-to-nginx.md)); Apache is stopped and disabled. Each
+phase lists the commands an operator ran; dates and outcomes are under "Run log" below. Sections
+that mention Apache on `127.0.0.1:8180`/`8543` describe the state between the two migrations.
 
 ## Why
 
@@ -58,17 +60,22 @@ Limits chosen: request bodies up to 100 MB (largest app upload is 12 MB), API re
   connection refused).
 - Certificates `app.vipexparcels.com` and `testing.app.vipexparcel.com` exist under
   `/etc/letsencrypt/live/<name>/`. certbot 5.10 (snap) renews through `snap.certbot.renew.timer`.
-- Ports 4443, 8180, 8543, 9080 and 9443 are free. LiveKit's Caddy uses *:8443 and 127.0.0.1:2019;
-  LiveKit uses 5349, 7880 and 7881. `rtc.vipexparcel.com` (LiveKit signalling) moved to nginx on
+- Ports 4443, 8180, 8543, 9080 and 9443 are free. LiveKit's Caddy (\_:8443, 127.0.0.1:2019) was retired
+  on 2026-12-05 (see run log). LiveKit uses 5349, 7880 and 7881; it serves TURN over TLS on 5349
+  itself from `certs/turn-fullchain.pem` and `certs/turn-privkey.pem`, which certbot's
+  `turn.vipexparcel.com` certificate refreshes through the deploy hook
+  `/usr/local/sbin/livekit-turn-cert.sh` (copies the files, restarts the LiveKit container, which drops
+  calls in progress for a few seconds once per renewal). `rtc.vipexparcel.com` (LiveKit signalling) moved to nginx on
   2026-12-04: `/etc/nginx/sites-available/rtc.conf` proxies to 127.0.0.1:7880 (`/rtc` as a
   WebSocket with 1h timeouts), replaces LiveKit's CORS headers with
   `Access-Control-Allow-Origin: https://testing.app.vipexparcel.com` as Apache did, and logs to
-  `/var/log/nginx/rtc_*.log`. Its Apache vhost is disabled. Rollback:
-  `sudo sed -i '/rtc.vipexparcel.com *127.0.0.1:4443;/d' /etc/nginx/stream.d/sni-router.conf && sudo systemctl reload nginx && sudo a2ensite rtc.vipexparcel.com && sudo systemctl reload apache2`.
+  `/var/log/nginx/rtc\__.log`. Its Apache vhost is disabled. Rollback:
+  `sudo sed -i '/rtc.vipexparcel.com \*127.0.0.1:4443;/d' /etc/nginx/stream.d/sni-router.conf && sudo systemctl reload nginx && sudo a2ensite rtc.vipexparcel.com && sudo systemctl reload apache2`.
 - apt sources (2026-12-04): the mosh PPA and MongoDB 4.4 lists moved to
   `/root/apt-sources-disabled/`, the MariaDB 10.5 mirror line commented out in
   `/etc/apt/sources.list`, the Yarn key refreshed; `apt-get update` is clean. MariaDB 10.5 and
-  MongoDB 4.4 stay installed but are end of life and receive no security fixes.
+  MongoDB 4.4 were end of life; the host MongoDB was removed on 2026-12-05 (doc 18) and the
+  MariaDB upgrade is planned in [doc 19](19-mariadb-10-11-upgrade.md).
 - Some sites, including `vipexparcel.com`, are files served from folders under `/var/www`
   rather than proxied containers. When one moves to nginx it needs `root /var/www/<folder>;`
   (and PHP-FPM if it runs PHP) instead of `proxy_pass`. Map them before moving:
@@ -385,22 +392,71 @@ sudo iptables -L DOCKER-USER -n --line-numbers
 curl -sS https://app.vipexparcels.com/health; echo
 ```
 
-Remove the rules after both containers show `127.0.0.1:` in `docker ps`:
-`sudo iptables -D DOCKER-USER -p tcp -m conntrack --ctorigdstport 11003 --ctdir ORIGINAL -j DROP`
-(repeat for 11000).
+The Vipex containers now publish on `127.0.0.1` (both redeployed 2026-12-04), so 11000 and 11003
+need no rule.
+
+### Other Docker-published ports (blocked 2026-12-04)
+
+An outside scan found other containers on the server published on `0.0.0.0`, which Docker opens
+past ufw: Postgres 5433, MongoDB 27018, RedisInsight 5540, Adminer 8081, RabbitMQ 5672/15672,
+MinIO 9000/9001 and the apps on 8080, 8086, 8087, 2000, 3005, 3006, 3007, 3011, 3015, 3020,
+4000 and 6001–6004. All 23 are dropped in `DOCKER-USER` for traffic from outside. Apache proxies
+to 3011, 3015, 3020, 4000, 8086, 9000 and 9001 over loopback, which is unaffected; kumateck.com,
+`app.vipexparcels.com/health` and vipexparcel.com returned 200 after the block, and an outside
+scan shows every listed port closed while 80, 443 and LiveKit's 7881 and 5349 stay open (8443 was Caddy's, retired 2026-12-05).
+
+The rules are lost on reboot. Re-apply them at boot with a one-shot unit that runs after Docker:
+
+```bash
+sudo tee /usr/local/sbin/docker-user-block.sh >/dev/null <<'SH'
+#!/bin/sh
+# Drop outside access to container ports that must only be reached through nginx or Apache.
+for p in 5433 27018 5540 8081 5672 15672 9000 9001 8080 8086 8087 2000 3005 3006 3007 3011 3015 3020 4000 6001 6002 6003 6004; do
+  iptables -C DOCKER-USER -p tcp -m conntrack --ctorigdstport $p --ctdir ORIGINAL -j DROP 2>/dev/null ||
+    iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport $p --ctdir ORIGINAL -j DROP
+done
+SH
+sudo chmod 755 /usr/local/sbin/docker-user-block.sh
+sudo tee /etc/systemd/system/docker-user-block.service >/dev/null <<'UNIT'
+[Unit]
+Description=Block outside access to Docker-published ports
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/docker-user-block.sh
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload && sudo systemctl enable --now docker-user-block.service
+```
+
+Undo everything: `sudo systemctl disable --now docker-user-block.service && sudo iptables -F DOCKER-USER`.
+To let one port through again, delete its rule
+(`sudo iptables -D DOCKER-USER -p tcp -m conntrack --ctorigdstport <port> --ctdir ORIGINAL -j DROP`)
+and remove it from the script. The lasting fix is to publish each of those containers on
+`127.0.0.1` in its compose file or run command; drop the port from the script once its container
+is rebound.
 
 ## Moving another domain
 
+The remaining Apache sites have their own plan, files and batches in
+[18-apache-sites-to-nginx.md](18-apache-sites-to-nginx.md). For a new site later:
+
 1. Write its nginx server block (PHP sites: install the matching `phpX.Y-fpm`, translate every
    `.htaccess` rule; nginx ignores `.htaccess`).
-2. Add its name to the stream map pointing at `127.0.0.1:4443`, `nginx -t`, reload nginx.
+2. Add its name to `/etc/nginx/stream.d/moved-sites.map` pointing at `127.0.0.1:4443`, `nginx -t`,
+   reload nginx.
 3. Test, then `a2dissite` its Apache vhost. Rollback: remove the map line and reload.
 
 ## Monitoring
 
-Compare Apache busy workers (`server-status`) and nginx active connections during the 06:00–07:00
-UTC peak before and after. Apache busy workers should no longer follow the number of open
-Receiver Cashier screens.
+Apache is retired (2026-12-05), so its `server-status` is gone. Watch nginx instead:
+`/var/log/nginx/*error.log` for upstream errors (502/504) and the per-site access logs during the
+06:00–07:00 UTC peak.
 
 ## Domain decisions (2026-12-04)
 
@@ -426,27 +482,32 @@ A vhost file that serves both a kept and a retired name is left enabled and spli
 
 ## Run log
 
-| Date | Phase | Operator | Outcome |
-| ---- | ----- | -------- | ------- |
-| 2026-12-04 | 0 | server admin | Inventory captured (see Server facts). |
-| 2026-12-04 | 0.5 | server admin | `ProxyRequests` set Off in enabled vhosts, Apache reloaded, config OK; forward test 301 before and after. Verification pending. |
-| 2026-12-04 | 0.5 | server admin | Recheck: 45 files still `On` (sed stopped at a dead link); rerun with the loop. 4 absolute-URL requests in Apache logs. |
-| 2026-12-04 | 1 | server admin | Not installed: `apt-get update` errors stopped the `&&` chain. Retry with the install on its own line. |
-| 2026-12-04 | 1 | server admin | nginx 1.18.0 and stream module installed; not started (port 80 in use). |
-| 2026-12-04 | 0.5 | server admin | Loop rerun: 0 files with `ProxyRequests On`; Apache reloaded. |
-| 2026-12-04 | 2 | server admin | Config written; `nginx -t` failed: stream module not enabled. |
-| 2026-12-04 | 3 | server admin | Step 3 run without step 2: nginx failed to bind (Apache still on 80/443), sites stayed up on Apache. Faulty rollback deleted `/etc/apache2`; restored from `/root/apache2-before-proxyrequests-2026-12-04-2137.tgz`, `ProxyRequests Off` reapplied (0 left), configtest OK, 157 namevhosts. |
-| 2026-12-04 | 2 | server admin | Stream module linked; nginx running on 9443/9080. Prod health, HTTP/2 200, `/parcels` 200 and testing health all passed. |
-| 2026-12-04 | 2 | server admin | Apache moved to `127.0.0.1:8180`/`127.0.0.1:8543` (PROXY protocol on 8543, remoteip), Vipex vhosts disabled in Apache; backup `/root/apache2-before-nginx-2026-12-04-2211.tgz`. |
-| 2026-12-04 | 3 | server admin | Cutover 22:14 UTC: nginx on 80/443 and enabled at boot. Prod and testing health ok, http→https 301, `/parcels` HTTP/2 200, kumateck.com 200 via Apache, WebSocket reaches the app (401 without login), nginx logs the real client IP. Peak-hour watch pending. |
-| 2026-12-04 | 3 | server admin | Apache logs show real client IPs (`access.log`, `other_vhosts_access.log`), not `127.0.0.1`. |
-| 2026-12-04 | 4 | server admin | `/var/www/letsencrypt` created; `app.vipexparcels.com` renewal switched to webroot with `systemctl reload nginx` deploy hook (dry run passed). `testing.app.vipexparcel.com` and the full `renew --dry-run` pending. |
-| 2026-12-04 | — | server admin | Retired sites disabled in Apache (backup `/root/apache2-before-retire-*.tgz`), 49 renewal configs plus the broken `api.bleaketrends.com.conf` moved to `/root/letsencrypt-renewal-retired/`; 55 namevhosts left. Kept sites checked: kumateck.com and vipexparcel.com 200. |
-| 2026-12-04 | 4 | server admin | Kept Apache certificates failed `renew --dry-run` ("Unable to find a virtual host listening on port 80": the Apache authenticator needs Apache on port 80). nginx's port-80 default server now answers `/.well-known/acme-challenge/` from `/var/www/letsencrypt` for every name; the certificates move to the webroot authenticator. |
-| 2026-12-04 | 4 | server admin | Deploy hook `/etc/letsencrypt/renewal-hooks/deploy/reload-web.sh` (reloads Apache and nginx) installed. 29 kept certificates switched to webroot, each with a passing test renewal. Not switched: chillseek.app, api.chillseek.app, amazon-clone.chipsoftgh.com (NXDOMAIN) and abylogistics.com (DNS points to 2.57.91.91); all four are retired. |
-| 2026-12-04 | — | server admin | chillseek.app and api.chillseek.app vhosts disabled and renewal stopped (backup `/root/apache2-before-retire2-*.tgz`); 51 namevhosts left. |
-| 2026-12-04 | — | repo | Deploy action now publishes containers on `127.0.0.1` only; takes effect on each container's next deploy (interim `DOCKER-USER` block in "Closing the direct container ports"). |
-| 2026-12-04 | 4 | server admin | abylogistics.com and amazon-clone.chipsoftgh.com renewals stopped. Full `renew --dry-run`: every kept certificate passed; only `mail.vipexparcels.com` failed and is being retired. |
-| 2026-12-04 | — | server admin | `mail.vipexparcels.com` renewal stopped; full `renew --dry-run` passes for every kept certificate. |
-| 2026-12-04 | move | server admin | `rtc.vipexparcel.com` moved to nginx 23:08 UTC (backup `/root/nginx-before-rtc-*.tgz`): public `/` 200, `/rtc` WebSocket reaches LiveKit (401 without token), Apache vhost disabled. The pre-switch `curl --haproxy-protocol` checks on 4443 failed certificate-name verification over HTTP/2 only (the HTTP/1.1 WebSocket check passed); public checks verify the certificate. |
-| 2026-12-04 | — | server admin | apt sources repaired (mosh PPA, MongoDB 4.4 and MariaDB 10.5 mirror disabled, Yarn key refreshed); `apt-get update` clean. |
+| Date       | Phase | Operator     | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ----- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-04 | 0     | server admin | Inventory captured (see Server facts).                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-12-04 | 0.5   | server admin | `ProxyRequests` set Off in enabled vhosts, Apache reloaded, config OK; forward test 301 before and after. Verification pending.                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-12-04 | 0.5   | server admin | Recheck: 45 files still `On` (sed stopped at a dead link); rerun with the loop. 4 absolute-URL requests in Apache logs.                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-04 | 1     | server admin | Not installed: `apt-get update` errors stopped the `&&` chain. Retry with the install on its own line.                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-12-04 | 1     | server admin | nginx 1.18.0 and stream module installed; not started (port 80 in use).                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-04 | 0.5   | server admin | Loop rerun: 0 files with `ProxyRequests On`; Apache reloaded.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-04 | 2     | server admin | Config written; `nginx -t` failed: stream module not enabled.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-04 | 3     | server admin | Step 3 run without step 2: nginx failed to bind (Apache still on 80/443), sites stayed up on Apache. Faulty rollback deleted `/etc/apache2`; restored from `/root/apache2-before-proxyrequests-2026-12-04-2137.tgz`, `ProxyRequests Off` reapplied (0 left), configtest OK, 157 namevhosts.                                                                                                                                                                                            |
+| 2026-12-04 | 2     | server admin | Stream module linked; nginx running on 9443/9080. Prod health, HTTP/2 200, `/parcels` 200 and testing health all passed.                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-12-04 | 2     | server admin | Apache moved to `127.0.0.1:8180`/`127.0.0.1:8543` (PROXY protocol on 8543, remoteip), Vipex vhosts disabled in Apache; backup `/root/apache2-before-nginx-2026-12-04-2211.tgz`.                                                                                                                                                                                                                                                                                                        |
+| 2026-12-04 | 3     | server admin | Cutover 22:14 UTC: nginx on 80/443 and enabled at boot. Prod and testing health ok, http→https 301, `/parcels` HTTP/2 200, kumateck.com 200 via Apache, WebSocket reaches the app (401 without login), nginx logs the real client IP. Peak-hour watch pending.                                                                                                                                                                                                                         |
+| 2026-12-04 | 3     | server admin | Apache logs show real client IPs (`access.log`, `other_vhosts_access.log`), not `127.0.0.1`.                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-12-04 | 4     | server admin | `/var/www/letsencrypt` created; `app.vipexparcels.com` renewal switched to webroot with `systemctl reload nginx` deploy hook (dry run passed). `testing.app.vipexparcel.com` and the full `renew --dry-run` pending.                                                                                                                                                                                                                                                                   |
+| 2026-12-04 | —     | server admin | Retired sites disabled in Apache (backup `/root/apache2-before-retire-*.tgz`), 49 renewal configs plus the broken `api.bleaketrends.com.conf` moved to `/root/letsencrypt-renewal-retired/`; 55 namevhosts left. Kept sites checked: kumateck.com and vipexparcel.com 200.                                                                                                                                                                                                             |
+| 2026-12-04 | 4     | server admin | Kept Apache certificates failed `renew --dry-run` ("Unable to find a virtual host listening on port 80": the Apache authenticator needs Apache on port 80). nginx's port-80 default server now answers `/.well-known/acme-challenge/` from `/var/www/letsencrypt` for every name; the certificates move to the webroot authenticator.                                                                                                                                                  |
+| 2026-12-04 | 4     | server admin | Deploy hook `/etc/letsencrypt/renewal-hooks/deploy/reload-web.sh` (reloads Apache and nginx) installed. 29 kept certificates switched to webroot, each with a passing test renewal. Not switched: chillseek.app, api.chillseek.app, amazon-clone.chipsoftgh.com (NXDOMAIN) and abylogistics.com (DNS points to 2.57.91.91); all four are retired.                                                                                                                                      |
+| 2026-12-04 | —     | server admin | chillseek.app and api.chillseek.app vhosts disabled and renewal stopped (backup `/root/apache2-before-retire2-*.tgz`); 51 namevhosts left.                                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-04 | —     | repo         | Deploy action now publishes containers on `127.0.0.1` only; takes effect on each container's next deploy (interim `DOCKER-USER` block in "Closing the direct container ports").                                                                                                                                                                                                                                                                                                        |
+| 2026-12-04 | 4     | server admin | abylogistics.com and amazon-clone.chipsoftgh.com renewals stopped. Full `renew --dry-run`: every kept certificate passed; only `mail.vipexparcels.com` failed and is being retired.                                                                                                                                                                                                                                                                                                    |
+| 2026-12-04 | —     | server admin | `mail.vipexparcels.com` renewal stopped; full `renew --dry-run` passes for every kept certificate.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-12-04 | move  | server admin | `rtc.vipexparcel.com` moved to nginx 23:08 UTC (backup `/root/nginx-before-rtc-*.tgz`): public `/` 200, `/rtc` WebSocket reaches LiveKit (401 without token), Apache vhost disabled. The pre-switch `curl --haproxy-protocol` checks on 4443 failed certificate-name verification over HTTP/2 only (the HTTP/1.1 WebSocket check passed); public checks verify the certificate.                                                                                                        |
+| 2026-12-04 | —     | server admin | apt sources repaired (mosh PPA, MongoDB 4.4 and MariaDB 10.5 mirror disabled, Yarn key refreshed); `apt-get update` clean.                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-04 | —     | server admin | Vipex containers redeployed on `127.0.0.1:11000`/`127.0.0.1:11003` (port 11000 refused from outside).                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-12-04 | —     | server admin | 23 Docker-published ports of other containers (databases, admin tools, apps) found open to the internet and dropped in `DOCKER-USER`; sites still 200, outside scan shows them closed. Boot persistence unit pending. `rtcvipexparcelcom-redis-1` restart loop: host Redis already holds `127.0.0.1:6379`.                                                                                                                                                                             |
+| 2026-12-04 | —     | server admin | `rtcvipexparcelcom-redis-1` stopped and set to `--restart=no`: LiveKit (`livekit.yaml` `redis.address: localhost:6379`) already uses the host `redis-server`, which holds `127.0.0.1:6379`. Remove the `redis` service from `/home/adorablegigi/livekit/rtc.vipexparcel.com/docker-compose.yaml` before the next `docker compose up`, or it comes back.                                                                                                                                |
+| 2026-12-05 | —     | server admin | TURN over TLS (5349) had served an expired certificate since 2026-06-30: LiveKit reads `certs/turn-*.pem`, copied in by hand and never renewed, and Caddy's own renewal never passed the HTTP challenge (port 80 was Apache, now nginx). Old files saved in `/root/livekit-certs-expired/`; certbot's webroot `turn.vipexparcel.com` certificate now copied in by `/usr/local/sbin/livekit-turn-cert.sh` (deploy hook via `certbot reconfigure`). 5349 verifies (valid to 2027-02-27). |
+| 2026-12-05 | —     | server admin | LiveKit's Caddy (layer4 on 8443; its rtc route was replaced by nginx and its turn route double-wrapped TLS) stopped with `--restart=no`; `caddy` and `redis` services removed from the LiveKit `docker-compose.yaml` (backup `docker-compose.yaml.bak.2026-12-05`). 8443 closed from outside; 7881 and 5349 open.                                                                                                                                                                      |

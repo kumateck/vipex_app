@@ -109,3 +109,42 @@ plans for the staff draft queue and cleanup row selection with static synthetic 
 `EXPLAIN (ANALYZE, BUFFERS)` only on a scrubbed
 staging copy unless production execution has been explicitly approved. Do not reset production
 statistics, restart services, or enable extensions as part of read-only collection.
+
+## Free a pool held by runaway queries
+
+Since the [API database guardrails](16-implementation-progress.md#api-database-guardrails-2026-12-05),
+the API cancels its own statements after 30 s (parcel searches after 20 s) and when the client
+disconnects, and parcel searches and reports run on a separate 3-connection pool
+(`application_name` `vipex-api-heavy`). A pool should therefore no longer stay held for minutes by
+API queries. Expect instead:
+
+- slow or failing reports and parcel searches while other pages stay fast: the heavy-read pool is
+  saturated. Check `SELECT application_name, state, count(*) FROM pg_stat_activity WHERE datname =
+'vipex_live_db' GROUP BY 1, 2;` and look for `vipex-api-heavy` rows near the 20–30 s limit;
+- `canceling statement due to statement timeout` (SQLSTATE 57014) in PostgreSQL and API logs, with
+  a `500` to the client.
+
+Statements older than two minutes now point to a script, a migration, a manual session, or a timeout
+set to `0`. The procedure below still frees the pool in that case.
+
+Symptom: the API's `app-performance-sample` log shows `active` climbing with `completed` at 0 while
+the API's `cpuCorePercent` stays low, and `top` shows several `postgres` processes near 100% CPU.
+This saves the text of every statement in the app database running longer than two minutes,
+cancels them, and force-closes any that did not stop. Requests resume within seconds.
+
+```sh
+timeout 40 docker exec -i postgres_db psql -U root -d vipex_live_db -X -P pager=off <<'SQL' | tee ~/perf/stuck-$(date +%H%M).txt
+SET statement_timeout = '15s';
+SELECT pid, now()-query_start AS running_for, client_addr, left(regexp_replace(query,'\s+',' ','g'),200) AS starts, right(regexp_replace(query,'\s+',' ','g'),500) AS ends
+FROM pg_stat_activity WHERE datname = 'vipex_live_db' AND state = 'active' AND pid <> pg_backend_pid() AND now()-query_start > interval '2 minutes' ORDER BY query_start;
+SELECT pid, pg_cancel_backend(pid) AS cancelled FROM pg_stat_activity WHERE datname = 'vipex_live_db' AND state = 'active' AND pid <> pg_backend_pid() AND now()-query_start > interval '2 minutes';
+SELECT pg_sleep(5);
+SELECT pid, pg_terminate_backend(pid) AS force_closed FROM pg_stat_activity WHERE datname = 'vipex_live_db' AND state = 'active' AND pid <> pg_backend_pid() AND now()-query_start > interval '2 minutes';
+SQL
+```
+
+`pg_stat_activity` keeps only the first 1,024 bytes of each statement (`track_activity_query_size`),
+so long list queries are cut off; the start is enough to find the code path. Table statistics
+(`pg_stat_user_tables`) count a statement's reads only when it finishes, so runaway statements
+do not appear there. Used on 2026-12-05 (see the
+[implementation progress](16-implementation-progress.md#runaway-search-incident-and-fix-2026-12-05)).

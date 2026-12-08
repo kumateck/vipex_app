@@ -1,3 +1,4 @@
+import { PaymentMethod } from '@/db/schemas/enums';
 import { DeliveryMode, PaymentComponent } from '@/db/schemas';
 import { getActiveTaxProfileWithComponentsRepo } from '../accounting/repository';
 import { getDeliveryByParcelRepo } from '../deliveries/repository';
@@ -54,7 +55,8 @@ export async function buildHomeDeliveryReceiptSvc(
       .reduce((sum, payment) => sum + Number(payment.grossAmountPsw), 0);
   const amounts = buildHomeDeliveryReceiptAmounts({
     chargePsw,
-    plannedToBePaidPsw: Number(parcel.plannedToBePaidPsw),
+    plannedToBePaidPsw:
+      parcel.method === PaymentMethod.CREDIT ? 0 : Number(parcel.plannedToBePaidPsw),
     deliveryFeePsw,
     paidPrincipalPsw: paidPsw(PaymentComponent.PRINCIPAL),
     paidDeliveryFeePsw: paidPsw(PaymentComponent.DELIVERY_FEE),

@@ -1,7 +1,6 @@
 export {
   createDeliverySvc,
   markOfficePickupCompleteSvc,
-  doorToDoorCallSvc,
   doorToDoorAssignSvc,
   doorToDoorOutForDeliverySvc,
 } from './delivery-lifecycle.service';
