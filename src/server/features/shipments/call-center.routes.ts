@@ -1,8 +1,9 @@
+import { CALLABLE_PARCEL_STATUSES } from '@/shared/shipments/call-center-attempt';
 import { Elysia, t } from 'elysia';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { UUID } from '@/server/schemas/common';
-import { ParcelStatus, UserStatus } from '@/db/schemas/enums';
+import { UserStatus } from '@/db/schemas/enums';
 import { listUserOptionsRepo } from '../users/repository';
 import { listParcelsCtrl } from './parcels.controller';
 import { callCenterParcelFilters } from './call-center-scope';
@@ -23,18 +24,10 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         search: query.search,
         filters: {
           ...callCenterParcelFilters(authUser),
-          statuses: [
-            ParcelStatus.ARRIVED_AT_DESTINATION,
-            ParcelStatus.CUSTOMER_CONTACTED,
-            ParcelStatus.RETURNED_TO_OFFICE,
-            ParcelStatus.AWAITING_PICKUP,
-            ParcelStatus.HOME_DELIVERY_REQUESTED,
-            ParcelStatus.ADDRESS_COLLECTED,
-            ParcelStatus.DISPATCHED,
-            ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER,
-          ],
+          statuses: CALLABLE_PARCEL_STATUSES,
           callCenterUncalledOnly: true,
           callCenterAssignmentOrder: true,
+          senderPaid: query.senderPaid,
         },
       });
     },
@@ -43,6 +36,7 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        senderPaid: t.Optional(t.Boolean()),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadCallCenterAssignment)],
       detail: { tags: ['Shipments'], summary: 'List parcels for call center assignment' },
@@ -58,18 +52,11 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         search: query.search,
         filters: {
           ...callCenterParcelFilters(authUser),
-          statuses: [
-            ParcelStatus.ARRIVED_AT_DESTINATION,
-            ParcelStatus.CUSTOMER_CONTACTED,
-            ParcelStatus.RETURNED_TO_OFFICE,
-            ParcelStatus.AWAITING_PICKUP,
-            ParcelStatus.HOME_DELIVERY_REQUESTED,
-            ParcelStatus.ADDRESS_COLLECTED,
-            ParcelStatus.DISPATCHED,
-            ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER,
-          ],
+          statuses: CALLABLE_PARCEL_STATUSES,
           assignedToUserId: authUser.sub,
-          callCenterUncalledOnly: true,
+          callCenterUncalledOnly: !query.includeSavedOutcomes,
+          includeCallCenterAttempt: true,
+          paymentType: query.paymentType,
         },
       });
     },
@@ -78,6 +65,10 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        includeSavedOutcomes: t.Optional(t.Boolean()),
+        paymentType: t.Optional(
+          t.Union([t.Literal('paid'), t.Literal('to_be_paid'), t.Literal('partial')]),
+        ),
       }),
       beforeHandle: [
         requireAuth(),

@@ -1,3 +1,4 @@
+import type { CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import { createParcelListContext } from '../parcel-list/parcel-list-context';
 import {
   countParcelListMatches,
@@ -52,6 +53,7 @@ export async function listParcelsRepo(
     callCenterAssignedToUserId: string | null;
     callCenterAssignedToUserName: string | null;
     callCenterCalledAt: Date | null;
+    callCenterAttempt?: CallCenterAttempt | null;
     pickupQueuedAt: Date | null;
     pickupQueueEndedAt: Date | null;
     deliveredAt: Date | null;

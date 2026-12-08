@@ -132,9 +132,15 @@ export function FinalizeDeliveryDialog({
               disabled={isFinalizing || isRefreshing}
             />
           ) : null}
-          <p className="text-sm">
-            <strong>Outstanding To Be Paid:</strong> {formatMoney(outstanding.principalPsw)}
-          </p>
+          {parcel?.method === PaymentMethod.CREDIT ? (
+            <p className="text-sm">
+              <strong>Payment:</strong> Customer credit
+            </p>
+          ) : (
+            <p className="text-sm">
+              <strong>Outstanding To Be Paid:</strong> {formatMoney(outstanding.principalPsw)}
+            </p>
+          )}
           <p className="text-sm">
             <strong>Outstanding Delivery Fee:</strong> {formatMoney(outstanding.deliveryFeePsw)}
           </p>
@@ -143,14 +149,16 @@ export function FinalizeDeliveryDialog({
               <strong>Total Outstanding:</strong> {formatMoney(outstandingTotalPsw)}
             </p>
           ) : null}
-          <div className="space-y-2">
-            <Label>Principal Received (GHS)</Label>
-            <Input
-              inputMode="decimal"
-              value={principalAmount}
-              onChange={(event) => onPrincipalAmountChange(event.target.value)}
-            />
-          </div>
+          {parcel?.method !== PaymentMethod.CREDIT ? (
+            <div className="space-y-2">
+              <Label>Principal Received (GHS)</Label>
+              <Input
+                inputMode="decimal"
+                value={principalAmount}
+                onChange={(event) => onPrincipalAmountChange(event.target.value)}
+              />
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label>Delivery Fee Received (GHS)</Label>
             <Input

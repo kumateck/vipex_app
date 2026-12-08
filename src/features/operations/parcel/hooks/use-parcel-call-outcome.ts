@@ -1,148 +1,217 @@
-import { useState } from 'react';
+import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
+import { getErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { isTenDigitPhone, normalizePhoneDigits, phoneLengthMessage } from '@/lib/phone';
-import { ParcelStatus } from '@/db/schemas/enums';
+import {
+  canChangeCallDisposition,
+  type ArrivalAction,
+  type CallDisposition,
+  type CallResult,
+} from '@/shared/shipments/call-center-attempt';
 import { useResolveSecondReceiverMutation } from '@/features/customers/api';
 import {
   type ParcelSearchRow,
   useRecordCallCenterContactMutation,
-  useSendParcelStatusCallNotificationMutation,
+  useSaveBulkCallOutcomeMutation,
 } from '../api/parcel.api';
-import type { ContactOutcome } from '../components/parcel-status/types';
 import { useMainReceiverChange } from '../components/parcel-status/use-main-receiver-change';
 import { getCallOutcomeNotificationFeedback } from '../utils';
 
 export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
   const [selectedParcel, setSelectedParcel] = useState<ParcelSearchRow | null>(null);
-  const [outcome, setOutcome] = useState<ContactOutcome>('follow_up');
+  const [bulkRows, setBulkRows] = useState<ParcelSearchRow[]>([]);
+  const [confirmedSimilar, setConfirmedSimilar] = useState(false);
+  const [callResult, setCallResult] = useState<CallResult | null>(null);
+  const [responseNote, setResponseNote] = useState('');
+  const [outcome, setOutcome] = useState<CallDisposition | null>(null);
+  const [arrivalAction, setArrivalAction] = useState<ArrivalAction | null>(null);
   const [useSecondReceiver, setUseSecondReceiver] = useState(false);
   const [secondReceiverName, setSecondReceiverName] = useState('');
   const [secondReceiverPhone, setSecondReceiverPhone] = useState('');
-  const [sendSms, setSendSms] = useState(true);
+  const [sendSms, setSendSms] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
-  const mainReceiverChange = useMainReceiverChange(Boolean(selectedParcel));
+  const [isSaving, setIsSaving] = useState(false);
+  const pending = useRef(false);
+  const canSetDisposition =
+    selectedParcel !== null && canChangeCallDisposition(selectedParcel.status);
+  const isBulk = bulkRows.length > 0;
+  const mixedRouting = bulkRows.some(
+    (parcel) => canChangeCallDisposition(parcel.status) !== canSetDisposition,
+  );
+  const changeReceiver = callResult === 'picked' && canSetDisposition && !isBulk;
+  const mainReceiverChange = useMainReceiverChange(changeReceiver);
+  const [recordContact] = useRecordCallCenterContactMutation();
+  const [resolveSecondReceiver] = useResolveSecondReceiverMutation();
+  const [saveBulkOutcome] = useSaveBulkCallOutcomeMutation();
 
-  const [recordContact, { isLoading: isRecordingContact }] = useRecordCallCenterContactMutation();
-  const [resolveSecondReceiver, { isLoading: isCreatingCustomer }] =
-    useResolveSecondReceiverMutation();
-  const [sendCallNotification, { isLoading: isSendingNotification }] =
-    useSendParcelStatusCallNotificationMutation();
+  const formComplete =
+    callResult === 'picked'
+      ? Boolean(
+          responseNote.trim() &&
+            outcome &&
+            (!changeReceiver ||
+              (mainReceiverChange.canSave &&
+                (!mainReceiverChange.enabled ||
+                  mainReceiverChange.existing?.id !== selectedParcel?.receiverId))),
+        )
+      : Boolean(callResult && arrivalAction);
 
-  const isSaving =
-    isCreatingCustomer ||
-    isSendingNotification ||
-    isRecordingContact ||
-    mainReceiverChange.isSaving;
-  const openCallOutcome = (parcel: ParcelSearchRow) => {
+  const canSave = formComplete && (!isBulk || (confirmedSimilar && !mixedRouting));
+
+  function openCallOutcome(parcel: ParcelSearchRow) {
     setSelectedParcel(parcel);
-    setOutcome(
-      parcel.status === ParcelStatus.HOME_DELIVERY_REQUESTED
-        ? 'delivery'
-        : parcel.status === ParcelStatus.AWAITING_PICKUP
-          ? 'pickup'
-          : 'follow_up',
-    );
+    setBulkRows([]);
+    setConfirmedSimilar(false);
+    setCallResult(null);
+    setResponseNote('');
+    setOutcome(null);
+    setArrivalAction(null);
     setUseSecondReceiver(false);
     setSecondReceiverName('');
     setSecondReceiverPhone('');
-    setSendSms(true);
+    setSendSms(false);
     setSendEmail(false);
     mainReceiverChange.reset();
-  };
+  }
+
+  function openBulk(rows: ParcelSearchRow[]) {
+    if (!rows.length) return;
+    openCallOutcome(rows[0]!);
+    setBulkRows(rows);
+  }
 
   async function handleSaveOutcome() {
-    if (!selectedParcel) return;
+    if (!selectedParcel || !callResult || !canSave || pending.current) return;
 
-    let secondReceiverId = selectedParcel.secondReceiverId ?? null;
-
-    if (useSecondReceiver && !mainReceiverChange.enabled) {
-      const name = secondReceiverName.trim();
-      const phone = normalizePhoneDigits(secondReceiverPhone);
-      if (name.length === 0 || phone.length === 0) {
-        toast.error('Second receiver name and telephone are required');
-        return;
-      }
-      if (!isTenDigitPhone(phone)) {
-        toast.error(phoneLengthMessage('Second receiver telephone'));
-        return;
-      }
-      const created = await resolveSecondReceiver({
-        fullname: name,
-        telephone: phone,
-      }).unwrap();
-      secondReceiverId = created.id;
-    }
-
-    try {
-      if (mainReceiverChange.enabled) {
-        await mainReceiverChange.save({ parcelId: selectedParcel.id, outcome });
-        secondReceiverId = null;
-      } else {
-        await recordContact({
-          id: selectedParcel.id,
-          outcome,
-          secondReceiverId,
-        }).unwrap();
-      }
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to save call outcome');
+    const disposition = callResult === 'picked' ? (outcome ?? undefined) : undefined;
+    const changeMainReceiver = Boolean(changeReceiver && mainReceiverChange.enabled);
+    const setSecondReceiver = disposition === 'pickup' && useSecondReceiver && !changeMainReceiver;
+    const name = secondReceiverName.trim();
+    const phone = normalizePhoneDigits(secondReceiverPhone);
+    if (setSecondReceiver && (!name || !isTenDigitPhone(phone))) {
+      toast.error(
+        !name
+          ? 'Second receiver name is required'
+          : phoneLengthMessage('Second receiver telephone'),
+      );
       return;
     }
 
-    if (sendSms || sendEmail) {
-      try {
-        const notification = await sendCallNotification({
-          parcelId: selectedParcel.id,
-          outcome,
-          sendSms,
-          sendEmail,
-          includeSecondReceiver:
-            !mainReceiverChange.enabled && (useSecondReceiver || Boolean(secondReceiverId)),
+    pending.current = true;
+    setIsSaving(true);
+    try {
+      let secondReceiverId = selectedParcel.secondReceiverId ?? null;
+      if (setSecondReceiver) {
+        const receiver = await resolveSecondReceiver({ fullname: name, telephone: phone }).unwrap();
+        secondReceiverId = receiver.id;
+      }
+
+      const call = {
+        callResult,
+        arrivalAction: callResult === 'picked' ? undefined : (arrivalAction ?? undefined),
+        responseNote: callResult === 'picked' ? responseNote.trim() : undefined,
+        outcome: disposition,
+        sendSms: callResult === 'picked' && canSetDisposition && sendSms,
+        sendEmail: callResult === 'picked' && canSetDisposition && sendEmail,
+      };
+      if (isBulk) {
+        const result = await saveBulkOutcome({
+          ...call,
+          confirmedSimilar: true,
+          parcels: bulkRows.map((parcel) => ({
+            parcelId: parcel.id,
+            expectedAttemptId: parcel.callCenterAttempt?.id,
+          })),
         }).unwrap();
-        const feedback = getCallOutcomeNotificationFeedback(notification);
-        if (feedback.kind === 'warning') {
-          toast.warning(feedback.message, {
-            description: feedback.description,
-            duration: feedback.duration,
+        const { sentCount, failedCount, skippedCount } = result.notifications;
+        const message = `${result.updatedCount} calls saved`;
+        if (failedCount || skippedCount) {
+          toast.warning(message, {
+            description: `Notifications sent: ${sentCount}. Failed: ${failedCount}. Skipped: ${skippedCount}.`,
           });
         } else {
-          toast.success(feedback.message);
+          toast.success(sentCount ? `${message}. Notifications sent: ${sentCount}.` : message);
         }
-      } catch (error) {
-        toast.warning(
-          `Outcome saved, but notification failed: ${getApplicationErrorMessage(error, '') || 'Please try again later'}`,
-        );
+      } else {
+        const expectedAttemptId = selectedParcel.callCenterAttempt?.id;
+        const saved =
+          changeMainReceiver && disposition && disposition !== 'keep_current'
+            ? await mainReceiverChange.save({
+                ...call,
+                callResult: 'picked',
+                parcelId: selectedParcel.id,
+                outcome: disposition,
+                expectedAttemptId,
+              })
+            : await recordContact({
+                ...call,
+                id: selectedParcel.id,
+                expectedAttemptId,
+                ...(setSecondReceiver ? { secondReceiverId } : {}),
+              }).unwrap();
+        if (saved.notification) showNotificationFeedback(saved.notification);
+        else toast.success('Call saved');
       }
-    } else {
-      toast.success('Parcel contact outcome saved');
-    }
 
-    setSelectedParcel(null);
-    await refreshQueues();
+      setSelectedParcel(null);
+      await refreshQueues();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Failed to save call outcome'));
+    } finally {
+      pending.current = false;
+      setIsSaving(false);
+    }
   }
 
   return {
     open: openCallOutcome,
+    openBulk,
     isSaving,
     dialogProps: {
       selectedParcel,
+      bulkRows,
+      confirmedSimilar,
+      setConfirmedSimilar,
+      mixedRouting,
+      callResult,
+      setCallResult,
+      responseNote,
+      setResponseNote,
       outcome,
-      onOutcomeChange: setOutcome,
+      setOutcome,
+      arrivalAction,
+      setArrivalAction,
+      canSetDisposition,
+      canSave,
       useSecondReceiver,
-      onUseSecondReceiverChange: setUseSecondReceiver,
+      setUseSecondReceiver,
       secondReceiverName,
-      onSecondReceiverNameChange: setSecondReceiverName,
+      setSecondReceiverName,
       secondReceiverPhone,
-      onSecondReceiverPhoneChange: setSecondReceiverPhone,
+      setSecondReceiverPhone,
       sendSms,
-      onSendSmsChange: setSendSms,
+      setSendSms,
       sendEmail,
-      onSendEmailChange: setSendEmail,
+      setSendEmail,
       isSaving,
       mainReceiverChange,
-      onClose: () => setSelectedParcel(null),
+      onClose: () => {
+        if (!pending.current) setSelectedParcel(null);
+      },
       onSave: handleSaveOutcome,
     },
   };
+}
+
+function showNotificationFeedback(notification: ParcelCallNotificationSummary) {
+  const feedback = getCallOutcomeNotificationFeedback(notification);
+  if (feedback.kind === 'warning') {
+    toast.warning(feedback.message, {
+      description: feedback.description,
+      duration: feedback.duration,
+    });
+  } else {
+    toast.success(feedback.message);
+  }
 }

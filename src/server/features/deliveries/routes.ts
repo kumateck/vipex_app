@@ -1,3 +1,4 @@
+import { Gone } from '@/server/utils/http-error';
 import { Elysia, t } from 'elysia';
 import { HttpStatus } from '../../utils/http-status';
 import { UUID } from '../../schemas/common';
@@ -13,7 +14,6 @@ import {
   createDeliveryCtrl,
   ddAddressCollectedCtrl,
   ddAssignCtrl,
-  ddCallCtrl,
   ddCompleteCtrl,
   ddDispatchBulkCtrl,
   ddFinalizeAtOfficeCtrl,
@@ -91,16 +91,16 @@ export const deliveriesRoutes = new Elysia({ name: 'deliveries' })
   )
   .post(
     '/dd/:parcelId/call',
-    async ({ params, body }) =>
-      ddCallCtrl({ parcelId: params.parcelId, userId: (body as { userId: string }).userId }),
+    () => {
+      throw Gone('Record calls through the Call Center Follow-up queue');
+    },
     {
       params: t.Object({ parcelId: UUID }),
-      body: t.Object({ userId: UUID }),
       beforeHandle: [
         requireAuth(),
         requirePermissions(PermissionKeys.CanReadCallCenterParcelStatus),
       ],
-      detail: { tags: ['Deliveries'], summary: 'Doorstep: mark called' },
+      detail: { tags: ['Deliveries'], summary: 'Retired doorstep mark-called action' },
     },
   )
   .post(

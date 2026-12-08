@@ -25,6 +25,7 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     parcelContent: string;
     status: number;
     chargePsw: number;
+    method?: number;
     paidPrincipalPsw?: number;
     plannedToBePaidPsw: number;
     callCenterAssignedToUserId: string | null;
@@ -33,10 +34,3 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     receivedAt: string | null;
     storageChargePsw?: number | null;
   };
-
-export const EMPTY_META = {
-  total: 0,
-  page: 1,
-  pageSize: 20,
-  pageCount: 0,
-};

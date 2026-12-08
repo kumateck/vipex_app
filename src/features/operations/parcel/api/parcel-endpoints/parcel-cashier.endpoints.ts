@@ -1,3 +1,9 @@
+import type {
+  BulkCallAttemptInput,
+  CallAttemptInput,
+  CallCenterAttempt,
+} from '@/shared/shipments/call-center-attempt';
+import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
 import { api } from '@/services/api';
 
 import type {
@@ -107,21 +113,26 @@ export const parcelApiPart3 = api.injectEndpoints({
       invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),
     saveBulkCallOutcome: builder.mutation<
-      { parcelIds: string[]; updatedCount: number; status: number },
-      { parcelIds: string[]; outcome: 'follow_up' | 'pickup' | 'delivery' }
+      {
+        updatedCount: number;
+        notifications: { sentCount: number; failedCount: number; skippedCount: number };
+      },
+      BulkCallAttemptInput
     >({
-      query: (body) => ({
-        url: '/shipments/parcels/bulk-call-outcome',
-        method: 'POST',
-        body,
-      }),
+      query: (body) => ({ url: '/shipments/parcels/bulk-call-outcome', method: 'POST', body }),
       invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),
     recordCallCenterContact: builder.mutation<
-      { id: string; status: number; calledAt: string },
       {
         id: string;
-        outcome?: 'follow_up' | 'pickup' | 'delivery';
+        status: number;
+        calledAt: string | null;
+        attempt: CallCenterAttempt;
+        notification: ParcelCallNotificationSummary | null;
+      },
+      CallAttemptInput & {
+        id: string;
+        outcome?: 'follow_up' | 'pickup' | 'delivery' | 'keep_current';
         secondReceiverId?: string | null;
       }
     >({
@@ -159,23 +170,6 @@ export const parcelApiPart3 = api.injectEndpoints({
         body,
       }),
       invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
-    }),
-    sendParcelStatusCallNotification: builder.mutation<
-      { parcelId: string; trackingCode: string; sentCount: number; failedCount: number },
-      {
-        parcelId: string;
-        outcome: string;
-        sendSms?: boolean;
-        sendEmail?: boolean;
-        includeSecondReceiver?: boolean;
-      }
-    >({
-      query: (body) => ({
-        url: '/notification-hub/events/parcel-status-call',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [{ type: 'NotificationHub', id: 'LIST' }],
     }),
     softDeleteParcel: builder.mutation<
       {

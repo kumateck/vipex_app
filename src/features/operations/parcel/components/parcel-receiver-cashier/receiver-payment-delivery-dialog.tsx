@@ -42,6 +42,7 @@ export function ReceiverPaymentDeliveryDialog({
 }: ReceiverPaymentDeliveryDialogProps) {
   const parcel = dialog.selectedParcel;
   const pending = dialog.pendingHandover;
+  const hasCollection = dialog.receiverDuePsw > 0 || dialog.storageOutstandingPsw > 0;
   const checkApproval = Boolean(
     parcel && !pending && context.isReceiverOtpRequired && !dialog.otpVerified,
   );
@@ -221,8 +222,12 @@ export function ReceiverPaymentDeliveryDialog({
                     if (awaitingSignature === undefined) return;
                     toast.success(
                       awaitingSignature
-                        ? 'Signature requested. Payment will be recorded when receipt is confirmed.'
-                        : 'Payment received and parcel marked as delivered.',
+                        ? hasCollection
+                          ? 'Signature requested. Payment will be recorded when receipt is confirmed.'
+                          : 'Signature requested.'
+                        : hasCollection
+                          ? 'Payment received and parcel marked as delivered.'
+                          : 'Parcel marked as delivered.',
                     );
                   } catch (error) {
                     toast.error(
@@ -250,7 +255,9 @@ export function ReceiverPaymentDeliveryDialog({
                       ? 'Continue with Admin Approval'
                       : context.requireSignature
                         ? 'Request Signature'
-                        : 'Receive Payment + Deliver'}
+                        : hasCollection
+                          ? 'Receive Payment + Deliver'
+                          : 'Confirm Delivery'}
               </Button>
             </DialogFooter>
           </>

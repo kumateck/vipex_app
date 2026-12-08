@@ -1,3 +1,4 @@
+import type { CallAttemptInput } from '@/shared/shipments/call-center-attempt';
 import { useState } from 'react';
 import { limitPhoneDigits, normalizePhoneDigits } from '@/lib/phone';
 import {
@@ -33,10 +34,13 @@ export function useMainReceiverChange(open: boolean) {
       !lookup.isError &&
       (Boolean(lookup.data?.id) || (lookup.data === null && fullname.trim().length > 0)));
 
-  function save(input: { parcelId: string; outcome: ContactOutcome }) {
+  function save({
+    parcelId,
+    ...input
+  }: CallAttemptInput & { parcelId: string; outcome: ContactOutcome; callResult: 'picked' }) {
     return changeReceiver({
-      id: input.parcelId,
-      outcome: input.outcome,
+      id: parcelId,
+      ...input,
       telephone: normalizedTelephone,
       ...(!lookup.data?.id ? { fullname: fullname.trim() } : {}),
     }).unwrap();

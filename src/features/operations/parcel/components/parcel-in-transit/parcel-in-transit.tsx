@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { ParcelReceiptActions } from '../parcel-receipt-actions';
 import { PaymentStatusLegend } from '../parcel-processed-consignment/payment-status-legend';
 import { ConfirmMarkArrivedDialog } from './confirm-mark-arrived-dialog';
@@ -29,6 +30,8 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     setDiscrepancyNotes,
     branchOptions,
     setIncomingFilters,
+    senderPaid,
+    changePaymentTab,
     handleSearchSubmit,
     searchInput,
     setSearchInput,
@@ -36,6 +39,7 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     branchId,
     setQuery,
     serverFilters,
+    query,
     rows,
     data,
     isLoading,
@@ -66,6 +70,19 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     editReceiverPhone,
     setEditReceiverPhone,
   } = edit;
+  const parcelTable = (
+    <DataTable
+      mode="server"
+      data={rows}
+      columns={columns}
+      meta={data?.meta ?? { ...EMPTY_META, page: query.page ?? 1, pageSize: query.pageSize ?? 20 }}
+      loading={isLoading}
+      showSearch={false}
+      serverFilters={serverFilters}
+      onRequestChange={handleRequestChange}
+      enableVirtualization={false}
+    />
+  );
   return (
     <div className="w-full p-4 space-y-4">
       <ScrollableWrapper>
@@ -134,24 +151,19 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
                     ...prev,
                     page: 1,
                     search: undefined,
-                    filters: serverFilters,
                   }));
                 }}
               >
                 Clear
               </Button>
             </form>
-            <DataTable
-              mode="server"
-              data={rows}
-              columns={columns}
-              meta={data?.meta ?? EMPTY_META}
-              loading={isLoading}
-              showSearch={false}
-              serverFilters={serverFilters}
-              onRequestChange={handleRequestChange}
-              enableVirtualization={false}
-            />
+            {view === 'incoming' ? (
+              <ParcelPaymentTabs senderPaid={senderPaid} onChange={changePaymentTab}>
+                {parcelTable}
+              </ParcelPaymentTabs>
+            ) : (
+              parcelTable
+            )}
           </CardContent>
         </Card>
       </ScrollableWrapper>

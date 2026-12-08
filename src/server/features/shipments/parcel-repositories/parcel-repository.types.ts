@@ -110,6 +110,7 @@ export type ListParcelsParams = {
   assignedToUserId?: string | null;
   callCenterAssignmentOrder?: boolean;
   callCenterUncalledOnly?: boolean;
+  includeCallCenterAttempt?: boolean;
   shelfPickerAssignmentOrder?: boolean;
   shelfPickerAssigned?: boolean;
   shelfPickerUserId?: string | null;

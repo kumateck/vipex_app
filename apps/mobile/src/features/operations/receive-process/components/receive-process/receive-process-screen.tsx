@@ -1,3 +1,4 @@
+import { PaymentMethod } from '@/db/schemas/enums';
 import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ReceivingOfficeField } from '@mobile/features/operations/parcel-receiving-office';
@@ -110,7 +111,11 @@ export function ReceiveProcessScreen() {
               value={`${parcel.receiverName ?? '-'} (${parcel.receiverPhone ?? '-'})`}
             />
             <DetailRow label="Charge" value={formatCedis(parcel.chargePsw)} />
-            <DetailRow label="To Be Paid" value={formatCedis(parcel.plannedToBePaidPsw)} />
+            {parcel.method === PaymentMethod.CREDIT ? (
+              <DetailRow label="Payment" value="Customer credit" />
+            ) : (
+              <DetailRow label="To Be Paid" value={formatCedis(parcel.plannedToBePaidPsw)} />
+            )}
             <DetailRow label="Pickup Queue" value={parcel.pickupQueueCode ?? '-'} />
             {details?.pickupQueue?.queuedAt ? (
               <DetailRow label="Queued At" value={formatDate(details.pickupQueue.queuedAt)} />

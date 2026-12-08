@@ -1,14 +1,14 @@
 import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { AppButton, AppCard, AppInput, AppSkeletonCard } from '@mobile/components/ui';
 import { getParcelStatusLabel } from '@mobile/constants/parcel-status';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import { formatPsw, formatReceivedAt } from '../../utils';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { CALL_RESULT_LABELS, canSendCallArrivalSms } from '@/shared/shipments/call-center-attempt';
 
 type Props = {
   search: string;
@@ -17,13 +17,21 @@ type Props = {
   parcels: ParcelSearchRow[];
   onSearchChange: (value: string) => void;
   onSearch: () => void;
+  selectedIds: ReadonlySet<string>;
+  onToggleSelection: (id: string) => void;
+  onOpenBulk: () => void;
   onOpenOutcome: (parcel: ParcelSearchRow) => void;
-  onMarkCalled: (parcel: ParcelSearchRow) => void;
+  includeSavedOutcomes: boolean;
+  onIncludeSavedOutcomesChange: (value: boolean) => void;
+  onResendArrival: (parcel: ParcelSearchRow) => void;
   onCallPhone: (phone: string | null | undefined) => void;
 };
 
 export function AssignedCallList(props: Props) {
   const { theme } = useAppearance();
+  const selectedCount = props.parcels.filter(
+    (parcel) => props.selectedIds.has(parcel.id) && !parcel.callCenterCalledAt,
+  ).length;
   return (
     <>
       <View style={styles.searchRow}>
@@ -38,6 +46,22 @@ export function AssignedCallList(props: Props) {
         </View>
         <AppButton title="Search" loading={props.loading} onPress={props.onSearch} />
       </View>
+      <View style={styles.filterRow}>
+        <Text style={[styles.text, { color: theme.colors.text }]}>Include saved outcomes</Text>
+        <Switch
+          accessibilityLabel="Include saved outcomes"
+          value={props.includeSavedOutcomes}
+          onValueChange={props.onIncludeSavedOutcomesChange}
+          disabled={props.saving}
+        />
+      </View>
+      {selectedCount ? (
+        <AppButton
+          title={`Bulk call outcome (${selectedCount})`}
+          onPress={props.onOpenBulk}
+          disabled={props.saving || props.loading}
+        />
+      ) : null}
       {props.loading ? (
         <>
           <AppSkeletonCard lines={5} />
@@ -55,7 +79,7 @@ export function AssignedCallList(props: Props) {
                   Received {formatReceivedAt(parcel.receivedAt)}
                 </Text>
               </View>
-              <ContactState contacted={Boolean(parcel.callCenterCalledAt)} />
+              <ContactState parcel={parcel} />
             </View>
             <ParcelInstructions
               callSender={parcel.callSender}
@@ -91,6 +115,16 @@ export function AssignedCallList(props: Props) {
                 Receiver pays: {formatPsw(parcel.plannedToBePaidPsw)}
               </Text>
             </View>
+            {parcel.callCenterAttempt?.note ? (
+              <Text style={[styles.text, { color: theme.colors.text }]}>
+                {parcel.callCenterAttempt.note}
+              </Text>
+            ) : null}
+            {parcel.callCenterAttempt && !parcel.callCenterCalledAt ? (
+              <Text style={[styles.caption, { color: theme.colors.textMuted }]}>
+                Follow-up needed
+              </Text>
+            ) : null}
             <View style={styles.callRow}>
               <View style={styles.callAction}>
                 <AppButton
@@ -109,27 +143,33 @@ export function AssignedCallList(props: Props) {
                 />
               </View>
             </View>
-            {(
-              [
-                ParcelStatus.ARRIVED_AT_DESTINATION,
-                ParcelStatus.CUSTOMER_CONTACTED,
-                ParcelStatus.RETURNED_TO_OFFICE,
-                ParcelStatus.AWAITING_PICKUP,
-                ParcelStatus.HOME_DELIVERY_REQUESTED,
-              ] as number[]
-            ).includes(parcel.status) ? (
+            {!parcel.callCenterCalledAt ? (
               <AppButton
-                title="Change outcome and record call"
+                title="Called"
                 disabled={props.saving}
                 onPress={() => props.onOpenOutcome(parcel)}
               />
             ) : null}
-            <AppButton
-              title="Mark as called"
-              variant="secondary"
-              disabled={props.saving}
-              onPress={() => props.onMarkCalled(parcel)}
-            />
+            {!parcel.callCenterCalledAt ? (
+              <AppButton
+                title={
+                  props.selectedIds.has(parcel.id)
+                    ? 'Selected for bulk call'
+                    : 'Select for bulk call'
+                }
+                variant={props.selectedIds.has(parcel.id) ? 'tinted' : 'plain'}
+                disabled={props.saving}
+                onPress={() => props.onToggleSelection(parcel.id)}
+              />
+            ) : null}
+            {canSendCallArrivalSms(parcel) ? (
+              <AppButton
+                title="Send arrival SMS"
+                variant="secondary"
+                disabled={props.saving}
+                onPress={() => props.onResendArrival(parcel)}
+              />
+            ) : null}
           </AppCard>
         ))
       ) : (
@@ -141,13 +181,15 @@ export function AssignedCallList(props: Props) {
   );
 }
 
-function ContactState({ contacted }: { contacted: boolean }) {
+function ContactState({ parcel }: { parcel: ParcelSearchRow }) {
   const { theme } = useAppearance();
+  const result = parcel.callCenterAttempt?.result;
+  const contacted = result ? result === 'picked' : Boolean(parcel.callCenterCalledAt);
   const tone = contacted ? theme.colors.success : theme.colors.warning;
   return (
     <View style={[styles.contactChip, { backgroundColor: `${tone}1F` }]}>
       <Text style={[styles.contactText, { color: tone }]}>
-        {contacted ? 'Contacted' : 'Not Contacted'}
+        {result ? CALL_RESULT_LABELS[result] : contacted ? 'Called' : 'Not called'}
       </Text>
     </View>
   );
@@ -156,6 +198,7 @@ function ContactState({ contacted }: { contacted: boolean }) {
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'flex-start', gap: mobileSpacing.sm },
   searchInput: { flex: 1 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: mobileSpacing.sm },
   identity: { flex: 1 },
   title: { ...mobileTextStyles.headline },

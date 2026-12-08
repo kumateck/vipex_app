@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { sql } from '@/db/config';
+import { CustomerCreditSourceType, ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { markIncomingParcelsArrivedSvc } from '@/server/features/shipments/parcel-bulk-receiving.service';
 import type { ReceivingWorkflowFixture } from '../receiving-workflow-fixture';
 
@@ -20,6 +21,28 @@ export function registerArrivalCases(fixture: () => ReceivingWorkflowFixture) {
     expect(row).toMatchObject({ status: 3, pickup_location_id: 'circle', received_by: 'admin' });
     expect(row!.received_at).not.toBeNull();
   });
+  test('receives a credit parcel without collecting or changing its customer credit charge', async () => {
+    await sql`update parcels set method = ${PaymentMethod.CREDIT}, planned_tobepaid_psw = 0`;
+    await sql`insert into customer_credit_transactions
+      (id, company_id, customer_id, source_type, reference_id, signed_amount_psw, created_by)
+      values ('credit', 'company', 'sender', ${CustomerCreditSourceType.PARCEL}, 'parcel', 5000, 'admin')`;
+    const response = await fixture().request('POST', '/parcel/mark-received', {
+      status: ParcelStatus.ARRIVED_AT_DESTINATION,
+    });
+    expect(response.status).toBe(200);
+    expect((await sql`select status, received_at from parcels`)[0]).toMatchObject({
+      status: ParcelStatus.ARRIVED_AT_DESTINATION,
+      received_at: expect.any(String),
+    });
+    expect(await sql`select id from payments`).toHaveLength(0);
+    expect(
+      Number(
+        (await sql`select signed_amount_psw from customer_credit_transactions`)[0]!
+          .signed_amount_psw,
+      ),
+    ).toBe(5000);
+  });
+
   test('receiving endpoint derives actor from authentication despite a forged receivedBy', async () => {
     const response = await fixture().request('POST', '/parcel/mark-received', {
       receivedBy: 'other-user',

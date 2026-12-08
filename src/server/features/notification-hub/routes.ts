@@ -1,3 +1,4 @@
+import { Gone } from '@/server/utils/http-error';
 import { Elysia, t } from 'elysia';
 import { HttpStatus } from '@/server/utils/http-status';
 import { NonEmpty255, PaginationRequestQueryProps, UUID } from '@/server/schemas/common';
@@ -26,7 +27,6 @@ import {
   rejectNotificationCampaignCtrl,
   retryNotificationDispatchCtrl,
   sendNotificationCampaignCtrl,
-  sendParcelStatusNotificationCtrl,
   setDefaultNotificationProviderCtrl,
   submitNotificationCampaignCtrl,
   updateNotificationProviderCtrl,
@@ -583,24 +583,12 @@ export const notificationHubRoutes = new Elysia({ name: 'notification-hub' })
   )
   .post(
     '/events/parcel-status-call',
-    async ({ body, user }) =>
-      sendParcelStatusNotificationCtrl({
-        companyId: (user as AuthUser).companyId!,
-        actorUserId: (user as AuthUser).sub,
-        parcelId: body.parcelId,
-        outcome: body.outcome,
-        sendSms: body.sendSms ?? false,
-        sendEmail: body.sendEmail ?? false,
-        includeSecondReceiver: body.includeSecondReceiver ?? false,
-      }),
+    () => {
+      throw Gone(
+        'Select notification channels while recording the call, or resend a saved outcome',
+      );
+    },
     {
-      body: t.Object({
-        parcelId: UUID,
-        outcome: t.String({ minLength: 1, maxLength: 50 }),
-        sendSms: t.Optional(t.Boolean()),
-        sendEmail: t.Optional(t.Boolean()),
-        includeSecondReceiver: t.Optional(t.Boolean()),
-      }),
       beforeHandle: [
         requireAuth(),
         requireAnyPermissions(
@@ -611,7 +599,7 @@ export const notificationHubRoutes = new Elysia({ name: 'notification-hub' })
       ],
       detail: {
         tags: ['Notification Hub'],
-        summary: 'Send call-center parcel status notifications',
+        summary: 'Retired standalone call notification action',
       },
     },
   );

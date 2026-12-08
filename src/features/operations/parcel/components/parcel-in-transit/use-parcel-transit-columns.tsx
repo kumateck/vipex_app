@@ -1,4 +1,5 @@
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
+import { PaymentMethod } from '@/db/schemas/enums';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -83,6 +84,7 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
                 <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
               </div>
               <p className="pl-[18px] text-muted-foreground text-xs">
+                {row.original.method === PaymentMethod.CREDIT ? 'Credit · ' : ''}
                 Sent {formatDate(row.original.consignmentCreatedAt)}
               </p>
             </div>
@@ -143,7 +145,10 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
         header: 'Consignment',
         accessorFn: (row) => formatConsignmentLabel(row.consignmentSerialForDay),
         cell: ({ row }) => {
-          const outstandingPsw = Math.max(row.original.plannedToBePaidPsw ?? 0, 0);
+          const outstandingPsw =
+            row.original.method === PaymentMethod.CREDIT
+              ? 0
+              : Math.max(row.original.plannedToBePaidPsw ?? 0, 0);
           return (
             <div className="leading-tight">
               <p className="font-medium">

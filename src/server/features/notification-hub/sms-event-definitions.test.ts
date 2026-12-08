@@ -14,7 +14,10 @@ describe('call outcome SMS variables', () => {
     const callOutcomeEvents = SMS_EVENT_DEFINITIONS.filter((event) =>
       event.code.startsWith('parcel_status_call_'),
     );
-    expect(callOutcomeEvents).toHaveLength(4);
+    expect(callOutcomeEvents).toHaveLength(5);
+    expect(
+      callOutcomeEvents.find((event) => event.code === 'parcel_status_call_arrival')?.defaultBody,
+    ).toContain('has arrived');
     for (const event of callOutcomeEvents) expect(event.variables).toContain('branchPhone');
   });
 });

@@ -1,3 +1,4 @@
+import type { CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 export type CreateBookingWithParcelsInput = {
   requestId?: string;
@@ -114,6 +115,7 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator & {
   secondReceiverId: string | null;
   status: number;
   callCenterCalledAt?: string | null;
+  callCenterAttempt?: CallCenterAttempt | null;
   parcelDetails: string;
   parcelContent: string;
   parcelValuePsw: number;

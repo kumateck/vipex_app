@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq, and } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, deliveries, parcels } from '@/db/schemas';
-import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import {
   returnHomeDeliveryToPickupSvc,
@@ -103,6 +103,47 @@ describe('home delivery return to main office for pickup', () => {
         method: PaymentMethod.CASH,
       }),
     ).rejects.toThrow('not ready');
+  });
+
+  test('doorstep handover and finalization collect the fee only for a credit parcel', async () => {
+    const parcelId = await fixture.parcel(1500);
+    await db
+      .update(parcels)
+      .set({
+        method: PaymentMethod.CREDIT,
+        chargePsw: 8000,
+        plannedToBePaidPsw: 8000,
+      })
+      .where(eq(parcels.id, parcelId));
+
+    const riderInput = {
+      parcelId,
+      riderUserId: fixture.oldPicker,
+      receiverOtpVerificationToken: await fixture.verifyRiderOtp(parcelId, fixture.oldPicker),
+      signatureImage: 'data:image/png;base64,credit',
+      deliveryFeeAmountCedis: 15,
+    };
+    await expect(
+      doorToDoorRiderGivenToCustomerSvc({ ...riderInput, principalAmountCedis: 80 }),
+    ).rejects.toThrow('outstanding to-be-paid amount of 0.00 GHS');
+    await doorToDoorRiderGivenToCustomerSvc(riderInput);
+
+    const cashierInput = {
+      parcelId,
+      companyId: fixture.companyId,
+      branchId: fixture.branchId,
+      cashierUserId: fixture.actor,
+      method: PaymentMethod.CASH,
+      deliveryFeeAmountCedis: 15,
+    };
+    await expect(
+      doorToDoorFinalizeAtOfficeSvc({ ...cashierInput, principalAmountCedis: 80 }),
+    ).rejects.toThrow('customer credit account');
+    await doorToDoorFinalizeAtOfficeSvc(cashierInput);
+    expect(await getParcelRepo(parcelId)).toMatchObject({ status: ParcelStatus.DELIVERED_AT_HOME });
+    expect(await listPaymentsForParcelRepo(parcelId)).toMatchObject([
+      { component: PaymentComponent.DELIVERY_FEE, grossAmountPsw: 1500 },
+    ]);
   });
 
   test('to-be-paid principal remains outstanding for receiver cashier collection at pickup', async () => {

@@ -22,6 +22,7 @@ export type ParcelRow = ParcelHandoverNoteIndicator &
     parcelDetails: string;
     parcelContent: string;
     chargePsw: number;
+    method?: number;
     paidPrincipalPsw?: number;
     plannedToBePaidPsw: number;
     status: number;

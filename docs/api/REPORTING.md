@@ -6,6 +6,11 @@ All paths are relative to `/v1`.
 
 - `GET /reports/daily-cashier-sales`
 - `GET /reports/daily-parcel-audit`
+- `GET /reports/customer-performance`
+- `GET /reports/customer-performance/branches`
+- `GET /reports/inactive-customers`
+- `GET /reports/inactive-customers/branches`
+- `GET /reports/customer-overdue`
 - `GET /reports/parcel-analytics`
 - `GET /reports/parcel-analytics/details`
 - `GET /reports/daily-cashier-sales/cashiers`
@@ -31,6 +36,101 @@ All paths are relative to `/v1`.
 - `GET /reports/sticker-print-usage`
 
 Accounting financial-statement endpoints remain under `/accounting/reports/*`.
+
+## Audit trail reports
+
+| Endpoint                        | Report permission              | Event scope                                               |
+| ------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| `GET /reports/audit/user`       | `CanViewReportAuditUser`       | Company events, optionally filtered by actor              |
+| `GET /reports/audit/module`     | `CanViewReportAuditModule`     | Company events, optionally filtered by entity type        |
+| `GET /reports/audit/entity`     | `CanViewReportAuditEntity`     | Company events, optionally filtered by entity type and ID |
+| `GET /reports/audit/suspicious` | `CanViewReportAuditSuspicious` | Action or message contains an audit signal keyword        |
+| `GET /reports/audit/deleted`    | `CanViewReportAuditDeleted`    | Parcel events with action `PARCEL_SOFT_DELETED`           |
+| `GET /reports/audit/roles`      | `CanViewReportAuditRoles`      | Events with entity type `role`                            |
+
+Every endpoint also requires `CanListAuditLogs`. The server derives company scope from
+the staff session. Web, desktop, and mobile API clients use the same contract.
+
+- Optional `page` and `pageSize` are positive integers. Defaults are 1 and 20.
+  Maximum page size is 100. Rows are sorted by event time, then log ID, both descending.
+- Optional `from` and `to` are inclusive ISO 8601 timestamps with an explicit UTC
+  offset. For example, use `from=2026-10-22T00:00:00Z`.
+- Optional `actorUserId`, `entityType`, `entityId`, and `action` are exact filters.
+  Deleted Parcels fixes both `entityType` and `action`. User Role Permissions fixes
+  `entityType`. The server enforces those fixed values regardless of the query.
+- Optional `search` matches action, entity type, or message case-insensitively.
+  Suspicious Changes also accepts `signal=override|reject|failed|delete|suspicious`.
+  With `signal` omitted, any of these keywords qualifies. Search and signal filters
+  combine, and the signal keyword must occur in the action or message.
+
+A successful response contains `{ data, meta }`. Each event contains `id`, `companyId`,
+`actorUserId`, `actorUserName`, `entityType`, `entityId`, `action`, `message`,
+`metadata`, and `createdAt` in UTC. Actor details, entity ID, message, and metadata can be
+null. Pagination metadata includes `totalRecords`, `totalPages`, `page`, `pageSize`,
+`hasNextPage`, and `hasPreviousPage`. Empty or out-of-range pages return an empty array.
+Invalid filters or reversed timestamps return 400. Missing authentication returns 401. Missing permissions or company context return 403. Requests return 503 if audit
+storage cannot initialize.
+
+QA scenarios cover authentication, report-specific permissions, company isolation,
+inclusive date bounds, consistent pagination, deleted and role classification, and
+combining search with a suspicious signal. Run the PostgreSQL suite with
+`AUDIT_REPORTS_TEST=1` and `TEST_DATABASE_URL` pointing to an empty local
+`vipex_audit_reports_test` database.
+
+## External audit evidence
+
+These authenticated GET endpoints share the `/reports/audit/evidence` prefix.
+
+| Path                  | Filters in addition to the common period         | JSON totals                                                                                                         |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `/trial-balance`      |                                                  | Opening, period, and closing debit and credit totals with differences                                               |
+| `/journal-lines`      | `accountId`, `entryId`, `sourceType`, `sourceId` | Line count, debits, credits                                                                                         |
+| `/cash-confirmations` | `exceptionsOnly=true`                            | Record and exception counts, expected and counted amounts across all four channels, recorded shortages and overages |
+| `/bank-settlements`   | `exceptionsOnly=true`                            | Record and exception counts, expected and banked amounts, recorded variance                                         |
+| `/parcel-payments`    | `parcelId`, `status=received\|credit\|voided`    | Record count, received gross/net/tax, credit gross, voided gross                                                    |
+
+`from` and `to` are required inclusive Ghana dates in `YYYY-MM-DD` form.
+The maximum period is 366 days. Head office can specify a company `branchId`
+or omit it to read all company branches. Other staff are limited to their
+authenticated branch. No query parameter can change the authenticated company.
+
+JSON responses contain `period` with the effective branch ID, `generatedAt` in UTC,
+`currency` set to `GHS`, `data`, and `totals`. Amounts ending in `Psw` are integer
+pesewas. Register totals cover all matching rows under the supplied filters.
+Registers also include `meta` and accept `page` and `pageSize`. They default to
+page 1 with 20 rows and support up to 100 rows per page. Rows sort by record date
+and ID. Journal lines add entry ID as a tie-breaker before line ID. Trial balance
+rows sort by account code and ID. Empty queries return empty arrays and zero totals.
+
+Use `format=csv` for a download of all matching detail rows, up to 5,000. CSV
+requests omit pagination. The report's totals are available in JSON. Invalid
+parameters or periods return 400. Missing authentication returns 401. Missing
+permissions, module access, company context, or branch access return 403. A head-office
+branch selection outside its company returns 404. A CSV selection over the limit
+returns 422. Responses use `Cache-Control: private, no-store` when successful.
+
+See [External audit evidence](../AUDIT_EVIDENCE.md) for source rules, permissions,
+and limitations of the live data.
+
+## Operational audit reports
+
+These authenticated GET endpoints share the `/reports/audit/operations` prefix.
+
+| Path                     | Period selects | Optional filters                       | JSON totals                                                                        |
+| ------------------------ | -------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/parcel-lifecycle`      | Booking date   | `parcelId`, `exceptionsOnly=true`      | Parcels, received, delivered, returned, in transit, cancelled, deleted, exceptions |
+| `/consignment-receiving` | Manifest date  | `consignmentId`, `exceptionsOnly=true` | Rows, distinct manifests, expected, arrived and missing items, exception rows      |
+| `/internal-transfers`    | Transfer date  | `transferId`, `pendingOnly=true`       | Rows, distinct transfers, parcel items, distinct pending transfers                 |
+| `/discrepancies`         | Report date    | `consignmentId`, `openOnly=true`       | Discrepancies, open, resolved, without a linked parcel                             |
+| `/reconciliation-cases`  | Request date   | `parcelId`, `openOnly=true`            | Cases, open, executed, rejected, voided payments                                   |
+
+All five use the [common evidence period, pagination, CSV and error rules](#external-audit-evidence).
+For example, `GET /reports/audit/operations/consignment-receiving?from=2026-10-01&to=2026-10-31&exceptionsOnly=true`
+returns filtered manifest rows and control totals. Only reconciliation cases include
+`currency`, as their source rows contain amounts in pesewas. JSON totals count the
+full filtered set. Rows sort by the period date and record ID, with parcel ID as
+a tie-breaker for manifest and transfer items. Recorded timestamps and current
+outcomes can extend past the selected period. See [Operational evidence rules](../AUDIT_EVIDENCE.md#operational-audit-reports).
 
 ## Rules
 
@@ -58,6 +158,48 @@ Accounting financial-statement endpoints remain under `/accounting/reports/*`.
   rows. Existing permission and cashier/branch restrictions apply before any route aggregation.
 
 See [Reporting Module](../REPORTING_MODULE.md) and the [Report Route Permission Matrix](../permissions/ROUTE_PERMISSION_REPORTS.md).
+
+## Top Customers
+
+`GET /reports/customer-performance` requires `from` and `to` as inclusive Ghana payment dates
+(`YYYY-MM-DD`, 1–366 days). Optional `role` accepts `all` (the default), `sender`, or `receiver`.
+Optional `branchId` selects a payment branch for head office. Branch staff are locked to their
+authenticated branch even if they supply a different ID. Both endpoints require
+`CanViewReportCustomersTop`. `GET /reports/customer-performance/branches` returns branch options
+as `{ id, name }` records within the same authorization scope.
+
+The report returns applied `filters` (including `branchName`), `generatedAt`, ranked `rows`,
+a `summary`, and `kpis`. Each row contains `customerId`, `customerName`, nullable `telephone`, distinct
+`paidParcels`, and `senderPaidPsw`, `receiverPaidPsw`, and `totalPaidPsw` in integer pesewas.
+The summary returns the same amount fields and `payingCustomers`. KPIs contain
+`averagePerCustomerPsw`, `senderSharePct`, `receiverSharePct`, `repeatCustomers`,
+`repeatCustomerRatePct`, `topTenSharePct`, `previousTotalPaidPsw`, `collectionGrowthPct`,
+and comparison dates `previousFrom` and `previousTo`. Percentages are in percentage points
+and ratios with zero denominators return `null`. A valid empty result returns
+an empty row array and zero summary values. Missing authentication, permission, or company or
+branch context rejects the request. Invalid filters and head-office branch IDs outside the
+company also reject. See [Top Customers](../REPORTING_MODULE.md#top-customers) for payment attribution.
+
+## Inactive Customers
+
+`GET /reports/inactive-customers` accepts `days=30|60|90|180` (default `90`) and optional
+`branchId`. Branch scope and override behavior follow Top Customers. The response contains
+`generatedAt`, `branchName`, the applied `inactiveDays`, the rolling threshold `inactiveSince`,
+and `rows`. Each row contains customer identity, nullable telephone, `lastPaymentAt`, and
+`daysSincePayment` in whole days. Customers with no eligible payments or a payment at or
+after the threshold are excluded. This endpoint and `GET /reports/inactive-customers/branches`
+require `CanViewReportCustomersInactive`.
+
+## Customer Overdue Balances
+
+`GET /reports/customer-overdue` accepts optional `band=all|1-30|31-60|61-90|91+` (default `all`)
+and optional `customerSearch` (name or telephone substring, up to 100 characters). The request
+requires `CanViewReportCustomersAging` and authenticated company context. The response contains
+applied `filters`, `asOfDate` in Ghana, `generatedAt`, `summary`, and `rows`. Rows include customer
+identity, nullable telephone, `oldestDueDate` within the selected band, and the same amount
+fields as the summary (`overduePsw`, `bucket1To30Psw`, `bucket31To60Psw`, `bucket61To90Psw`,
+and `bucket91PlusPsw`). An empty result returns zero amounts and no rows. Invalid filter values
+are rejected. See [Customer Insights](../REPORTING_MODULE.md#customer-insights) for calculations.
 
 ## Parcel analytics
 

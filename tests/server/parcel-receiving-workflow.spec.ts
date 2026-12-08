@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe } from 'bun:test';
 import { closeSql } from '@/db/config';
 import { createReceivingWorkflowFixture } from '../utils/receiving-workflow-fixture';
+import { registerPaymentTabCases } from '../utils/receiving-workflow-cases/payment-tabs';
 import { registerArrivalCases } from '../utils/receiving-workflow-cases/arrival';
 import { registerLocationCases } from '../utils/receiving-workflow-cases/location';
 import { registerConsignmentCases } from '../utils/receiving-workflow-cases/consignment';
@@ -25,6 +26,7 @@ describe.skipIf(process.env.RECEIVING_WORKFLOW_TEST !== '1')(
     });
     const current = () => fixture;
     registerArrivalCases(current);
+    registerPaymentTabCases(current);
     registerReceivingSessionScopeCases(current);
     registerReceivingOfficeCases(current);
     registerOfficeDeletionCases(current);

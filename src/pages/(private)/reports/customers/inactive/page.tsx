@@ -1,5 +1,1 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
-
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Inactive Customers" />;
-}
+export { InactiveCustomersPage as default } from '@/features/reporting/customer-performance';

@@ -4,6 +4,7 @@ import * as jwt from '@/server/utils/jwt';
 import * as authRepository from '@/server/features/auth/repository';
 import * as moduleRepository from '@/server/features/company-modules/repository';
 import * as service from './services/parcel-call-resend.service';
+import { notificationHubRoutes } from './routes';
 import { parcelCallResendRoutes } from './parcel-call-resend.routes';
 import { PermissionKeys } from '@/shared/permissions/constants';
 
@@ -77,18 +78,23 @@ const app = new Elysia()
     if ('status' in error && typeof error.status === 'number') set.status = error.status;
     return { message: 'message' in error ? error.message : 'Request failed' };
   })
-  .group('/v1/notification-hub', (router) => router.use(parcelCallResendRoutes));
+  .group('/v1/notification-hub', (router) =>
+    router.use(notificationHubRoutes).use(parcelCallResendRoutes),
+  );
 const body = { parcelId: 'parcel', expectedOutcome: 'pickup', sendSms: true, sendEmail: false };
-function request(payload: unknown = body, authenticated = true) {
+function request(payload: unknown = body, authenticated = true, resend = true) {
   return app.handle(
-    new Request('http://localhost/v1/notification-hub/events/parcel-status-call/resend', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        ...(authenticated ? { authorization: 'Bearer test' } : {}),
+    new Request(
+      `http://localhost/v1/notification-hub/events/parcel-status-call${resend ? '/resend' : ''}`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(authenticated ? { authorization: 'Bearer test' } : {}),
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    }),
+    ),
   );
 }
 
@@ -119,10 +125,29 @@ describe('saved call outcome resend endpoint', () => {
       ...body,
       companyId: 'company',
       branchId: 'branch',
+      locationId: null,
       actorUserId: 'agent',
       includeSecondReceiver: false,
+      isResend: true,
     });
     expect(mocks.getModule).toHaveBeenCalledWith('company', 'notification_hub');
+  });
+  test('retires the standalone initial send and supports a later arrival SMS', async () => {
+    const expectedAttemptId = crypto.randomUUID();
+    const sms = { parcelId: body.parcelId, sendSms: true, expectedAttemptId };
+    expect((await request({ ...sms, outcome: 'pickup' }, true, false)).status).toBe(410);
+    expect(mocks.resend).not.toHaveBeenCalled();
+    expect((await request({ ...sms, expectedOutcome: 'arrival', sendEmail: false })).status).toBe(
+      200,
+    );
+    expect(mocks.resend).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        expectedOutcome: 'arrival',
+        expectedAttemptId,
+        actorUserId: 'agent',
+        sendEmail: false,
+      }),
+    );
   });
   test('rejects an invalid outcome before reaching the send service', async () => {
     expect((await request({ ...body, expectedOutcome: 'delivered' })).status).toBe(422);

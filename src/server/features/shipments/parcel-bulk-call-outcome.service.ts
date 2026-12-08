@@ -1,116 +1,92 @@
-import { isParcelInCallCenterScope } from './call-center-scope';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { parcels, ParcelStatus } from '@/db/schemas';
-import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
+import { parcels } from '@/db/schemas';
+import { BadRequest, NotFound } from '@/server/utils/http-error';
+import {
+  canChangeCallDisposition,
+  MAX_BULK_CALLS,
+  type BulkCallAttemptInput,
+} from '@/shared/shipments/call-center-attempt';
 import { recordAuditLog } from '../audit/logger';
+import {
+  assertCallCenterContactCandidate,
+  callCenterParcelColumns,
+} from './parcel-call-center-contact.service';
+import {
+  buildCallCenterAttempt,
+  callCenterAttemptNeedsFollowUp,
+  resolveCallDispositionStatus,
+} from './call-center-attempt.rules';
 
-export type CallOutcome = 'follow_up' | 'pickup' | 'delivery';
-
-const eligibleStatuses = [
-  ParcelStatus.ARRIVED_AT_DESTINATION,
-  ParcelStatus.RETURNED_TO_OFFICE,
-  ParcelStatus.CUSTOMER_CONTACTED,
-  ParcelStatus.AWAITING_PICKUP,
-  ParcelStatus.HOME_DELIVERY_REQUESTED,
-];
-
-export function callOutcomeStatus(outcome: CallOutcome) {
-  if (outcome === 'follow_up') return ParcelStatus.AWAITING_PICKUP;
-  if (outcome === 'pickup') return ParcelStatus.AWAITING_PICKUP;
-  if (outcome === 'delivery') return ParcelStatus.HOME_DELIVERY_REQUESTED;
-  return ParcelStatus.AWAITING_PICKUP;
-}
-
-export function validateBulkCallOutcomeCandidates(
-  candidates: Array<{
-    id: string;
+export async function saveBulkCallOutcomeSvc(
+  input: BulkCallAttemptInput & {
     companyId: string;
-    destinationId: string;
-    pickupLocationId?: string | null;
-    callCenterAssignedToUserId: string | null;
-    isDeleted: boolean;
-    status: number;
-    callCenterCalledAt?: Date | null;
-  }>,
-  parcelIds: string[],
-  context: { companyId: string; branchId: string; locationId?: string | null; actorUserId: string },
+    branchId: string;
+    locationId?: string | null;
+    actorUserId: string;
+  },
 ) {
+  const parcelIds = input.parcels.map((parcel) => parcel.parcelId);
   if (
-    candidates.length !== parcelIds.length ||
-    candidates.some(
-      (parcel) =>
-        !isParcelInCallCenterScope(parcel, context) ||
-        parcel.callCenterAssignedToUserId !== context.actorUserId ||
-        parcel.isDeleted,
-    )
-  ) {
-    throw NotFound('One or more selected parcels are unavailable');
-  }
-  if (
-    candidates.some(
-      (parcel) => !eligibleStatuses.includes(parcel.status) || parcel.callCenterCalledAt,
-    )
-  ) {
-    throw Conflict('One or more selected parcels no longer allow a call outcome');
-  }
-}
-
-export async function saveBulkCallOutcomeSvc(input: {
-  parcelIds: string[];
-  outcome: CallOutcome;
-  companyId: string;
-  branchId: string;
-  locationId?: string | null;
-  actorUserId: string;
-}) {
-  if (!input.companyId || !input.branchId || !input.actorUserId) {
-    throw BadRequest('Company, branch, and user context are required');
-  }
-  const { parcelIds } = input;
-  if (
-    parcelIds.length < 1 ||
-    parcelIds.length > 100 ||
+    !input.confirmedSimilar ||
+    !parcelIds.length ||
+    parcelIds.length > MAX_BULK_CALLS ||
     new Set(parcelIds).size !== parcelIds.length
   ) {
-    throw BadRequest('Select 1 to 100 unique parcels');
+    throw BadRequest(
+      'Select unique parcels and confirm they had the same call result and next action',
+    );
   }
-  const status = callOutcomeStatus(input.outcome);
-  await db.transaction(async (tx) => {
-    const candidates = await tx
-      .select({
-        id: parcels.id,
-        companyId: parcels.companyId,
-        destinationId: parcels.destinationId,
-        pickupLocationId: parcels.pickupLocationId,
-        callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
-        isDeleted: parcels.isDeleted,
-        status: parcels.status,
-        callCenterCalledAt: parcels.callCenterCalledAt,
-      })
-      .from(parcels)
-      .where(inArray(parcels.id, parcelIds));
-    validateBulkCallOutcomeCandidates(candidates, parcelIds, input);
 
-    const updated = await tx
+  const saved = await db.transaction(async (tx) => {
+    const candidates = await tx
+      .select(callCenterParcelColumns)
+      .from(parcels)
+      .where(inArray(parcels.id, parcelIds))
+      .orderBy(parcels.id)
+      .for('update');
+    if (candidates.length !== parcelIds.length)
+      throw NotFound('One or more assigned parcels were not found');
+    const expectedIds = new Map(
+      input.parcels.map(({ parcelId, expectedAttemptId }) => [parcelId, expectedAttemptId]),
+    );
+    const now = new Date();
+    const stage = canChangeCallDisposition(candidates[0]!.status);
+    const updates = candidates.map((parcel) => {
+      assertCallCenterContactCandidate(parcel, input);
+      if (canChangeCallDisposition(parcel.status) !== stage) {
+        throw BadRequest('Select parcels at the same stage of pickup or delivery');
+      }
+      const attempt = buildCallCenterAttempt(
+        { ...input, expectedAttemptId: expectedIds.get(parcel.id) },
+        parcel.callCenterAttempt,
+        now,
+        stage,
+      );
+      return {
+        id: parcel.id,
+        status: resolveCallDispositionStatus(attempt, parcel.status),
+        attempt,
+      };
+    });
+    const byId = sql.join(
+      updates.map(({ id, status }) => sql`when ${id} then ${status}::smallint`),
+      sql` `,
+    );
+    const attempts = sql.join(
+      updates.map(({ id, attempt }) => sql`when ${id} then ${JSON.stringify(attempt)}::jsonb`),
+      sql` `,
+    );
+    await tx
       .update(parcels)
-      .set({ status, callCenterCalledAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          inArray(parcels.id, parcelIds),
-          eq(parcels.companyId, input.companyId),
-          eq(parcels.destinationId, input.branchId),
-          input.locationId ? eq(parcels.pickupLocationId, input.locationId) : undefined,
-          eq(parcels.callCenterAssignedToUserId, input.actorUserId),
-          eq(parcels.isDeleted, false),
-          isNull(parcels.callCenterCalledAt),
-          inArray(parcels.status, eligibleStatuses),
-        ),
-      )
-      .returning({ id: parcels.id });
-    if (updated.length !== parcelIds.length) {
-      throw Conflict('The selected parcels changed while the batch was being processed');
-    }
+      .set({
+        status: sql`case ${parcels.id} ${byId} end`,
+        callCenterAttempt: sql`case ${parcels.id} ${attempts} end`,
+        callCenterCalledAt: callCenterAttemptNeedsFollowUp(updates[0]!.attempt) ? null : now,
+        updatedAt: now,
+      })
+      .where(inArray(parcels.id, parcelIds));
+    return updates;
   });
 
   await recordAuditLog({
@@ -118,8 +94,13 @@ export async function saveBulkCallOutcomeSvc(input: {
     actorUserId: input.actorUserId,
     entityType: 'parcel_batch',
     action: 'PARCELS_BULK_CALL_OUTCOME',
-    message: `${parcelIds.length} parcel call outcomes saved`,
-    metadata: { parcelIds, outcome: input.outcome, status },
+    message: `Call center recorded ${saved.length} call attempts`,
+    metadata: {
+      parcelIds,
+      outcome: input.outcome ?? null,
+      attempt: saved[0]!.attempt,
+      attemptIds: saved.map(({ id, attempt }) => ({ parcelId: id, attemptId: attempt.id })),
+    },
   });
-  return { parcelIds, updatedCount: parcelIds.length, status };
+  return saved;
 }

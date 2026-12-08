@@ -16,7 +16,6 @@ import {
   rejectNotificationCampaignSvc,
   retryNotificationDispatchSvc,
   sendNotificationCampaignSvc,
-  sendParcelStatusNotificationSvc,
   setDefaultNotificationProviderSvc,
   submitNotificationCampaignSvc,
   updateNotificationProviderSvc,
@@ -405,18 +404,6 @@ export async function retryNotificationDispatchCtrl(input: {
   actorUserId: string;
 }) {
   return retryNotificationDispatchSvc(input);
-}
-
-export async function sendParcelStatusNotificationCtrl(input: {
-  companyId: string;
-  actorUserId: string;
-  parcelId: string;
-  outcome: string;
-  sendSms?: boolean;
-  sendEmail?: boolean;
-  includeSecondReceiver?: boolean;
-}) {
-  return sendParcelStatusNotificationSvc(input);
 }
 
 export async function listCampaignDispatchSummaryCtrl(input: {

@@ -1,3 +1,5 @@
+import { Checkbox } from '@/components/ui/checkbox';
+import { CALL_RESULT_LABELS } from '@/shared/shipments/call-center-attempt';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
@@ -5,69 +7,36 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { ParcelSearchRow } from '../api/parcel.api';
 import type { ParcelStatusTableProps } from '../types';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { CallSenderBadge } from '../components/call-sender-badge';
 import { ParcelStorageFeeBadge } from '../components/parcel-storage-fee-badge';
 import { STATUS_LABELS } from '../components/parcel-status/constants';
-import {
-  canChangeCallOutcome,
-  formatCurrency,
-  formatPhones,
-  formatReceivedAt,
-} from '../components/parcel-status/utils';
+import { formatCurrency, formatPhones, formatReceivedAt } from '../components/parcel-status/utils';
 import { ParcelStatusRowActions } from '../components/parcel-status/parcel-status-row-actions';
 
 type Props = Pick<
   ParcelStatusTableProps,
-  | 'rows'
-  | 'isSaving'
-  | 'selectedParcelIds'
-  | 'onSelectAll'
-  | 'onToggleParcel'
-  | 'onCallOutcome'
-  | 'onMarkCalled'
-  | 'onReturnToPickup'
-  | 'onResendNotification'
+  'isSaving' | 'selectedIds' | 'onToggleSelection' | 'onCallOutcome' | 'onResendNotification'
 >;
 
 export function useParcelStatusColumns({
-  rows,
   isSaving,
-  selectedParcelIds,
-  onSelectAll,
-  onToggleParcel,
+  selectedIds,
+  onToggleSelection,
   onCallOutcome,
-  onMarkCalled,
-  onReturnToPickup,
   onResendNotification,
 }: Props) {
   return useMemo<ColumnDef<ParcelSearchRow>[]>(
     () => [
       {
-        id: 'select',
-        header: () => (
-          <Checkbox
-            checked={
-              rows.some((row) => !row.callCenterCalledAt && canChangeCallOutcome(row.status)) &&
-              rows
-                .filter((row) => !row.callCenterCalledAt && canChangeCallOutcome(row.status))
-                .every((row) => selectedParcelIds.has(row.id))
-            }
-            onCheckedChange={(checked) => onSelectAll(checked === true)}
-            aria-label="Select all parcels"
-          />
-        ),
+        id: 'selection',
+        header: 'Select',
         enableSorting: false,
         cell: ({ row }) => (
           <Checkbox
-            disabled={
-              isSaving ||
-              Boolean(row.original.callCenterCalledAt) ||
-              !canChangeCallOutcome(row.original.status)
-            }
-            checked={selectedParcelIds.has(row.original.id)}
-            onCheckedChange={(checked) => onToggleParcel(row.original.id, checked === true)}
             aria-label={`Select ${row.original.bookingCode}`}
+            checked={selectedIds.has(row.original.id)}
+            disabled={isSaving || Boolean(row.original.callCenterCalledAt)}
+            onCheckedChange={(value) => onToggleSelection(row.original.id, value === true)}
           />
         ),
       },
@@ -175,7 +144,10 @@ export function useParcelStatusColumns({
         header: 'Status',
         accessorFn: (row) => STATUS_LABELS[row.status] ?? String(row.status),
         cell: ({ row }) => {
-          const contacted = Boolean(row.original.callCenterCalledAt);
+          const { callCenterCalledAt, callCenterAttempt } = row.original;
+          const contacted = callCenterAttempt
+            ? callCenterAttempt.result === 'picked'
+            : Boolean(callCenterCalledAt);
           return (
             <div className="space-y-1">
               <Badge
@@ -184,11 +156,23 @@ export function useParcelStatusColumns({
                   contacted ? 'border-green-600 text-green-600' : 'border-amber-500 text-amber-600'
                 }
               >
-                {contacted ? 'Contacted' : 'Not Contacted'}
+                {callCenterAttempt
+                  ? CALL_RESULT_LABELS[callCenterAttempt.result]
+                  : contacted
+                    ? 'Called'
+                    : 'Not called'}
               </Badge>
               <p className="text-xs text-muted-foreground">
                 {STATUS_LABELS[row.original.status] ?? String(row.original.status)}
               </p>
+              {callCenterAttempt && !callCenterCalledAt ? (
+                <p className="text-xs text-muted-foreground">Follow-up needed</p>
+              ) : null}
+              {callCenterAttempt?.note ? (
+                <p className="max-w-xs whitespace-pre-wrap break-words text-xs">
+                  {callCenterAttempt.note}
+                </p>
+              ) : null}
             </div>
           );
         },
@@ -202,23 +186,11 @@ export function useParcelStatusColumns({
             parcel={row.original}
             isSaving={isSaving}
             onCallOutcome={onCallOutcome}
-            onMarkCalled={onMarkCalled}
-            onReturnToPickup={onReturnToPickup}
             onResendNotification={onResendNotification}
           />
         ),
       },
     ],
-    [
-      isSaving,
-      onCallOutcome,
-      onResendNotification,
-      onMarkCalled,
-      onReturnToPickup,
-      onSelectAll,
-      onToggleParcel,
-      rows,
-      selectedParcelIds,
-    ],
+    [isSaving, selectedIds, onToggleSelection, onCallOutcome, onResendNotification],
   );
 }
