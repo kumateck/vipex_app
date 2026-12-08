@@ -1,3 +1,4 @@
+import { ParcelStatus } from '@/db/schemas/enums';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
@@ -18,10 +19,15 @@ describe('call center authenticated location scope', () => {
   afterAll(async () => {
     await fixture?.cleanup();
   });
-  const request = (path: string, body?: unknown, auth = token) =>
+  const request = (
+    path: string,
+    body?: unknown,
+    auth = token,
+    method = body === undefined ? 'GET' : 'POST',
+  ) =>
     app.handle(
       new Request(`http://localhost/parcels${path}`, {
-        method: body === undefined ? 'GET' : 'POST',
+        method,
         headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
@@ -57,8 +63,12 @@ describe('call center authenticated location scope', () => {
     expect(staff).not.toContain(fixture.secondPicker);
   });
 
-  test('single and bulk assignment reject a different officer location', async () => {
+  test('assignment rejects a different office and leaves a newly arrived parcel awaiting the call', async () => {
     const parcel = await fixture.parcel();
+    await db
+      .update(parcels)
+      .set({ status: ParcelStatus.ARRIVED_AT_DESTINATION })
+      .where(eq(parcels.id, parcel.id));
     expect(
       (await request(`/${parcel.id}/assign-call-center`, { userId: fixture.newPicker })).status,
     ).toBe(400);
@@ -73,6 +83,11 @@ describe('call center authenticated location scope', () => {
     expect(
       (await request(`/${parcel.id}/assign-call-center`, { userId: fixture.oldPicker })).status,
     ).toBe(200);
+    const [assigned] = await db.select().from(parcels).where(eq(parcels.id, parcel.id));
+    expect(assigned).toMatchObject({
+      status: ParcelStatus.ARRIVED_AT_DESTINATION,
+      callCenterCalledAt: null,
+    });
   });
 
   test('mixed-location bulk assignment fails atomically and direct foreign-location assignment fails', async () => {
@@ -95,25 +110,141 @@ describe('call center authenticated location scope', () => {
 
   test('call saves and main receiver changes reject previously misassigned parcels at another location', async () => {
     const other = await fixture.parcel(fixture.otherLocationId);
-    expect((await request(`/${other.id}/call-center/contact`, { outcome: 'pickup' })).status).toBe(
-      404,
-    );
     expect(
-      (await request('/bulk-call-outcome', { parcelIds: [other.id], outcome: 'pickup' })).status,
+      (
+        await request(`/${other.id}/call-center/contact`, {
+          callResult: 'picked',
+          responseNote: 'Will collect',
+          outcome: 'pickup',
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await request('/bulk-call-outcome', {
+          parcels: [{ parcelId: other.id }],
+          confirmedSimilar: true,
+          callResult: 'picked',
+          outcome: 'pickup',
+          responseNote: 'Will collect',
+        })
+      ).status,
     ).toBe(404);
     expect(
       (
         await request(`/${other.id}/call-outcome/change-main-receiver`, {
           telephone: '0248111128',
           fullname: 'New receiver',
+          callResult: 'picked',
+          responseNote: 'Confirmed receiver',
           outcome: 'pickup',
         })
       ).status,
     ).toBe(404);
     const own = await fixture.parcel();
-    expect((await request(`/${own.id}/call-center/contact`, { outcome: 'pickup' })).status).toBe(
-      200,
-    );
+    expect(
+      (
+        await request(`/${own.id}/call-center/contact`, {
+          callResult: 'picked',
+          responseNote: 'Will collect',
+          outcome: 'pickup',
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  test('keeps missed, unavailable, and picked-up follow-ups assigned until a disposition is confirmed', async () => {
+    const parcel = await fixture.parcel();
+    const path = `/${parcel.id}/call-center/contact`;
+    const record = async (body: object, expectedStatus = 200) => {
+      const response = await request(path, body);
+      expect(response.status).toBe(expectedStatus);
+      return response.json();
+    };
+    await record({}, 400);
+    await record({ outcome: 'pickup' }, 400);
+    await record({ callResult: 'missed' }, 400);
+    const routingPatch = { status: ParcelStatus.AWAITING_PICKUP };
+    for (const body of [routingPatch, { ...routingPatch, secondReceiverId: null }]) {
+      expect((await request(`/${parcel.id}`, body, token, 'PATCH')).status).toBe(403);
+    }
+    const missed = await record({ callResult: 'missed', arrivalAction: 'send_sms' });
+    expect(missed).toMatchObject({
+      calledAt: null,
+      status: parcel.status,
+      attempt: { result: 'missed', arrivalAction: 'send_sms' },
+      notification: { sentCount: 0, failedCount: 1 },
+    });
+    expect(await ids('/call-center/assigned')).toContain(parcel.id);
+    await record({ callResult: 'unavailable' }, 409);
+    const unavailable = await record({
+      callResult: 'unavailable',
+      expectedAttemptId: missed.attempt.id,
+      arrivalAction: 'follow_up',
+    });
+    const attempt = { callResult: 'picked', expectedAttemptId: unavailable.attempt.id };
+    await record({ ...attempt, outcome: 'pickup', responseNote: '   ' }, 400);
+    await record({ ...attempt, responseNote: 'Needs more time' }, 400);
+    const followUp = await record({
+      ...attempt,
+      outcome: 'follow_up',
+      responseNote: '  Can call tomorrow  ',
+    });
+    expect(followUp).toMatchObject({
+      calledAt: null,
+      status: parcel.status,
+      attempt: { result: 'picked', note: 'Can call tomorrow' },
+    });
+    const assigned = await (await request('/call-center/assigned')).json();
+    expect(
+      assigned.data.find((row: { id: string }) => row.id === parcel.id)?.callCenterAttempt,
+    ).toEqual(followUp.attempt);
+    const ordinary = await (await request('/?assignedToCurrentUser=true')).json();
+    expect(
+      ordinary.data.find((row: { id: string }) => row.id === parcel.id)?.callCenterAttempt,
+    ).toBeUndefined();
+    const choices = await Promise.all([
+      request(path, {
+        ...attempt,
+        expectedAttemptId: followUp.attempt.id,
+        outcome: 'delivery',
+        responseNote: 'Requested home delivery',
+      }),
+      request(path, {
+        ...attempt,
+        expectedAttemptId: followUp.attempt.id,
+        outcome: 'delivery',
+        responseNote: 'Requested home delivery',
+      }),
+    ]);
+    expect(choices.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(await choices.find((response) => response.ok)!.json()).toMatchObject({
+      status: ParcelStatus.HOME_DELIVERY_REQUESTED,
+      calledAt: expect.any(String),
+      attempt: { note: 'Requested home delivery' },
+    });
+    expect(await ids('/call-center/assigned')).not.toContain(parcel.id);
+    expect(await ids('/call-center/assigned?includeSavedOutcomes=true')).toContain(parcel.id);
+    expect(
+      (await request(`/${parcel.id}/assign-call-center`, { userId: fixture.oldPicker })).status,
+    ).toBe(409);
+
+    const pickup = await fixture.parcel();
+    await db
+      .update(parcels)
+      .set({ status: ParcelStatus.ARRIVED_AT_DESTINATION })
+      .where(eq(parcels.id, pickup.id));
+    const pickupResponse = await request(`/${pickup.id}/call-center/contact`, {
+      callResult: 'picked',
+      outcome: 'pickup',
+      responseNote: 'Will collect at the office',
+    });
+    expect(pickupResponse.status).toBe(200);
+    expect(await pickupResponse.json()).toMatchObject({
+      status: ParcelStatus.AWAITING_PICKUP,
+      calledAt: expect.any(String),
+    });
+    expect(await ids('/call-center/assigned')).not.toContain(pickup.id);
   });
 
   test('branch-only users see all branch locations, including parcels and staff without a location', async () => {
@@ -134,7 +265,13 @@ describe('call center authenticated location scope', () => {
       (await request(`/${other.id}/assign-call-center`, { userId: fixture.newPicker })).status,
     ).toBe(200);
     expect(
-      (await request(`/${unlocated.id}/call-center/contact`, { outcome: 'pickup' })).status,
+      (
+        await request(`/${unlocated.id}/call-center/contact`, {
+          callResult: 'picked',
+          responseNote: 'Will collect',
+          outcome: 'pickup',
+        })
+      ).status,
     ).toBe(200);
     expect(
       (await request(`/${foreign.id}/assign-call-center`, { userId: fixture.newPicker })).status,

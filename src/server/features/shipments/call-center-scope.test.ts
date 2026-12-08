@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { callCenterParcelFilters, isParcelInCallCenterScope } from './call-center-scope';
 import { assertCallCenterContactCandidate } from './parcel-call-center-contact.service';
-import { validateBulkCallOutcomeCandidates } from './parcel-bulk-call-outcome.service';
 import { assertMainReceiverChangeCandidate } from './parcel-main-receiver-change.rules';
 import { ParcelStatus } from '@/db/schemas/enums';
 
@@ -49,19 +48,13 @@ describe('call center location hierarchy', () => {
     }
   });
 
-  test('single outcomes, bulk outcomes, and receiver changes enforce the same location', () => {
+  test('call attempts and receiver changes enforce the same location', () => {
     for (const pickupLocationId of ['anloga', null]) {
       const other = { ...parcel, pickupLocationId };
       expect(() => assertCallCenterContactCandidate(other, scope)).toThrow('not found');
-      expect(() =>
-        validateBulkCallOutcomeCandidates([parcel, other], ['parcel', 'other'], scope),
-      ).toThrow('unavailable');
       expect(() => assertMainReceiverChangeCandidate(other, scope)).toThrow('not found');
       const branchScope = { ...scope, locationId: null };
       expect(() => assertCallCenterContactCandidate(other, branchScope)).not.toThrow();
-      expect(() =>
-        validateBulkCallOutcomeCandidates([other], [other.id], branchScope),
-      ).not.toThrow();
       expect(() => assertMainReceiverChangeCandidate(other, branchScope)).not.toThrow();
     }
   });

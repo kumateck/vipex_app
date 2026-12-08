@@ -62,6 +62,17 @@ export const SMS_EVENT_DEFINITIONS = [
     smsType: 'otp',
   },
   {
+    code: 'parcel_status_call_arrival',
+    name: 'Call outcome: parcel arrived',
+    description: 'Tells the receiver their parcel has arrived after an unanswered call.',
+    dispatchAction:
+      'Dispatched when staff select Send arrival SMS on a missed or unavailable call.',
+    recipient: 'Primary receiver',
+    defaultBody:
+      '{{receiverName}}, your parcel {{trackingCode}} (booking {{bookingCode}}) has arrived at {{branch}}. Please contact the office for pickup or delivery arrangements.',
+    variables: PARCEL_STATUS_VARIABLES,
+  },
+  {
     code: 'parcel_status_call_pickup',
     name: 'Call outcome: customer pickup',
     description: 'Confirms that the parcel is ready for the customer to collect.',
@@ -145,6 +156,7 @@ export function getSmsEventDefinition(code: string): SmsEventDefinition | null {
 
 export function getParcelStatusSmsEventCode(outcome: string): SmsEventCode {
   const normalized = outcome.trim().toLowerCase();
+  if (normalized === 'arrival') return 'parcel_status_call_arrival';
   if (normalized === 'pickup') return 'parcel_status_call_pickup';
   if (normalized === 'delivery') return 'parcel_status_call_delivery';
   if (normalized === 'follow_up') return 'parcel_status_call_follow_up';

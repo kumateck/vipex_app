@@ -14,13 +14,10 @@ export type ParcelStatusTableProps = {
   includeSavedOutcomes: boolean;
   onIncludeSavedOutcomesChange: (value: boolean) => void;
   onResendNotification: (parcel: ParcelSearchRow) => void;
+  selectedIds: ReadonlySet<string>;
+  onToggleSelection: (id: string, checked: boolean) => void;
+  onOpenBulk: () => void;
   onCallOutcome: (parcel: ParcelSearchRow) => void;
-  onReturnToPickup: (parcel: ParcelSearchRow) => Promise<void>;
-  onMarkCalled: (parcel: ParcelSearchRow) => Promise<void>;
-  selectedParcelIds: Set<string>;
-  onToggleParcel: (parcelId: string, checked: boolean) => void;
-  onSelectAll: (checked: boolean) => void;
-  onBatchCallOutcome: () => void;
   meta?: PaginationMeta;
   onRequestChange: (request: PaginationRequestDto) => void;
   paymentType: PaymentType;

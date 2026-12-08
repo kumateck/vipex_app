@@ -38,6 +38,18 @@ function describePatch(patch: Record<string, unknown>) {
   return joinParts(parts);
 }
 
+function describeCallAttempt(metadata: Record<string, unknown>) {
+  const attempt = asRecord(metadata.attempt);
+  const result = text(attempt.result);
+  return joinParts([
+    result && (result === 'picked' ? 'Picked up' : humanize(result)),
+    text(metadata.outcome) && `Outcome: ${humanize(String(metadata.outcome))}`,
+    text(attempt.arrivalAction) &&
+      (attempt.arrivalAction === 'send_sms' ? 'Arrival SMS requested' : 'Keep for follow-up'),
+    text(attempt.note),
+  ]);
+}
+
 function draft(entry: AuditEntry, partial: Omit<ParcelHistoryDraft, 'id' | 'occurredAt'>, n = 0) {
   return {
     id: `audit:${entry.id}:${n}`,
@@ -144,8 +156,10 @@ export function mapAuditEntry(entry: AuditEntry): ParcelHistoryDraft[] {
           title:
             entry.action === 'PARCELS_BULK_CALL_OUTCOME'
               ? 'Call outcome recorded (bulk)'
-              : 'Customer called by call center',
-          description: text(meta.outcome) && `Outcome: ${humanize(String(meta.outcome))}`,
+              : text(asRecord(meta.attempt).result)
+                ? 'Call attempt recorded'
+                : 'Customer called by call center',
+          description: describeCallAttempt(meta),
         }),
       ];
     case 'PARCELS_BULK_RECEIVED':
@@ -188,7 +202,10 @@ export function mapAuditEntry(entry: AuditEntry): ParcelHistoryDraft[] {
         draft(entry, {
           category: 'edit',
           title: 'Main receiver changed',
-          description: text(meta.telephone) && `New telephone: ${meta.telephone}`,
+          description: joinParts([
+            text(meta.telephone) && `New telephone: ${meta.telephone}`,
+            describeCallAttempt(meta),
+          ]),
         }),
       ];
     case 'PARCEL_SOFT_DELETED':

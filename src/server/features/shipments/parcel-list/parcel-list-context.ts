@@ -217,6 +217,17 @@ export function createParcelListContext(p: ListParcelsParams) {
   }
   return {
     whereParts,
+    callCenterAttempt:
+      p.includeCallCenterAttempt && p.assignedToUserId
+        ? sql<typeof parcels.$inferSelect.callCenterAttempt>`case when
+          ${and(
+            eq(parcels.callCenterAssignedToUserId, p.assignedToUserId),
+            p.companyId ? eq(parcels.companyId, p.companyId) : undefined,
+            p.destinationId ? eq(parcels.destinationId, p.destinationId) : undefined,
+            p.locationId ? eq(parcels.pickupLocationId, p.locationId) : undefined,
+            eq(parcels.isDeleted, false),
+          )} then ${parcels.callCenterAttempt} end`
+        : undefined,
     s,
     r,
     sr,

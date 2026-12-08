@@ -10,6 +10,7 @@ const OUTCOME_LABELS = {
   pickup: 'Customer will come (Awaiting Pickup)',
   delivery: 'Customer wants delivery',
   follow_up: 'Customer will get back',
+  arrival: 'Parcel arrival SMS',
 };
 
 export function ParcelCallNotificationResendContent({
@@ -35,15 +36,17 @@ export function ParcelCallNotificationResendContent({
             The saved outcome and receiver details stay unchanged.
           </p>
         </div>
-        <ParcelCallNotificationFields
-          idPrefix="resend-call"
-          sendSms={sendSms}
-          onSendSmsChange={onSendSmsChange}
-          sendEmail={sendEmail}
-          onSendEmailChange={onSendEmailChange}
-          disabled={isSending}
-        />
-        {parcel?.secondReceiverId ? (
+        {outcome !== 'arrival' ? (
+          <ParcelCallNotificationFields
+            idPrefix="resend-call"
+            sendSms={sendSms}
+            onSendSmsChange={onSendSmsChange}
+            sendEmail={sendEmail}
+            onSendEmailChange={onSendEmailChange}
+            disabled={isSending}
+          />
+        ) : null}
+        {outcome !== 'arrival' && parcel?.secondReceiverId ? (
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="resend-call-second-receiver">
               Also notify the saved second receiver
@@ -65,7 +68,11 @@ export function ParcelCallNotificationResendContent({
           onClick={() => void onResend()}
           disabled={isSending || !outcome || (!sendSms && !sendEmail)}
         >
-          {isSending ? 'Sending…' : 'Resend Notification'}
+          {isSending
+            ? 'Sending…'
+            : outcome === 'arrival'
+              ? 'Send arrival SMS'
+              : 'Resend Notification'}
         </Button>
       </DialogFooter>
     </>

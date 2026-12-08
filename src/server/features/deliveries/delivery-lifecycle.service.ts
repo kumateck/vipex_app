@@ -83,20 +83,6 @@ export async function markOfficePickupCompleteSvc(input: {
   return { id: updated.id };
 }
 
-export async function doorToDoorCallSvc(input: { parcelId: string; userId: string }) {
-  const delivery = await getDeliveryByParcelRepo(input.parcelId);
-  if (!delivery) throw NotFound('Delivery not found');
-  if (delivery.mode !== DeliveryMode.DOORSTEP) throw Conflict('Not a DOORSTEP delivery');
-  await assertNoOpenParcelReconciliationCaseForDelivery(input.parcelId);
-  const updated = await updateDeliveryRepo(delivery.id, {
-    receiverCalledConfirmedBy: input.userId,
-    receiverCalledConfirmedAt: new Date(),
-    status: 'CALLED',
-  });
-  if (!updated) throw NotFound('Delivery not found');
-  return { id: updated.id };
-}
-
 export async function doorToDoorAssignSvc(input: { parcelId: string; riderUserId: string }) {
   const delivery = await getDeliveryByParcelRepo(input.parcelId);
   if (!delivery) throw NotFound('Delivery not found');

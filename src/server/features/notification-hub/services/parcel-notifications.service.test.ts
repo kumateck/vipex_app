@@ -99,14 +99,53 @@ describe('call outcome notification failure details', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  test('arrival SMS uses the main receiver’s alternate telephone and reports a missing number', async () => {
+    const send = spyOn(sms, 'dispatchSmsEventSvc').mockResolvedValue({ status: 'sent' });
+    restorations.push(() => send.mockRestore());
+    const getParcel = spyOn(repository, 'getParcelRecipientsRepo');
+    getParcel.mockResolvedValueOnce({
+      ...parcel,
+      primary: { ...parcel.primary, phone: ' ', phone2: '0245550100' },
+    });
+    const arrival = { ...input, outcome: 'arrival' };
+    expect(await sendParcelStatusNotificationSvc(arrival)).toMatchObject({ sentCount: 1 });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventCode: 'parcel_status_call_arrival',
+        phone: '0245550100',
+        recipientType: 'receiver',
+      }),
+    );
+
+    getParcel.mockResolvedValueOnce({
+      ...parcel,
+      primary: { ...parcel.primary, phone: ' ', phone2: null },
+    });
+    expect(await sendParcelStatusNotificationSvc(arrival)).toMatchObject({
+      sentCount: 0,
+      failedCount: 1,
+      failures: [
+        { channel: 'sms', recipientType: 'receiver', message: 'Receiver telephone is missing' },
+      ],
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   test('returns no failures on successful sends', async () => {
     const send = spyOn(sms, 'dispatchSmsEventSvc').mockResolvedValue({ status: 'sent' });
     restorations.push(() => send.mockRestore());
-    expect(await sendParcelStatusNotificationSvc(input)).toMatchObject({
+    expect(
+      await sendParcelStatusNotificationSvc({ ...input, attemptId: 'saved-attempt' }),
+    ).toMatchObject({
       sentCount: 1,
       failedCount: 0,
       failures: [],
     });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadataJson: expect.objectContaining({ callAttemptId: 'saved-attempt' }),
+      }),
+    );
   });
 
   test('returns email failure and dispatch-creation failure details', async () => {

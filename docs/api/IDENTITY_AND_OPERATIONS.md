@@ -321,8 +321,9 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
 - `GET /shipments/parcels/call-center/assigned`: require `CanReadCallCenterParcelStatus` and return
   uncalled parcels in the same statuses as `/call-center`, assigned to the authenticated user
   at their company, destination branch, and assigned location (or all branch locations when
-  the user has no location). Callers can provide pagination and search only; they cannot broaden
-  identity scope. Missing company/branch context returns 403. The general parcel search with
+  the user has no location). The response includes the latest call attempt. Callers can provide
+  pagination, search, a payment type, and `includeSavedOutcomes=true` for closed calls.
+  Missing company/branch context returns 403. The general parcel search with
   `assignedToCurrentUser=true` enforces the same identity/location hierarchy, including when
   listing saved outcomes, and overrides supplied company/destination/location filters.
 - `GET /shipments/parcels/assignment-staff`: active officers at the authenticated company and
@@ -436,30 +437,17 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   Parcel to Customer for home delivery (and restore the delivery record to rider handover).
   Payments remain recorded. Reject missing/out-of-scope, already reversed, or inconsistent
   delivery records. Response contains the parcel ID and restored status. The action is audited.
-- `POST /shipments/parcels/bulk-call-outcome`: save one call outcome for 1–100 unique parcels assigned
-  to the authenticated call agent in their company and destination branch, restricted to their
-  assigned pickup location when present. Single contact saves, legacy call-outcome PATCH requests,
-  and main-receiver changes apply the same location check. The body contains
-  `parcelIds` and `outcome` (`follow_up`, `pickup`, or `delivery`). The server validates every parcel,
-  then updates them together in one transaction. Missing, deleted, reassigned, out-of-scope,
-  ineligible, or concurrently changed parcels reject the batch without partial updates. This endpoint
-  itself sends no SMS or email. When **Send SMS** is checked in the web bulk form, the client follows
-  a successful batch with `POST /notification-hub/events/parcel-status-call` per returned parcel ID,
-  using the saved `outcome`, `sendSms: true`, `sendEmail: false`, and `includeSecondReceiver: false`.
-  Notification requests run with a maximum concurrency of four, retain the existing module and
-  permission gates, and return individual sent/failed counts. A notification failure leaves the
-  saved outcomes intact and is not retried automatically. Each parcel is marked called, so it
-  leaves the assigned call queue. The response
-  returns `parcelIds`, `updatedCount`, and the resulting `status`. Both `follow_up` and
-  `pickup` result in Awaiting Pickup; `delivery` results in Home Delivery Requested.
-- `POST /shipments/parcels/:id/call-center/contact`: requires `CanReadCallCenterParcelStatus` and
-  the assigned caller in the destination branch. Empty body marks a parcel called without changing
-  status. Optional `outcome` (`follow_up`, `pickup`, `delivery`) changes an eligible outcome and
-  records the call; optional `secondReceiverId` updates the second receiver with that outcome.
-  The `follow_up` outcome retains Awaiting Pickup and sets `callCenterCalledAt`; it does not
-  persist Customer Contacted as the parcel status.
-  Reject called, delivered, deleted, reassigned, or out-of-branch parcels. Outcome changes are
-  rejected after address collection or dispatch, though a call can still be recorded.
+- `POST /shipments/parcels/bulk-call-outcome` requires the same result and next action as a single
+  call, explicit confirmation of matching outcomes, and up to 100 unique assigned parcels.
+  It saves all records atomically and sends only notification channels explicitly selected.
+- `POST /shipments/parcels/:id/call-center/contact` requires the assigned caller’s
+  `CanReadCallCenterParcelStatus` permission and destination scope. Record `missed`,
+  `unavailable`, or `picked` using `callResult`. A picked-up call requires a response note
+  and an explicit pickup, delivery, or follow-up choice before address collection. Missed,
+  unavailable and follow-up calls retain the parcel in the assigned queue with the same status.
+  Missed and unavailable require an explicit SMS-and-follow-up or follow-up-only action.
+  Clients pass the latest `expectedAttemptId` to prevent concurrent overwrite. See the
+  [call-center endpoint contract](../API.md#call-center-contact-and-notifications).
 - `POST /shipments/parcels/:id/shelf-picker/request-delivery`: requires
   `CanUpdateParcelShelfPicker` and an Awaiting Pickup parcel in the caller's company and
   destination branch. Atomically sets Home Delivery Requested and ends an active pickup queue
@@ -507,7 +495,7 @@ The server owns charge validation, payment component allocation, cashier-session
 
 Mobile call-center and supervisor operations reuse:
 
-- `POST /deliveries/dd/:parcelId/call`
+- `POST /deliveries/dd/:parcelId/call` is retired. Record the result in the assigned call queue.
 - `POST /deliveries/dd/:parcelId/address-collected`
 - `GET /deliveries/dd/change-requests/pending`
 - `POST /deliveries/dd/change-requests/:deliveryId/decision`
