@@ -22,7 +22,10 @@ const senderReturnsApi = api.injectEndpoints({
     getSenderReturnReceipt: builder.query<SenderReturnReceipt, string>({
       query: (id) => `/shipments/parcels/${id}/sender-return-receipt`,
     }),
-    receiveSenderReturn: builder.mutation<{ id: string }, { id: string; returnTag: string }>({
+    receiveSenderReturn: builder.mutation<
+      { id: string; alreadyReceived: boolean },
+      { id: string; returnTag: string; additionalReturnChargePsw?: number }
+    >({
       query: ({ id, ...body }) => ({
         url: `/shipments/parcels/${id}/receive-at-source`,
         method: 'POST',

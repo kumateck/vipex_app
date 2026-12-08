@@ -43,13 +43,20 @@ describe('return to the original sender', () => {
     actorId: fixture.actor,
   });
   test.each([
-    { paidPsw: 1000, principalPsw: 0, returnFeePsw: 0, view: 'pickup' },
-    { paidPsw: 1000, principalPsw: 0, returnFeePsw: 500, view: 'cashier' },
-    { paidPsw: 0, principalPsw: 1000, returnFeePsw: 0, view: 'cashier' },
-    { paidPsw: 400, principalPsw: 600, returnFeePsw: 500, view: 'cashier' },
+    { paidPsw: 1000, principalPsw: 0, initialChargePsw: 0, addedChargePsw: 0, view: 'pickup' },
+    { paidPsw: 1000, principalPsw: 0, initialChargePsw: 0, addedChargePsw: 500, view: 'cashier' },
+    { paidPsw: 0, principalPsw: 1000, initialChargePsw: 0, addedChargePsw: 0, view: 'cashier' },
+    {
+      paidPsw: 400,
+      principalPsw: 600,
+      initialChargePsw: 500,
+      addedChargePsw: 325,
+      view: 'cashier',
+    },
   ] as const)(
     'completes the %j return on the original record',
-    async ({ paidPsw, principalPsw, returnFeePsw, view }) => {
+    async ({ paidPsw, principalPsw, initialChargePsw, addedChargePsw, view }) => {
+      const returnFeePsw = initialChargePsw + addedChargePsw;
       const parcel = await fixture.parcel(undefined, {
         status: ParcelStatus.ARRIVED_AT_DESTINATION,
         destinationId,
@@ -80,7 +87,7 @@ describe('return to the original sender', () => {
         branchId: destinationId,
         actorUserId: actor.actorId,
         reason: 'Original sender requested the return',
-        returnChargeCedis: returnFeePsw / 100,
+        returnChargeCedis: initialChargePsw / 100,
       });
       await expect(
         updateParcelSvc(parcel.id, { status: ParcelStatus.RETURNED_TO_SENDER }, actor.actorId),
@@ -98,18 +105,37 @@ describe('return to the original sender', () => {
       await expect(
         receiveSenderReturn({ ...actor, branchId: destinationId }, parcel.id, returned.returnTag),
       ).rejects.toMatchObject({ status: 404 });
-      await expect(receiveSenderReturn(actor, parcel.id, 'RT-WRONG')).rejects.toMatchObject({
+      await expect(
+        receiveSenderReturn(actor, parcel.id, 'RT-WRONG', addedChargePsw),
+      ).rejects.toMatchObject({
         status: 400,
       });
       const query = (view: SenderReturnView) =>
         listSenderReturns({ ...actor, view, page: 1, search: parcel.bookingCode });
       expect((await query('incoming')).data).toHaveLength(1);
-      await expect(
-        receiveSenderReturn(actor, parcel.id, returned.returnTag),
-      ).resolves.toMatchObject({ alreadyReceived: false });
-      await expect(
-        receiveSenderReturn(actor, parcel.id, returned.returnTag),
-      ).resolves.toMatchObject({ alreadyReceived: true });
+      const arrivals = await Promise.all([
+        receiveSenderReturn(actor, parcel.id, returned.returnTag, addedChargePsw || undefined),
+        receiveSenderReturn(actor, parcel.id, returned.returnTag, addedChargePsw || undefined),
+      ]);
+      expect(arrivals.map(({ alreadyReceived }) => alreadyReceived).sort()).toEqual([false, true]);
+      const receiptAudit = await db
+        .select({ metadata: auditLogs.metadata })
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.entityId, parcel.id),
+            eq(auditLogs.action, 'PARCEL_RETURN_RECEIVED_AT_SOURCE'),
+          ),
+        );
+      expect(receiptAudit).toMatchObject([
+        {
+          metadata: {
+            previousReturnChargePsw: initialChargePsw,
+            additionalReturnChargePsw: addedChargePsw,
+            returnFeePsw,
+          },
+        },
+      ]);
       expect((await query('incoming')).data).toHaveLength(0);
       expect((await query('received')).data).toHaveLength(1);
       expect((await query(view)).data).toMatchObject([

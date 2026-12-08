@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { MAX_HANDOVER_SIGNATURE_LENGTH } from '@/shared/shipments/handover-signature';
-import type { SenderReturnView } from '@/shared/shipments/sender-return';
+import { MAX_RETURN_CHARGE_PSW, type SenderReturnView } from '@/shared/shipments/sender-return';
 import {
   authPlugin,
   requireAnyPermissions,
@@ -67,11 +67,29 @@ export const senderReturnRoutes = new Elysia({ name: 'parcel-sender-returns' })
   )
   .post(
     '/:id/receive-at-source',
-    ({ params, body, user }) =>
-      receiveSenderReturn(scope(user!, 'incoming'), params.id, body.returnTag),
+    ({ params, body, user }) => {
+      const returnScope = scope(user!, 'incoming');
+      if (
+        body.additionalReturnChargePsw &&
+        !user!.permissions?.includes(PermissionKeys.CanUpdateParcels)
+      ) {
+        throw Forbidden('Updating parcels is required to add a return charge');
+      }
+      return receiveSenderReturn(
+        returnScope,
+        params.id,
+        body.returnTag,
+        body.additionalReturnChargePsw,
+      );
+    },
     {
       params: t.Object({ id: UUID }),
-      body: t.Object({ returnTag: t.String({ minLength: 4, maxLength: 64 }) }),
+      body: t.Object({
+        returnTag: t.String({ minLength: 4, maxLength: 64 }),
+        additionalReturnChargePsw: t.Optional(
+          t.Integer({ minimum: 0, maximum: MAX_RETURN_CHARGE_PSW }),
+        ),
+      }),
       beforeHandle: [
         requireAuth(),
         requireAnyPermissions(
