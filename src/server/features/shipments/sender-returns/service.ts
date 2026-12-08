@@ -2,7 +2,9 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, customers, parcelReturnHandovers, parcels, ParcelStatus } from '@/db/schemas';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
+import { isChargeExemptCustomerType } from '@/shared/customers/customer-types';
 import { isHandoverSignature } from '@/shared/shipments/handover-signature';
+import { MAX_RETURN_CHARGE_PSW } from '@/shared/shipments/sender-return';
 import type { DbExecutor } from '../parcel-repositories/parcel-repository.types';
 import { getOpenReconciliationCaseBlockingDeliveryRepo } from '../parcel-reconciliation-cases.repository';
 import { collectSenderReturnPayment, getSenderReturnPrincipal } from './collection-payment';
@@ -33,19 +35,38 @@ async function lockReturn(scope: Scope, parcelId: string, tx: DbExecutor) {
   return parcel;
 }
 
-export function receiveSenderReturn(scope: Scope, parcelId: string, returnTag: string) {
+export function receiveSenderReturn(
+  scope: Scope,
+  parcelId: string,
+  returnTag: string,
+  additionalReturnChargePsw = 0,
+) {
   return db.transaction(async (tx) => {
     const parcel = await lockReturn(scope, parcelId, tx);
     if (parcel.returnTag !== returnTag.trim().toUpperCase())
       throw BadRequest('Scan or enter this parcel’s return tag');
     if (parcel.status !== ParcelStatus.RETURN_TO_SOURCE)
       throw Conflict('This return was already delivered to the sender');
+    if (!Number.isInteger(additionalReturnChargePsw) || additionalReturnChargePsw < 0)
+      throw BadRequest('Enter a valid additional return charge');
     const [arrival] = await tx
       .insert(parcelReturnHandovers)
       .values({ parcelId, arrivedBy: scope.actorId })
       .onConflictDoNothing()
       .returning({ arrivedAt: parcelReturnHandovers.arrivedAt });
     if (!arrival) return { id: parcelId, alreadyReceived: true };
+
+    const returnFeePsw = parcel.returnChargePsw + additionalReturnChargePsw;
+    if (additionalReturnChargePsw > 0) {
+      if (isChargeExemptCustomerType(parcel.chargeExemptCustomerType))
+        throw BadRequest('This parcel is exempt from return charges');
+      if (returnFeePsw > MAX_RETURN_CHARGE_PSW)
+        throw BadRequest('The total return charge cannot exceed GHS 99,999,999.99');
+      await tx
+        .update(parcels)
+        .set({ returnChargePsw: returnFeePsw, updatedAt: new Date() })
+        .where(eq(parcels.id, parcelId));
+    }
     await tx.insert(auditLogs).values({
       companyId: scope.companyId,
       actorUserId: scope.actorId,
@@ -53,7 +74,13 @@ export function receiveSenderReturn(scope: Scope, parcelId: string, returnTag: s
       entityId: parcelId,
       action: 'PARCEL_RETURN_RECEIVED_AT_SOURCE',
       message: 'Returned parcel received at its source branch',
-      metadata: { sourceId: scope.branchId, returnTag: parcel.returnTag },
+      metadata: {
+        sourceId: scope.branchId,
+        returnTag: parcel.returnTag,
+        previousReturnChargePsw: parcel.returnChargePsw,
+        additionalReturnChargePsw,
+        returnFeePsw,
+      },
     });
     return { id: parcelId, alreadyReceived: false };
   });

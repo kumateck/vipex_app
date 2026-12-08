@@ -20,7 +20,8 @@ The web and desktop Returns to Source queue requires `CanReadParcelReceivingModu
 `CanReadParcels`. The `incoming`, `received` and `history` views of
 `GET /v1/shipments/parcels/sender-returns` use those same grants. The
 `POST /v1/shipments/parcels/:id/receive-at-source` action also requires
-`CanReadParcelIncoming` or `CanReadParcelScan`.
+`CanReadParcelIncoming` or `CanReadParcelScan`. Adding a positive return charge during arrival
+also requires `CanUpdateParcels`.
 
 The `pickup` view and its `POST /v1/shipments/parcels/:id/deliver-to-sender` action require
 `CanCompleteOfficePickup`. The `cashier` view and confirmation require

@@ -12,6 +12,7 @@ import {
   PaymentMethod,
 } from '@/db/schemas';
 import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
+import { isChargeExemptCustomerType } from '@/shared/customers/customer-types';
 import { buildPaginationMeta } from '@/server/utils/pagination';
 
 export const paidPrincipal = sql<number>`coalesce((
@@ -82,6 +83,7 @@ export async function listSenderReturns(input: {
         deliveredAt: parcelReturnHandovers.deliveredAt,
         principalPsw: outstandingPrincipal.mapWith(Number),
         returnFeePsw: parcels.returnChargePsw,
+        chargeExemptCustomerType: parcels.chargeExemptCustomerType,
       })
       .from(parcels)
       .innerJoin(customers, eq(customers.id, parcels.senderId))
@@ -102,8 +104,9 @@ export async function listSenderReturns(input: {
       .leftJoin(parcelReturnHandovers, eq(parcelReturnHandovers.parcelId, parcels.id))
       .where(scope),
   ]);
-  const data: SenderReturnRow[] = rows.map((row) => ({
+  const data: SenderReturnRow[] = rows.map(({ chargeExemptCustomerType, ...row }) => ({
     ...row,
+    isReturnChargeExempt: isChargeExemptCustomerType(chargeExemptCustomerType),
     returnTag: row.returnTag!,
     arrivedAt: row.arrivedAt?.toISOString() ?? null,
     deliveredAt: row.deliveredAt?.toISOString() ?? null,

@@ -13,6 +13,7 @@ import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sende
 import { useSenderReturns } from '../../hooks/use-sender-returns';
 import { SenderReturnReceiptDialog } from '../../dialogs/sender-return-receipt-dialog';
 import { SenderReturnDialog } from '../../dialogs/sender-return-dialog';
+import { ReceiveSenderReturnDialog } from '../../dialogs/receive-sender-return-dialog';
 
 const actionLabel = {
   incoming: 'Receive at Source',
@@ -31,11 +32,13 @@ const ghanaTime = new Intl.DateTimeFormat('en-GH', {
 export function SenderReturnsPanel({
   view,
   allowAction = true,
+  canAddReturnCharge = false,
   initialSearch = '',
   rowActions,
 }: {
   view: SenderReturnView;
   allowAction?: boolean;
+  canAddReturnCharge?: boolean;
   initialSearch?: string;
   rowActions?: (row: SenderReturnRow) => ReactNode;
 }) {
@@ -179,14 +182,25 @@ export function SenderReturnsPanel({
         />
       ) : null}
       {list.selected ? (
-        <SenderReturnDialog
-          key={list.selected.id}
-          row={list.selected}
-          view={view}
-          busy={list.busy}
-          onClose={() => list.setSelected(null)}
-          onSubmit={list.submit}
-        />
+        view === 'incoming' ? (
+          <ReceiveSenderReturnDialog
+            key={list.selected.id}
+            row={list.selected}
+            canAddReturnCharge={canAddReturnCharge}
+            busy={list.busy}
+            onClose={() => list.setSelected(null)}
+            onSubmit={list.submit}
+          />
+        ) : (
+          <SenderReturnDialog
+            key={list.selected.id}
+            row={list.selected}
+            charged={view === 'cashier'}
+            busy={list.busy}
+            onClose={() => list.setSelected(null)}
+            onSubmit={list.submit}
+          />
+        )
       ) : null}
     </div>
   );
