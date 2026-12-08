@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from 'sonner';
 import { getErrorMessage, getResponseError } from '@/lib/TheAduseiErrorResponse';
-import type { PaginationMeta } from '@/server/types/pagination.types';
-import type { ParcelRow, StaffOption } from './call-center-assignment-types';
+import type { ParcelRow } from './call-center-assignment-types';
+import {
+  useListCallCenterAssignmentParcelsQuery,
+  useListCallCenterAssignmentStaffQuery,
+} from './services';
 
-type ParcelListResponse = { data: ParcelRow[]; meta: PaginationMeta };
-
+const EMPTY_ROWS: ParcelRow[] = [];
 type TableQuery = {
   page?: number;
   pageSize?: number;
@@ -18,7 +20,7 @@ export function useCallCenterAssignmentWorkflow() {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [query, setQuery] = useState<TableQuery>({ page: 1, pageSize: 20 });
-  const [searchInput, setSearchInput] = useState('');
+  const [senderPaid, setSenderPaid] = useState(true);
   const [selectedParcel, setSelectedParcel] = useState<ParcelRow | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -26,59 +28,43 @@ export function useCallCenterAssignmentWorkflow() {
   const companyId = user?.company?.id || '';
   const branchId = user?.branch?.id || '';
   const locationId = user?.location?.id ?? user?.locationId ?? null;
-  const userId = user?.id || '';
-  const [listData, setListData] = useState<ParcelListResponse>({
-    data: [],
-    meta: {
-      totalRecords: 0,
-      totalPages: 0,
-      page: 1,
-      pageSize: 20,
-      hasNextPage: false,
-      hasPreviousPage: false,
-    },
-  });
-  const [staffOptions, setStaffOptions] = useState<StaffOption[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const fetchData = useCallback(async () => {
-    if (!companyId || !branchId) return;
-    setIsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(query.page ?? 1),
-        pageSize: String(query.pageSize ?? 20),
-        ...(searchInput && { search: searchInput }),
-      });
-      const [parcelsRes, staffRes] = await Promise.all([
-        fetch(`/v1/shipments/parcels/call-center?${params}`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }),
-        fetch('/v1/shipments/parcels/assignment-staff', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }),
-      ]);
-      if (!parcelsRes.ok) {
-        throw await getResponseError(parcelsRes, 'Failed to fetch parcels');
-      }
-      if (!staffRes.ok) {
-        throw await getResponseError(staffRes, 'Failed to fetch call center staff');
-      }
-      setListData(await parcelsRes.json());
-      setStaffOptions(await staffRes.json());
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to fetch call center data'));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [accessToken, branchId, companyId, query.page, query.pageSize, searchInput]);
-  useEffect(() => {
-    void fetchData();
-  }, [fetchData, locationId]);
+  const scope = { companyId, branchId, locationId };
+  const skip = !companyId || !branchId;
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 20;
+  const parcelsQuery = useListCallCenterAssignmentParcelsQuery(
+    { ...scope, page, pageSize, search: query.search || undefined, senderPaid },
+    { skip, refetchOnMountOrArgChange: true },
+  );
+  const { currentData: staffOptions, error: staffError } = useListCallCenterAssignmentStaffQuery(
+    scope,
+    { skip },
+  );
+  const parcelsError = parcelsQuery.error;
 
-  const listQuery = { data: listData, isLoading, isFetching: isLoading, refetch: fetchData };
+  useEffect(() => {
+    if (parcelsError) toast.error(getErrorMessage(parcelsError, 'Failed to fetch parcels'));
+  }, [parcelsError]);
+
+  useEffect(() => {
+    if (staffError) toast.error(getErrorMessage(staffError, 'Failed to fetch call center staff'));
+  }, [staffError]);
+
+  const changePaymentTab = (next: boolean) => {
+    setQuery((prev) => ({ ...prev, page: 1 }));
+    setSenderPaid(next);
+  };
+  const rows = parcelsQuery.currentData?.data ?? EMPTY_ROWS;
+  const meta = parcelsQuery.currentData?.meta ?? {
+    page,
+    pageSize,
+    totalRecords: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: page > 1,
+  };
 
   const handleSearchSubmit = (value: string) => {
-    setSearchInput(value);
     setQuery((prev) => ({ ...prev, page: 1, search: value }));
   };
 
@@ -99,7 +85,7 @@ export function useCallCenterAssignmentWorkflow() {
 
       setSelectedParcel(null);
       setSelectedStaffId('');
-      await listQuery.refetch();
+      await parcelsQuery.refetch();
       toast.success('Parcel assigned successfully');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to assign parcel'));
@@ -110,19 +96,14 @@ export function useCallCenterAssignmentWorkflow() {
   };
 
   return {
-    context: {
-      companyId,
-      branchId,
-      userId,
-      isReceiverOtpRequired: false,
-    },
     table: {
-      query,
       setQuery,
-      searchInput,
-      setSearchInput,
-      rows: listData.data,
-      listQuery,
+      rows,
+      meta,
+      isLoading: parcelsQuery.isFetching && !parcelsQuery.currentData,
+      senderPaid,
+      changePaymentTab,
+      refetch: parcelsQuery.refetch,
       openAssignDialog: (parcel: ParcelRow) => {
         setSelectedParcel(parcel);
         setSelectedStaffId(parcel.callCenterAssignedToUserId || '');
@@ -134,7 +115,7 @@ export function useCallCenterAssignmentWorkflow() {
       setSelectedParcel,
       selectedStaffId,
       setSelectedStaffId,
-      staffOptions,
+      staffOptions: staffOptions ?? [],
       isSaving,
       handleAssignParcel,
     },

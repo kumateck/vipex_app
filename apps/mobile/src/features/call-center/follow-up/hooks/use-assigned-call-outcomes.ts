@@ -1,11 +1,21 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { notifyError, notifySuccess, notifyWarning } from '@mobile/lib/notify';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
-import { listAssignedCallParcels, markAssignedParcelCalled, saveCallOutcome } from '../services';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import {
+  listAssignedCallParcels,
+  resendArrivalSms,
+  saveBulkCallOutcome,
+  saveCallOutcome,
+} from '../services';
+import {
+  canChangeCallDisposition,
+  type ArrivalAction,
+  type CallResult,
+  MAX_BULK_CALLS,
+} from '@/shared/shipments/call-center-attempt';
 import type { ContactOutcome } from '../types';
 import { getDialUrl, normalizePhone, validateSecondReceiver } from '../utils';
 
@@ -15,49 +25,95 @@ export function useAssignedCallOutcomes(enabled: boolean) {
   const [submittedSearch, setSubmittedSearch] = useState('');
   const [parcels, setParcels] = useState<ParcelSearchRow[]>([]);
   const [selected, setSelected] = useState<ParcelSearchRow | null>(null);
-  const [outcome, setOutcome] = useState<ContactOutcome>('follow_up');
+  const [outcome, setOutcome] = useState<ContactOutcome | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [bulkRows, setBulkRows] = useState<ParcelSearchRow[]>([]);
+  const [confirmedSimilar, setConfirmedSimilar] = useState(false);
+  const [callResult, setCallResult] = useState<CallResult | null>(null);
+  const [responseNote, setResponseNote] = useState('');
+  const [arrivalAction, setArrivalAction] = useState<ArrivalAction | null>(null);
+  const [includeSavedOutcomes, setIncludeSavedOutcomes] = useState(false);
   const [useSecondReceiver, setUseSecondReceiver] = useState(false);
   const [secondReceiverName, setSecondReceiverName] = useState('');
   const [secondReceiverPhone, setSecondReceiverPhone] = useState('');
-  const [sendSms, setSendSms] = useState(true);
+  const [sendSms, setSendSms] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const queueRequest = useRef(0);
+  const canSetDisposition = selected !== null && canChangeCallDisposition(selected.status);
+  const mixedRouting = bulkRows.some(
+    (parcel) => canChangeCallDisposition(parcel.status) !== canSetDisposition,
+  );
+  const formComplete =
+    callResult === 'picked'
+      ? Boolean(responseNote.trim() && outcome)
+      : Boolean(callResult && arrivalAction);
+
+  const canSave = formComplete && (!bulkRows.length || (confirmedSimilar && !mixedRouting));
 
   const load = useCallback(async () => {
     if (!enabled) return;
+    const request = ++queueRequest.current;
     setLoading(true);
     try {
-      const result = await withAuth((token) => listAssignedCallParcels(token, submittedSearch));
-      setParcels(result.data);
+      const result = await withAuth((token) =>
+        listAssignedCallParcels(token, submittedSearch, includeSavedOutcomes),
+      );
+      if (request === queueRequest.current) setParcels(result.data);
     } catch (error) {
-      notifyError('Assigned calls unavailable', getMobileErrorMessage(error, '') || 'Try again.');
+      if (request === queueRequest.current) {
+        notifyError('Assigned calls unavailable', getMobileErrorMessage(error, '') || 'Try again.');
+      }
     } finally {
-      setLoading(false);
+      if (request === queueRequest.current) setLoading(false);
     }
-  }, [enabled, submittedSearch, withAuth]);
+  }, [enabled, submittedSearch, includeSavedOutcomes, withAuth]);
 
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    void load();
+    return () => {
+      queueRequest.current += 1;
+    };
+  }, [load]);
 
   const openOutcome = useCallback((parcel: ParcelSearchRow) => {
     setSelected(parcel);
-    setOutcome(
-      parcel.status === ParcelStatus.HOME_DELIVERY_REQUESTED
-        ? 'delivery'
-        : parcel.status === ParcelStatus.AWAITING_PICKUP
-          ? 'pickup'
-          : 'follow_up',
-    );
+    setBulkRows([]);
+    setConfirmedSimilar(false);
+    setOutcome(null);
+    setCallResult(null);
+    setResponseNote('');
+    setArrivalAction(null);
     setUseSecondReceiver(false);
     setSecondReceiverName('');
     setSecondReceiverPhone('');
-    setSendSms(true);
+    setSendSms(false);
     setSendEmail(false);
   }, []);
 
+  function toggleSelection(id: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < MAX_BULK_CALLS) next.add(id);
+      return next;
+    });
+  }
+
+  function openBulk() {
+    const entries = parcels.filter(
+      (parcel) => selectedIds.has(parcel.id) && !parcel.callCenterCalledAt,
+    );
+    if (!entries.length) return;
+    openOutcome(entries[0]!);
+    setBulkRows(entries);
+  }
+
   const closeOutcome = useCallback(() => {
-    if (!saving) setSelected(null);
-  }, [saving]);
+    if (!pending.current) setSelected(null);
+  }, []);
 
   const callPhone = useCallback(async (phone: string | null | undefined) => {
     const dialUrl = phone ? getDialUrl(phone) : null;
@@ -74,82 +130,111 @@ export function useAssignedCallOutcomes(enabled: boolean) {
     [callPhone, selected?.receiverPhone],
   );
 
-  const saveOutcome = useCallback(async () => {
-    if (!selected) return;
+  async function saveOutcome() {
+    if (!selected || !callResult || !canSave || pending.current) return;
+    const disposition = callResult === 'picked' ? (outcome ?? undefined) : undefined;
+    const useAlternate = !bulkRows.length && disposition === 'pickup' && useSecondReceiver;
     const validation = validateSecondReceiver(
-      outcome === 'pickup' && useSecondReceiver,
+      useAlternate,
       secondReceiverName,
       secondReceiverPhone,
     );
     if (validation) return notifyError('Check second receiver', validation);
 
+    pending.current = true;
     setSaving(true);
     try {
-      const result = await withAuth((token) =>
-        saveCallOutcome(token, {
-          parcelId: selected.id,
-          outcome,
-          sendSms,
-          sendEmail,
-          existingSecondReceiverId: selected.secondReceiverId ?? null,
-          secondReceiver:
-            outcome === 'pickup' && useSecondReceiver
+      const call = {
+        callResult,
+        arrivalAction: callResult === 'picked' ? undefined : (arrivalAction ?? undefined),
+        responseNote: callResult === 'picked' ? responseNote.trim() : undefined,
+        outcome: disposition,
+        sendSms: callResult === 'picked' && canSetDisposition && sendSms,
+        sendEmail: callResult === 'picked' && canSetDisposition && sendEmail,
+      };
+      if (bulkRows.length) {
+        const result = await withAuth((token) =>
+          saveBulkCallOutcome(token, {
+            ...call,
+            confirmedSimilar: true,
+            parcels: bulkRows.map((parcel) => ({
+              parcelId: parcel.id,
+              expectedAttemptId: parcel.callCenterAttempt?.id,
+            })),
+          }),
+        );
+        const { sentCount, failedCount, skippedCount } = result.notifications;
+        const details = `Notifications sent: ${sentCount}. Failed: ${failedCount}. Skipped: ${skippedCount}.`;
+        if (failedCount || skippedCount)
+          notifyWarning(details, `${result.updatedCount} calls saved`);
+        else
+          notifySuccess(
+            sentCount ? details : 'Outcomes recorded.',
+            `${result.updatedCount} calls saved`,
+          );
+      } else {
+        const result = await withAuth((token) =>
+          saveCallOutcome(token, {
+            ...call,
+            parcelId: selected.id,
+            expectedAttemptId: selected.callCenterAttempt?.id,
+            existingSecondReceiverId: selected.secondReceiverId ?? null,
+            secondReceiver: useAlternate
               ? {
                   fullname: secondReceiverName.trim(),
                   telephone: normalizePhone(secondReceiverPhone),
                 }
               : null,
-        }),
-      );
-      if (result.notificationError) {
-        notifyWarning(
-          'Outcome saved, but the notification could not be sent.',
-          'Notification failed',
+          }),
         );
-      } else if (result.failedCount > 0) {
-        notifyWarning(
-          `Outcome saved. Sent ${result.sentCount}; failed ${result.failedCount}.`,
-          'Some notifications failed',
-        );
-      } else {
-        notifySuccess('The receiver outcome was saved.', 'Outcome saved');
+        if (result.failedCount)
+          notifyWarning(
+            result.failures?.[0]?.message ?? 'Check Notification Hub.',
+            'Call saved. Notification failed',
+          );
+        else
+          notifySuccess(
+            result.sentCount ? `Notifications sent: ${result.sentCount}.` : 'Outcome recorded.',
+            'Call saved',
+          );
       }
       setSelected(null);
+      setSelectedIds(new Set());
       await load();
     } catch (error) {
-      notifyError('Outcome not saved', getMobileErrorMessage(error, '') || 'Try again.');
+      notifyError('Call not saved', getMobileErrorMessage(error, '') || 'Try again.');
     } finally {
+      pending.current = false;
       setSaving(false);
     }
-  }, [
-    load,
-    outcome,
-    secondReceiverName,
-    secondReceiverPhone,
-    selected,
-    sendEmail,
-    sendSms,
-    useSecondReceiver,
-    withAuth,
-  ]);
+  }
 
-  const markCalled = useCallback(
-    async (parcel: ParcelSearchRow) => {
-      setSaving(true);
-      try {
-        await withAuth((token) => markAssignedParcelCalled(token, parcel.id));
-        notifySuccess('Call recorded.', 'Marked as called');
-        await load();
-      } catch (error) {
-        notifyError('Call not recorded', getMobileErrorMessage(error, '') || 'Try again.');
-      } finally {
-        setSaving(false);
+  async function sendArrivalAgain(parcel: ParcelSearchRow) {
+    const attemptId = parcel.callCenterAttempt?.id;
+    if (!attemptId || pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    try {
+      const result = await withAuth((token) => resendArrivalSms(token, parcel.id, attemptId));
+      if (result.sentCount > 0) {
+        notifySuccess('The SMS provider accepted the message.', 'Arrival SMS sent');
+      } else {
+        notifyWarning(
+          result.failures?.[0]?.message ?? 'Check the receiver’s telephone and SMS settings.',
+          'Arrival SMS failed',
+        );
       }
-    },
-    [load, withAuth],
-  );
+    } catch (error) {
+      notifyError('Arrival SMS failed', getMobileErrorMessage(error, '') || 'Try again.');
+    } finally {
+      pending.current = false;
+      setSaving(false);
+      await load();
+    }
+  }
 
   const submitSearch = useCallback(() => {
+    setSelectedIds(new Set());
     const next = search.trim();
     if (next === submittedSearch) void load();
     else setSubmittedSearch(next);
@@ -159,9 +244,26 @@ export function useAssignedCallOutcomes(enabled: boolean) {
     search,
     setSearch,
     parcels,
+    selectedIds,
+    toggleSelection,
+    openBulk,
+    bulkRows,
+    confirmedSimilar,
+    setConfirmedSimilar,
+    mixedRouting,
     selected,
     outcome,
     setOutcome,
+    callResult,
+    setCallResult,
+    responseNote,
+    setResponseNote,
+    arrivalAction,
+    setArrivalAction,
+    canSave,
+    canSetDisposition,
+    includeSavedOutcomes,
+    setIncludeSavedOutcomes,
     useSecondReceiver,
     setUseSecondReceiver,
     secondReceiverName,
@@ -179,7 +281,7 @@ export function useAssignedCallOutcomes(enabled: boolean) {
     callReceiver,
     callPhone,
     saveOutcome,
-    markCalled,
+    sendArrivalAgain,
     submitSearch,
   };
 }

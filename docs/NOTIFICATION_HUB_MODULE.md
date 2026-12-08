@@ -241,27 +241,27 @@ Adding providers:
 
 ## Call Center Integration
 
-Parcel Status page now has SMS/email toggles in Call Outcome dialog.
+On web, desktop, and mobile, agents choose **Send arrival SMS and keep for follow-up**
+after a **Missed** or **Unavailable** call. The server’s call-save endpoint dispatches the
+message using the configurable
+`parcel_status_call_arrival` event, which names the destination branch and parcel in its
+default template. It targets the main receiver’s primary telephone, falling back to their
+alternate number when the primary is blank. If both numbers are missing, the response
+reports the missing telephone. Picked-up calls offer optional SMS and email, both off by default.
+The server dispatches the selected channels after saving the calls and links dispatches to
+the attempt ID. Bulk sends require a confirmed common outcome, show the number of parcels,
+and target each parcel’s main receiver.
 
-Flow:
+An arrival SMS requires an eligible parcel and the latest unanswered attempt ID. The server
+checks company, destination branch, assigned location when applicable, and current caller.
+The **Send arrival SMS** action on the saved attempt supports sending later or retrying.
+Both the first send and resend retain the Notification Hub module, permissions, provider
+settings, dispatch history and audit. SMS dispatch runs after the call save and does not
+automatically retry provider errors.
 
-1. Agent saves call outcome.
-2. Agent optionally sends SMS/email to receiver (and second receiver when enabled).
-3. Dispatch records are created in `notification_dispatches`.
-4. Failed sends can be retried in Notification Hub logs.
-
-The event response includes `parcelId`, `trackingCode`, `sentCount`, `failedCount`, and
-`failures: { channel, recipientType, message }[]`. Each failed SMS/email attempt has a
-failure entry identifying the channel and main or second receiver, without returning contact
-addresses. Provider diagnostics are bounded to 500 characters and API query credentials are
-redacted. Successful sends return an empty failure list. Missing contact addresses retain the
-existing skip behavior; they do not count as provider failures.
-
-The single-parcel web Call Outcome warning (also used by desktop) displays these failure reasons
-for ten seconds. Older backend responses containing only counts show guidance to check Dispatch
-Logs. A notification failure leaves the saved outcome intact; closing the dialog and refreshing
-queues do not automatically resend the message. Bulk and mobile clients continue using their
-existing count-based feedback; the API fields are additive.
+The response contains sent and failed counts and bounded provider diagnostics by channel and
+recipient. Provider and configuration failures leave the call saved. Failed dispatches can
+be inspected in Notification Hub Dispatch Logs. The sent count confirms provider acceptance.
 
 ### mNotify HTTP errors
 
@@ -286,24 +286,23 @@ not establish live delivery or deployment status.
 
 On web/desktop Parcel Status (Call Receivers), enable **Include saved outcomes**, search for the
 booking, and choose **Resend Notification** from its row menu. The default queue still shows only
-uncalled assigned parcels. Including saved outcomes preserves server pagination, assignment,
-branch, search, and payment filters; contacted rows cannot be selected for another bulk outcome.
-The resend dialog shows the saved outcome read-only, defaults SMS on/email off, and optionally
-includes the saved second receiver (default on when present). At least one channel is required.
+open assigned calls. Including saved outcomes preserves server pagination, assignment,
+branch, search, and payment filters. Closed calls cannot be selected for a bulk outcome.
+The resend dialog shows the saved outcome read-only. On an answered call, staff select a channel
+and can explicitly include the saved second receiver. The arrival action sends SMS to the main receiver.
 Sending disables the controls and guards against a second click while the request is pending.
 Success closes the dialog; failed or zero-send attempts leave it open with diagnostic feedback.
 
 `POST /events/parcel-status-call/resend` requires the Notification Hub module and either
 `CanSendCallCenterNotifications` or `CanReadCallCenterParcelStatus`. It rechecks the authenticated
 company, destination branch, current call-center assignee, non-deleted parcel, call timestamp,
-and expected outcome before sending. Only saved Awaiting Pickup, Home Delivery Requested, or
-Customer Contacted outcomes are eligible. Changed, uncalled, or progressed outcomes return 409;
+and expected outcome before sending. Eligible answered outcomes are saved pickup, delivery,
+and follow-up choices, including older completed calls. New attempts require their current ID. Changed, uncalled, or progressed outcomes return 409;
 missing/out-of-scope parcels return 404; missing context or both channels disabled returns 400.
 Each explicit resend creates new dispatch history and an audit entry with `isResend: true`.
 It uses current saved recipients and configured templates without updating the parcel outcome,
 call timestamp, assignments, receiver details, or payments. It is a manual new send, including
-previously successful recipients when selected, with no automatic retries. Mobile has no new
-resend control; its existing save workflow is unchanged. No migration is required.
+previously successful recipients when selected, with no automatic retries. Mobile supports sending and retrying the arrival SMS from an unanswered attempt. The call-attempt migration is listed in [Parcel Operations](PARCEL_OPERATIONS.md#recording-individual-call-attempts).
 
 ## Location name and telephone SMS variables
 

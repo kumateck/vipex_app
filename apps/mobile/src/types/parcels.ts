@@ -1,3 +1,4 @@
+import type { CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import type {
   RecordedParcelOffice,
   ParcelReceivingOffice,
@@ -41,11 +42,13 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator &
     callCenterAssignedToUserId?: string | null;
     callCenterAssignedToUserName?: string | null;
     callCenterCalledAt?: string | null;
+    callCenterAttempt?: CallCenterAttempt | null;
     status: number;
     chargeExemptCustomerType?: number | null;
     relatedStaffNameSnapshot?: string | null;
     chargePsw?: number;
     parcelValuePsw?: number;
+    method?: number;
     plannedToBePaidPsw: number;
     pickupQueueId?: string | null;
     pickupQueueCode?: string | null;

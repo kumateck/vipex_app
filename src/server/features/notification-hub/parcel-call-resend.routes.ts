@@ -18,8 +18,10 @@ export const parcelCallResendRoutes = new Elysia({ name: 'parcel-call-notificati
       const actor = user as AuthUser;
       return resendParcelCallNotificationSvc({
         ...body,
+        isResend: true,
         companyId: actor.companyId ?? '',
         branchId: actor.branchId ?? '',
+        locationId: actor.locationId,
         actorUserId: actor.sub,
         includeSecondReceiver: body.includeSecondReceiver ?? false,
       });
@@ -31,7 +33,9 @@ export const parcelCallResendRoutes = new Elysia({ name: 'parcel-call-notificati
           t.Literal('pickup'),
           t.Literal('delivery'),
           t.Literal('follow_up'),
+          t.Literal('arrival'),
         ]),
+        expectedAttemptId: t.Optional(t.String({ format: 'uuid' })),
         sendSms: t.Boolean(),
         sendEmail: t.Boolean(),
         includeSecondReceiver: t.Optional(t.Boolean()),

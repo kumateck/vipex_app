@@ -36,7 +36,7 @@ export async function getBatchEligibility(
         ? getPickupQueueByParcelRepo(parcel.id, executor)
         : null,
   ]);
-  const principalPsw = payment.requiredPrincipalPsw - payment.paidPrincipalPsw;
+  const principalPsw = payment.principalBalancePsw;
   const storagePsw = storage.outstandingPsw;
   const associate = parcel.shelfPickerStaffId ?? queue?.pickerStaffId ?? null;
   const matchesWorkflow =

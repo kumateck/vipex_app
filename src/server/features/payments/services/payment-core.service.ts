@@ -67,10 +67,8 @@ export async function createPaymentCore(
   const settlement = await getParcelPaymentSettlement(input.parcelId, executor);
   const parcelPrincipalPaidPsw = settlement.paidPrincipalPsw;
   const parcelDeliveryFeePaidPsw = settlement.paidDeliveryFeePsw;
-  const parcelTotalPaidPsw = settlement.paidTotalPsw;
   const parcelChargePsw = settlement.requiredPrincipalPsw;
   const doorstepChargePsw = settlement.requiredDeliveryFeePsw;
-  const parcelAllowedTotalPsw = settlement.requiredTotalPsw;
   if (input.component === PaymentComponent.PRINCIPAL) {
     if (input.cashierType === CashierType.SENDING) {
       if (input.payer !== Payer.SENDER) {
@@ -103,11 +101,8 @@ export async function createPaymentCore(
     }
   }
 
-  if (
-    input.component !== PaymentComponent.OTHER &&
-    parcelTotalPaidPsw + amountPsw > parcelAllowedTotalPsw
-  ) {
-    const remainingPsw = Math.max(parcelAllowedTotalPsw - parcelTotalPaidPsw, 0);
+  if (input.component !== PaymentComponent.OTHER && amountPsw > settlement.outstandingPsw) {
+    const remainingPsw = Math.max(settlement.outstandingPsw, 0);
     throw BadRequest(
       `Payment exceeds parcel total allowed amount. Remaining collectable amount is ${(remainingPsw / 100).toFixed(2)} GHS`,
     );

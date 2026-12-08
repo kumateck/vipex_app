@@ -11,9 +11,10 @@ export function useShelfPickerTable(
 ) {
   const [query, setQuery] = useState({ page: 1, pageSize: 20, search: '' });
   const [searchInput, setSearchInput] = useState('');
+  const [senderPaid, setSenderPaid] = useState(true);
   const { page, pageSize, search } = query;
   const { currentData, isFetching, refetch } = useListShelfPickerParcelsQuery(
-    { ...scope, page, pageSize, search: search || undefined },
+    { ...scope, page, pageSize, search: search || undefined, senderPaid },
     { skip: !enabled, refetchOnMountOrArgChange: true, refetchOnReconnect: false },
   );
   const refresh = useCallback(() => {
@@ -38,8 +39,15 @@ export function useShelfPickerTable(
     setQuery((prev) => ({ ...prev, page: 1, search: nextSearch }));
   };
 
+  const changePaymentTab = (next: boolean) => {
+    setQuery((prev) => ({ ...prev, page: 1 }));
+    setSenderPaid(next);
+  };
+
   return {
     refresh,
+    senderPaid,
+    changePaymentTab,
     // A submitted search reads every awaiting-pickup parcel, so it is not refreshed live.
     isSearching: Boolean(search),
     isPickupQueueEnabled: currentData?.usePickupQueue === true,

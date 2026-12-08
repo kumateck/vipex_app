@@ -173,6 +173,10 @@ See [Shelf pickup reassignment](PARCEL_OPERATIONS.md#shelf-pickup-reassignment).
 
 Mobile routes use the same exact permission constants but have their own native route names and UI guards. The current mapping for self-service completion, call-center follow-up, receiving discrepancies, delivery-change review, and customer lookup is maintained in [Mobile Frontline Workflows](MOBILE_FRONTLINE_WORKFLOWS.md). Server authorization remains authoritative for every mobile request.
 
+`CanReadCallCenterParcelStatus` permits viewing and recording assigned calls through the call-center
+contact endpoint. It does not grant generic parcel editing. The same permission covers confirmed bulk outcomes.
+The doorstep mark-called endpoint is retired.
+
 When `RoutePermissionOverrides` changes, regenerate every table and update the generation date in the same change.
 
 The shared delivery fee editor on Rider Returns and Delivery Cashier uses

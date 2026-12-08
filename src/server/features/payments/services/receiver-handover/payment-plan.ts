@@ -45,7 +45,7 @@ export async function prepareReceiverPaymentPlan(input: ReceiverPaymentInput, tx
   if (principalPsw > 0)
     assertCreditPrincipalNotCollected(parcel.method, PaymentComponent.PRINCIPAL);
   if (
-    principalPsw !== settlement.requiredPrincipalPsw - settlement.paidPrincipalPsw ||
+    principalPsw !== settlement.principalBalancePsw ||
     settlement.requiredDeliveryFeePsw !== settlement.paidDeliveryFeePsw ||
     storagePsw !== storageAfter.outstandingPsw
   ) {

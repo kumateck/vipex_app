@@ -11,41 +11,27 @@ import {
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppInput, AppLabel } from '@mobile/components/ui';
+import { AppButton } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
-import type { ContactOutcome } from '../types';
-import { PHONE_DIGITS } from '../utils';
+import { CallOutcomeFields, type CallOutcomeFieldsProps } from './call-outcome-fields';
 
-type Props = {
+type Props = CallOutcomeFieldsProps & {
   parcel: ParcelSearchRow | null;
-  outcome: ContactOutcome;
-  useSecondReceiver: boolean;
-  secondReceiverName: string;
-  secondReceiverPhone: string;
-  sendSms: boolean;
-  sendEmail: boolean;
-  saving: boolean;
-  onOutcomeChange: (value: ContactOutcome) => void;
-  onUseSecondReceiverChange: (value: boolean) => void;
-  onSecondReceiverNameChange: (value: string) => void;
-  onSecondReceiverPhoneChange: (value: string) => void;
-  onSendSmsChange: (value: boolean) => void;
-  onSendEmailChange: (value: boolean) => void;
+  bulkRows: ParcelSearchRow[];
+  confirmedSimilar: boolean;
+  mixedRouting: boolean;
+  onConfirmSimilar: (value: boolean) => void;
+  canSave: boolean;
   onCall: () => void;
   onClose: () => void;
   onSave: () => void;
 };
 
-const OUTCOMES: Array<{ value: ContactOutcome; label: string }> = [
-  { value: 'follow_up', label: 'Customer will get back' },
-  { value: 'pickup', label: 'Customer will come (Awaiting Pickup)' },
-  { value: 'delivery', label: 'Customer wants delivery' },
-];
-
 export function CallOutcomeDialog(props: Props) {
   const { theme } = useAppearance();
+  const bulk = props.bulkRows.length > 0;
   return (
     <Modal
       visible={Boolean(props.parcel)}
@@ -63,15 +49,21 @@ export function CallOutcomeDialog(props: Props) {
         >
           <View style={styles.header}>
             <View style={styles.heading}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>Call Outcome</Text>
-              <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
-                Booking: {props.parcel?.bookingCode ?? ''}
+              <Text style={[styles.title, { color: theme.colors.text }]}>
+                {bulk ? 'Record bulk call outcome' : 'Record call'}
               </Text>
-              <PickupOfficeText
-                location={props.parcel?.pickupLocationName}
-                office={props.parcel?.receivingOfficeName}
-                style={[styles.subtitle, { color: theme.colors.textMuted }]}
-              />
+              {!bulk ? (
+                <>
+                  <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+                    Booking: {props.parcel?.bookingCode ?? ''}
+                  </Text>
+                  <PickupOfficeText
+                    location={props.parcel?.pickupLocationName}
+                    office={props.parcel?.receivingOfficeName}
+                    style={[styles.subtitle, { color: theme.colors.textMuted }]}
+                  />
+                </>
+              ) : null}
             </View>
             <Pressable
               accessibilityRole="button"
@@ -85,93 +77,17 @@ export function CallOutcomeDialog(props: Props) {
           </View>
 
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <AppButton
-              title={props.parcel?.receiverPhone ? 'Call receiver' : 'Receiver phone unavailable'}
-              variant="secondary"
-              disabled={!props.parcel?.receiverPhone || props.saving}
-              onPress={props.onCall}
-            />
-
-            <View style={styles.section}>
-              <AppLabel>Outcome</AppLabel>
-              {OUTCOMES.map((item) => {
-                const selected = item.value === props.outcome;
-                return (
-                  <Pressable
-                    key={item.value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    disabled={props.saving}
-                    onPress={() => props.onOutcomeChange(item.value)}
-                    style={[
-                      styles.outcome,
-                      {
-                        borderColor: selected ? theme.colors.primary : theme.colors.border,
-                        backgroundColor: selected ? theme.colors.primary : theme.colors.inputBg,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.outcomeText,
-                        { color: selected ? theme.colors.primaryText : theme.colors.text },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {props.outcome === 'pickup' ? (
-              <View style={[styles.panel, { borderColor: theme.colors.border }]}>
-                <ToggleRow
-                  label="Use second receiver"
-                  value={props.useSecondReceiver}
-                  disabled={props.saving}
-                  onChange={props.onUseSecondReceiverChange}
-                />
-                {props.useSecondReceiver ? (
-                  <View style={styles.fields}>
-                    <AppLabel>Second receiver name</AppLabel>
-                    <AppInput
-                      value={props.secondReceiverName}
-                      onChangeText={props.onSecondReceiverNameChange}
-                      placeholder="Full name"
-                      editable={!props.saving}
-                    />
-                    <AppLabel>Second receiver telephone</AppLabel>
-                    <AppInput
-                      value={props.secondReceiverPhone}
-                      onChangeText={props.onSecondReceiverPhoneChange}
-                      placeholder="10-digit telephone"
-                      keyboardType="number-pad"
-                      maxLength={PHONE_DIGITS}
-                      editable={!props.saving}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-
-            <View style={[styles.panel, { borderColor: theme.colors.border }]}>
-              <Text style={[styles.panelTitle, { color: theme.colors.text }]}>
-                Send Notification
-              </Text>
-              <ToggleRow
-                label="Send SMS"
-                value={props.sendSms}
-                disabled={props.saving}
-                onChange={props.onSendSmsChange}
+            {bulk ? (
+              <BulkCallReview {...props} />
+            ) : (
+              <AppButton
+                title={props.parcel?.receiverPhone ? 'Call receiver' : 'Receiver phone unavailable'}
+                variant="secondary"
+                disabled={!props.parcel?.receiverPhone || props.saving}
+                onPress={props.onCall}
               />
-              <ToggleRow
-                label="Send Email"
-                value={props.sendEmail}
-                disabled={props.saving}
-                onChange={props.onSendEmailChange}
-              />
-            </View>
+            )}
+            <CallOutcomeFields {...props} isBulk={bulk} />
           </ScrollView>
 
           <View style={styles.actions}>
@@ -184,7 +100,12 @@ export function CallOutcomeDialog(props: Props) {
               />
             </View>
             <View style={styles.action}>
-              <AppButton title="Save Outcome" loading={props.saving} onPress={props.onSave} />
+              <AppButton
+                title={bulk ? 'Save bulk outcome' : 'Save call'}
+                loading={props.saving}
+                disabled={!props.canSave}
+                onPress={props.onSave}
+              />
             </View>
           </View>
         </View>
@@ -193,17 +114,36 @@ export function CallOutcomeDialog(props: Props) {
   );
 }
 
-function ToggleRow(props: {
-  label: string;
-  value: boolean;
-  disabled: boolean;
-  onChange: (value: boolean) => void;
-}) {
+function BulkCallReview(props: Props) {
   const { theme } = useAppearance();
+  const count = props.bulkRows.length;
+  const textStyle = [styles.subtitle, { color: theme.colors.text }];
+  const showSmsCount =
+    (props.callResult !== 'picked' && props.arrivalAction === 'send_sms') ||
+    (props.callResult === 'picked' && props.sendSms);
   return (
-    <View style={styles.toggleRow}>
-      <Text style={[styles.toggleLabel, { color: theme.colors.text }]}>{props.label}</Text>
-      <Switch value={props.value} disabled={props.disabled} onValueChange={props.onChange} />
+    <View style={styles.content}>
+      <Text style={textStyle}>
+        Apply the same call result, note, and next action to {count} selected parcels.
+      </Text>
+      <Text style={textStyle}>{props.bulkRows.map((row) => row.bookingCode).join(', ')}</Text>
+      {props.mixedRouting ? (
+        <Text style={textStyle}>Select parcels at the same stage of pickup or delivery.</Text>
+      ) : null}
+      <Text style={textStyle}>
+        I called each selected customer and confirmed the same result and next action.
+      </Text>
+      <Switch
+        accessibilityLabel="Confirm matching call outcomes"
+        value={props.confirmedSimilar}
+        onValueChange={props.onConfirmSimilar}
+        disabled={props.saving}
+      />
+      {showSmsCount ? (
+        <Text style={textStyle}>
+          Saving can send up to {count} SMS messages to the main receivers.
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -223,32 +163,6 @@ const styles = StyleSheet.create({
   title: { ...mobileTextStyles.title1 },
   subtitle: { ...mobileTextStyles.body },
   content: { gap: mobileSpacing.lg, paddingBottom: mobileSpacing.sm },
-  section: { gap: mobileSpacing.sm },
-  outcome: {
-    minHeight: 50,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: mobileRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: mobileSpacing.md,
-  },
-  outcomeText: { ...mobileTextStyles.headline, textAlign: 'center' },
-  panel: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: mobileRadius.md,
-    padding: mobileSpacing.md,
-    gap: mobileSpacing.sm,
-  },
-  panelTitle: { ...mobileTextStyles.headline },
-  toggleRow: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: mobileSpacing.md,
-  },
-  toggleLabel: { ...mobileTextStyles.body, fontWeight: '600' },
-  fields: { gap: mobileSpacing.sm },
   actions: { flexDirection: 'row', gap: mobileSpacing.sm },
   action: { flex: 1 },
 });

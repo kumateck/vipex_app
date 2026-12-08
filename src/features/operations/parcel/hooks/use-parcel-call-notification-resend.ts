@@ -9,9 +9,14 @@ import { getCallOutcomeNotificationFeedback } from '../utils';
 export function useParcelCallNotificationResend() {
   const [parcel, setParcel] = useState<Pick<
     ParcelSearchRow,
-    'id' | 'bookingCode' | 'secondReceiverId' | 'status' | 'callCenterCalledAt'
+    | 'id'
+    | 'bookingCode'
+    | 'secondReceiverId'
+    | 'status'
+    | 'callCenterCalledAt'
+    | 'callCenterAttempt'
   > | null>(null);
-  const [sendSms, setSendSms] = useState(true);
+  const [sendSms, setSendSms] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
   const [includeSecondReceiver, setIncludeSecondReceiver] = useState(false);
   const [resend, { isLoading }] = useResendParcelCallNotificationMutation();
@@ -21,9 +26,9 @@ export function useParcelCallNotificationResend() {
   const open = useCallback((row: ParcelSearchRow) => {
     if (!getSavedParcelCallOutcome(row)) return;
     setParcel(row);
-    setSendSms(true);
+    setSendSms(getSavedParcelCallOutcome(row) === 'arrival');
     setSendEmail(false);
-    setIncludeSecondReceiver(Boolean(row.secondReceiverId));
+    setIncludeSecondReceiver(false);
   }, []);
   const close = useCallback(() => {
     if (!pending.current) setParcel(null);
@@ -36,6 +41,7 @@ export function useParcelCallNotificationResend() {
       const notification = await resend({
         parcelId: parcel.id,
         expectedOutcome: outcome,
+        expectedAttemptId: parcel.callCenterAttempt?.id,
         sendSms,
         sendEmail,
         includeSecondReceiver,

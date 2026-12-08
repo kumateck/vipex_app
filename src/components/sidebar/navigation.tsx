@@ -1746,6 +1746,11 @@ const BASE_ROUTES: Route[] = [
             permissionKey: PermissionKeys.CanViewReportCustomersAging,
           },
           {
+            title: 'Customer Overdue Balances',
+            url: '/reports/customers/overdue',
+            permissionKey: PermissionKeys.CanViewReportCustomersAging,
+          },
+          {
             title: 'Top Customers',
             url: '/reports/customers/top',
             permissionKey: PermissionKeys.CanViewReportCustomersTop,

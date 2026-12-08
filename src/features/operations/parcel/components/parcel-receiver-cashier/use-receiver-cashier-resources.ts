@@ -86,6 +86,7 @@ export function useReceiverCashierResources({
     receiverDuePsw: getOutstandingPrincipalPsw(
       parcelDetails?.parcel.chargePsw ?? selectedParcel?.chargePsw,
       parcelDetails?.payments ?? [],
+      parcelDetails?.parcel.method ?? selectedParcel?.method,
     ),
     storageOutstandingPsw: parcelDetails?.storageSettlement?.outstandingPsw ?? 0,
     // Storage cannot be collected while a clearance request is still open.

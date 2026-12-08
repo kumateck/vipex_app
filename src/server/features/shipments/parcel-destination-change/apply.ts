@@ -41,6 +41,7 @@ export async function applyDestinationChange(
             shelfPickerStaffId: null,
             callCenterAssignedToUserId: null,
             callCenterCalledAt: null,
+            callCenterAttempt: null,
           }
         : {}),
       updatedAt: new Date(),

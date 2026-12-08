@@ -9,6 +9,7 @@ import { useIncomingParcelBatchArrival } from '../../hooks';
 import { useWaitingPickUpEdit } from '../parcel-waiting-pickup/use-waiting-pickup-edit';
 import {
   type ParcelSearchRow,
+  type ParcelSearchFilters,
   useLogParcelDiscrepancyMutation,
   useMarkParcelReceivedMutation,
   useSearchParcelsQuery,
@@ -23,6 +24,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   const companyId = user?.company?.id ?? null;
   const branchId = user?.branch?.id ?? null;
   const [searchInput, setSearchInput] = useState('');
+  const [senderPaid, setSenderPaid] = useState(true);
   const [incomingFilters, setIncomingFilters] = useState<IncomingTransitFilterValues>({});
 
   const serverFilters = useMemo(
@@ -31,25 +33,16 @@ export function useParcelTransitWorkflow(view: InTransitView) {
       sourceId: view === 'outgoing' ? (branchId ?? undefined) : incomingFilters.sourceId,
       destinationId: view === 'incoming' ? (branchId ?? undefined) : undefined,
       status: ParcelStatus.IN_TRANSIT,
+      senderPaid: view === 'incoming' ? senderPaid : undefined,
       sentDate: view === 'incoming' ? incomingFilters.sentDate : undefined,
       consignmentNumber: view === 'incoming' ? incomingFilters.consignmentNumber : undefined,
     }),
-    [branchId, companyId, incomingFilters, view],
+    [branchId, companyId, incomingFilters, senderPaid, view],
   );
 
-  const [query, setQuery] = useState<
-    ServerListQuery<{
-      companyId?: string;
-      sourceId?: string;
-      destinationId?: string;
-      status?: number;
-      sentDate?: string;
-      consignmentNumber?: string;
-    }>
-  >({
+  const [query, setQuery] = useState<ServerListQuery<ParcelSearchFilters>>({
     page: 1,
     pageSize: 20,
-    filters: serverFilters,
   });
 
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
@@ -71,7 +64,6 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     setQuery((prev) => ({
       ...prev,
       page: 1,
-      filters: serverFilters,
     }));
   }, [serverFilters]);
 
@@ -92,12 +84,21 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     [markParcelReceived, user?.id],
   );
 
-  const { data, isLoading, refetch } = useSearchParcelsQuery(query, {
-    skip: !companyId || !branchId,
-    refetchOnMountOrArgChange: view === 'incoming',
-  });
+  const {
+    currentData: data,
+    isFetching,
+    refetch,
+  } = useSearchParcelsQuery(
+    { ...query, filters: serverFilters },
+    { skip: !companyId || !branchId, refetchOnMountOrArgChange: view === 'incoming' },
+  );
   const rows = data?.data ?? EMPTY_ROWS;
   const batchArrival = useIncomingParcelBatchArrival({ rows, onArrived: refetch });
+  const changePaymentTab = (next: boolean) => {
+    batchArrival.clearSelection();
+    setQuery((prev) => ({ ...prev, page: 1 }));
+    setSenderPaid(next);
+  };
 
   const handleSearchSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -118,41 +119,16 @@ export function useParcelTransitWorkflow(view: InTransitView) {
         ...prev,
         page: 1,
         search: term.length > 0 ? term : undefined,
-        filters: serverFilters,
       }));
     },
-    [
-      batchArrival,
-      branchId,
-      companyId,
-      query.page,
-      query.search,
-      refetch,
-      searchInput,
-      serverFilters,
-      view,
-    ],
+    [batchArrival, branchId, companyId, query.page, query.search, refetch, searchInput, view],
   );
 
   const handleRequestChange = useCallback(
-    (
-      nextRequest: ServerListQuery<{
-        companyId?: string;
-        sourceId?: string;
-        destinationId?: string;
-        status?: number;
-        sentDate?: string;
-        consignmentNumber?: string;
-      }>,
-    ) => {
-      setQuery((prev) => ({
-        ...prev,
-        ...nextRequest,
-        search: prev.search,
-        filters: serverFilters,
-      }));
+    ({ page, pageSize, sort }: ServerListQuery<ParcelSearchFilters>) => {
+      setQuery((prev) => ({ ...prev, page, pageSize, sort }));
     },
-    [serverFilters],
+    [],
   );
   const { data: branchOptions = [] } = useListBranchOptionsQuery(
     { companyId },
@@ -251,6 +227,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     searchInput,
     setSearchInput,
     setIncomingFilters,
+    senderPaid,
+    changePaymentTab,
     serverFilters,
     query,
     setQuery,
@@ -275,7 +253,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     isUpdatingStatus,
     isLoggingDiscrepancy,
     data,
-    isLoading,
+    isLoading: isFetching && !data,
     refetch,
     rows,
     batchArrival,

@@ -22,7 +22,14 @@ preserve the chosen branch without repeating `switchBranch`.
 Internal parcel responses expose handover note indicators. The scoped
 `GET/PATCH /v1/shipments/parcels/:id/handover-note` endpoints return or update the note itself.
 `GET /v1/shipments/parcels/receiver-cashier-queue` lists parcels requiring collection at the
-authenticated cashier's branch, with optional search and pagination.
+authenticated cashier's branch, with optional search and pagination. Credit principal is excluded
+from the collection balance. A separate outstanding storage fee can still place a credit parcel
+in this queue.
+
+The parcel list, Shelf Picker and Parcel Assignment accept `senderPaid=true` for parcels with
+no receiver principal due, including credit, and `senderPaid=false` for positive receiver balances,
+including partial payments. The filter applies before pagination and counting.
+[Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
 See [Parcel handover notes](PARCEL_HANDOVER_NOTES.md#api-and-rollout).
 
 The company-wide booking-code correction API under `/v1/shipments/parcels/customer-corrections`
@@ -214,6 +221,29 @@ responses, validation, clients, and limitations.
 state for parcels created on that Ghana calendar date. Head office may add `branchId`; other users
 are scoped to their own branch. It requires `CanViewReportParcelsDailyAudit`. See
 [Reporting](api/REPORTING.md) for response and failure behavior.
+
+`GET /v1/reports/audit/{user,module,entity,suspicious,deleted,roles}` returns
+company-scoped audit events with server-side filters and pagination. Each endpoint
+requires `CanListAuditLogs` and its report-specific grant. See the
+[audit report API contract](api/REPORTING.md#audit-trail-reports).
+
+`GET /v1/reports/audit/evidence/*` provides trial balance, journal lines, cash
+confirmations, bank settlements, and parcel payments with date and branch scope,
+control totals, and CSV sampling. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
+
+`GET /v1/reports/audit/operations/*` provides parcel lifecycle, consignment
+receiving, internal transfer acknowledgement, discrepancy, and reconciliation
+case registers with filterable JSON control totals and CSV downloads.
+See [Operational audit reports](api/REPORTING.md#operational-audit-reports).
+
+`GET /v1/reports/customer-performance` ranks customers by collected parcel payments for inclusive
+Ghana payment dates and supports sender, receiver, and payment-branch filters. It and its
+`/branches` endpoint require `CanViewReportCustomersTop`. See [Top Customers](api/REPORTING.md#top-customers).
+
+Customer Insights also provides `GET /v1/reports/inactive-customers` with a branch and inactivity
+window filter, plus `GET /v1/reports/customer-overdue` with aging and customer filters. See
+[Inactive Customers](api/REPORTING.md#inactive-customers) and
+[Customer Overdue Balances](api/REPORTING.md#customer-overdue-balances).
 
 `POST /v1/self-service/drafts/:id/complete` accepts optional boolean `callSender`. The completed
 parcel uses that explicit officer choice; if omitted, it keeps the stored draft value. The
@@ -479,43 +509,59 @@ officers 400, missing queue context 403, and invalid request schemas 422. See
 [Parcel Operations](PARCEL_OPERATIONS.md#parcel-assignment-and-call-outcome-location-scope) for
 client behavior and QA scenarios.
 
-Call-center clients should use `POST /v1/shipments/parcels/:id/call-center/contact` to record
-a call outcome. For older clients, `PATCH /v1/shipments/parcels/:id` with exactly `status` 5 or
-7 and `secondReceiverId` is handled as the equivalent call outcome. It requires call-center
-permission and an assignment to the caller at the destination branch and assigned location,
-when present. Single/bulk call outcomes and main-receiver changes enforce the same scope.
-The call time is saved,
-the action is audited, and the parcel leaves the active calling queue. Other PATCH payloads
-remain ordinary parcel updates.
+### Call-center contact and notifications
 
-`POST /v1/notification-hub/events/parcel-status-call` returns
-`{ parcelId, trackingCode, sentCount, failedCount, failures }`, where each failure is
-`{ channel: 'sms' | 'email', recipientType: 'receiver' | 'second_receiver', message }`.
-The additive failure details contain bounded, redacted provider diagnostics; successful sends
-return an empty array. Provider rejection remains a notification result, separate from saving
-the call outcome. mNotify HTTP 5xx errors report unconfirmed delivery acceptance and must not
-trigger automatic resends. Existing permissions/module gates and missing-contact skip behavior
-are unchanged. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
+`POST /v1/shipments/parcels/:id/call-center/contact` requires `callResult`
+(`missed`, `unavailable`, or `picked`) and an applicable next action. Unanswered calls
+require `arrivalAction: 'send_sms' | 'follow_up'`. Picked-up calls require a trimmed
+1–1,000 character `responseNote` and `outcome: 'pickup' | 'delivery' | 'follow_up'`.
+After address collection or dispatch, an answered call must choose `follow_up` or
+`keep_current`. Unanswered calls at those stages accept only the `follow_up` action.
+`secondReceiverId` is accepted with pickup. Pass `expectedAttemptId` when the parcel
+has an open attempt. The main-receiver change endpoint also requires a picked-up call
+with a response and preference.
 
-`POST /v1/notification-hub/events/parcel-status-call/resend` accepts
-`{ parcelId, expectedOutcome: 'pickup' | 'delivery' | 'follow_up', sendSms, sendEmail,
-includeSecondReceiver? }` and returns the same notification result. `sendSms` and `sendEmail`
-are required booleans; at least one must be true. Company, destination branch, and caller
-assignment are checked from the authenticated session. A completed call and a matching current
-saved outcome are required. The handler does not repeat contact recording or mutate the parcel.
-Missing scope/no channels returns 400, missing authentication 401, missing permission/module 403,
-missing/deleted/out-of-scope/reassigned parcel 404, changed/uncalled/progressed outcome 409, and
-malformed input 422. Provider failures return notification failed counts/details without automatic
-retry. The existing call-center notification permissions/module gate apply. Each explicit resend
-creates new dispatch records and marks its notification audit metadata `isResend: true`.
+The result contains `{ id, status, calledAt, attempt, notification }`.
+`attempt` has `id`, `result`, `note`, `outcome`, `arrivalAction`, channel choices, `attemptedAt`, and `actorUserId`.
+Unanswered attempts and answered follow-ups retain the parcel status and return a null
+`calledAt`. Pickup or delivery closes the call and changes status. `keep_current`
+closes an answered call without changing the progressed delivery status.
 
-The web bulk outcome form saves through `POST /v1/shipments/parcels/bulk-call-outcome` first.
-Its **Send SMS** checkbox defaults on; when checked, it then uses the existing
-`POST /v1/notification-hub/events/parcel-status-call` for each server-confirmed parcel ID, with
-SMS enabled, email disabled, and second receivers excluded. No bulk endpoint body/schema changes
-are required. The UI reports SMS sent/failed/skipped counts independently of the saved outcome;
-failed/unknown sends do not resubmit the status update or retry SMS automatically. See
-[parcel operations](PARCEL_OPERATIONS.md#failure-and-recovery) for workflow and QA cases.
+`GET /v1/shipments/parcels/call-center/assigned` includes `callCenterAttempt` and supports
+`includeSavedOutcomes=true` and `paymentType` in addition to search and pagination.
+Reading and recording require `CanReadCallCenterParcelStatus` and the assigned caller’s
+company, destination branch, and location when assigned. Invalid input returns 400 or 422.
+Missing or out-of-scope parcels return 404. A stale attempt or closed call returns 409.
+The former doorstep mark-called action returns 410 after authorization.
+The exact older status-plus-second-receiver PATCH returns 410 for authorized parcel editors.
+Call-center permission alone does not authorize a generic parcel PATCH.
+
+After saving, the server dispatches SMS for `arrivalAction: 'send_sms'` or a picked-up
+call with `sendSms: true`. Picked-up calls can independently opt into `sendEmail: true`.
+Both channels default off. `notification` contains sent and failed counts with bounded
+details, or null if staff did not select a channel. Send failures leave the outcome saved.
+The call audit records the notification choices. Dispatch metadata references the attempt ID.
+
+`POST /v1/shipments/parcels/bulk-call-outcome` accepts the same result, note, action, and
+channel choices plus `confirmedSimilar: true` and 1–100 unique `parcels` with `parcelId`
+and each parcel’s `expectedAttemptId` when applicable. All selected parcels must be at
+the same routing stage. One transaction saves all calls or none. No SMS is sent if the
+batch fails. After success, selected messages go to the main receiver of each parcel.
+The response includes `updatedCount` and `notifications` with sent, failed, and skipped counts.
+
+The former standalone `POST /v1/notification-hub/events/parcel-status-call` returns
+410 after authorization. To send an arrival SMS later, use `POST /v1/notification-hub/events/parcel-status-call/resend` with
+`expectedOutcome: 'arrival'`, the current unanswered `expectedAttemptId`, `sendSms: true`,
+and `sendEmail: false`. This sends to the main receiver without recording another attempt.
+The resend route also supports saved answered outcomes and older completed calls. New attempt
+records require a matching ID when resending. The server checks the
+authenticated company, destination branch, location when assigned, and current caller.
+
+Notification Hub access requires the enabled module and either
+`CanSendCallCenterNotifications` or `CanReadCallCenterParcelStatus`. Notification responses
+return `{ parcelId, trackingCode, sentCount, failedCount, failures }`. Each failure includes a
+channel, recipient type, and bounded diagnostic. See
+[Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
 
 `GET /v1/shipments/parcels/financial-repair/preview?search=<booking-or-tracking-code>` and
 `POST /v1/shipments/parcels/financial-repair/execute` require

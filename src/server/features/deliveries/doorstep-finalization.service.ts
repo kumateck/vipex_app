@@ -14,6 +14,7 @@ import { ParcelStatus } from '@/db/schemas/enums';
 import { getDeliveryByParcelRepo, updateDeliveryRepo } from './repository';
 import { toPesewas } from '@/server/utils/gh-money';
 import { updateParcelRepo } from '../shipments/parcels.repository';
+import { assertCreditPrincipalNotCollected } from '../payments/utils';
 import { postCustomerCreditChargeSvc } from '../customers/service';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../shipments/parcel-delivery-reconciliation-guard';
 
@@ -44,6 +45,7 @@ export async function doorToDoorFinalizeAtOfficeSvc(input: {
     const paymentIds: string[] = [];
     const creditChargeIds: string[] = [];
     if (input.principalAmountCedis && Number(input.principalAmountCedis) > 0) {
+      assertCreditPrincipalNotCollected(parcel.method, PaymentComponent.PRINCIPAL);
       if (input.method === PaymentMethod.CREDIT) {
         const amountPsw = Number(toPesewas(input.principalAmountCedis));
         const charge = await postCustomerCreditChargeSvc({

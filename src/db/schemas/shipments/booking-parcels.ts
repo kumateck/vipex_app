@@ -19,6 +19,7 @@ import { ParcelStatus, PaymentMethod } from '../enums';
 import { createId } from '@paralleldrive/cuid2';
 import type { DeliveryConfirmationSnapshot } from '@/shared/shipments/delivery-confirmation-snapshot';
 
+import type { CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import type { PendingReceiverHandover } from '@/shared/shipments/pending-receiver-handover';
 
 // Bookings: pure header (no destinationId, invoice, paymentMode, actionType)
@@ -124,6 +125,7 @@ export const parcels = pgTable(
     callCenterAssignedToUserId: varchar('call_center_assigned_to_user_id', {
       length: 25,
     }).references(() => users.id),
+    callCenterAttempt: jsonb('call_center_attempt').$type<CallCenterAttempt>(),
     callCenterCalledAt: timestamp('call_center_called_at', { withTimezone: false }),
     shelfPickerStaffId: varchar('shelf_picker_staff_id', { length: 25 }).references(() => users.id),
     taxReportConfirmation: boolean('tax_report_confirmation').notNull().default(false),

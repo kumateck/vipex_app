@@ -26,6 +26,7 @@ export async function listParcelsCtrl(
     assignedToUserId?: string | null;
     callCenterAssignmentOrder?: boolean;
     callCenterUncalledOnly?: boolean;
+    includeCallCenterAttempt?: boolean;
     shelfPickerAssignmentOrder?: boolean;
     shelfPickerAssigned?: boolean;
     shelfPickerUserId?: string | null;
@@ -60,6 +61,7 @@ export async function listParcelsCtrl(
     assignedToUserId: q.filters?.assignedToUserId ?? null,
     callCenterAssignmentOrder: q.filters?.callCenterAssignmentOrder ?? false,
     callCenterUncalledOnly: q.filters?.callCenterUncalledOnly ?? false,
+    includeCallCenterAttempt: q.filters?.includeCallCenterAttempt ?? false,
     shelfPickerAssignmentOrder: q.filters?.shelfPickerAssignmentOrder ?? false,
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,
     shelfPickerUserId: q.filters?.shelfPickerUserId ?? null,

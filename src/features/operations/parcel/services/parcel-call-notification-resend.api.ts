@@ -11,6 +11,7 @@ const callNotificationResendApi = api.injectEndpoints({
       {
         parcelId: string;
         expectedOutcome: SavedParcelCallOutcome;
+        expectedAttemptId?: string;
         sendSms: boolean;
         sendEmail: boolean;
         includeSecondReceiver: boolean;

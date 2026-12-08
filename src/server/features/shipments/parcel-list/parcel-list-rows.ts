@@ -182,6 +182,7 @@ export function selectParcelListRows(
       callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
       callCenterAssignedToUserName: callCenterAssignee.fullname,
       callCenterCalledAt: parcels.callCenterCalledAt,
+      ...(context.callCenterAttempt ? { callCenterAttempt: context.callCenterAttempt } : {}),
       pickupQueuedAt: pickupQueues.queuedAt,
       pickupQueueEndedAt: pickupQueues.endedAt,
       deliveredAt: deliveries.deliveredAt,

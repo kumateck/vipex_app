@@ -7,6 +7,8 @@ import { resendParcelCallNotificationSvc } from './parcel-call-resend.service';
 const parcel = {
   companyId: 'company',
   destinationId: 'branch',
+  pickupLocationId: 'office',
+  callCenterAttempt: null,
   callCenterAssignedToUserId: 'agent',
   callCenterCalledAt: new Date('2026-10-20T07:00:00Z'),
   status: ParcelStatus.AWAITING_PICKUP,
@@ -91,6 +93,79 @@ describe('resend saved call outcome notifications', () => {
     getTarget.mockResolvedValue({ ...parcel, ...patch });
     await expect(resendParcelCallNotificationSvc(input)).rejects.toMatchObject({ status: 404 });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  test('sends arrival SMS only for the latest unanswered attempt at the assigned location', async () => {
+    const missed = {
+      ...parcel,
+      callCenterCalledAt: null,
+      callCenterAttempt: {
+        id: 'attempt',
+        result: 'missed' as const,
+        arrivalAction: 'send_sms' as const,
+        outcome: null,
+        note: null,
+        attemptedAt: '2026-10-20T07:00:00Z',
+      },
+    };
+    getTarget.mockResolvedValue(missed);
+    const arrival = {
+      ...input,
+      expectedOutcome: 'arrival' as const,
+      expectedAttemptId: 'attempt',
+      locationId: 'office',
+      includeSecondReceiver: false,
+      isResend: false,
+    };
+    await expect(
+      resendParcelCallNotificationSvc({ ...arrival, expectedAttemptId: 'stale' }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      resendParcelCallNotificationSvc({ ...arrival, locationId: 'elsewhere' }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(send).not.toHaveBeenCalled();
+    expect(await resendParcelCallNotificationSvc(arrival)).toEqual(result);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'arrival',
+        sendSms: true,
+        sendEmail: false,
+        isResend: false,
+      }),
+    );
+  });
+
+  test('requires a recorded preference and current attempt for an initial confirmation', async () => {
+    await expect(
+      resendParcelCallNotificationSvc({ ...input, isResend: false }),
+    ).rejects.toMatchObject({ status: 409 });
+    getTarget.mockResolvedValue({
+      ...parcel,
+      callCenterAttempt: {
+        id: 'current-attempt',
+        attemptedAt: '2026-10-20T07:00:00Z',
+        result: 'picked',
+        outcome: 'pickup',
+        arrivalAction: null,
+        note: 'Will collect at the office',
+      },
+    });
+    await expect(
+      resendParcelCallNotificationSvc({
+        ...input,
+        isResend: false,
+        expectedOutcome: 'delivery',
+        expectedAttemptId: 'current-attempt',
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(send).not.toHaveBeenCalled();
+    expect(
+      await resendParcelCallNotificationSvc({
+        ...input,
+        isResend: false,
+        expectedAttemptId: 'current-attempt',
+      }),
+    ).toEqual(result);
   });
 
   test('rejects a missing parcel', async () => {

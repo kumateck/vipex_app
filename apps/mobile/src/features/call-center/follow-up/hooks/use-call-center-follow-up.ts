@@ -4,18 +4,9 @@ import { Linking } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
-import {
-  collectDoorstepAddress,
-  listAddressCollectionParcels,
-  markReceiverCalled,
-} from '../services';
+import { collectDoorstepAddress, listAddressCollectionParcels } from '../services';
 
-export function useCallCenterFollowUp(
-  canRead: boolean,
-  canRecordCall: boolean,
-  canCollect: boolean,
-  enabled = true,
-) {
+export function useCallCenterFollowUp(canCollect: boolean, enabled = true) {
   const { session, withAuth } = useAuth();
   const [search, setSearch] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
@@ -26,7 +17,7 @@ export function useCallCenterFollowUp(
   const userId = session.user?.id ?? session.user?.sub ?? '';
 
   const load = useCallback(async () => {
-    if (!canRead || !enabled) return;
+    if (!canCollect || !enabled) return;
     setLoading(true);
     try {
       const result = await withAuth((token) =>
@@ -38,24 +29,18 @@ export function useCallCenterFollowUp(
     } finally {
       setLoading(false);
     }
-  }, [canRead, enabled, submittedSearch, withAuth]);
+  }, [canCollect, enabled, submittedSearch, withAuth]);
 
   useEffect(() => void load(), [load]);
 
-  const callReceiver = useCallback(
-    async (parcel: ParcelSearchRow) => {
-      if (!parcel.receiverPhone) return;
-      try {
-        await Linking.openURL(`tel:${parcel.receiverPhone}`);
-        if (canRecordCall) {
-          await withAuth((token) => markReceiverCalled(token, parcel.id, userId));
-        }
-      } catch (error) {
-        notifyError('Call could not start', getMobileErrorMessage(error, '') || 'Try again.');
-      }
-    },
-    [canRecordCall, userId, withAuth],
-  );
+  const callReceiver = useCallback(async (parcel: ParcelSearchRow) => {
+    if (!parcel.receiverPhone) return;
+    try {
+      await Linking.openURL(`tel:${parcel.receiverPhone}`);
+    } catch (error) {
+      notifyError('Call could not start', getMobileErrorMessage(error, '') || 'Try again.');
+    }
+  }, []);
 
   const saveAddress = useCallback(
     async (dropoffAddress: string, deliveryFeeCedis: string) => {

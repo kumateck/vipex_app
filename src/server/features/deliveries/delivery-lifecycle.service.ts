@@ -67,7 +67,7 @@ export async function markOfficePickupCompleteSvc(input: {
   // Ensure no outstanding principal dues before office handover
   await assertNoOpenParcelReconciliationCaseForDelivery(input.parcelId);
   const settlement = await getParcelPaymentSettlement(input.parcelId);
-  const outstanding = Math.max(settlement.requiredPrincipalPsw - settlement.paidPrincipalPsw, 0);
+  const outstanding = Math.max(settlement.principalBalancePsw, 0);
   if (outstanding > 0)
     throw Conflict('Outstanding to-be-paid principal exists; collect before release');
 
@@ -78,20 +78,6 @@ export async function markOfficePickupCompleteSvc(input: {
     frontDeskUserId: input.frontDeskUserId,
     deliveryUserId: input.deliveryUserId,
     deliveredAt: new Date(),
-  });
-  if (!updated) throw NotFound('Delivery not found');
-  return { id: updated.id };
-}
-
-export async function doorToDoorCallSvc(input: { parcelId: string; userId: string }) {
-  const delivery = await getDeliveryByParcelRepo(input.parcelId);
-  if (!delivery) throw NotFound('Delivery not found');
-  if (delivery.mode !== DeliveryMode.DOORSTEP) throw Conflict('Not a DOORSTEP delivery');
-  await assertNoOpenParcelReconciliationCaseForDelivery(input.parcelId);
-  const updated = await updateDeliveryRepo(delivery.id, {
-    receiverCalledConfirmedBy: input.userId,
-    receiverCalledConfirmedAt: new Date(),
-    status: 'CALLED',
   });
   if (!updated) throw NotFound('Delivery not found');
   return { id: updated.id };
