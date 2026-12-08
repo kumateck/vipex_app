@@ -47,7 +47,11 @@ export function useReceiverCashierDialogState() {
     setHandoverTarget(parcel.secondReceiverId ? 'second' : 'main');
     setPickerStaffId('');
     setPaymentMethod(String(PaymentMethod.CASH));
-    setPaymentAmount((parcel.plannedToBePaidPsw / 100).toFixed(2));
+    setPaymentAmount(
+      parcel.method === PaymentMethod.CREDIT
+        ? '0.00'
+        : (parcel.plannedToBePaidPsw / 100).toFixed(2),
+    );
     setStoragePaymentAmount('0.00');
     setWaiveStorageAmount('0.00');
     setWaiveStorageReason('');

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { DataTable } from '@/components/datatable';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { useShelfPickerUpdateWorkflow } from './use-shelf-picker-update-workflow';
 import { toast } from 'sonner';
@@ -64,21 +65,23 @@ export function ParcelShelfPickerUpdatePage() {
               <Button type="submit">Search</Button>
             </form>
 
-            <DataTable
-              mode="server"
-              data={table.rows}
-              columns={columns}
-              getRowId={getParcelRowId}
-              meta={table.meta}
-              loading={table.isLoading}
-              showSearch={false}
-              serverFilters={{
-                companyId: context.companyId,
-                destinationId: context.branchId,
-                status: ParcelStatus.AWAITING_PICKUP,
-              }}
-              onRequestChange={table.onRequestChange}
-            />
+            <ParcelPaymentTabs senderPaid={table.senderPaid} onChange={table.changePaymentTab}>
+              <DataTable
+                mode="server"
+                data={table.rows}
+                columns={columns}
+                getRowId={getParcelRowId}
+                meta={table.meta}
+                loading={table.isLoading}
+                showSearch={false}
+                serverFilters={{
+                  companyId: context.companyId,
+                  destinationId: context.branchId,
+                  status: ParcelStatus.AWAITING_PICKUP,
+                }}
+                onRequestChange={table.onRequestChange}
+              />
+            </ParcelPaymentTabs>
           </CardContent>
         </Card>
 

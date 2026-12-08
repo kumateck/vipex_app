@@ -35,6 +35,7 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
           ],
           callCenterUncalledOnly: true,
           callCenterAssignmentOrder: true,
+          senderPaid: query.senderPaid,
         },
       });
     },
@@ -43,6 +44,7 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        senderPaid: t.Optional(t.Boolean()),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadCallCenterAssignment)],
       detail: { tags: ['Shipments'], summary: 'List parcels for call center assignment' },

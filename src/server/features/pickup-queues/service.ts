@@ -1,4 +1,4 @@
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { db } from '@/db/config';
 import type { pickupQueues } from '@/db/schemas';
 import { Conflict, Forbidden, NotFound } from '@/server/utils/http-error';
@@ -56,7 +56,10 @@ export async function createPickupQueueSvc(input: {
   }
 
   const branch = await getBranchSvc(parcel.destinationId);
-  const paymentBucket = Number(parcel.plannedToBePaidPsw ?? 0) > 0 ? 'TP' : 'SP';
+  const paymentBucket =
+    parcel.method !== PaymentMethod.CREDIT && Number(parcel.plannedToBePaidPsw ?? 0) > 0
+      ? 'TP'
+      : 'SP';
   const queueLocationId = parcel.pickupLocationId ?? null;
   const queueLocation = queueLocationId ? await getLocationSvc(queueLocationId) : null;
   if (

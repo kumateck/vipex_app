@@ -7,10 +7,9 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getErrorMessage, getResponseError } from '@/lib/TheAduseiErrorResponse';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { DataTable } from '@/components/datatable';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { useCallCenterAssignmentWorkflow } from './use-call-center-assignment-workflow';
 import { useCallCenterAssignmentColumns } from './use-call-center-assignment-columns';
-import { EMPTY_META } from './call-center-assignment-types';
 import { AssignParcelDialog } from './assign-parcel-dialog';
 import { BulkAssignParcelsDialog } from './bulk-assign-parcels-dialog';
 import { PaymentStatusLegend } from '../parcel-processed-consignment';
@@ -19,12 +18,12 @@ import { useParcelSecondReceiver } from '../../hooks/use-parcel-second-receiver'
 
 export function ParcelCallCenterAssignmentPage() {
   const workflow = useCallCenterAssignmentWorkflow();
-  const { context, table, dialog } = workflow;
+  const { table, dialog } = workflow;
   const [searchInput, setSearchInput] = useState('');
   const [selectedParcelIds, setSelectedParcelIds] = useState<Set<string>>(new Set());
   const [isBulkSaving, setIsBulkSaving] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const refetchList = table.listQuery.refetch;
+  const refetchList = table.refetch;
   const refreshList = useCallback(() => void refetchList(), [refetchList]);
   const secondReceiver = useParcelSecondReceiver(refreshList);
 
@@ -70,7 +69,7 @@ export function ParcelCallCenterAssignmentPage() {
       setSelectedParcelIds(new Set());
       dialog.setSelectedParcel(null);
       setBulkOpen(false);
-      table.handleSearchSubmit(searchInput);
+      void table.refetch();
       toast.success(`${selectedParcelIds.size} parcels assigned successfully`);
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to assign selected parcels'));
@@ -120,27 +119,32 @@ export function ParcelCallCenterAssignmentPage() {
                 Assign selected ({selectedParcelIds.size})
               </Button>
             </div>
-            <DataTable
-              mode="server"
-              data={table.rows}
-              columns={columns}
-              meta={table.listQuery.data?.meta ?? EMPTY_META}
-              loading={table.listQuery.isLoading}
-              showSearch={false}
-              serverFilters={{
-                companyId: context.companyId,
-                destinationId: context.branchId,
-                status: ParcelStatus.AWAITING_PICKUP,
-                senderPaid: true,
+            <ParcelPaymentTabs
+              senderPaid={table.senderPaid}
+              onChange={(next) => {
+                setSelectedParcelIds(new Set());
+                table.changePaymentTab(next);
               }}
-              onRequestChange={(next) =>
-                table.setQuery((prev) => ({
-                  ...prev,
-                  ...next,
-                  search: prev.search,
-                }))
-              }
-            />
+            >
+              <DataTable
+                mode="server"
+                data={table.rows}
+                columns={columns}
+                meta={table.meta}
+                loading={table.isLoading}
+                showSearch={false}
+                serverFilters={{
+                  senderPaid: table.senderPaid,
+                }}
+                onRequestChange={(next) =>
+                  table.setQuery((prev) => ({
+                    ...prev,
+                    ...next,
+                    search: prev.search,
+                  }))
+                }
+              />
+            </ParcelPaymentTabs>
           </CardContent>
         </Card>
 

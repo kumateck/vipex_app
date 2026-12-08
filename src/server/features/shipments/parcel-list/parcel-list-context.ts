@@ -1,6 +1,6 @@
 import { normalizePickupQueueCode } from '@/shared/shipments/pickup-queue-code';
 import { effectiveParcelReceivedAt } from '../parcel-repositories/parcel-repository.types';
-import { and, eq, gt, gte, inArray, isNull, isNotNull, lte, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, isNotNull, lte, lt, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
@@ -16,7 +16,7 @@ import {
   warehouses,
   payments,
 } from '@/db/schemas';
-import { Payer, PaymentComponent } from '@/db/schemas/enums';
+import { Payer, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 import { incomingTransitSendDateCondition } from '../incoming-transit-send-date';
 import type { ListParcelsParams } from '../parcels.repository';
@@ -74,8 +74,16 @@ export function createParcelListContext(p: ListParcelsParams) {
   }
   if (p.received === true) whereParts.push(isNotNull(parcels.receivedAt));
   if (p.received === false) whereParts.push(isNull(parcels.receivedAt));
-  if (p.senderPaid === true) whereParts.push(lte(parcels.plannedToBePaidPsw, 0));
-  if (p.senderPaid === false) whereParts.push(gt(parcels.plannedToBePaidPsw, 0));
+  if (p.senderPaid === true) {
+    whereParts.push(
+      or(eq(parcels.method, PaymentMethod.CREDIT), lte(parcels.plannedToBePaidPsw, 0)),
+    );
+  }
+  if (p.senderPaid === false) {
+    whereParts.push(
+      and(ne(parcels.method, PaymentMethod.CREDIT), gt(parcels.plannedToBePaidPsw, 0)),
+    );
+  }
   if (p.paymentType === 'paid') whereParts.push(lte(parcels.plannedToBePaidPsw, 0));
   if (p.paymentType === 'to_be_paid') {
     whereParts.push(
@@ -150,10 +158,8 @@ export function createParcelListContext(p: ListParcelsParams) {
       and ${payments.component} = ${PaymentComponent.DELIVERY_FEE}
       and ${payments.voidedAt} is null
   ), 0)`;
-  const outstandingPrincipalPsw = sql<number>`greatest(
-    ${parcels.chargePsw} - ${paidPrincipalPsw},
-    0
-  )`;
+  const outstandingPrincipalPsw = sql<number>`case when ${parcels.method} = ${PaymentMethod.CREDIT}
+    then 0 else greatest(${parcels.chargePsw} - ${paidPrincipalPsw}, 0) end`;
   const paidStoragePsw = sql<number>`coalesce((
     select sum(storage_payment.gross_amount_psw)
     from payments storage_payment

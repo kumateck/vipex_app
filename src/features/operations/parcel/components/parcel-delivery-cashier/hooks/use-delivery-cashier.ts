@@ -82,7 +82,11 @@ export function useDeliveryCashier() {
       .filter((payment) => payment.component === 1)
       .reduce((sum, payment) => sum + payment.grossAmountPsw, 0);
     return {
-      principalPsw: getOutstandingPrincipalPsw(details.parcel.chargePsw, details.payments),
+      principalPsw: getOutstandingPrincipalPsw(
+        details.parcel.chargePsw,
+        details.payments,
+        details.parcel.method,
+      ),
       deliveryFeePsw: Math.max((details.delivery?.chargePsw ?? 0) - deliveryFeePaid, 0),
     };
   }, [details]);
@@ -137,7 +141,10 @@ export function useDeliveryCashier() {
         cashierUserId,
         branchId,
         companyId,
-        principalAmountCedis: Number(principalAmount) > 0 ? principalAmount : null,
+        principalAmountCedis:
+          selectedParcel.method !== PaymentMethod.CREDIT && Number(principalAmount) > 0
+            ? principalAmount
+            : null,
         deliveryFeeAmountCedis: Number(deliveryFeeAmount) > 0 ? deliveryFeeAmount : null,
         method: Number(paymentMethod),
       }).unwrap();

@@ -1,6 +1,6 @@
 import { BadRequest, Conflict, Forbidden } from '../../../utils/http-error';
 import { parcels, pickupQueues, branches } from '@/db/schemas';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { and, eq, isNull } from 'drizzle-orm';
 import { updateParcelRepo } from '../../shipments/parcels.repository';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../../shipments/parcel-delivery-reconciliation-guard';
@@ -41,6 +41,7 @@ export async function processReceiverPayment(
   const [beforeDelivery] = await tx
     .select({
       status: parcels.status,
+      method: parcels.method,
       pickupLocationId: parcels.pickupLocationId,
       isDeleted: parcels.isDeleted,
       receiverId: parcels.receiverId,
@@ -120,7 +121,8 @@ export async function processReceiverPayment(
   if (
     needsSignature &&
     (!input.handoverTarget ||
-      !(Number(input.amountCedis) > 0 || Number(input.storageAmountCedis) > 0))
+      (beforeDelivery.method !== PaymentMethod.CREDIT &&
+        !(Number(input.amountCedis) > 0 || Number(input.storageAmountCedis) > 0)))
   ) {
     throw BadRequest(
       'Select the collector and enter the receiver payment before requesting a signature',

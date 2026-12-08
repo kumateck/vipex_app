@@ -1,5 +1,5 @@
 import { Conflict, NotFound } from '@/server/utils/http-error';
-import { DeliveryMode, PaymentComponent } from '@/db/schemas';
+import { DeliveryMode, PaymentComponent, PaymentMethod } from '@/db/schemas';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { db } from '@/db/config';
 import { getDeliveryByParcelRepo } from '../deliveries/repository';
@@ -11,10 +11,9 @@ export type ParcelPaymentSettlement = {
   parcelId: string;
   requiredPrincipalPsw: number;
   requiredDeliveryFeePsw: number;
-  requiredTotalPsw: number;
+  principalBalancePsw: number;
   paidPrincipalPsw: number;
   paidDeliveryFeePsw: number;
-  paidTotalPsw: number;
   outstandingPsw: number;
 };
 
@@ -37,7 +36,6 @@ export async function getParcelPaymentSettlement(
     parcel.status !== ParcelStatus.AWAITING_PICKUP &&
     parcel.status !== ParcelStatus.DELIVERED_BY_OFFICE;
   const requiredDeliveryFeePsw = shouldRequireDoorstepFee ? Number(delivery?.chargePsw ?? 0) : 0;
-  const requiredTotalPsw = requiredPrincipalPsw + requiredDeliveryFeePsw;
 
   const paidPrincipalPsw = payments
     .filter((payment) => payment.component === PaymentComponent.PRINCIPAL)
@@ -45,17 +43,18 @@ export async function getParcelPaymentSettlement(
   const paidDeliveryFeePsw = payments
     .filter((payment) => payment.component === PaymentComponent.DELIVERY_FEE)
     .reduce((sum, payment) => sum + Number(payment.grossAmountPsw ?? 0), 0);
-  const paidTotalPsw = paidPrincipalPsw + paidDeliveryFeePsw;
-  const outstandingPsw = requiredTotalPsw - paidTotalPsw;
+  // Credit principal is payable through the sender account, outside parcel collection.
+  const principalBalancePsw =
+    parcel.method === PaymentMethod.CREDIT ? 0 : requiredPrincipalPsw - paidPrincipalPsw;
+  const outstandingPsw = principalBalancePsw + requiredDeliveryFeePsw - paidDeliveryFeePsw;
 
   return {
     parcelId,
     requiredPrincipalPsw,
     requiredDeliveryFeePsw,
-    requiredTotalPsw,
+    principalBalancePsw,
     paidPrincipalPsw,
     paidDeliveryFeePsw,
-    paidTotalPsw,
     outstandingPsw,
   };
 }
@@ -66,7 +65,7 @@ export async function assertParcelFullyPaid(
 ): Promise<ParcelPaymentSettlement> {
   const settlement = await getParcelPaymentSettlement(parcelId, executor);
 
-  if (settlement.paidTotalPsw !== settlement.requiredTotalPsw) {
+  if (settlement.outstandingPsw !== 0) {
     if (settlement.outstandingPsw > 0) {
       throw Conflict(
         `Parcel cannot be completed until fully paid. Outstanding amount: ${(settlement.outstandingPsw / 100).toFixed(2)} GHS`,

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
 import { branches, customers, deliveries, parcels, payments } from '@/db/schemas';
-import { PaymentComponent } from '@/db/schemas/enums';
+import { PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 export type RiderDeliveryRow = {
   deliveryId: string;
@@ -71,8 +71,8 @@ const deliveryFeePaidBeforeCompletionPsw = sql<number>`coalesce((select sum(${pa
   and ${payments.voidedAt} is null
   and ${payments.receivedAt} <= ${deliveries.riderCompletedAt}), 0)`;
 
-const outstandingPrincipalPsw = sql<number>`greatest(
-  ${parcels.plannedToBePaidPsw} - ${paidPrincipalPsw}, 0)`.mapWith(Number);
+const outstandingPrincipalPsw = sql<number>`case when ${parcels.method} = ${PaymentMethod.CREDIT}
+  then 0 else greatest(${parcels.plannedToBePaidPsw} - ${paidPrincipalPsw}, 0) end`.mapWith(Number);
 const outstandingDeliveryFeePsw = sql<number>`greatest(
   ${deliveries.chargePsw} - ${paidDeliveryFeePsw}, 0)`.mapWith(Number);
 const principalCollectableAtCompletionPsw = sql<number>`greatest(

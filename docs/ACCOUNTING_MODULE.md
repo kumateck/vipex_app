@@ -93,6 +93,11 @@ Audit payload shape:
 
 This means accounting setup changes are now traceable at entity level, not just protected by permissions.
 
+External audit evidence includes opening, period and closing trial balance totals,
+posted journal lines with source links, and daily cash confirmations with recorded
+variances and posting references. The accounting reports require company accounting
+enablement and their dedicated read permissions. See [External audit evidence](AUDIT_EVIDENCE.md).
+
 ## Standalone Enablement
 
 The accounting module is standalone at company level.

@@ -22,7 +22,14 @@ preserve the chosen branch without repeating `switchBranch`.
 Internal parcel responses expose handover note indicators. The scoped
 `GET/PATCH /v1/shipments/parcels/:id/handover-note` endpoints return or update the note itself.
 `GET /v1/shipments/parcels/receiver-cashier-queue` lists parcels requiring collection at the
-authenticated cashier's branch, with optional search and pagination.
+authenticated cashier's branch, with optional search and pagination. Credit principal is excluded
+from the collection balance. A separate outstanding storage fee can still place a credit parcel
+in this queue.
+
+The parcel list, Shelf Picker and Parcel Assignment accept `senderPaid=true` for parcels with
+no receiver principal due, including credit, and `senderPaid=false` for positive receiver balances,
+including partial payments. The filter applies before pagination and counting.
+[Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
 See [Parcel handover notes](PARCEL_HANDOVER_NOTES.md#api-and-rollout).
 
 The company-wide booking-code correction API under `/v1/shipments/parcels/customer-corrections`
@@ -214,6 +221,29 @@ responses, validation, clients, and limitations.
 state for parcels created on that Ghana calendar date. Head office may add `branchId`; other users
 are scoped to their own branch. It requires `CanViewReportParcelsDailyAudit`. See
 [Reporting](api/REPORTING.md) for response and failure behavior.
+
+`GET /v1/reports/audit/{user,module,entity,suspicious,deleted,roles}` returns
+company-scoped audit events with server-side filters and pagination. Each endpoint
+requires `CanListAuditLogs` and its report-specific grant. See the
+[audit report API contract](api/REPORTING.md#audit-trail-reports).
+
+`GET /v1/reports/audit/evidence/*` provides trial balance, journal lines, cash
+confirmations, bank settlements, and parcel payments with date and branch scope,
+control totals, and CSV sampling. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
+
+`GET /v1/reports/audit/operations/*` provides parcel lifecycle, consignment
+receiving, internal transfer acknowledgement, discrepancy, and reconciliation
+case registers with filterable JSON control totals and CSV downloads.
+See [Operational audit reports](api/REPORTING.md#operational-audit-reports).
+
+`GET /v1/reports/customer-performance` ranks customers by collected parcel payments for inclusive
+Ghana payment dates and supports sender, receiver, and payment-branch filters. It and its
+`/branches` endpoint require `CanViewReportCustomersTop`. See [Top Customers](api/REPORTING.md#top-customers).
+
+Customer Insights also provides `GET /v1/reports/inactive-customers` with a branch and inactivity
+window filter, plus `GET /v1/reports/customer-overdue` with aging and customer filters. See
+[Inactive Customers](api/REPORTING.md#inactive-customers) and
+[Customer Overdue Balances](api/REPORTING.md#customer-overdue-balances).
 
 `POST /v1/self-service/drafts/:id/complete` accepts optional boolean `callSender`. The completed
 parcel uses that explicit officer choice; if omitted, it keeps the stored draft value. The

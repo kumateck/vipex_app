@@ -34,6 +34,10 @@ export function useConfirmSignedReceiverHandover(
         return;
       }
       toast.success('Parcel delivered');
+      if (result.skipPaymentReceipt) {
+        onDone();
+        return;
+      }
       void delivery.deliver([row.id], 'receiver_payment');
       if (!delivery.includesPhysical) {
         onDone();

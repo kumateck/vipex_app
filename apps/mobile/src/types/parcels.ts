@@ -46,6 +46,7 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator &
     relatedStaffNameSnapshot?: string | null;
     chargePsw?: number;
     parcelValuePsw?: number;
+    method?: number;
     plannedToBePaidPsw: number;
     pickupQueueId?: string | null;
     pickupQueueCode?: string | null;

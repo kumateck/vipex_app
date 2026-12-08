@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { auditLogs, cashierSessions, parcels, payments, pickupQueues } from '@/db/schemas';
+import {
+  auditLogs,
+  cashierSessions,
+  customerCreditTransactions,
+  parcels,
+  payments,
+  pickupQueues,
+} from '@/db/schemas';
 import { ParcelStatus, PaymentComponent } from '@/db/schemas/enums';
 import { confirmSignedReceiverHandover } from '@/server/features/payments/services/receiver-handover.service';
 import {
@@ -32,6 +39,36 @@ describe('Receiver payment is posted at Confirm Received', () => {
         db.transaction((tx) => prepareReceiverPaymentPlan({ ...input, amountCedis }, tx)),
       ).rejects.toThrow('finite and non-negative');
       expect(await paymentRows(parcel.id)).toHaveLength(0);
+    },
+  );
+
+  test.each([false, true])(
+    'delivers credit principal with no collection and preserves the sender debt (storage: %s)',
+    async (withStorage) => {
+      const { parcel, input, action } = await fixture.prepare({ credit: true, withStorage });
+      const creditRows = () =>
+        db
+          .select()
+          .from(customerCreditTransactions)
+          .where(eq(customerCreditTransactions.referenceId, parcel.id));
+      const before = await creditRows();
+      expect(before).toHaveLength(1);
+      expect(before[0]!.signedAmountPsw).toBe(1000);
+      await expect(
+        db.transaction((tx) => prepareReceiverPaymentPlan({ ...input, amountCedis: 10 }, tx)),
+      ).rejects.toThrow('customer credit account');
+
+      await fixture.sign(action);
+      expect(await confirmSignedReceiverHandover(action)).toMatchObject({
+        skipPaymentReceipt: !withStorage,
+      });
+      expect((await read(parcel.id)).status).toBe(ParcelStatus.DELIVERED_BY_OFFICE);
+      await confirmSignedReceiverHandover(action);
+      const rows = await paymentRows(parcel.id);
+      expect(rows.map(({ component }) => component)).toEqual(
+        withStorage ? [PaymentComponent.OTHER] : [],
+      );
+      expect(await creditRows()).toEqual(before);
     },
   );
 

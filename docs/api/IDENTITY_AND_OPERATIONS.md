@@ -294,16 +294,28 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   its daily serial or full code. Both can be combined with the existing `sourceId`, `destinationId`,
   `status`, and search parameters. Invalid calendar dates return 400. Rows without a consignment
   cannot match either consignment filter. These predicates apply to both result rows and total count.
+  This list, `/shipments/parcels/shelf-picker` and `/shipments/parcels/call-center` accept optional
+  `senderPaid`. `true` includes zero or negative receiver allocations and credit parcels.
+  `false` includes positive receiver allocations for other parcels, including partial payments.
+  The filter applies before pagination and counting. Omitting it includes all payment groups.
+
+  Credit parcels expose zero `outstandingPrincipalPsw` for collection. Marking arrival or
+  completing handover leaves the customer credit ledger unchanged. Posting positive principal
+  collection against an existing credit parcel returns 409. Confirming a signed credit handover
+  with zero collection returns `skipPaymentReceipt: true`. Separate storage and delivery fees
+  still follow their collection rules.
+
   The optional `cashierCollectionRequired` list filter is mutually exclusive routing support for
   pickup workflows. `true` returns parcels with outstanding principal or storage; `false` returns
   parcels with neither. Both exclude pending Receiver Cashier signatures. Storage is computed from the company ageing policy, effective received
   time, non-voided storage payments, and waivers. The response remains paginated after filtering.
+
 - `GET /shipments/parcels/call-center`: require `CanReadCallCenterAssignment` and return Arrived,
   Customer Contacted, Returned to Office, Awaiting Pickup, Home Delivery Requested, Address
   Collected, Dispatched, or Rider Given Parcel to Customer parcels that have not been called,
   for the authenticated company and destination branch, narrowed to the user's location when
-  assigned. A branch-only user can see all locations in that branch. Results include every
-  payment state and are ordered unassigned first, then assigned, with
+  assigned. A branch-only user can see all locations in that branch. Results are ordered
+  unassigned first, then assigned, with
   the newest effective received time first inside each group. Pagination and search cannot broaden
   the authenticated scope. Missing company/branch context returns 403.
 - `GET /shipments/parcels/call-center/assigned`: require `CanReadCallCenterParcelStatus` and return
@@ -369,7 +381,7 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   precede assigned parcels before pagination, considering both parcel and legacy pickup-queue
   assignments. Within each group, pickup-queue branches retain queue-number order when no search
   is active; other results use creation order. Results include paid and due amounts so web clients
-  can show Paid, To Be Paid, or Partial. Search does not change assignment priority. Request
+  can show Paid, To Be Paid, Partial or Credit. Search does not change assignment priority. Request
   failures return the standard API error and do not update assignments. QA: paginate through
   mixed assigned and unassigned parcels, search for both kinds, and verify the payment amounts.
 - `POST /shipments/parcels/bulk-mark-received`: atomically mark 1–100 authenticated-branch incoming

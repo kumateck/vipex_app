@@ -307,9 +307,10 @@ automatically; see [Client Applications](CLIENT_APPLICATIONS.md#web-application)
 in an older bundle requires rebuilding and serving the updated web application.
 
 The Call Center Assignment and Shelf Picker Update tables show a Payment column and legend: green
-is **Paid**, amber is **To Be Paid**, and blue is **Partial**. A Paid parcel shows only its paid
-amount, a To Be Paid parcel shows only its balance due, and a Partial parcel shows both. The
-indicator is informational and does not change assignment behavior.
+is **Paid**, amber is **To Be Paid**, blue is **Partial**, and indigo is **Credit**. A Paid
+parcel shows its paid amount, a To Be Paid parcel shows its balance due, and a Partial parcel shows
+both. Credit identifies principal held on the sender's account. The indicator is informational and
+does not change assignment behavior.
 
 Shelf Picker Update lists unassigned parcels first across the full paginated result. Its existing
 date column shows **Created** from the parcel creation timestamp and **Received** from its recorded
@@ -816,6 +817,27 @@ confirm the office is read-only there.
 QA scenarios are in [Mobile QA](MOBILE_QA_SMOKE_CHECKLIST.md#receiving-office-qa). The receiving
 workflow integration suite covers single-office defaults, multi-office validation and rollback,
 reassignment, search and details, office management, and concurrent receipt and office deletion.
+
+On web and Electron, **In Transit (Receiving Branch)**, **Shelf Picker Update**, and
+**Parcel Assignment** default to **Paid** and also offer **To Be Paid**. Paid shows parcels with
+no receiver principal due, including credit and exempt parcels. Credit rows display **Credit**.
+To Be Paid includes a full receiver balance and a partial payment with a remaining receiver
+balance. Each tab fetches and paginates its own results with the current search and page filters.
+Changing tabs goes back to page 1 and clears any bulk selection on these lists. Existing branch,
+location, status and queue restrictions apply to both tabs.
+
+Staff can mark a credit parcel arrived and complete office pickup or doorstep delivery while
+the sender still owes the principal on their customer credit account. Receiving and handover do
+not collect that principal. Accounts records repayments against the customer credit account.
+Separate storage or doorstep fees still follow their collection rules, and existing OTP,
+signature, receiving office and reconciliation checks still apply. Web, Electron and mobile use
+the same server rules. Mobile receiving identifies customer credit in the parcel details.
+
+QA checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
+partial and credit parcels across multiple pages. Switch tabs with a search and a bulk selection
+active. Receive a credit parcel and complete a signed handover while the account balance is
+outstanding. Verify that the ledger balance is unchanged and any separate storage fee is recorded
+once. A direct attempt to collect the credit principal should return a conflict.
 
 The web **In Transit (Receiving Branch)** list has optional Send Date, Source Branch, and
 Consignment Number filters. Apply Filters combines them with the destination branch and in-transit
@@ -1948,6 +1970,11 @@ current/unpaid/requested/remaining days, returned-request editing, and desktop n
 ## Internal Transfers
 
 Internal transfers provide a custody trail when a parcel moves between internal actors or locations. Creation and acknowledgement are distinct operations. History must preserve the sender, receiver, time, parcel, and resulting state.
+
+Authorized operational auditors can export parcel lifecycle, consignment receiving,
+and internal transfer evidence to trace the booking, active manifest arrival, and
+transfer acknowledgement for a sample. Discrepancy and reconciliation case reports
+use a separate read grant. See [Operational audit reports](AUDIT_EVIDENCE.md#operational-audit-reports).
 
 ## Reconciliation and Corrections
 
