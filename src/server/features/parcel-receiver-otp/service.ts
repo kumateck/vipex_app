@@ -1,6 +1,6 @@
 import { requireOtpSmsDelivery, type OtpDeliveryChannel } from './otp-sms-delivery';
 import { RECEIVER_OTP_EXPIRY_MINUTES } from '@/shared/shipments/receiver-otp-session';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { BadRequest, Conflict, NotFound, Unauthorized } from '@/server/utils/http-error';
 import { generateOpaqueToken, generateOtpCode, hashOtp } from '@/server/utils/otp';
 import { getParcelSvc } from '../shipments/parcels.service';
@@ -24,7 +24,7 @@ const VERIFICATION_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 async function assertOfficePickupParcel(parcelId: string) {
   const parcel = await getParcelSvc(parcelId);
-  if (parcel.status !== ParcelStatus.AWAITING_PICKUP) {
+  if (!isOfficePickupStatus(parcel.status) || parcel.confirmedAt) {
     throw Conflict('Receiver OTP verification is only available for parcels awaiting pickup');
   }
   return parcel;

@@ -69,7 +69,9 @@ parcel details. `GET /payments/receiver-handovers` rows now include `receiverNam
 `receiverTelephone` and `parcelDetails`.
 
 On web and Desktop, the main **Receiver Cashier → Awaiting Pickup → Search** searches both
-parcels needing collection and the **Receiver signatures** section. Search once by booking or
+parcels needing collection and the **Receiver signatures** section. It includes **Arrived at
+Destination** and **Customer Contacted** parcels with a balance, so an arrival call is optional
+for walk-ins. The normal OTP and signature requirements apply. Search once by booking or
 tracking code, sender/receiver/second receiver name, collector name, or the primary/secondary
 phone of the sender, main receiver, second receiver or collector. Pending
 requests appear in Receiver signatures even when their principal balance is zero or the branch
@@ -92,8 +94,8 @@ Receiver Cashier table keeps its rows during background refreshes and shows **Up
 
 **Receiver signatures** lists only parcels with a pending request. A parcel has none when the
 request was never sent or when its delivery was confirmed and then reversed (for example for a
-wrong printout): the reversal voids the receiver payment, restores the balance and status
-Awaiting Pickup, and the earlier handover and signature are not reused. Such a parcel is under
+wrong printout): the reversal voids the receiver payment and restores the balance and pre-handover
+pickup status where recorded. The earlier handover and signature are not reused. Such a parcel is under
 **Awaiting Pickup**. If a search in the **Receiver signatures** tab matches parcels that still need
 collection, the tab shows how many and a **Show in Awaiting Pickup** button that keeps the search.
 Open the parcel there, verify a new OTP where required and choose **Request Signature**; the new

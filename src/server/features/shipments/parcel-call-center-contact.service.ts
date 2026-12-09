@@ -4,6 +4,8 @@ import { db } from '@/db/config';
 import { customers, parcels } from '@/db/schemas';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import { recordAuditLog } from '../audit/logger';
+import { endPickupQueueForParcelSvc } from '../pickup-queues/service';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import {
   CALL_DISPOSITION_STATUSES,
   CALLABLE_PARCEL_STATUSES,
@@ -133,12 +135,16 @@ export async function recordCallCenterContactSvc(
           eq(parcels.status, parcel.status),
           eq(parcels.isDeleted, false),
           isNull(parcels.callCenterCalledAt),
+          isNull(parcels.pendingReceiverHandover),
           callCenterAttemptMatches(input.expectedAttemptId),
           inArray(parcels.status, CALLABLE_PARCEL_STATUSES),
         ),
       )
       .returning({ id: parcels.id });
     if (!updated) throw Conflict('Parcel changed while recording the call');
+    if (isOfficePickupStatus(parcel.status) && !isOfficePickupStatus(status)) {
+      await endPickupQueueForParcelSvc({ parcelId: parcel.id, endedBy: input.actorUserId }, tx);
+    }
     return {
       id: updated.id,
       status,

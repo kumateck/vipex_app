@@ -3,6 +3,7 @@ import { db } from '@/db/config';
 import { branches, customers, parcels, users } from '@/db/schemas';
 import { ParcelStatus, UserStatus } from '@/db/schemas/enums';
 import { isHandoverSignature } from '@/shared/shipments/handover-signature';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import { recordAuditLog } from '../../audit/logger';
 import {
@@ -70,7 +71,7 @@ export async function confirmOfficePickupInTransaction(
   if (!parcel) throw NotFound('Parcel not found at this branch');
   if (parcel.pendingReceiverHandover)
     throw Conflict('This parcel is awaiting a Receiver Cashier signature');
-  if (parcel.status !== ParcelStatus.AWAITING_PICKUP || parcel.confirmedAt) {
+  if (!isOfficePickupStatus(parcel.status) || parcel.confirmedAt) {
     throw Conflict('Parcel is no longer awaiting pickup');
   }
 
@@ -229,7 +230,7 @@ export async function confirmOfficePickupInTransaction(
   if (approval) {
     await recordReceiverOtpException(tx, approvalScope, input.actorUserId, approval);
   }
-  return { trackingCode: parcel.trackingCode, customerId };
+  return { trackingCode: parcel.trackingCode, customerId, previousStatus: parcel.status };
 }
 
 export async function confirmOfficePickupSvc(input: OfficePickupInput) {
@@ -245,7 +246,7 @@ export async function confirmOfficePickupSvc(input: OfficePickupInput) {
     message: `Signed office pickup for ${result.trackingCode}`,
     metadata: {
       patch: { status: ParcelStatus.DELIVERED_BY_OFFICE },
-      previous: { status: ParcelStatus.AWAITING_PICKUP },
+      previous: { status: result.previousStatus },
       signatureCaptured: true,
       handoverTarget,
       customerId: result.customerId,

@@ -12,6 +12,7 @@ import {
   CashierType,
   Payer,
   PaymentComponent,
+  ParcelStatus,
   CustomerCreditSourceType,
 } from '@/db/schemas/enums';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
@@ -58,9 +59,12 @@ export async function createReceiverHandoverFixture() {
       withStorage?: boolean;
       senderPaid?: boolean;
       credit?: boolean;
+      status?: ParcelStatus;
     } = {},
   ) => {
-    const parcel = await fixture.parcel();
+    const parcel = await fixture.parcel(undefined, {
+      status: options.status ?? ParcelStatus.AWAITING_PICKUP,
+    });
     await db
       .update(parcels)
       .set({
@@ -116,7 +120,7 @@ export async function createReceiverHandoverFixture() {
       handoverId: result.handoverId!,
       actorId: fixture.newPicker,
     };
-    return { parcel, ticket, input, action };
+    return { parcel, ticket, input, action, result };
   };
   const sign = (action: Parameters<typeof captureReceiverHandoverSignature>[0]) =>
     captureReceiverHandoverSignature(action);

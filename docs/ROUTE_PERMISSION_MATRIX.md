@@ -12,7 +12,9 @@ grants within company and branch scope. The mobile Assignment and Shelf Picker n
 `CanReadCallCenterAssignment` and `CanReadShelfPickerUpdate`. See
 [Parcel handover notes](PARCEL_HANDOVER_NOTES.md).
 `GET /v1/shipments/parcels/receiver-cashier-queue` requires `CanCreateReceiverPayments` and uses
-the authenticated company and destination branch.
+the authenticated company and destination branch. Parcel arrival is sufficient for office pickup
+eligibility, subject to the existing balance and handover rules. A call-center permission or a
+recorded outcome is unnecessary. See [Office pickup before a call outcome](PARCEL_OPERATIONS.md#office-pickup-before-a-call-outcome).
 
 ## Sender return workflow
 

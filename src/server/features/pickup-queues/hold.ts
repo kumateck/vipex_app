@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { parcels, ParcelStatus, pickupQueues } from '@/db/schemas';
+import { parcels, pickupQueues } from '@/db/schemas';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import { getPickupQueueDate } from './queue-date';
 
@@ -31,6 +32,7 @@ export async function setPickupQueueHold(input: {
     const [parcel] = await tx
       .select({
         status: parcels.status,
+        confirmedAt: parcels.confirmedAt,
         pickupLocationId: parcels.pickupLocationId,
         pending: parcels.pendingReceiverHandover,
       })
@@ -46,7 +48,8 @@ export async function setPickupQueueHold(input: {
       .for('update');
     if (
       !parcel ||
-      parcel.status !== ParcelStatus.AWAITING_PICKUP ||
+      !isOfficePickupStatus(parcel.status) ||
+      parcel.confirmedAt ||
       parcel.pending ||
       parcel.pickupLocationId !== ticket.locationId
     )

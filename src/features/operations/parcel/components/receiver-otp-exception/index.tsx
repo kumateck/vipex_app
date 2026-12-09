@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useHasPermission } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { OtpApprovalParcel } from '@/shared/shipments/receiver-otp-exception';
 import { AuthorizePickupForm } from './authorize-pickup-form';
@@ -28,7 +28,7 @@ export function ParcelOtpApproval({
   const [message, setMessage] = useState('');
   if (
     !allowed ||
-    parcel.status !== ParcelStatus.AWAITING_PICKUP ||
+    !isOfficePickupStatus(parcel.status) ||
     parcel.confirmedAt ||
     parcel.isDeleted ||
     parcel.hasPendingReceiverHandover

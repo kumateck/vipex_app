@@ -1,5 +1,6 @@
 import { isChargeExemptCustomerType } from '@/shared/customers/customer-types';
 import { ParcelStatus } from '@/db/schemas';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import {
   DEFAULT_PARCEL_AGEING_POLICY,
   getParcelAgeingPolicyFromModuleSettings,
@@ -21,6 +22,14 @@ export async function getCompanyParcelAgeingPolicy(companyId: string): Promise<P
     : DEFAULT_PARCEL_AGEING_POLICY;
 }
 
+function isStorageAccrualStatus(status: number) {
+  return (
+    isOfficePickupStatus(status) ||
+    status === ParcelStatus.HOME_DELIVERY_REQUESTED ||
+    status === ParcelStatus.AGED_IN_WAREHOUSE
+  );
+}
+
 export function computeParcelAgeingSnapshot(input: {
   chargeExemptCustomerType?: number | null;
   status: number;
@@ -28,12 +37,7 @@ export function computeParcelAgeingSnapshot(input: {
   policy: ParcelAgeingPolicy;
   now: Date;
 }) {
-  const isCollectionStatus =
-    input.status === ParcelStatus.AWAITING_PICKUP ||
-    input.status === ParcelStatus.HOME_DELIVERY_REQUESTED ||
-    input.status === ParcelStatus.AGED_IN_WAREHOUSE;
-
-  if (!isCollectionStatus || !input.receivedAt) {
+  if (!isStorageAccrualStatus(input.status) || !input.receivedAt) {
     return {
       isParcelAgeingEligible: false,
       isParcelAged: false,
@@ -87,13 +91,9 @@ export function computeStorageAccrualPsw(input: {
   policy: ParcelAgeingPolicy;
   now: Date;
 }) {
-  const isCollectionStatus =
-    input.status === ParcelStatus.AWAITING_PICKUP ||
-    input.status === ParcelStatus.HOME_DELIVERY_REQUESTED ||
-    input.status === ParcelStatus.AGED_IN_WAREHOUSE;
   if (
     isChargeExemptCustomerType(input.chargeExemptCustomerType) ||
-    !isCollectionStatus ||
+    !isStorageAccrualStatus(input.status) ||
     !input.receivedAt
   )
     return 0;

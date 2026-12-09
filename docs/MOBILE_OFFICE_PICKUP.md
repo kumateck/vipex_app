@@ -39,10 +39,13 @@ See [Receiver Cashier signatures](RECEIVER_CASHIER_SIGNATURES.md#batch-handover)
   Tap a matching parcel to open its details. Multiple parcels can share a booking code.
   An unknown or ineligible code returns no results. Manual search remains available if
   camera access is denied. Deploy the server's `parcelCode` filter before shipping this app build.
-- The query fixes company and destination branch, `status=AWAITING_PICKUP`,
+- The query fixes company and destination branch, `statuses=3,4,5` (Arrived at Destination,
+  Customer Contacted, and Awaiting Pickup),
   `cashierCollectionRequired=false`, and `pickupQueueTodayOnly=true` when queues are enabled. No
   payment-method filter is sent: eligibility depends on the remaining balance, even though the
   UI calls these sender-paid parcels.
+- Receivers can collect without an arrival call. Parcels with an outstanding balance use the
+  existing Receiver Cashier workflow. The same ticket, OTP and signature rules apply to walk-ins.
 - With `usePickupQueue=true`, the initial list is restricted to parcels with a ticket dated today.
   A search drops that queue-presence filter so staff can find unqueued parcels, while retaining
   the current-day queue-date filter. Handover still requires a ticket dated today; issue it through

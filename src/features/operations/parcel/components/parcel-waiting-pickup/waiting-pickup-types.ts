@@ -6,10 +6,10 @@ export type HandoverTarget = 'main' | 'second';
 export type WaitingPickupQuery = ServerListQuery<{
   companyId?: string | null;
   destinationId?: string | null;
-  status?: number | null;
-  senderPaid?: boolean | null;
+  statuses?: number[];
   cashierCollectionRequired?: boolean | null;
   hasPickupQueue?: boolean | null;
+  pickupQueueTodayOnly?: boolean;
 }>;
 
 export function getQueueFilterBySearch(isPickupQueueEnabled: boolean, search?: string) {

@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { ParcelStatus } from '@/db/schemas/enums';
 import type { PaginationMeta } from '@/server/types/pagination.types';
 import { PickupVerificationDialog } from './pickup-verification-dialog';
 import { useWaitingPickupColumns } from './use-waiting-pickup-columns';
 import { useWaitingPickupWorkflow } from './use-waiting-pickup-workflow';
-import { getQueueFilterBySearch, type CardMode, type HandoverTarget } from './waiting-pickup-types';
+import type { CardMode, HandoverTarget } from './waiting-pickup-types';
 import { EditIncomingTransitParcelDialog } from '../parcel-in-transit/edit-incoming-transit-parcel-dialog';
 import { SenderReturnsPanel } from '../../sender-returns';
 
@@ -95,16 +94,7 @@ export function ParcelWaitingPickupPage() {
                   meta={table.listQuery.data?.meta ?? EMPTY_META}
                   loading={table.listQuery.isLoading}
                   showSearch={false}
-                  serverFilters={{
-                    companyId: context.companyId,
-                    destinationId: context.branchId,
-                    status: ParcelStatus.AWAITING_PICKUP,
-                    senderPaid: true,
-                    hasPickupQueue: getQueueFilterBySearch(
-                      context.isPickupQueueEnabled,
-                      table.query.search,
-                    ),
-                  }}
+                  serverFilters={table.query.filters}
                   onRequestChange={(next) =>
                     table.setQuery((previous) => ({
                       ...previous,
@@ -114,16 +104,7 @@ export function ParcelWaitingPickupPage() {
                         context.isPickupQueueEnabled && !previous.search?.trim()
                           ? [{ field: 'pickupQueueNumber', direction: 'asc' }]
                           : next.sort,
-                      filters: {
-                        companyId: context.companyId,
-                        destinationId: context.branchId,
-                        status: ParcelStatus.AWAITING_PICKUP,
-                        senderPaid: true,
-                        hasPickupQueue: getQueueFilterBySearch(
-                          context.isPickupQueueEnabled,
-                          previous.search,
-                        ),
-                      },
+                      filters: previous.filters,
                     }))
                   }
                   enableVirtualization={false}

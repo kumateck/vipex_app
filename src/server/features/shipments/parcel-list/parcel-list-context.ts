@@ -62,7 +62,9 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.assignedToUserId) {
     whereParts.push(eq(parcels.callCenterAssignedToUserId, p.assignedToUserId));
   }
-  if (p.callCenterUncalledOnly) whereParts.push(isNull(parcels.callCenterCalledAt));
+  if (p.callCenterUncalledOnly) {
+    whereParts.push(isNull(parcels.callCenterCalledAt), isNull(parcels.pendingReceiverHandover));
+  }
   if (p.statuses && p.statuses.length > 0) {
     whereParts.push(inArray(parcels.status, p.statuses));
   } else if (p.status != null) {
@@ -185,7 +187,7 @@ export function createParcelListContext(p: ListParcelsParams) {
     0
   )`;
   if (typeof p.cashierCollectionRequired === 'boolean') {
-    whereParts.push(isNull(parcels.pendingReceiverHandover));
+    whereParts.push(isNull(parcels.pendingReceiverHandover), isNull(parcels.confirmedAt));
   }
   if (p.cashierCollectionRequired === true) {
     whereParts.push(sql`(${outstandingPrincipalPsw} > 0 or ${outstandingStoragePsw} > 0)`);
