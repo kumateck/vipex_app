@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { normalizePhoneDigits, isTenDigitPhone, phoneLengthMessage } from '@/lib/phone';
 import { ParcelStatus, UserStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { useGetBranchOperationsSettingsQuery } from '@/features/branches/api/branches.api';
 import {
   useAddCustomerCardMutation,
@@ -51,7 +52,8 @@ export function useWaitingPickupWorkflow() {
     filters: {
       companyId,
       destinationId: branchId,
-      status: ParcelStatus.AWAITING_PICKUP,
+      statuses: OFFICE_PICKUP_STATUSES,
+      pickupQueueTodayOnly: true,
       cashierCollectionRequired: false,
       hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled),
     },
@@ -113,7 +115,8 @@ export function useWaitingPickupWorkflow() {
       filters: {
         companyId,
         destinationId: branchId,
-        status: ParcelStatus.AWAITING_PICKUP,
+        statuses: OFFICE_PICKUP_STATUSES,
+        pickupQueueTodayOnly: true,
         cashierCollectionRequired: false,
         hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled, previous.search),
       },
@@ -152,10 +155,7 @@ export function useWaitingPickupWorkflow() {
       sort: [{ field: 'pickupQueueNumber', direction: 'asc' }],
       search: term || undefined,
       filters: {
-        companyId,
-        destinationId: branchId,
-        status: ParcelStatus.AWAITING_PICKUP,
-        cashierCollectionRequired: false,
+        ...previous.filters,
         hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled, term),
       },
     }));

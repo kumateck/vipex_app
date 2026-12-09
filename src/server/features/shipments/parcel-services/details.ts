@@ -1,5 +1,5 @@
 import { NotFound } from '../../../utils/http-error';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { listPaymentsForParcelRepo } from '../../payments/repository';
 import { getDeliveryByParcelRepo } from '../../deliveries/repository';
 import { listUserNamesByIdsRepo } from '../parcel-actors.repository';
@@ -27,8 +27,7 @@ export async function getParcelFullDetailsSvc(
   const parcel = await getParcelSvc(id);
   // Same 404 as a missing parcel so other companies' parcel ids are not disclosed.
   if (scope.companyId && parcel.companyId !== scope.companyId) throw NotFound('Parcel not found');
-  const pickupQueueTodayOnly =
-    scope.pickupQueueTodayOnly ?? parcel.status === ParcelStatus.AWAITING_PICKUP;
+  const pickupQueueTodayOnly = scope.pickupQueueTodayOnly ?? isOfficePickupStatus(parcel.status);
   const [
     summary,
     payments,

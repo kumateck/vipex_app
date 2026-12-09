@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { extractScannedCode } from '@mobile/lib/scan-code';
 import {
   buildPickupListQuery,
@@ -39,7 +39,7 @@ describe('office pickup list query', () => {
       pageSize: 20,
       companyId: 'co',
       destinationId: 'br',
-      status: ParcelStatus.AWAITING_PICKUP,
+      statuses: OFFICE_PICKUP_STATUSES.join(','),
       cashierCollectionRequired: false,
       pickupQueueTodayOnly: true,
       hasPickupQueue: true,
@@ -74,7 +74,7 @@ describe('office pickup list query', () => {
         pageSize: 20,
         companyId: 'co',
         destinationId: 'br',
-        status: ParcelStatus.AWAITING_PICKUP,
+        statuses: OFFICE_PICKUP_STATUSES.join(','),
         cashierCollectionRequired: false,
         pickupQueueTodayOnly: true,
         parcelCode: 'TRK-1',

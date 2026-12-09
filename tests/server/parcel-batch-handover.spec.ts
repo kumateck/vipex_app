@@ -27,6 +27,7 @@ import { getReceiverOtpSession } from '@/server/features/parcel-receiver-otp/ses
 import { errorHandler } from '@/server/middlewares/error-handler';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import type { BatchHandoverWorkflow } from '@/shared/shipments/parcel-batch-handover';
 import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
 import { createTestAccessToken } from '../utils/auth-session';
@@ -96,9 +97,13 @@ describe('batch parcel handover', () => {
   }
 
   async function setup(principalPsw: number) {
-    const rows = (await Promise.all([fixture.parcel(), fixture.parcel(), fixture.parcel()])).sort(
-      (a, b) => a.id.localeCompare(b.id),
-    );
+    const rows = (
+      await Promise.all([
+        fixture.parcel(undefined, { status: ParcelStatus.ARRIVED_AT_DESTINATION }),
+        fixture.parcel(undefined, { status: ParcelStatus.CUSTOMER_CONTACTED }),
+        fixture.parcel(),
+      ])
+    ).sort((a, b) => a.id.localeCompare(b.id));
     const ids = rows.map(({ id }) => id);
     await db
       .update(parcels)
@@ -214,7 +219,7 @@ describe('batch parcel handover', () => {
     expect(rows.map(({ status }) => status)).toEqual([
       ParcelStatus.DELIVERED_BY_OFFICE,
       ParcelStatus.DELIVERED_BY_OFFICE,
-      ParcelStatus.AWAITING_PICKUP,
+      unselected!.status,
     ]);
     for (const row of rows.slice(0, 2))
       expect(row.deliveryConfirmationSnapshot).toMatchObject({
@@ -263,7 +268,7 @@ describe('batch parcel handover', () => {
     await expect(confirmBatchHandover(scope, input)).rejects.toThrow('Issue a pickup ticket');
     expect(await handoverPayments()).toHaveLength(0);
     const waiting = await db.select().from(parcels).where(inArray(parcels.id, ids));
-    expect(waiting.every((row) => row.status === ParcelStatus.AWAITING_PICKUP)).toBe(true);
+    expect(waiting.map((row) => row.status).sort()).toEqual(OFFICE_PICKUP_STATUSES);
     await db.update(pickupQueues).set({ endedAt: null }).where(eq(pickupQueues.id, ticket.id));
     expect(await confirmBatchHandover(scope, input)).toMatchObject({ alreadyConfirmed: false });
     expect(await confirmBatchHandover(scope, input)).toMatchObject({ alreadyConfirmed: true });

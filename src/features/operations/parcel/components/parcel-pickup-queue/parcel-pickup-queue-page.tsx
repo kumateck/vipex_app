@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { useGetBranchOperationsSettingsQuery } from '@/features/branches/api/branches.api';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   type ParcelSearchRow,
@@ -70,7 +70,8 @@ export function ParcelPickupQueuePage() {
           filters: {
             companyId,
             destinationId: branchId,
-            status: ParcelStatus.AWAITING_PICKUP,
+            statuses: OFFICE_PICKUP_STATUSES,
+            pickupQueueTodayOnly: true,
           },
         }).unwrap();
       } catch (error) {
@@ -104,7 +105,7 @@ export function ParcelPickupQueuePage() {
           <CardHeader>
             <CardTitle>Pickup Queue</CardTitle>
             <CardDescription>
-              Search awaiting-pickup parcels at the gate and issue a queue number for service.
+              Find parcels received at this branch and issue a queue number for office pickup.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

@@ -17,6 +17,8 @@ import {
 } from '@/server/features/pickup-queues/service';
 import { listParcelsRepo } from '@/server/features/shipments/parcel-repositories/parcel-list.repository';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
+import { getReceiverOtpSession } from '@/server/features/parcel-receiver-otp/session.service';
 import { createShelfPickupFixture } from '../utils/shelf-pickup-fixture';
 
 const signatureImage = encodeHandoverSignature(
@@ -46,8 +48,8 @@ describe('signed office pickup', () => {
     await fixture.cleanup();
   });
 
-  async function setup(day = 0) {
-    const parcel = await fixture.parcel();
+  async function setup(day = 0, status = ParcelStatus.AWAITING_PICKUP) {
+    const parcel = await fixture.parcel(undefined, { status });
     await db
       .update(customers)
       .set({ telephone: receiverTelephone })
@@ -98,19 +100,27 @@ describe('signed office pickup', () => {
     };
   }
 
-  test('reissues a previous-day ticket once and keeps it out of live queues and duplicate list rows', async () => {
-    const { parcel, ticket: yesterday, input } = await setup(1);
+  test('issues a current-day ticket and completes OTP pickup for an uncalled parcel', async () => {
+    const {
+      parcel,
+      ticket: yesterday,
+      input,
+    } = await setup(1, ParcelStatus.ARRIVED_AT_DESTINATION);
     const createInput = { parcelId: parcel.id, queuedBy: fixture.actor, sendSms: false };
     const list = (queuedOnly?: true) =>
       listParcelsRepo({
         parcelId: parcel.id,
-        status: ParcelStatus.AWAITING_PICKUP,
+        statuses: OFFICE_PICKUP_STATUSES,
+        pickupQueueTodayOnly: true,
         hasPickupQueue: queuedOnly,
         limit: 20,
         offset: 0,
       });
     expect((await list()).data[0]?.pickupQueueId).toBeNull();
     expect((await list(true)).totalRecords).toBe(0);
+    expect(await getReceiverOtpSession({ ...input, targetReceiver: 'main' })).toMatchObject({
+      verificationToken: parcel.id,
+    });
     await expect(confirmOfficePickupSvc(input)).rejects.toThrow('Create a pickup queue ticket');
     const [today, retry] = await Promise.all([
       createPickupQueueSvc(createInput),
