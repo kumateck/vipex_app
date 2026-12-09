@@ -7,7 +7,7 @@ import { useParcelStatusColumns } from '../../hooks/use-parcel-status-columns';
 import { PaymentTypeFilter } from './payment-type-filter';
 import { ParcelStatusSearch } from './parcel-status-search';
 import { ParcelSavedOutcomesFilter } from './parcel-saved-outcomes-filter';
-import { EMPTY_META as DEFAULT_META } from '../parcel-super-search/constants';
+import { CallQueuePrint } from './call-queue-print';
 
 export function ParcelStatusTable(props: ParcelStatusTableProps) {
   const {
@@ -26,10 +26,8 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     includeSavedOutcomes,
     onIncludeSavedOutcomesChange,
   } = props;
-  const selectedCount = rows.filter(
-    (row) => props.selectedIds.has(row.id) && !row.callCenterCalledAt,
-  ).length;
-  const columns = useParcelStatusColumns(props);
+  const selectedCount = props.selectedRows.length;
+  const columns = useParcelStatusColumns({ ...props, selectedCount });
   return (
     <ScrollableWrapper>
       <Card>
@@ -55,16 +53,26 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               disabled={isSaving}
             />
           </div>
-          {selectedCount > 0 ? (
-            <Button type="button" onClick={props.onOpenBulk} disabled={isSaving || loading}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              onClick={props.onOpenBulk}
+              disabled={isSaving || loading || selectedCount === 0}
+            >
               Bulk call outcome ({selectedCount})
             </Button>
-          ) : null}
+            <CallQueuePrint
+              rows={selectedCount ? props.selectedRows : rows}
+              selected={selectedCount > 0}
+              page={meta.page}
+              disabled={loading || isSaving}
+            />
+          </div>
           <DataTable
             mode="server"
             data={rows}
             columns={columns}
-            meta={meta ?? DEFAULT_META}
+            meta={meta}
             loading={loading}
             showSearch={false}
             enableVirtualization={false}

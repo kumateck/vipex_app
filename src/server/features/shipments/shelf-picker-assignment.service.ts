@@ -1,7 +1,8 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, parcels, pickupQueues, users } from '@/db/schemas';
-import { ParcelStatus, UserStatus } from '@/db/schemas/enums';
+import { UserStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 
 export async function updateParcelShelfPickerSvc(input: {
@@ -28,8 +29,8 @@ export async function updateParcelShelfPickerSvc(input: {
       )
       .for('update');
     if (!parcel) throw NotFound('Parcel not found at your branch');
-    if (parcel.status !== ParcelStatus.AWAITING_PICKUP || parcel.confirmedAt)
-      throw Conflict('Only parcels awaiting pickup can have their shelf picker changed');
+    if (!isOfficePickupStatus(parcel.status) || parcel.confirmedAt)
+      throw Conflict('Only parcels eligible for office pickup can have their shelf picker changed');
 
     const queues = await tx
       .select()

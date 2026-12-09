@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
-import { useListAssignedCallParcelsQuery } from '../api/parcel.api';
+import { type ParcelSearchRow, useListAssignedCallParcelsQuery } from '../api/parcel.api';
 import { useParcelCallOutcome } from './use-parcel-call-outcome';
 import { useParcelCallNotificationResend } from './use-parcel-call-notification-resend';
+import { EMPTY_META } from '../components/parcel-super-search/constants';
+
+const emptyRows: ParcelSearchRow[] = [];
+const emptySelection: ReadonlySet<string> = new Set();
 
 export function useParcelStatus() {
   const user = useAuthStore((state) => state.user);
@@ -16,7 +20,7 @@ export function useParcelStatus() {
   const [pageSize, setPageSize] = useState(20);
   const [paymentType, setPaymentType] = useState<'all' | 'paid' | 'to_be_paid' | 'partial'>('all');
   const [includeSavedOutcomes, setIncludeSavedOutcomes] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState(emptySelection);
   const baseQuery = useMemo(
     () => ({
       page,
@@ -36,19 +40,47 @@ export function useParcelStatus() {
     { skip: !companyId || !branchId },
   );
 
-  const rows = arrivedQuery.currentData?.data ?? [];
+  const pageRows = arrivedQuery.currentData?.data ?? emptyRows;
+  const rows = useMemo(
+    () => [...new Map(pageRows.map((row) => [row.id, row])).values()],
+    [pageRows],
+  );
+  const eligibleRows = useMemo(() => rows.filter((row) => !row.callCenterCalledAt), [rows]);
+  const selectedRows = useMemo(
+    () => eligibleRows.filter((row) => selectedIds.has(row.id)),
+    [eligibleRows, selectedIds],
+  );
+  const onTogglePage = useCallback(
+    (checked: boolean) =>
+      setSelectedIds(checked ? new Set(eligibleRows.map((row) => row.id)) : emptySelection),
+    [eligibleRows],
+  );
+  const onToggleSelection = useCallback((id: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const loading = arrivedQuery.isFetching;
   async function refreshQueues() {
-    setSelectedIds(new Set());
+    setSelectedIds(emptySelection);
     await arrivedQuery.refetch();
   }
 
-  const handleTableRequestChange = (request: { page?: number; pageSize?: number }) => {
-    setSelectedIds(new Set());
-    setPage(request.page ?? 1);
-    setPageSize(request.pageSize ?? 20);
-  };
+  const handleTableRequestChange = useCallback(
+    (request: { page?: number; pageSize?: number }) => {
+      const nextPage = request.page ?? 1;
+      const nextPageSize = request.pageSize ?? 20;
+      if (nextPage === page && nextPageSize === pageSize) return;
+      setSelectedIds(emptySelection);
+      setPage(nextPage);
+      setPageSize(nextPageSize);
+    },
+    [page, pageSize],
+  );
 
   const single = useParcelCallOutcome(refreshQueues);
   const resend = useParcelCallNotificationResend();
@@ -64,35 +96,31 @@ export function useParcelStatus() {
       searchInput,
       onSearchInputChange: setSearchInput,
       onSearchSubmit: () => {
-        setSelectedIds(new Set());
+        setSelectedIds(emptySelection);
         setPage(1);
         setSubmittedSearch(searchInput.trim());
       },
       selectedIds,
-      onToggleSelection: (id: string, checked: boolean) =>
-        setSelectedIds((current) => {
-          const next = new Set(current);
-          if (checked) next.add(id);
-          else next.delete(id);
-          return next;
-        }),
-      onOpenBulk: () =>
-        single.openBulk(rows.filter((row) => selectedIds.has(row.id) && !row.callCenterCalledAt)),
+      selectedRows,
+      eligibleCount: eligibleRows.length,
+      onToggleSelection,
+      onTogglePage,
+      onOpenBulk: () => single.openBulk(selectedRows),
       onCallOutcome: single.open,
       onResendNotification: resend.open,
       includeSavedOutcomes,
       onIncludeSavedOutcomesChange: (value: boolean) => {
         setIncludeSavedOutcomes(value);
-        setSelectedIds(new Set());
+        setSelectedIds(emptySelection);
         setPage(1);
       },
-      meta: arrivedQuery.currentData?.meta,
+      meta: arrivedQuery.currentData?.meta ?? { ...EMPTY_META, page, pageSize },
       onRequestChange: handleTableRequestChange,
       paymentType,
       onPaymentTypeChange: (value: typeof paymentType) => {
         setPage(1);
         setPaymentType(value);
-        setSelectedIds(new Set());
+        setSelectedIds(emptySelection);
       },
     },
   };

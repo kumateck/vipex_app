@@ -62,6 +62,7 @@ export const {
   useReturnParcelStorageClearanceForReviewMutation,
   useExecuteParcelStorageClearanceMutation,
   useCollectDoorstepAddressMutation,
+  useListCollectedAddressesQuery,
   useDispatchDoorstepParcelsMutation,
   useListRiderDoorstepParcelsQuery,
   useRiderGivenParcelToCustomerMutation,

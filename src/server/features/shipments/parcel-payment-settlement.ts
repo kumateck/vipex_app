@@ -1,6 +1,7 @@
 import { Conflict, NotFound } from '@/server/utils/http-error';
 import { DeliveryMode, PaymentComponent, PaymentMethod } from '@/db/schemas';
 import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { db } from '@/db/config';
 import { getDeliveryByParcelRepo } from '../deliveries/repository';
 import { listPaymentsForParcelRepo } from '../payments/repository';
@@ -33,7 +34,7 @@ export async function getParcelPaymentSettlement(
   const shouldRequireDoorstepFee =
     delivery &&
     delivery.mode === DeliveryMode.DOORSTEP &&
-    parcel.status !== ParcelStatus.AWAITING_PICKUP &&
+    !isOfficePickupStatus(parcel.status) &&
     parcel.status !== ParcelStatus.DELIVERED_BY_OFFICE;
   const requiredDeliveryFeePsw = shouldRequireDoorstepFee ? Number(delivery?.chargePsw ?? 0) : 0;
 
