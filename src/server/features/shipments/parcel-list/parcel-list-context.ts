@@ -16,7 +16,7 @@ import {
   warehouses,
   payments,
 } from '@/db/schemas';
-import { Payer, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
+import { DeliveryMode, Payer, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 import { incomingTransitSendDateCondition } from '../incoming-transit-send-date';
 import type { ListParcelsParams } from '../parcels.repository';
@@ -62,8 +62,9 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.assignedToUserId) {
     whereParts.push(eq(parcels.callCenterAssignedToUserId, p.assignedToUserId));
   }
-  if (p.callCenterUncalledOnly) {
-    whereParts.push(isNull(parcels.callCenterCalledAt), isNull(parcels.pendingReceiverHandover));
+  if (p.callCenterUncalledOnly) whereParts.push(isNull(parcels.callCenterCalledAt));
+  if (p.callCenterUncalledOnly || p.includeCallCenterAttempt) {
+    whereParts.push(isNull(parcels.pendingReceiverHandover));
   }
   if (p.statuses && p.statuses.length > 0) {
     whereParts.push(inArray(parcels.status, p.statuses));
@@ -73,6 +74,20 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.riderReturnedOnly) {
     whereParts.push(eq(deliveries.status, 'RETURNED_TO_OFFICE'));
     whereParts.push(isNotNull(deliveries.returnedAt));
+  }
+  if (p.addressCollection) {
+    whereParts.push(
+      eq(deliveries.mode, DeliveryMode.DOORSTEP),
+      eq(deliveries.isDeleted, false),
+      isNotNull(deliveries.receiverCalledConfirmedAt),
+    );
+    const day = p.addressCollection.day;
+    if (day) {
+      whereParts.push(
+        gte(deliveries.receiverCalledConfirmedAt, day.start),
+        lt(deliveries.receiverCalledConfirmedAt, day.end),
+      );
+    }
   }
   if (p.received === true) whereParts.push(isNotNull(parcels.receivedAt));
   if (p.received === false) whereParts.push(isNull(parcels.receivedAt));
@@ -219,6 +234,7 @@ export function createParcelListContext(p: ListParcelsParams) {
   }
   return {
     whereParts,
+    includeAddressCollectedAt: Boolean(p.addressCollection),
     callCenterAttempt:
       p.includeCallCenterAttempt && p.assignedToUserId
         ? sql<typeof parcels.$inferSelect.callCenterAttempt>`case when

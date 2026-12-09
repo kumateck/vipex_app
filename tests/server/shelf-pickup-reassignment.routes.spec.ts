@@ -46,7 +46,7 @@ describe('dedicated shelf pickup reassignment API', () => {
   };
 
   test('mutation permission opens the new page and loads assigned parcels without general parcel read', async () => {
-    const parcel = await fixture.parcel();
+    const parcel = await fixture.parcel(undefined, { status: ParcelStatus.ARRIVED_AT_DESTINATION });
     expect(
       hasRequiredPermissionForPath('/parcels/shelf-pickup-reassignment', [
         PermissionKeys.CanUpdateParcelShelfPicker,
@@ -69,6 +69,12 @@ describe('dedicated shelf pickup reassignment API', () => {
     });
     expect(changed.status).toBe(200);
     expect(await changed.json()).toMatchObject({ success: true, pickerStaffId: fixture.newPicker });
+    const [updated] = await db.select().from(parcels).where(eq(parcels.id, parcel.id));
+    expect(updated).toMatchObject({
+      status: ParcelStatus.ARRIVED_AT_DESTINATION,
+      callCenterCalledAt: null,
+      callCenterAttempt: null,
+    });
     expect(
       (await request(otherToken, `/${parcel.id}/update-shelf-picker`, { userId: other.newPicker }))
         .status,
@@ -101,6 +107,15 @@ describe('dedicated shelf pickup reassignment API', () => {
     expect((await list(assigned.bookingCode)).data).toHaveLength(0);
     const foreign = await other.parcel();
     expect((await list(foreign.bookingCode)).data).toHaveLength(0);
+  });
+
+  test('can request delivery directly for an uncalled arrival', async () => {
+    const parcel = await fixture.parcel(null, { status: ParcelStatus.ARRIVED_AT_DESTINATION });
+    const response = await request(token, `/${parcel.id}/shelf-picker/request-delivery`, {});
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: ParcelStatus.HOME_DELIVERY_REQUESTED });
+    const [updated] = await db.select().from(parcels).where(eq(parcels.id, parcel.id));
+    expect(updated).toMatchObject({ callCenterCalledAt: null, callCenterAttempt: null });
   });
 
   test('branch staff remain available when the operator has no assigned location', async () => {
@@ -142,10 +157,10 @@ describe('dedicated shelf pickup reassignment API', () => {
       companyId: other.companyId,
       permission: PermissionKeys.CanReadShelfPickerUpdate,
     });
-    const parcel = await other.parcel();
+    const parcel = await other.parcel(undefined, { status: ParcelStatus.ARRIVED_AT_DESTINATION });
     const current = await other.ticket(parcel.id);
     await other.ticket(parcel.id, { day: 1, ended: true });
-    const unqueued = await other.parcel();
+    const unqueued = await other.parcel(null, { status: ParcelStatus.ARRIVED_AT_DESTINATION });
     await other.ticket(unqueued.id, { ended: true });
 
     await db

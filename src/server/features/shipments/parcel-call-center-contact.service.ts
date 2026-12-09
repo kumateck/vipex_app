@@ -27,6 +27,7 @@ export const callCenterParcelColumns = {
   callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
   callCenterCalledAt: parcels.callCenterCalledAt,
   callCenterAttempt: parcels.callCenterAttempt,
+  pendingReceiverHandover: parcels.pendingReceiverHandover,
   status: parcels.status,
   isDeleted: parcels.isDeleted,
 };
@@ -38,6 +39,7 @@ export function assertCallCenterContactCandidate<
     pickupLocationId?: string | null;
     callCenterAssignedToUserId: string | null;
     callCenterCalledAt: Date | null;
+    pendingReceiverHandover?: unknown;
     status: number;
     isDeleted: boolean;
   },
@@ -60,6 +62,9 @@ export function assertCallCenterContactCandidate<
     throw NotFound('Assigned parcel not found at your branch');
   if (parcel.callCenterCalledAt || !CALLABLE_PARCEL_STATUSES.includes(parcel.status)) {
     throw Conflict('This parcel no longer needs a call');
+  }
+  if (parcel.pendingReceiverHandover) {
+    throw Conflict('This parcel has a receiver handover in progress');
   }
   if (
     (input.outcome === 'pickup' || input.outcome === 'delivery') &&

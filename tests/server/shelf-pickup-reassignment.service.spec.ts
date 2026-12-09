@@ -110,7 +110,7 @@ describe('shelf pickup reassignment transactions', () => {
       .update(parcels)
       .set({ status: ParcelStatus.DELIVERED_BY_OFFICE })
       .where(eq(parcels.id, parcel.id));
-    await expect(reassign(input(parcel.id))).rejects.toThrow('awaiting pickup');
+    await expect(reassign(input(parcel.id))).rejects.toThrow('eligible for office pickup');
     await db.update(parcels).set({ isDeleted: true }).where(eq(parcels.id, parcel.id));
     await expect(reassign(input(parcel.id))).rejects.toThrow('not found');
   });

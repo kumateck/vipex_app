@@ -4,7 +4,7 @@ import { shelfPickupReassignmentLink } from '../parcel-shelf-pickup-reassignment
 import { toast } from 'sonner';
 import { getErrorMessage, getResponseError } from '@/lib/TheAduseiErrorResponse';
 import { useAuthStore } from '@/stores/auth-store';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { ParcelRow } from './shelf-picker-update-types';
 import { useLivePickupQueue } from '../../hooks/use-live-pickup-queue';
@@ -62,8 +62,7 @@ export function useShelfPickerUpdateWorkflow() {
   const handleRequestDelivery = useCallback(
     async (parcel: ParcelRow) => {
       const { accessToken } = useAuthStore.getState();
-      if (!accessToken || parcel.status !== ParcelStatus.AWAITING_PICKUP || isRequestingDelivery)
-        return;
+      if (!accessToken || !isOfficePickupStatus(parcel.status) || isRequestingDelivery) return;
       setIsRequestingDelivery(true);
       try {
         const response = await fetch(

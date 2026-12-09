@@ -164,6 +164,9 @@ export function selectParcelListRows(
       secondReceiverPhone: sr.telephone,
       secondReceiverPhone2: sr.telephone2,
       dropoffAddress: deliveries.dropoffAddress,
+      ...(context.includeAddressCollectedAt
+        ? { addressCollectedAt: deliveries.receiverCalledConfirmedAt }
+        : {}),
       riderReturnedAt: deliveries.returnedAt,
       deliveryFeePsw: deliveries.chargePsw,
       riderUserId: deliveries.riderUserId,

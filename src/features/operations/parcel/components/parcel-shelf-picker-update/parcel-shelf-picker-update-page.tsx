@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { DataTable } from '@/components/datatable';
 import { ParcelPaymentTabs } from '../parcel-payment-tabs';
-import { ParcelStatus } from '@/db/schemas/enums';
 import { useShelfPickerUpdateWorkflow } from './use-shelf-picker-update-workflow';
 import { toast } from 'sonner';
 import { useShelfPickerUpdateColumns } from './use-shelf-picker-update-columns';
@@ -42,8 +41,7 @@ export function ParcelShelfPickerUpdatePage() {
               <div>
                 <CardTitle>Shelf Picker Update</CardTitle>
                 <CardDescription>
-                  Update shelf picker staff assignments for parcels awaiting pickup, including both
-                  paid and to-be-paid parcels.
+                  Assign shelf pickers to parcels eligible for office pickup.
                 </CardDescription>
               </div>
               <PaymentStatusLegend />
@@ -77,7 +75,6 @@ export function ParcelShelfPickerUpdatePage() {
                 serverFilters={{
                   companyId: context.companyId,
                   destinationId: context.branchId,
-                  status: ParcelStatus.AWAITING_PICKUP,
                 }}
                 onRequestChange={table.onRequestChange}
               />

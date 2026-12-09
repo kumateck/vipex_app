@@ -99,14 +99,16 @@ export async function createPickupQueueRepo(
 }
 
 export async function endOpenPickupQueuesRepo(
-  input: { parcelId: string; endedBy?: string | null },
+  input: ({ parcelId: string } | { parcelIds: string[] }) & { endedBy?: string | null },
   executor: DbExecutor = db,
 ) {
+  const parcelIds = 'parcelIds' in input ? input.parcelIds : [input.parcelId];
+  if (!parcelIds.length) return;
   const endedAt = new Date();
   await executor
     .update(pickupQueues)
     .set({ endedAt, endedBy: input.endedBy ?? null, updatedAt: endedAt })
-    .where(and(eq(pickupQueues.parcelId, input.parcelId), isNull(pickupQueues.endedAt)));
+    .where(and(inArray(pickupQueues.parcelId, parcelIds), isNull(pickupQueues.endedAt)));
 }
 
 export async function listActivePickupQueuesForBranchRepo(

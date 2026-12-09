@@ -1,7 +1,7 @@
 import { effectiveParcelReceivedAt } from '../parcel-repositories/parcel-repository.types';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 
-import { parcels, pickupQueues } from '@/db/schemas';
+import { deliveries, parcels, pickupQueues } from '@/db/schemas';
 import { ParcelStatus } from '@/db/schemas/enums';
 
 import type { ListParcelsParams } from '../parcels.repository';
@@ -86,5 +86,12 @@ export function createParcelListOrder(
           ...(p.search ? [parcelSearchCondition(p.search, searchMode)] : []),
         )
       : undefined;
-  return { sort, orderBy, pickupQueueJoin, whereClause };
+  return {
+    sort,
+    orderBy: p.addressCollection
+      ? [desc(deliveries.receiverCalledConfirmedAt), desc(deliveries.id)]
+      : orderBy,
+    pickupQueueJoin,
+    whereClause,
+  };
 }

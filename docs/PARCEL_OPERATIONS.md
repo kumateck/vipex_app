@@ -270,7 +270,7 @@ reassignment. Shelf Picker Update now offers **Assign Shelf Picker** for unassig
 pickers in Waiting for Pickup and Receiver Cashier have a permission-gated link to that page;
 unsaved handover/payment forms are not submitted by following it.
 
-The page lists only assigned, undeleted parcels awaiting pickup at the signed-in user's
+The page lists assigned, undeleted parcels eligible for office pickup at the signed-in user's
 company and destination branch, including both paid and to-be-paid parcels. Users can search
 booking/tracking codes, names and telephones, and paginate the results. A legacy assignment from
 the latest active pickup ticket is included when the parcel itself has no picker; ended tickets
@@ -1581,12 +1581,13 @@ approve it with a different user, and execute it after arrival but before handov
 Confirm the case appears in both the source and destination branch lists. Repeat with a
 parcel awaiting pickup and a dispatched parcel. Completed deliveries must remain ineligible.
 
-Shelf Picker Update offers **Request Delivery** for an Awaiting Pickup parcel. Staff with
+Shelf Picker Update offers **Request Delivery** for parcels eligible for office pickup, including
+new arrivals with no recorded call outcome. Staff with
 `CanUpdateParcelShelfPicker` may use it for a parcel in their own company and destination branch.
 The server changes its status to Home Delivery Requested and ends its active pickup queue ticket
 in the same transaction. The parcel then leaves Shelf Picker Update and enters the home-delivery
-workflow. Missing, deleted, out-of-branch, already confirmed, or no-longer-awaiting-pickup parcels
-are rejected without changing status or queue. This web and desktop action is unavailable on the
+workflow. The server rejects requests for missing, deleted, out-of-branch, already confirmed, or
+ineligible parcels and parcels with a handover in progress. This web and desktop action is unavailable on the
 mobile Shelf Picker screen. QA: request delivery for an active ticket, verify the status and ended
 ticket, and confirm the parcel is no longer in the shelf picker list. Retry from a stale row and
 with another branch or missing permission; confirm each request fails without changing the parcel.
@@ -1718,6 +1719,13 @@ outcome is optional. Pickup leaves the call history as recorded, and the parcel 
 sets **Awaiting Pickup**, saves the earlier status for reversal, and puts the parcel in
 **Receiver signatures**. The call center cannot change its outcome during that handover.
 
+Shelf Picker Update and Reassign Shelf Pickup use the same arrival eligibility. On an uncalled
+arrival, staff can assign or reassign a picker without recording a call. If the customer asks to
+switch to home delivery, use **Request Delivery** on web or desktop. This closes open pickup
+tickets and starts address collection. A single or bulk call outcome that switches a parcel from
+office pickup to home delivery also closes its open tickets. A bulk save that includes a parcel in
+a pending cashier handover returns a conflict and leaves the batch unsaved.
+
 Where queues are enabled, issue today's ticket in **Pickup Queue** before handover. Follow the
 branch's OTP and signature rules and resolve any blocking reconciliation or storage clearance.
 The usual company, branch and permission checks apply. Parcels still in transit, in a home-delivery
@@ -1729,7 +1737,8 @@ still owed goes through Receiver Cashier. Web and desktop support this in the ex
 Mobile supports it in **Waiting for Pickup**, **Queue Management**, and the existing Receiver
 Cashier batch handover. Mobile can also capture signatures for prepared single-parcel requests.
 
-QA: Search for an uncalled arrival with principal due, one with storage only due, and one with
+QA: Assign and reassign a picker for an uncalled arrival. Confirm its status and call history are
+preserved. Search for an uncalled arrival with principal due, one with storage only due, and one with
 no balance. Confirm the appropriate list and complete handover. With queueing and OTP enabled,
 verify a missing, held, or expired ticket and a missing OTP block confirmation. Repeat with a
 signature request and verify payment posts once, at final confirmation. Confirm no call outcome
@@ -2063,6 +2072,18 @@ The dialog shows the selected bookings and maximum SMS count when opted in. The 
 atomically and can send at most one SMS per selected parcel. Receiver changes remain per parcel.
 QA includes a stale parcel blocking an entire batch, plus bulk saves with SMS off and opted in.
 
+On web and desktop, **Call Outcomes** shows **Bulk call outcome** in the toolbar, enabled after a
+selection. The header checkbox selects open calls on the current page. A search, filter, or page
+change clears that selection. **Print current page** opens an A4 call list for the displayed
+page, including the booking, contact information, parcel status, and latest call result.
+When rows are selected, **Print selected** prints those rows. A print error leaves the list
+available for retry. Printing creates no call attempt and makes no parcel update.
+
+QA: Select eligible rows using the header checkbox and deselect one. Print the selection and
+check its booking codes and order. Clear the selection and print the current page after applying
+a search or filter. Open **Include saved outcomes** and verify closed calls can appear on the
+current-page printout and are skipped by bulk selection.
+
 Call Center Assignment sets the assignee while preserving parcel status. Reassignment of
 an open call preserves its latest call attempt. Closed calls cannot be reassigned through
 the call-center assignment endpoint. Migration `0107_parcel_call_center_attempt` adds nullable
@@ -2074,6 +2095,27 @@ Forwarding to another branch clears the active attempt and call marker for the n
 Parcel updates are saved before notification dispatch. Provider or contact failures are shown to
 staff and the call remains saved. If mNotify could not confirm acceptance, check its delivery
 report before resending. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
+
+### Finding collected delivery addresses
+
+On web and desktop, **Address Collection** opens to **Awaiting collection**. Select **Collected**
+to see saved doorstep addresses for your company and destination branch, newest collection first.
+The list includes parcels that have progressed beyond address collection, such as dispatched
+parcels. It uses the timestamp saved when staff collect the address and fee. Records without that
+timestamp do not appear in the Collected tab.
+
+Choose a **Collection date** to show addresses collected on that Accra calendar day. Search by
+booking, tracking, or receiver also works with the date filter. Changing the date or search resets
+the list to page one, and **Clear date** shows all matching days. A failed request shows a load
+error. Opening the page and reading collected addresses require `CanMarkDoorstepCalled`.
+The web and desktop pending tab uses general parcel search permissions. On mobile,
+**Delivery addresses** is the pending collection queue.
+
+For QA, collect addresses for bookings created in a different order and verify that **Collected**
+lists them by collection time across pages. Dispatch one of them and confirm it still appears.
+Check that the date filter includes midnight at the start of the selected day, excludes midnight
+at the start of the next day, combines with search, and clears back to all dates. Verify that
+records from a different destination branch and records without a collection timestamp are absent.
 
 ## Verification Scenarios
 
