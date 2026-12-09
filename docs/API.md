@@ -371,15 +371,16 @@ client differences and QA scenarios.
 
 Shelf picker operations are available under `/v1/shipments/parcels`:
 
-- `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns the paginated Awaiting
-  Pickup list for the authenticated company and destination branch. The response includes
+- `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns paginated office pickup
+  parcels for the authenticated company and destination branch. Eligible statuses are Arrived at
+  Destination, Customer Contacted, and Awaiting Pickup, regardless of call history. The response includes
   `usePickupQueue` and each row’s `pickupQueueNumber` and `pickupQueueCode` from today’s active ticket, or `null`.
   With queues enabled and no search term, the list includes only parcels with active tickets.
   Searches can also find parcels without one. An unavailable branch returns an empty list
   with `usePickupQueue: false`.
 - `GET /shelf-picker-reassignments` requires `CanUpdateParcelShelfPicker`; accepts `search`,
   `page`, and `pageSize` (1–100). Returns the standard paginated parcel response, limited to
-  assigned, undeleted Awaiting Pickup parcels at the actor's company and destination branch.
+  assigned, undeleted office pickup parcels at the actor's company and destination branch.
   `pickerStaffId`/`pickerStaffName` resolve the parcel's picker or latest active ticket picker.
   Historical tickets do not duplicate rows or supply an assignment by themselves.
 - `GET /shelf-picker-staff` accepts `CanReadShelfPickerUpdate` or `CanUpdateParcelShelfPicker`.
@@ -392,7 +393,7 @@ Shelf picker operations are available under `/v1/shipments/parcels`:
 
 Missing authentication/permission returns 401/403. Wrong company/branch, unknown or deleted
 parcels return 404; inactive, foreign-branch or wrong-location staff returns 400. A parcel that
-is no longer awaiting pickup or is already confirmed, an inconsistent ticket scope, or a changed
+is ineligible for office pickup or is already confirmed, an inconsistent ticket scope, or a changed
 expected picker returns 409 with no changes. Parcel, active tickets and audit are committed
 atomically under locks; an audit/database failure rolls back all changes. Ended tickets, queue
 codes/numbers, payments and delivery status are unchanged. Repeating the current assignment
@@ -545,9 +546,16 @@ closes an answered call without changing the progressed delivery status.
 `includeSavedOutcomes=true` and `paymentType` in addition to search and pagination.
 Reading and recording require `CanReadCallCenterParcelStatus` and the assigned caller’s
 company, destination branch, and location when assigned. Invalid input returns 400 or 422.
-Missing or out-of-scope parcels return 404. A stale attempt or closed call returns 409.
+Missing or out-of-scope parcels return 404. A stale attempt, closed call, or pending receiver
+handover returns 409. Assigned call lists exclude parcels with a pending receiver handover.
 The former doorstep mark-called action returns 410 after authorization.
 The exact older status-plus-second-receiver PATCH returns 410 for authorized parcel editors.
+
+`GET /v1/shipments/parcels/call-center/address-collection` lists the pending queue by default.
+Web and desktop use `view=collected` to list saved addresses newest-first and `collectedDate=YYYY-MM-DD`
+to filter to an Accra calendar day before pagination. Search can be combined with either view.
+The server requires `CanMarkDoorstepCalled` and scopes results to the authenticated company and
+destination branch. See [Shipments API](api/IDENTITY_AND_OPERATIONS.md#shipments).
 Call-center permission alone does not authorize a generic parcel PATCH.
 
 After saving, the server dispatches SMS for `arrivalAction: 'send_sms'` or a picked-up
@@ -559,7 +567,8 @@ The call audit records the notification choices. Dispatch metadata references th
 `POST /v1/shipments/parcels/bulk-call-outcome` accepts the same result, note, action, and
 channel choices plus `confirmedSimilar: true` and 1–100 unique `parcels` with `parcelId`
 and each parcel’s `expectedAttemptId` when applicable. All selected parcels must be at
-the same routing stage. One transaction saves all calls or none. No SMS is sent if the
+the same routing stage. One transaction saves all calls or none and ends any open pickup tickets
+for parcels moved from office pickup to home delivery. No SMS is sent if the
 batch fails. After success, selected messages go to the main receiver of each parcel.
 The response includes `updatedCount` and `notifications` with sent, failed, and skipped counts.
 

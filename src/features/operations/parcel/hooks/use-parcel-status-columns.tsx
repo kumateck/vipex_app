@@ -15,27 +15,47 @@ import { ParcelStatusRowActions } from '../components/parcel-status/parcel-statu
 
 type Props = Pick<
   ParcelStatusTableProps,
-  'isSaving' | 'selectedIds' | 'onToggleSelection' | 'onCallOutcome' | 'onResendNotification'
+  | 'isSaving'
+  | 'loading'
+  | 'selectedIds'
+  | 'onToggleSelection'
+  | 'onTogglePage'
+  | 'onCallOutcome'
+  | 'onResendNotification'
+  | 'eligibleCount'
 >;
 
 export function useParcelStatusColumns({
   isSaving,
+  loading,
   selectedIds,
+  eligibleCount,
+  selectedCount,
   onToggleSelection,
+  onTogglePage,
   onCallOutcome,
   onResendNotification,
-}: Props) {
+}: Props & { selectedCount: number }) {
+  const pageChecked =
+    selectedCount > 0 && (selectedCount === eligibleCount ? true : 'indeterminate');
   return useMemo<ColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'selection',
-        header: 'Select',
+        header: () => (
+          <Checkbox
+            aria-label="Select all open calls on this page"
+            checked={pageChecked}
+            disabled={isSaving || loading || eligibleCount === 0}
+            onCheckedChange={(value) => onTogglePage(value === true)}
+          />
+        ),
         enableSorting: false,
         cell: ({ row }) => (
           <Checkbox
             aria-label={`Select ${row.original.bookingCode}`}
             checked={selectedIds.has(row.original.id)}
-            disabled={isSaving || Boolean(row.original.callCenterCalledAt)}
+            disabled={isSaving || loading || Boolean(row.original.callCenterCalledAt)}
             onCheckedChange={(value) => onToggleSelection(row.original.id, value === true)}
           />
         ),
@@ -191,6 +211,16 @@ export function useParcelStatusColumns({
         ),
       },
     ],
-    [isSaving, selectedIds, onToggleSelection, onCallOutcome, onResendNotification],
+    [
+      eligibleCount,
+      isSaving,
+      loading,
+      onCallOutcome,
+      onResendNotification,
+      onTogglePage,
+      onToggleSelection,
+      pageChecked,
+      selectedIds,
+    ],
   );
 }

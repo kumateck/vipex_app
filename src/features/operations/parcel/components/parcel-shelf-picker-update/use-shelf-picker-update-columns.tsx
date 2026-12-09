@@ -13,6 +13,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ParcelStatus } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
+import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import { ParcelTimestampsCell } from '../parcel-timestamps';
 import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
 import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
@@ -25,17 +27,6 @@ const queueNumberColumn: ColumnDef<ParcelRow> = {
   header: 'Queue Number',
   enableSorting: false,
   accessorFn: (parcel) => parcel.pickupQueueNumber ?? '—',
-};
-
-const getStatusLabel = (status: number) => {
-  switch (status) {
-    case ParcelStatus.CREATED:
-      return 'Created';
-    case ParcelStatus.AWAITING_PICKUP:
-      return 'Awaiting Pickup';
-    default:
-      return 'Unknown';
-  }
 };
 
 const getStatusVariant = (status: number) => {
@@ -146,7 +137,7 @@ export function useShelfPickerUpdateColumns({
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
             <Badge variant={getStatusVariant(row.original.status)}>
-              {getStatusLabel(row.original.status)}
+              {parcelStatusLabel(row.original.status)}
             </Badge>
             <Badge variant={row.original.pickerStaffName ? 'outline' : 'secondary'}>
               {row.original.pickerStaffName || 'Not Assigned'}
@@ -185,7 +176,7 @@ export function useShelfPickerUpdateColumns({
                     : 'Add Second Receiver'}
                 </DropdownMenuItem>
               ) : null}
-              {canRequestDelivery && row.original.status === ParcelStatus.AWAITING_PICKUP ? (
+              {canRequestDelivery && isOfficePickupStatus(row.original.status) ? (
                 <DropdownMenuItem onClick={() => void onRequestDelivery(row.original)}>
                   Request Delivery
                 </DropdownMenuItem>

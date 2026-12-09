@@ -3,6 +3,7 @@ import { db } from '@/db/config';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 
 import type { SortField } from '@/server/types/pagination.types';
+import type { AddressCollectionFilter } from '../parcel-list/address-collection-day';
 
 export type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
@@ -92,6 +93,7 @@ export type ListParcelsParams = {
   status?: number | null;
   statuses?: number[] | null;
   riderReturnedOnly?: boolean;
+  addressCollection?: AddressCollectionFilter;
   senderPaid?: boolean | null;
   paymentType?: 'paid' | 'to_be_paid' | 'partial' | null;
   hasPickupQueue?: boolean | null;

@@ -5,6 +5,8 @@ import { findCustomerNameByExactTelephoneRepo } from '../customers/repository';
 import { BadRequest, Conflict } from '../../utils/http-error';
 import { recordAuditLog } from '../audit/logger';
 import type { CallAttemptInput } from '@/shared/shipments/call-center-attempt';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
+import { endPickupQueueForParcelSvc } from '../pickup-queues/service';
 import {
   buildCallCenterAttempt,
   callCenterAttemptMatches,
@@ -108,13 +110,18 @@ export async function changeMainReceiverWithCallOutcomeSvc(
           eq(parcels.callCenterAssignedToUserId, input.actorUserId),
           eq(parcels.isDeleted, false),
           isNull(parcels.callCenterCalledAt),
+          isNull(parcels.pendingReceiverHandover),
           callCenterAttemptMatches(input.expectedAttemptId),
           inArray(parcels.status, mainReceiverChangeEligibleStatuses),
+          eq(parcels.status, parcel.status),
           eq(parcels.receiverId, parcel.receiverId),
         ),
       )
       .returning({ id: parcels.id });
     if (!updated) throw Conflict('Parcel changed while saving; reload and try again');
+    if (isOfficePickupStatus(parcel.status) && !isOfficePickupStatus(status)) {
+      await endPickupQueueForParcelSvc({ parcelId: parcel.id, endedBy: input.actorUserId }, tx);
+    }
     return { parcel, receiver, status, createdCustomer, attempt };
   });
 

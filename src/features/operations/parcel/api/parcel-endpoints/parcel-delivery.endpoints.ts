@@ -1,6 +1,8 @@
 import { api } from '@/services/api';
+import type { ServerListResponse } from '@/services/rtk-query';
 
 import type {
+  CollectedAddressRow,
   PickupQueueRecord,
   PickupQueueCard,
   RiderDoorstepResponse,
@@ -9,6 +11,22 @@ import type {
 } from '../parcel.api';
 export const parcelApiPart5 = api.injectEndpoints({
   endpoints: (builder) => ({
+    listCollectedAddresses: builder.query<
+      ServerListResponse<CollectedAddressRow>,
+      {
+        page: number;
+        pageSize: number;
+        search?: string;
+        collectedDate?: string;
+        sessionScope: ReadonlyArray<string | null | undefined>;
+      }
+    >({
+      query: ({ page, pageSize, search, collectedDate }) => ({
+        url: '/shipments/parcels/call-center/address-collection',
+        params: { view: 'collected', page, pageSize, search, collectedDate },
+      }),
+      providesTags: [{ type: 'Bookings', id: 'LIST' }],
+    }),
     collectDoorstepAddress: builder.mutation<
       { id: string },
       {

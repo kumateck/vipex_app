@@ -200,6 +200,11 @@ export type ParcelSearchRow = ParcelHandoverNoteIndicator & {
   ageingThresholdMonths?: number;
 };
 
+export type CollectedAddressRow = Pick<
+  ParcelSearchRow,
+  'id' | 'bookingCode' | 'receiverName' | 'dropoffAddress'
+> & { addressCollectedAt: string };
+
 export type ParcelDispositionActionRow = {
   id: string;
   companyId: string;
