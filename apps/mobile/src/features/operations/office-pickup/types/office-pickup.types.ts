@@ -63,7 +63,7 @@ export type PickupListQuery = {
   parcelCode?: string;
   companyId: string;
   destinationId: string;
-  status: number;
+  statuses: string;
   cashierCollectionRequired: false;
   hasPickupQueue?: boolean;
   pickupQueueTodayOnly?: boolean;

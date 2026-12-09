@@ -14,6 +14,7 @@ import { assertParcelFullyPaid } from '../parcel-payment-settlement';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../parcel-delivery-reconciliation-guard';
 import { assertNoOutstandingStorageForHandover } from '../storage-accrual-guards';
 import { getParcelChargeValidationError } from '@/shared/shipments/parcel-charge-policy';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { getParcelStorageSettlementSvc } from './storage';
 import { markParcelReceivedSvc } from './receive';
 import { resolveReceivingPickupLocationsRepo } from '../../locations';
@@ -191,9 +192,9 @@ export async function updateParcelSvc(
   });
 
   const shouldEndPickupQueue =
-    cur.status === ParcelStatus.AWAITING_PICKUP &&
+    isOfficePickupStatus(cur.status) &&
     patch.status !== undefined &&
-    patch.status !== ParcelStatus.AWAITING_PICKUP;
+    !isOfficePickupStatus(patch.status);
   if (shouldEndPickupQueue) {
     await endPickupQueueForParcelSvc({ parcelId: id, endedBy: patch.confirmedBy ?? null });
   }

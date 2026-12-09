@@ -21,6 +21,7 @@ import {
 } from '../parcel-financial-repair.service';
 import { emptyParcelList } from './helpers';
 import { hasPickupQueueLocations } from '../../pickup-queues/location-settings';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 export const routes = new Elysia({ name: 'parcel-queues' })
   .use(authPlugin)
   .use(parcelCreditChargeRoutes)
@@ -144,8 +145,9 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         filters: {
           companyId: user.companyId,
           destinationId: user.branchId,
-          status: ParcelStatus.AWAITING_PICKUP,
+          statuses: OFFICE_PICKUP_STATUSES,
           cashierCollectionRequired: true,
+          pickupQueueTodayOnly: true,
           hasPickupQueue: search ? undefined : true,
         },
       });

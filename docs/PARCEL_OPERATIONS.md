@@ -1707,12 +1707,33 @@ The mobile assigned-call queue provides separate **Call receiver** and **Call se
 action opens the device dial pad with the corresponding primary telephone prefilled; an unavailable
 telephone disables only its matching action.
 
-A parcel awaiting pickup is routed to Receiver Cashier whenever either its principal amount or its
-storage accrual remains outstanding. This includes a fully paid parcel that accumulated unpaid
-storage charges. The ordinary Waiting Pickup workflow excludes that parcel until storage is paid or
-waived by the cashier workflow. This eligibility is calculated by the API from the current company
-ageing policy, non-voided storage payments, and recorded storage waivers, so web clients cannot
-bypass the routing rule with local filters.
+### Office pickup before a call outcome
+
+When a customer comes to collect, search by booking code, tracking code, telephone, or name in
+**Receiver Cashier → Awaiting Pickup** if principal or storage is due, or **Waiting for Pickup**
+if there is no amount due. **Arrived at Destination**, **Customer Contacted**, and **Awaiting
+Pickup** parcels can be handed over at their destination branch. An arrival call or saved call
+outcome is optional. Pickup leaves the call history as recorded, and the parcel moves to
+**Delivered by Office** only when handover is confirmed. Preparing a cashier signature request
+sets **Awaiting Pickup**, saves the earlier status for reversal, and puts the parcel in
+**Receiver signatures**. The call center cannot change its outcome during that handover.
+
+Where queues are enabled, issue today's ticket in **Pickup Queue** before handover. Follow the
+branch's OTP and signature rules and resolve any blocking reconciliation or storage clearance.
+The usual company, branch and permission checks apply. Parcels still in transit, in a home-delivery
+workflow, delivered, or outside the destination branch are ineligible for this pickup flow.
+
+Storage uses the effective receipt time, the company grace period, valid non-voided payments,
+and executed waivers, including for parcels awaiting a call. A fully paid parcel with storage
+still owed goes through Receiver Cashier. Web and desktop support this in the existing screens.
+Mobile supports it in **Waiting for Pickup**, **Queue Management**, and the existing Receiver
+Cashier batch handover. Mobile can also capture signatures for prepared single-parcel requests.
+
+QA: Search for an uncalled arrival with principal due, one with storage only due, and one with
+no balance. Confirm the appropriate list and complete handover. With queueing and OTP enabled,
+verify a missing, held, or expired ticket and a missing OTP block confirmation. Repeat with a
+signature request and verify payment posts once, at final confirmation. Confirm no call outcome
+is created and an in-transit, home-delivery, or other-branch parcel stays out of the list.
 
 ### Delivered receiver receipt reprinting
 

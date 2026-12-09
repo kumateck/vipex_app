@@ -98,6 +98,29 @@ describe('Receiver payment is posted at Confirm Received', () => {
     expect(await paymentRows(parcel.id)).toHaveLength(1);
   });
 
+  test('collects principal and storage for an uncalled walk-in once the signed handover is confirmed', async () => {
+    const status = ParcelStatus.ARRIVED_AT_DESTINATION;
+    const { parcel, action, result } = await fixture.prepare({ status, withStorage: true });
+    expect(result).toMatchObject({ status: ParcelStatus.AWAITING_PICKUP, awaitingSignature: true });
+    expect(await paymentRows(parcel.id)).toHaveLength(0);
+    expect(await read(parcel.id)).toMatchObject({
+      status: ParcelStatus.AWAITING_PICKUP,
+      callCenterCalledAt: null,
+      pendingReceiverHandover: { snapshot: { parcelStatus: status } },
+    });
+
+    await fixture.sign(action);
+    await confirmSignedReceiverHandover(action);
+    await confirmSignedReceiverHandover(action);
+    expect((await paymentRows(parcel.id)).map((row) => row.grossAmountPsw)).toEqual([1000, 1000]);
+    expect(await read(parcel.id)).toMatchObject({
+      status: ParcelStatus.DELIVERED_BY_OFFICE,
+      callCenterCalledAt: null,
+      callCenterAttempt: null,
+      deliveryConfirmationSnapshot: { parcelStatus: status },
+    });
+  });
+
   test('a failure after payment posting rolls back money, balance and pending state together', async () => {
     const { parcel, action } = await fixture.prepare();
     await fixture.sign(action);

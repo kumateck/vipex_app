@@ -26,6 +26,15 @@ authenticated cashier's branch, with optional search and pagination. Credit prin
 from the collection balance. A separate outstanding storage fee can still place a credit parcel
 in this queue.
 
+Office collection accepts `ARRIVED_AT_DESTINATION`, `CUSTOMER_CONTACTED`, and `AWAITING_PICKUP`.
+The Receiver Cashier queue and the shared parcel-list queries with `statuses=3,4,5` use those
+statuses. `cashierCollectionRequired` separates parcels with balances from settled parcels and
+excludes confirmed or pending-signature handovers. OTP, queue tickets, office confirmation,
+receiver payment and batch handover use the same pickup statuses. Preparing a cashier signature
+request sets `AWAITING_PICKUP` and saves the prior status for reversal. It leaves call history as
+recorded. Ineligible or stale handovers return 409. At final confirmation, the usual branch, OTP,
+balance and signature rules apply.
+
 The parcel list, Shelf Picker and Parcel Assignment accept `senderPaid=true` for parcels with
 no receiver principal due, including credit, and `senderPaid=false` for positive receiver balances,
 including partial payments. The filter applies before pagination and counting.
