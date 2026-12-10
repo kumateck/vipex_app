@@ -19,17 +19,17 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { InventoryProductOption } from '@/features/inventory/products/api/inventory-products.api';
 import { UNIT_OF_MEASURE_OPTIONS } from '@/features/inventory/products/components/inventory-product-columns';
-import type { CreateStockRequestFormValues } from '../../schemas/stock-forms.schema';
+import type { StockRequestFormValues } from '../../utils/stock-request-form';
 
 type StockRequestLinesTableProps = {
-  control: Control<CreateStockRequestFormValues>;
-  errors: FieldErrors<CreateStockRequestFormValues>;
+  control: Control<StockRequestFormValues>;
+  errors: FieldErrors<StockRequestFormValues>;
   fields: Array<{ id: string }>;
-  lineValues: CreateStockRequestFormValues['lines'];
+  lineValues: StockRequestFormValues['lines'];
   products: InventoryProductOption[];
   productById: ReadonlyMap<string, InventoryProductOption>;
   isLoadingProducts: boolean;
-  append: UseFieldArrayAppend<CreateStockRequestFormValues, 'lines'>;
+  append: UseFieldArrayAppend<StockRequestFormValues, 'lines'>;
   remove: (index: number) => void;
 };
 
