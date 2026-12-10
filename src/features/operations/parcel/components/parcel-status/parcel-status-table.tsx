@@ -8,6 +8,7 @@ import { PaymentTypeFilter } from './payment-type-filter';
 import { ParcelStatusSearch } from './parcel-status-search';
 import { ParcelSavedOutcomesFilter } from './parcel-saved-outcomes-filter';
 import { CallQueuePrint } from './call-queue-print';
+import { CallQueueStatusFilter } from './call-queue-status-filter';
 
 export function ParcelStatusTable(props: ParcelStatusTableProps) {
   const {
@@ -46,6 +47,10 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
             disabled={!companyId || !branchId}
           />
           <div className="flex flex-wrap items-center gap-4">
+            <CallQueueStatusFilter
+              value={props.parcelStatus}
+              onChange={props.onParcelStatusChange}
+            />
             <PaymentTypeFilter value={paymentType} onChange={onPaymentTypeChange} />
             <ParcelSavedOutcomesFilter
               value={includeSavedOutcomes}

@@ -2073,16 +2073,40 @@ atomically and can send at most one SMS per selected parcel. Receiver changes re
 QA includes a stale parcel blocking an entire batch, plus bulk saves with SMS off and opted in.
 
 On web and desktop, **Call Outcomes** shows **Bulk call outcome** in the toolbar, enabled after a
-selection. The header checkbox selects open calls on the current page. A search, filter, or page
-change clears that selection. **Print current page** opens an A4 call list for the displayed
-page, including the booking, contact information, parcel status, and latest call result.
+selection. To work on one status at a time, choose **Awaiting Pickup (Office Pickup)** or
+**Dispatched (Home Delivery)** from the **Parcel status** filter above the table, then select rows
+or use the header checkbox to select all
+open calls on the current page. The status filter applies before pagination and a search, filter,
+or page change clears the selection. The bulk dialog counts selected parcels by status and explains
+when Save is blocked because the parcels have incompatible next actions. Choose **Keep Awaiting
+Pickup (Office Pickup)**, **Keep Dispatched (Home Delivery)**, or another status shown in the dialog. This keeps
+only the previously selected parcels with that status, updates the table selection, and opens the
+call fields for those parcels in the same dialog. For compatible selections, the dialog describes
+what each next action does and shows the remaining requirement next to Save. On this dialog,
+**Answered** means the customer picked up the phone.
+
+**Print current page** opens an A4 call list for the displayed
+page, including the booking, contact information, payment, parcel status, and latest call result.
+The **Payment** column shows **Paid** when the parcel charge is settled or **To Be Paid** with
+the remaining parcel charge in GHS, including any balance after partial payment. The printout
+uses the planned amount when the current principal balance is unavailable. Credit and exempt
+parcels display **Credit** and **Exempt** respectively.
 When rows are selected, **Print selected** prints those rows. A print error leaves the list
 available for retry. Printing creates no call attempt and makes no parcel update.
 
-QA: Select eligible rows using the header checkbox and deselect one. Print the selection and
+QA: Select a mix of Awaiting Pickup and Dispatched parcels and check for status counts and the
+disabled Save explanation. Choose **Keep Dispatched (Home Delivery)** and verify the dialog and
+table keep only the dispatched parcels already selected. Repeat with **Keep Awaiting Pickup
+(Office Pickup)**.
+In the list, choose either status and verify the header checkbox selects only open calls with
+that status. Confirm that an answered bulk call with a
+note, next action, and matching-call confirmation can be saved. Select eligible rows using the
+header checkbox and deselect one. Print the selection and
 check its booking codes and order. Clear the selection and print the current page after applying
 a search or filter. Open **Include saved outcomes** and verify closed calls can appear on the
-current-page printout and are skipped by bulk selection.
+current-page printout and are skipped by bulk selection. Print a fully paid parcel, a parcel
+with the full charge due, and a partially paid parcel. Verify the latter two show their
+remaining parcel charges and credit and exempt parcels show their respective labels.
 
 Call Center Assignment sets the assignee while preserving parcel status. Reassignment of
 an open call preserves its latest call attempt. Closed calls cannot be reassigned through

@@ -17,8 +17,12 @@ import {
 } from '../api/parcel.api';
 import { useMainReceiverChange } from '../components/parcel-status/use-main-receiver-change';
 import { getCallOutcomeNotificationFeedback } from '../utils';
+import { getCallOutcomeSaveBlocker } from '../utils/call-outcome-save-blocker';
 
-export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
+export function useParcelCallOutcome(
+  refreshQueues: () => Promise<void>,
+  onBulkSelectionChange: (ids: ReadonlySet<string>) => void,
+) {
   const [selectedParcel, setSelectedParcel] = useState<ParcelSearchRow | null>(null);
   const [bulkRows, setBulkRows] = useState<ParcelSearchRow[]>([]);
   const [confirmedSimilar, setConfirmedSimilar] = useState(false);
@@ -45,19 +49,20 @@ export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
   const [resolveSecondReceiver] = useResolveSecondReceiverMutation();
   const [saveBulkOutcome] = useSaveBulkCallOutcomeMutation();
 
-  const formComplete =
-    callResult === 'picked'
-      ? Boolean(
-          responseNote.trim() &&
-            outcome &&
-            (!changeReceiver ||
-              (mainReceiverChange.canSave &&
-                (!mainReceiverChange.enabled ||
-                  mainReceiverChange.existing?.id !== selectedParcel?.receiverId))),
-        )
-      : Boolean(callResult && arrivalAction);
-
-  const canSave = formComplete && (!isBulk || (confirmedSimilar && !mixedRouting));
+  const saveBlocker = getCallOutcomeSaveBlocker({
+    mixedRouting,
+    isBulk,
+    confirmedSimilar,
+    callResult,
+    responseNote,
+    outcome,
+    arrivalAction,
+    receiverReady:
+      !changeReceiver ||
+      (mainReceiverChange.canSave &&
+        (!mainReceiverChange.enabled ||
+          mainReceiverChange.existing?.id !== selectedParcel?.receiverId)),
+  });
 
   function openCallOutcome(parcel: ParcelSearchRow) {
     setSelectedParcel(parcel);
@@ -81,8 +86,17 @@ export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
     setBulkRows(rows);
   }
 
+  function keepBulkStatus(status: number) {
+    if (!mixedRouting || pending.current) return;
+    const retainedRows = bulkRows.filter((row) => row.status === status);
+    if (!retainedRows.length) return;
+
+    openBulk(retainedRows);
+    onBulkSelectionChange(new Set(retainedRows.map((row) => row.id)));
+  }
+
   async function handleSaveOutcome() {
-    if (!selectedParcel || !callResult || !canSave || pending.current) return;
+    if (!selectedParcel || !callResult || saveBlocker || pending.current) return;
 
     const disposition = callResult === 'picked' ? (outcome ?? undefined) : undefined;
     const changeMainReceiver = Boolean(changeReceiver && mainReceiverChange.enabled);
@@ -174,6 +188,7 @@ export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
       confirmedSimilar,
       setConfirmedSimilar,
       mixedRouting,
+      onKeepBulkStatus: keepBulkStatus,
       callResult,
       setCallResult,
       responseNote,
@@ -183,7 +198,7 @@ export function useParcelCallOutcome(refreshQueues: () => Promise<void>) {
       arrivalAction,
       setArrivalAction,
       canSetDisposition,
-      canSave,
+      saveBlocker,
       useSecondReceiver,
       setUseSecondReceiver,
       secondReceiverName,

@@ -1,5 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { CALL_RESULT_LABELS } from '@/shared/shipments/call-center-attempt';
+import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
@@ -9,7 +10,6 @@ import type { ParcelStatusTableProps } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { CallSenderBadge } from '../components/call-sender-badge';
 import { ParcelStorageFeeBadge } from '../components/parcel-storage-fee-badge';
-import { STATUS_LABELS } from '../components/parcel-status/constants';
 import { formatCurrency, formatPhones, formatReceivedAt } from '../components/parcel-status/utils';
 import { ParcelStatusRowActions } from '../components/parcel-status/parcel-status-row-actions';
 
@@ -161,8 +161,8 @@ export function useParcelStatusColumns({
       },
       {
         id: 'status',
-        header: 'Status',
-        accessorFn: (row) => STATUS_LABELS[row.status] ?? String(row.status),
+        header: 'Parcel status',
+        accessorFn: (row) => parcelStatusLabel(row.status),
         cell: ({ row }) => {
           const { callCenterCalledAt, callCenterAttempt } = row.original;
           const contacted = callCenterAttempt
@@ -183,7 +183,7 @@ export function useParcelStatusColumns({
                     : 'Not called'}
               </Badge>
               <p className="text-xs text-muted-foreground">
-                {STATUS_LABELS[row.original.status] ?? String(row.original.status)}
+                {parcelStatusLabel(row.original.status)}
               </p>
               {callCenterAttempt && !callCenterCalledAt ? (
                 <p className="text-xs text-muted-foreground">Follow-up needed</p>

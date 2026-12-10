@@ -1,9 +1,11 @@
+import { useId, useRef } from 'react';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -13,25 +15,32 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PHONE_DIGITS, limitPhoneDigits } from '@/lib/phone';
 import {
-  ARRIVAL_ACTION_LABELS,
-  CALL_DISPOSITION_LABELS,
-  IN_PROGRESS_CALL_DISPOSITION_LABELS,
   CALL_RESPONSE_MAX_LENGTH,
   CALL_RESULT_LABELS,
-  type ArrivalAction,
-  type CallDisposition,
   type CallResult,
 } from '@/shared/shipments/call-center-attempt';
 import type { useParcelCallOutcome } from '../hooks/use-parcel-call-outcome';
 import { ParcelCallNotificationFields } from '../components/parcel-status/parcel-call-notification-fields';
 import { ParcelMainReceiverFields } from '../components/parcel-status/parcel-main-receiver-fields';
+import { CallNextActionFields } from '../components/parcel-status/call-next-action-fields';
+import { BulkCallSelectionSummary } from '../components/parcel-status/bulk-call-selection-summary';
 
 type Props = ReturnType<typeof useParcelCallOutcome>['dialogProps'];
+const callResultLabels = { ...CALL_RESULT_LABELS, picked: 'Answered' };
 
 export function ParcelCallOutcomeDialog(props: Props) {
   const { selectedParcel, callResult, outcome, isSaving, canSetDisposition } = props;
   const picked = callResult === 'picked';
   const bulkCount = props.bulkRows.length;
+  const saveReasonId = useId();
+  const saveReason = isSaving ? null : props.saveBlocker;
+  const callFieldsRef = useRef<HTMLFieldSetElement>(null);
+
+  function keepBulkStatus(status: number) {
+    props.onKeepBulkStatus(status);
+    requestAnimationFrame(() => callFieldsRef.current?.focus());
+  }
+
   return (
     <Dialog
       open={Boolean(selectedParcel)}
@@ -42,80 +51,67 @@ export function ParcelCallOutcomeDialog(props: Props) {
       <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{bulkCount ? 'Record bulk call outcome' : 'Record call'}</DialogTitle>
+          <DialogDescription>
+            {bulkCount
+              ? `${bulkCount} selected ${bulkCount === 1 ? 'parcel' : 'parcels'}`
+              : `Booking ${selectedParcel?.bookingCode ?? ''}`}
+          </DialogDescription>
         </DialogHeader>
-        <fieldset disabled={isSaving} className="min-w-0 space-y-4">
-          {bulkCount ? (
-            <div className="space-y-2 text-sm">
-              <p>
-                Apply the same call result, note, and next action to {bulkCount} selected parcels.
-              </p>
-              <p className="break-words text-muted-foreground">
-                {props.bulkRows.map((row) => row.bookingCode).join(', ')}
-              </p>
-              {props.mixedRouting ? (
-                <p role="alert">Select parcels at the same stage of pickup or delivery.</p>
-              ) : null}
-              <div className="flex items-start gap-2">
-                <Checkbox
-                  id="confirm-similar-call-outcomes"
-                  checked={props.confirmedSimilar}
-                  onCheckedChange={(checked) => props.setConfirmedSimilar(checked === true)}
-                />
-                <Label htmlFor="confirm-similar-call-outcomes">
-                  I called each selected customer and confirmed the same result and next action.
-                </Label>
-              </div>
-              {(!picked && props.arrivalAction === 'send_sms') || (picked && props.sendSms) ? (
-                <p>Saving can send up to {bulkCount} SMS messages to the main receivers.</p>
-              ) : null}
-            </div>
-          ) : selectedParcel ? (
-            <div className="space-y-1 text-sm">
-              <p>Booking {selectedParcel.bookingCode}</p>
-              <ParcelPickupOffice parcel={selectedParcel} />
-            </div>
-          ) : null}
-          <ChoiceButtons<CallResult>
-            label="Call result"
-            choices={CALL_RESULT_LABELS}
-            value={callResult}
-            onChange={props.setCallResult}
+        {bulkCount ? (
+          <BulkCallSelectionSummary
+            rows={props.bulkRows}
+            mixedRouting={props.mixedRouting}
+            onKeepStatus={keepBulkStatus}
           />
-          {picked ? (
-            <div className="space-y-2">
-              <Label htmlFor="call-response">What did the customer say?</Label>
-              <Textarea
-                id="call-response"
-                value={props.responseNote}
-                required
-                maxLength={CALL_RESPONSE_MAX_LENGTH}
-                onChange={(event) => props.setResponseNote(event.target.value)}
-              />
-            </div>
-          ) : null}
-          {picked ? (
-            <>
-              <ChoiceButtons<CallDisposition>
-                label={canSetDisposition ? 'Customer preference' : 'Next action'}
-                choices={
-                  canSetDisposition ? CALL_DISPOSITION_LABELS : IN_PROGRESS_CALL_DISPOSITION_LABELS
-                }
-                value={outcome}
-                onChange={props.setOutcome}
-              />
-              {!bulkCount && canSetDisposition && outcome && selectedParcel ? (
-                <ParcelMainReceiverFields
-                  parcel={selectedParcel}
-                  change={props.mainReceiverChange}
+        ) : selectedParcel ? (
+          <ParcelPickupOffice parcel={selectedParcel} />
+        ) : null}
+        {!props.mixedRouting ? (
+          <fieldset
+            ref={callFieldsRef}
+            tabIndex={-1}
+            disabled={isSaving}
+            className="min-w-0 space-y-4"
+          >
+            <ChoiceButtons<CallResult>
+              label="Call result"
+              choices={callResultLabels}
+              value={callResult}
+              onChange={props.setCallResult}
+            />
+            {picked ? (
+              <div className="space-y-2">
+                <Label htmlFor="call-response">What did the customer say?</Label>
+                <Textarea
+                  id="call-response"
+                  value={props.responseNote}
+                  required
+                  maxLength={CALL_RESPONSE_MAX_LENGTH}
+                  onChange={(event) => props.setResponseNote(event.target.value)}
                 />
-              ) : null}
-              {!bulkCount &&
-              canSetDisposition &&
-              outcome === 'pickup' &&
-              !props.mainReceiverChange.enabled ? (
-                <SecondReceiverFields {...props} />
-              ) : null}
-              {canSetDisposition && outcome ? (
+              </div>
+            ) : null}
+            {callResult ? (
+              <CallNextActionFields
+                picked={picked}
+                canSetDisposition={canSetDisposition}
+                outcome={outcome}
+                arrivalAction={props.arrivalAction}
+                onOutcomeChange={props.setOutcome}
+                onArrivalActionChange={props.setArrivalAction}
+              />
+            ) : null}
+            {picked && canSetDisposition && outcome ? (
+              <>
+                {!bulkCount && selectedParcel ? (
+                  <ParcelMainReceiverFields
+                    parcel={selectedParcel}
+                    change={props.mainReceiverChange}
+                  />
+                ) : null}
+                {!bulkCount && outcome === 'pickup' && !props.mainReceiverChange.enabled ? (
+                  <SecondReceiverFields {...props} />
+                ) : null}
                 <ParcelCallNotificationFields
                   sendSms={props.sendSms}
                   onSendSmsChange={props.setSendSms}
@@ -123,30 +119,41 @@ export function ParcelCallOutcomeDialog(props: Props) {
                   onSendEmailChange={props.setSendEmail}
                   disabled={isSaving}
                 />
-              ) : null}
-            </>
-          ) : null}
-          {callResult && !picked ? (
-            <ChoiceButtons<ArrivalAction>
-              label="Next action"
-              choices={
-                canSetDisposition
-                  ? ARRIVAL_ACTION_LABELS
-                  : { follow_up: ARRIVAL_ACTION_LABELS.follow_up }
-              }
-              value={props.arrivalAction}
-              onChange={props.setArrivalAction}
-            />
-          ) : null}
-        </fieldset>
+              </>
+            ) : null}
+            {bulkCount ? (
+              <div className="space-y-2 text-sm">
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="confirm-similar-call-outcomes"
+                    checked={props.confirmedSimilar}
+                    onCheckedChange={(checked) => props.setConfirmedSimilar(checked === true)}
+                  />
+                  <Label htmlFor="confirm-similar-call-outcomes">
+                    I called each selected customer and confirmed the same result and next action.
+                  </Label>
+                </div>
+                {(!picked && props.arrivalAction === 'send_sms') || (picked && props.sendSms) ? (
+                  <p>Saving can send up to {bulkCount} SMS messages to the main receivers.</p>
+                ) : null}
+              </div>
+            ) : null}
+          </fieldset>
+        ) : null}
+        {saveReason ? (
+          <p id={saveReasonId} role="status" className="text-sm text-muted-foreground">
+            {saveReason}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={props.onClose} disabled={isSaving}>
-            Cancel
+            {props.mixedRouting ? 'Back to parcel list' : 'Cancel'}
           </Button>
           <Button
             type="button"
             onClick={() => void props.onSave()}
-            disabled={isSaving || !props.canSave}
+            disabled={isSaving || Boolean(props.saveBlocker)}
+            aria-describedby={saveReason ? saveReasonId : undefined}
           >
             {isSaving ? 'Saving…' : bulkCount ? 'Save bulk outcome' : 'Save call'}
           </Button>

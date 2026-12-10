@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
-import { InvoiceA5Summary, InvoiceCourierCharges, InvoiceTermsNotice } from './invoice-a5-summary';
+import { InvoiceA5Summary, InvoiceCourierCharges } from './invoice-a5-summary';
 import { InvoiceA5Terms } from './invoice-a5-terms';
+import { InvoiceLandscapeRollLayout } from './invoice-landscape-roll-layout';
 
 type InvoiceTaxInvoiceLayoutProps = {
   children: ReactNode;
@@ -18,28 +19,37 @@ export function InvoiceTaxInvoiceLayout({
   browserRoll,
   termsUnderNotice,
 }: InvoiceTaxInvoiceLayoutProps) {
-  const qrSize = browserRoll ? '27mm' : '34mm';
+  if (browserRoll) {
+    return (
+      <>
+        <InvoiceLandscapeRollLayout
+          qrValue={qrValue}
+          summary={<InvoiceCourierCharges {...charges} roll />}
+          termsUnderNotice={termsUnderNotice}
+        >
+          {children}
+        </InvoiceLandscapeRollLayout>
+        {termsUnderNotice ? null : <InvoiceA5Terms />}
+      </>
+    );
+  }
+
   return (
     <>
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: browserRoll ? 'minmax(0, 1fr) 29mm 53mm' : '1fr 53mm',
-          gridTemplateAreas: browserRoll
-            ? '"details tracking totals" "notice notice totals"'
-            : undefined,
+          gridTemplateColumns: '1fr 53mm',
           gap: '2.6mm',
-          rowGap: browserRoll ? 0 : undefined,
           alignItems: 'start',
         }}
       >
-        <div style={browserRoll ? { gridArea: 'details' } : undefined}>{children}</div>
+        <div>{children}</div>
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             gap: '1.4mm',
-            gridArea: browserRoll ? 'tracking' : undefined,
           }}
         >
           <BrandedQrCode
@@ -48,21 +58,11 @@ export function InvoiceTaxInvoiceLayout({
             variant="print"
             ariaLabel="Parcel tracking QR code"
             className="self-center overflow-hidden"
-            style={{ alignSelf: 'center', width: qrSize, height: qrSize, overflow: 'hidden' }}
+            style={{ alignSelf: 'center', width: '34mm', height: '34mm', overflow: 'hidden' }}
           />
         </div>
-        {browserRoll ? (
-          <>
-            <div style={{ gridArea: 'notice', minWidth: 0 }}>
-              <InvoiceTermsNotice underNotice={termsUnderNotice} roll />
-            </div>
-            <div style={{ gridArea: 'totals', minWidth: 0 }}>
-              <InvoiceCourierCharges {...charges} roll />
-            </div>
-          </>
-        ) : null}
       </div>
-      {browserRoll ? null : <InvoiceA5Summary {...charges} />}
+      <InvoiceA5Summary {...charges} />
       {termsUnderNotice ? null : <InvoiceA5Terms />}
     </>
   );

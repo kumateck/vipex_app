@@ -322,7 +322,9 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   uncalled parcels in the same statuses as `/call-center`, assigned to the authenticated user
   at their company, destination branch, and assigned location (or all branch locations when
   the user has no location). The response includes the latest call attempt. Callers can provide
-  pagination, search, a payment type, and `includeSavedOutcomes=true` for closed calls.
+  pagination, search, a payment type, an optional numeric `status` from the callable statuses,
+  and `includeSavedOutcomes=true` for closed calls. The status filter is applied before pagination
+  and unsupported numeric statuses return 400.
   Missing company/branch context returns 403. The general parcel search with
   `assignedToCurrentUser=true` enforces the same identity/location hierarchy, including when
   listing saved outcomes, and overrides supplied company/destination/location filters.
