@@ -1,4 +1,4 @@
-import { PermissionKeys, ReportPermissionKeys } from './constants';
+import { AuditEvidencePermissionKeys, PermissionKeys, ReportPermissionKeys } from './constants';
 import { inferRequiredPermissionByPath } from './path-access-required';
 
 export { inferReadPermissionByPath } from './path-access-read';
@@ -12,6 +12,9 @@ export function hasRequiredPermissionForPath(
   if (!requiredPermission) return true;
 
   const granted = new Set(grantedPermissions);
+  if (pathname === '/reports/audit/evidence') {
+    return AuditEvidencePermissionKeys.some((permission) => granted.has(permission));
+  }
   if (requiredPermission === PermissionKeys.CanCorrectParcelCustomers) {
     return (
       granted.has(PermissionKeys.CanCorrectParcelCustomers) ||
