@@ -61,7 +61,7 @@ export function ParcelHomeDeliveryRiderAssigned() {
           list.selectedRiderUserId ? 'No parcels in this list' : 'Select a rider to see parcels'
         }
         toolbar={
-          <FilterBar>
+          <FilterBar filtersInDialog>
             <Select value={list.selectedRiderUserId} onValueChange={list.setSelectedRiderUserId}>
               <SelectTrigger className="w-full max-w-md" aria-label="Rider">
                 <SelectValue placeholder="Select rider" />

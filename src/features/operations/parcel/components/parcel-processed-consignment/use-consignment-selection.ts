@@ -12,64 +12,40 @@ export function useConsignmentSelection(rows: readonly ProcessedParcel[]) {
     setLockedDestinationId(null);
   }, []);
 
-  const toggleRow = useCallback(
-    (parcel: ProcessedParcel, checked: boolean) => {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (!checked) {
-          next.delete(parcel.id);
-          if (next.size === 0) setLockedDestinationId(null);
-          return next;
-        }
-        if (lockedDestinationId && lockedDestinationId !== parcel.destinationId) {
-          toast.error('You cannot mix destination branches in a single consignment');
-          return prev;
-        }
-        next.add(parcel.id);
-        if (!lockedDestinationId) setLockedDestinationId(parcel.destinationId);
-        return next;
-      });
+  /**
+   * Shared table selection. The first ticked row locks the destination branch; rows for another
+   * destination cannot be ticked (see `isSelectable`) and are dropped from a select-all.
+   */
+  const setSelection = useCallback(
+    (next: ReadonlySet<string>) => {
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      let lock = lockedDestinationId;
+      if (!lock) {
+        const firstAdded = [...next].find((id) => !selectedIds.has(id));
+        lock = (firstAdded && byId.get(firstAdded)?.destinationId) || null;
+      }
+      const kept = new Set(
+        [...next].filter((id) => selectedIds.has(id) || byId.get(id)?.destinationId === lock),
+      );
+      if (kept.size < next.size && next.size - selectedIds.size === 1) {
+        toast.error('You cannot mix destination branches in a single consignment');
+      }
+      setSelectedIds(kept);
+      setLockedDestinationId(kept.size === 0 ? null : lock);
     },
+    [lockedDestinationId, rows, selectedIds],
+  );
+
+  const isSelectable = useCallback(
+    (row: ProcessedParcel) => !lockedDestinationId || row.destinationId === lockedDestinationId,
     [lockedDestinationId],
   );
-
-  const toggleAllEligible = useCallback(
-    (checked: boolean) => {
-      if (rows.length === 0) return;
-      const destinationId = lockedDestinationId ?? rows[0]?.destinationId ?? null;
-      if (!destinationId) return;
-      const eligible = rows.filter((row) => row.destinationId === destinationId);
-      if (eligible.length === 0) return;
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (!checked) {
-          for (const row of eligible) next.delete(row.id);
-          if (next.size === 0) setLockedDestinationId(null);
-          return next;
-        }
-        for (const row of eligible) next.add(row.id);
-        setLockedDestinationId(destinationId);
-        return next;
-      });
-    },
-    [lockedDestinationId, rows],
-  );
-
-  const eligibleDestinationId = lockedDestinationId ?? rows[0]?.destinationId ?? null;
-  const eligibleRows = eligibleDestinationId
-    ? rows.filter((row) => row.destinationId === eligibleDestinationId)
-    : [];
-  const selectedEligibleCount = eligibleRows.filter((row) => selectedIds.has(row.id)).length;
-  const allEligibleSelected =
-    eligibleRows.length > 0 && selectedEligibleCount === eligibleRows.length;
 
   return {
     selectedIds,
     lockedDestinationId,
     reset,
-    toggleRow,
-    toggleAllEligible,
-    allEligibleSelected,
-    someEligibleSelected: selectedEligibleCount > 0 && !allEligibleSelected,
+    setSelection,
+    isSelectable,
   };
 }

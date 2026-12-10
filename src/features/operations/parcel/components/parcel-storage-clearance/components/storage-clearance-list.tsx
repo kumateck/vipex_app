@@ -66,6 +66,7 @@ export function StorageClearanceList({ mode }: { mode: StorageClearanceMode }) {
         emptyTitle="No storage clearance requests found."
         toolbar={
           <FilterBar
+            filtersInDialog
             search={{
               value: table.search,
               onChange: table.setSearch,

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ClientDataTable, useClientSearch } from '@/shared/datatable';
-import { FilterBar, ListPage } from '@/shared/layout';
+import { FilterBar, FilterDialog, ListPage } from '@/shared/layout';
 import type { PreviousConsignmentRow } from '../../api/parcel.api';
 import { ConsignmentPrintController } from '../parcel-processed-consignment';
 import { PreviousConsignmentsFilters } from './components/previous-consignments-filters';
@@ -22,18 +22,6 @@ export function PreviousConsignmentsPage() {
     <ListPage
       title="Previous Consignments"
       description="Retrieve saved consignments by a specific date or inclusive date range, then print the manifest again."
-      aboveTable={
-        <PreviousConsignmentsFilters
-          branches={state.branches}
-          isHeadOffice={state.isHeadOffice}
-          isLoading={history.isFetching}
-          range={state.range}
-          sourceId={state.sourceId}
-          onRangeChange={state.setRange}
-          onSearch={state.search}
-          onSourceChange={state.setSourceId}
-        />
-      }
     >
       <ClientDataTable
         label="Previous consignments"
@@ -49,20 +37,38 @@ export function PreviousConsignmentsPage() {
         emptyTitle={
           state.appliedQuery
             ? 'No consignments found for the selected date range.'
-            : 'Select a date or date range to retrieve previous consignments.'
+            : 'Open Filters and choose a date or date range to retrieve previous consignments.'
         }
         toolbar={
-          state.appliedQuery ? (
-            <FilterBar
-              search={{
-                value: search.search,
-                onChange: search.setSearch,
-                placeholder: 'Search consignment number',
-              }}
-              active={search.searching}
-              onReset={() => search.setSearch('')}
-            />
-          ) : null
+          <FilterBar
+            search={{
+              value: search.search,
+              onChange: search.setSearch,
+              placeholder: 'Search consignment number',
+            }}
+            active={search.searching}
+            onReset={() => search.setSearch('')}
+          >
+            <FilterDialog
+              description="Choose the consignment date or date range, then retrieve the consignments."
+              activeCount={state.appliedQuery ? 1 + (state.appliedQuery.sourceId ? 1 : 0) : 0}
+            >
+              {({ close }) => (
+                <PreviousConsignmentsFilters
+                  branches={state.branches}
+                  isHeadOffice={state.isHeadOffice}
+                  isLoading={history.isFetching}
+                  range={state.range}
+                  sourceId={state.sourceId}
+                  onRangeChange={state.setRange}
+                  onSearch={() => {
+                    if (state.search()) close();
+                  }}
+                  onSourceChange={state.setSourceId}
+                />
+              )}
+            </FilterDialog>
+          </FilterBar>
         }
       />
       <ConsignmentPrintController

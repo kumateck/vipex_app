@@ -24,7 +24,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   const companyId = user?.company?.id ?? null;
   const branchId = user?.branch?.id ?? null;
   const [searchInput, setSearchInput] = useState('');
-  const [senderPaid, setSenderPaid] = useState(true);
+  // undefined = All (the default tab); true = Paid; false = To Be Paid.
+  const [senderPaid, setSenderPaid] = useState<boolean | undefined>(undefined);
   const [incomingFilters, setIncomingFilters] = useState<IncomingTransitFilterValues>({});
 
   const serverFilters = useMemo(
@@ -95,7 +96,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   );
   const rows = data?.data ?? EMPTY_ROWS;
   const batchArrival = useIncomingParcelBatchArrival({ rows, onArrived: refetch });
-  const changePaymentTab = (next: boolean) => {
+  const changePaymentTab = (next: boolean | undefined) => {
     batchArrival.clearSelection();
     setQuery((prev) => ({ ...prev, page: 1 }));
     setSenderPaid(next);
@@ -227,6 +228,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     branchId,
     searchInput,
     setSearchInput,
+    incomingFilters,
     setIncomingFilters,
     senderPaid,
     changePaymentTab,

@@ -63,6 +63,7 @@ export function ParcelOtpApprovalsPage() {
         onSelect={open}
         toolbar={
           <FilterBar
+            filtersInDialog
             search={{
               value: queue.searchInput,
               onChange: (value) => queue.setSearchInput(value.slice(0, 255)),

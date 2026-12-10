@@ -27,46 +27,23 @@ export function useIncomingParcelBatchArrival(input: {
 
   const selectedParcels = useMemo(() => [...selectedById.values()], [selectedById]);
   const selectedIds = useMemo(() => [...selectedById.keys()], [selectedById]);
-  const selectedOnPage = rows.filter((parcel) => selectedById.has(parcel.id)).length;
-  const allOnPageSelected = rows.length > 0 && selectedOnPage === rows.length;
-  const someOnPageSelected = selectedOnPage > 0 && !allOnPageSelected;
-
-  const toggleParcel = useCallback(
-    (parcel: ParcelSearchRow, checked: boolean) => {
-      if (
-        checked &&
-        !selectedById.has(parcel.id) &&
-        selectedById.size >= MAX_BULK_ARRIVAL_PARCELS
-      ) {
+  const setSelection = useCallback(
+    (ids: ReadonlySet<string>) => {
+      if (ids.size > MAX_BULK_ARRIVAL_PARCELS) {
         toast.error(`Select no more than ${MAX_BULK_ARRIVAL_PARCELS} parcels at a time`);
         return;
       }
-      const next = new Map(selectedById);
-      if (checked) next.set(parcel.id, parcel);
-      else next.delete(parcel.id);
-      setSelectedById(next);
-    },
-    [selectedById],
-  );
-
-  const toggleCurrentPage = useCallback(
-    (checked: boolean) => {
-      const next = new Map(selectedById);
-      if (!checked) {
-        for (const parcel of rows) next.delete(parcel.id);
-        setSelectedById(next);
-        return;
+      const onPage = new Map(rows.map((parcel) => [parcel.id, parcel]));
+      const next = new Map<string, ParcelSearchRow>();
+      for (const id of ids) {
+        const parcel = selectedById.get(id) ?? onPage.get(id);
+        if (parcel) next.set(id, parcel);
       }
-      const additions = rows.filter((parcel) => !next.has(parcel.id));
-      if (next.size + additions.length > MAX_BULK_ARRIVAL_PARCELS) {
-        toast.error(`Select no more than ${MAX_BULK_ARRIVAL_PARCELS} parcels at a time`);
-        return;
-      }
-      for (const parcel of additions) next.set(parcel.id, parcel);
       setSelectedById(next);
     },
     [rows, selectedById],
   );
+  const selectedIdSet = useMemo(() => new Set(selectedById.keys()), [selectedById]);
 
   const clearSelection = useCallback(() => setSelectedById(new Map()), []);
   const removeSelection = useCallback((parcelId: string) => {
@@ -101,7 +78,6 @@ export function useIncomingParcelBatchArrival(input: {
   );
 
   return {
-    allOnPageSelected,
     clearSelection,
     confirmArrival,
     isConfirmationOpen,
@@ -109,10 +85,9 @@ export function useIncomingParcelBatchArrival(input: {
     isLoading,
     removeSelection,
     selectedCount: selectedIds.length,
+    selectedIdSet,
     selectedParcels,
     setIsConfirmationOpen,
-    someOnPageSelected,
-    toggleCurrentPage,
-    toggleParcel,
+    setSelection,
   };
 }

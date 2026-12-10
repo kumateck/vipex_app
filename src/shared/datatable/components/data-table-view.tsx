@@ -42,6 +42,7 @@ export function DataTableView<TData extends VxRow>(props: DataTableViewProps<TDa
     className,
     columnToggle = false,
     maxHeight,
+    fill = false,
   } = props;
   const { table, toggleColumns, setColumnVisible, showAllColumns } = useTableEngine({
     tableId,
@@ -64,14 +65,17 @@ export function DataTableView<TData extends VxRow>(props: DataTableViewProps<TDa
         selection ? 40 : 0,
       )
     : undefined;
+  const scrolls = fill || Boolean(maxHeight);
   const showBulk = Boolean(bulkActions) && (selectionControls?.count ?? 0) > 0;
 
   return (
     <div
       className={cn(
         'border-surface-border bg-card min-w-0 overflow-hidden rounded-lg border',
+        fill && 'flex flex-col',
         className,
       )}
+      data-table-fill={fill || undefined}
       aria-busy={loading || refreshing}
     >
       {toolbar || columnToggle || showBulk ? (
@@ -88,8 +92,13 @@ export function DataTableView<TData extends VxRow>(props: DataTableViewProps<TDa
       ) : null}
       {error && visible.length > 0 ? <StaleRowsNotice error={error} onRetry={onRetry} /> : null}
       <div
-        className={cn('relative w-full overflow-x-auto', maxHeight && 'overflow-y-auto')}
-        style={maxHeight ? { maxHeight } : undefined}
+        data-slot="table-container"
+        className={cn(
+          'relative w-full overflow-x-auto',
+          scrolls && 'overflow-y-auto overscroll-contain',
+          fill && 'min-h-0 flex-1',
+        )}
+        style={maxHeight && !fill ? { maxHeight } : undefined}
       >
         <table
           data-slot="table"
@@ -102,7 +111,7 @@ export function DataTableView<TData extends VxRow>(props: DataTableViewProps<TDa
           style={minWidth ? { minWidth } : undefined}
         >
           <caption className="sr-only">{label}</caption>
-          <DataTableHead table={table} selection={selectionControls} sticky={Boolean(maxHeight)} />
+          <DataTableHead table={table} selection={selectionControls} sticky={scrolls} />
           <DataTableBody
             rows={visible}
             columnCount={columnCount}

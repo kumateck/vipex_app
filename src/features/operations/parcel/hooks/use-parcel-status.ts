@@ -52,18 +52,9 @@ export function useParcelStatus() {
     () => eligibleRows.filter((row) => selectedIds.has(row.id)),
     [eligibleRows, selectedIds],
   );
-  const onTogglePage = useCallback(
-    (checked: boolean) =>
-      setSelectedIds(checked ? new Set(eligibleRows.map((row) => row.id)) : emptySelection),
-    [eligibleRows],
-  );
-  const onToggleSelection = useCallback((id: string, checked: boolean) => {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+  /** Shared table selection: only rows without a saved call can be ticked. */
+  const onSelectionChange = useCallback((next: ReadonlySet<string>) => {
+    setSelectedIds(new Set(next));
   }, []);
 
   const hasPage = Boolean(arrivedQuery.currentData);
@@ -106,8 +97,7 @@ export function useParcelStatus() {
       selectedIds,
       selectedRows,
       eligibleCount: eligibleRows.length,
-      onToggleSelection,
-      onTogglePage,
+      onSelectionChange,
       onOpenBulk: () => single.openBulk(selectedRows),
       onCallOutcome: single.open,
       onResendNotification: resend.open,

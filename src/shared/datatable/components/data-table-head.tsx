@@ -17,14 +17,16 @@ export function DataTableHead<TData extends VxRow>({
   /** Keeps header cells in view while rows scroll inside a height-limited table. */
   sticky: boolean;
 }) {
-  const cell = cn('bg-muted', sticky && 'sticky top-0 z-10');
+  // Quiet, opaque header band (as in ORYX): no rule under it, so rows scroll beneath cleanly.
+  const cell = cn('bg-muted text-foreground', sticky && 'sticky top-0 z-10');
   return (
-    <TableHeader>
+    <TableHeader className="[&_tr]:border-0">
       {table.getHeaderGroups().map((group) => (
-        <TableRow key={group.id} className="hover:bg-transparent">
+        <TableRow key={group.id} className="border-0 hover:bg-transparent">
           {selection ? (
             <TableHead className={cn('w-10', cell)}>
               <Checkbox
+                className="border-muted-foreground"
                 aria-label="Select all rows on this page"
                 disabled={!selection.canSelectAny}
                 onCheckedChange={selection.togglePage}
@@ -49,7 +51,7 @@ export function DataTableHead<TData extends VxRow>({
               <TableHead
                 key={header.id}
                 colSpan={header.colSpan}
-                className={cn('whitespace-nowrap', cell)}
+                className={cn('whitespace-normal', cell)}
                 style={width ? { width } : undefined}
                 aria-sort={sortable ? (direction ? ARIA_SORT[direction] : 'none') : undefined}
               >

@@ -24,7 +24,7 @@ export function PreviousConsignmentsFilters(props: {
   onSourceChange: (sourceId: string) => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(260px,1fr)_minmax(220px,1fr)_auto]">
+    <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-2">
         <Label>Consignment Date</Label>
         <DateRangePicker
@@ -50,11 +50,9 @@ export function PreviousConsignmentsFilters(props: {
             </SelectContent>
           </Select>
         </div>
-      ) : (
-        <div />
-      )}
-      <div className="flex items-end">
-        <Button onClick={props.onSearch} disabled={props.isLoading} className="w-full md:w-auto">
+      ) : null}
+      <div className="flex justify-end sm:col-span-full">
+        <Button onClick={props.onSearch} disabled={props.isLoading}>
           {props.isLoading ? 'Loading…' : 'Retrieve Consignments'}
         </Button>
       </div>

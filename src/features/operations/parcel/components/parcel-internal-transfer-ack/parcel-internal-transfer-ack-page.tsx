@@ -71,6 +71,7 @@ export function ParcelInternalTransferAcknowledgePage() {
           }
           toolbar={
             <FilterBar
+              filtersInDialog
               search={{
                 value: search.search,
                 onChange: search.setSearch,

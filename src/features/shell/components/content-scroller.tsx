@@ -27,7 +27,7 @@ export function ContentScroller({
       id="main-content"
       tabIndex={-1}
       className={cn(
-        'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-auto overflow-y-auto overscroll-contain outline-none',
+        'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-auto overflow-y-auto overscroll-contain outline-none [container-type:size]',
         className,
       )}
     >

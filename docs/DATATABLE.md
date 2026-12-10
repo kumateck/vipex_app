@@ -119,6 +119,31 @@ Tables on the standard: parcel status (call centre), call-centre assignment, wai
 
 **Not built yet** (planned with the pilot screens): virtualization above 200 rows, draggable rows, permission-filtered bulk actions.
 
+## ORYX-style look and behaviour (2026-12-10)
+
+Shared tables (`ServerDataTable`, `ClientDataTable` and everything on `src/components/ui/table.tsx`)
+follow the ORYX Live Desktop table:
+
+- **Height:** tables fill the page with the header and footer fixed; see
+  [Full-height lists](PAGE_LAYOUTS.md#full-height-lists). `fill` is on unless `maxHeight` is set.
+- **Look:** a muted header band with wrapping headings and no header border, zebra rows
+  (`ZEBRA_ROW`, `even:bg-muted/40`), and cell padding from the density tokens
+  (`--table-cell-x`, `--table-cell-y`), so the Compact / Comfortable setting still applies. Cells
+  wrap long text instead of being cut at 24rem.
+- **Two-line cell:** `TwoLineCell` shows a main line and muted second lines (empty values are
+  skipped; an empty main line shows `-`). Screen readers hear the label from `srLabel`. Used for
+  the parcel Customer, Parcel and Route columns and the In Transit Consignment column.
+  `StackedCell` keeps its labelled lines with smaller muted labels.
+- **Bulk actions:** a list whose rows have a bulk action uses the table's `selection` checkbox
+  column (select-all for the page in the header) and passes its buttons as `bulkActions` inside
+  `SelectionActions`. The buttons appear in the toolbar only once a row is ticked, with
+  "n parcels selected" and **Clear**. Nothing about the actions themselves changed. Lists:
+  In Transit (Receiving Branch) **Mark n arrived** (up to the existing bulk limit), Processed
+  Consignments **Create consignment** (rows for other destinations cannot be ticked once one is
+  chosen), call-centre parcel status **Record outcome** and print, Parcel Assignment **Assign**,
+  Home delivery dispatch (rider and **Dispatch**), Rider returns **Redispatch**, and Procurement
+  demands.
+
 ## Clients
 
 Web and desktop (which loads the web app). The native mobile app does not use these tables. No API, permission or print change.
@@ -128,6 +153,8 @@ Web and desktop (which loads the web app). The native mobile app does not use th
 - `src/shared/datatable/lib/datatable-lib.test.ts`: paging arithmetic, meta reading, selection across pages, request mapping, column-visibility storage (including corrupt storage), row-open guard.
 - `src/shared/datatable/components/data-table.test.tsx`: server and client tables (rows, caption, range, loading, error and retry, stale notice, empty, selection, sorting only when supported, focusable rows) and the legacy `<DataTable>` in client and server mode on TanStack 9.
 
+- `src/shared/datatable/components/two-line-cell.test.tsx`: `TwoLineCell` labels, empty lines and dash; `SelectionActions` hidden at 0, count wording, actions and Clear.
+
 Not automated (no DOM test library in the repo): search debounce timing, keyboard interaction, column menu persistence across reloads. Covered by the QA list below.
 
 ## QA scenarios
@@ -136,3 +163,5 @@ Not automated (no DOM test library in the repo): search debounce timing, keyboar
 2. Server tables still page, sort and search (search fires about 3 s after typing, as before).
 3. Selection checkboxes in existing tables still select rows and update "n of m row(s) selected".
 4. `bun run lint` fails if a file outside `src/shared/datatable/lib/engine.ts` imports `@tanstack/react-table`.
+5. A list with bulk actions shows no bulk buttons until a row is ticked; ticking the header box selects the page and shows "n … selected", the action button and Clear; Clear hides them again.
+6. Rows alternate shading, the heading band stays at the top while rows scroll, and the Customer, Parcel and Route cells show the name or detail on the first line with smaller muted lines below.

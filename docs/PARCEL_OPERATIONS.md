@@ -1090,12 +1090,15 @@ workflow integration suite covers single-office defaults, multi-office validatio
 reassignment, search and details, office management, and concurrent receipt and office deletion.
 
 On web and Electron, **In Transit (Receiving Branch)**, **Shelf Picker Update**, and
-**Parcel Assignment** default to **Paid** and also offer **To Be Paid**. Paid shows parcels with
+**Parcel Assignment** have three tabs in this order: **All**, **Paid** and **To Be Paid**. They
+open on **All** (changed 2026-12-10 at the owner's request; they used to open on Paid), which
+sends no `senderPaid` value, so the list shows every parcel the page's other filters allow. Paid
+sends `senderPaid=true` and To Be Paid sends `senderPaid=false`; the server rules are unchanged. Paid shows parcels with
 no receiver principal due, including credit and exempt parcels. Credit rows display **Credit**.
 To Be Paid includes a full receiver balance and a partial payment with a remaining receiver
 balance. Each tab fetches and paginates its own results with the current search and page filters.
 Changing tabs goes back to page 1 and clears any bulk selection on these lists. Existing branch,
-location, status and queue restrictions apply to both tabs.
+location, status and queue restrictions apply to every tab.
 
 Staff can mark a credit parcel arrived and complete office pickup or doorstep delivery while
 the sender still owes the principal on their customer credit account. Receiving and handover do
@@ -1104,7 +1107,8 @@ Separate storage or doorstep fees still follow their collection rules, and exist
 signature, receiving office and reconciliation checks still apply. Web, Electron and mobile use
 the same server rules. Mobile receiving identifies customer credit in the parcel details.
 
-QA checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
+QA checks that each of the three pages opens on All, that All's total equals Paid plus To Be Paid,
+and checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
 partial and credit parcels across multiple pages. Switch tabs with a search and a bulk selection
 active. Receive a credit parcel and complete a signed handover while the account balance is
 outstanding. Verify that the ledger balance is unchanged and any separate storage fee is recorded

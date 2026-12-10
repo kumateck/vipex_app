@@ -8,7 +8,6 @@ import { ConfirmBulkArrivalDialog } from './confirm-bulk-arrival-dialog';
 import { EditIncomingTransitParcelDialog } from './edit-incoming-transit-parcel-dialog';
 import { LogDiscrepancyDialog } from './log-discrepancy-dialog';
 import { ParcelDetailsDialog } from '@/features/operations/parcel-details';
-import { IncomingTransitFilters } from './incoming-transit-filters';
 import { useParcelTransitWorkflow, type InTransitView } from './use-parcel-transit-workflow';
 import { ParcelInTransitTable } from './parcel-in-transit-table';
 
@@ -24,8 +23,6 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     setMissingTrackingCode,
     setMissingBookingCode,
     setDiscrepancyNotes,
-    branchOptions,
-    setIncomingFilters,
     selectedParcelId,
     setSelectedParcelId,
     arrivalConfirmationParcel,
@@ -74,27 +71,9 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
               >
                 Log Missing Physical Parcel
               </Button>
-              <Button
-                type="button"
-                onClick={() => batchArrival.setIsConfirmationOpen(true)}
-                disabled={batchArrival.selectedCount === 0 || batchArrival.isLoading}
-              >
-                Mark Arrived ({batchArrival.selectedCount})
-              </Button>
             </>
           ) : null}
         </>
-      }
-      aboveTable={
-        view === 'incoming' ? (
-          <IncomingTransitFilters
-            branches={branchOptions}
-            onApply={(filters) => {
-              batchArrival.clearSelection();
-              setIncomingFilters(filters);
-            }}
-          />
-        ) : null
       }
     >
       {view === 'incoming' ? (

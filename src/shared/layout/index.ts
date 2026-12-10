@@ -1,5 +1,6 @@
 export { DetailPage, type DetailPageProps, type DetailTab } from './components/detail-page';
 export { FilterBar, type FilterBarProps } from './components/filter-bar';
+export { FilterDialog, type FilterDialogProps } from './components/filter-dialog';
 export { FormActionBar, FormSection } from './components/form-section';
 export { FormPage, type FormPageProps } from './components/form-page';
 export { ListPage, type ListPageProps } from './components/list-page';

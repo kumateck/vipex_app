@@ -54,6 +54,7 @@ export function AddressCollectionHistory() {
       emptyTitle="No collected addresses found."
       toolbar={
         <FilterBar
+          filtersInDialog
           search={{
             value: history.searchInput,
             onChange: history.setSearchInput,

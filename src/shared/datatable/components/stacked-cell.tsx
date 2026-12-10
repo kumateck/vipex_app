@@ -24,9 +24,10 @@ function isEmpty(value: ReactNode) {
 }
 
 /**
- * One table cell holding a group of related fields as labelled lines, for example
- * Customer (receiver, telephone, sender, telephone) or Route (source, location, destination,
- * location). Use it instead of one column per field. Empty values show "-".
+ * One table cell holding a few labelled fields, as in ORYX ("Composition: 5 ml" over
+ * "Master batch: 3,000 L"): a small muted label and the value in the body size. Use it when the
+ * lines need labels to be understood, and keep it to two or three lines; prefer `TwoLineCell`
+ * when a main value and a muted line are enough. Empty values show "-".
  * Rendered as a description list so screen readers announce each label with its value.
  */
 export const StackedCell = memo(function StackedCell({
@@ -36,23 +37,18 @@ export const StackedCell = memo(function StackedCell({
 }: StackedCellProps) {
   const visible = lines.filter((line): line is StackedCellLine => Boolean(line));
   return (
-    <div
-      className={cn('max-w-72 min-w-40 space-y-1 whitespace-normal', className)}
-      data-slot="stacked-cell"
-    >
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 text-xs leading-snug">
+    <div className={cn('min-w-36 space-y-1 whitespace-normal', className)} data-slot="stacked-cell">
+      <dl className="space-y-0.5 text-sm leading-snug">
         {visible.map((line, index) => (
-          <div key={`${line.label}-${index}`} className="contents">
-            <dt className="text-muted-foreground">{line.label}:</dt>
-            <dd
-              className={cn(
-                'flex min-w-0 flex-wrap items-center gap-1.5 [overflow-wrap:anywhere]',
-                line.strong && 'text-foreground font-medium',
-              )}
-            >
+          <div
+            key={`${line.label}-${index}`}
+            className="flex min-w-0 flex-wrap items-baseline gap-x-1 [overflow-wrap:anywhere]"
+          >
+            <dt className="text-muted-foreground text-xs">{line.label}:</dt>
+            <dd className={cn('min-w-0', line.strong && 'text-foreground font-medium')}>
               <span>{isEmpty(line.value) ? '-' : line.value}</span>
-              {line.adornment}
             </dd>
+            {line.adornment ? <dd className="contents">{line.adornment}</dd> : null}
           </div>
         ))}
       </dl>
