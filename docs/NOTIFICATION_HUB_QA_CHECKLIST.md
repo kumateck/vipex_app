@@ -47,8 +47,15 @@ Date: 2026-03-31
 
 ## 7. Call Center Parcel Status Integration
 
-- [ ] Open Parcel Status -> Call Outcome dialog.
-- [ ] Save outcome with SMS toggle on -> dispatch rows created.
+- [ ] Open **Called** on the web, desktop, and mobile assigned queues. Save a missed and an
+      unavailable call with Send arrival SMS and keep for follow-up selected and check the arrival event and primary receiver.
+- [ ] Save an unanswered call with Keep for follow-up, then send from the saved attempt. Change the call
+      result and verify sending with the old attempt ID returns 409 with no dispatch.
+- [ ] Verify a blank primary number uses the main receiver’s alternate number. With both blank,
+      verify the user sees the missing telephone and the call stays saved.
+- [ ] Verify picked-up calls save without an SMS by default. Opt in for single and bulk calls,
+      then check that each SMS dispatch references an attempt ID and that the audit records
+      the SMS choice.
 - [ ] Save outcome with Email toggle on -> dispatch rows created.
 - [ ] Enable second receiver and confirm second receiver receives selected channels.
 - [ ] Failed call-center sends are visible in dispatch logs and retryable.

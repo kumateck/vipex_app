@@ -8,14 +8,15 @@ type ListArgs = {
   page: number;
   pageSize: number;
   search?: string;
+  senderPaid: boolean;
 };
 
 const shelfPickerListApi = api.injectEndpoints({
   endpoints: (builder) => ({
     listShelfPickerParcels: builder.query<ShelfPickerListResponse, ListArgs>({
-      query: ({ page, pageSize, search }) => ({
+      query: ({ page, pageSize, search, senderPaid }) => ({
         url: '/shipments/parcels/shelf-picker',
-        params: { page, pageSize, search },
+        params: { page, pageSize, search, senderPaid },
       }),
     }),
   }),

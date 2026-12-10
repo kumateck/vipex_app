@@ -203,6 +203,11 @@ export const REPORTS_WORKFORCE_CUSTOMERS: MenuItem[] = [
         permissionKey: PermissionKeys.CanViewReportCustomersAging,
       },
       {
+        title: 'Customer Overdue Balances',
+        url: '/reports/customers/overdue',
+        permissionKey: PermissionKeys.CanViewReportCustomersAging,
+      },
+      {
         title: 'Top Customers',
         url: '/reports/customers/top',
         permissionKey: PermissionKeys.CanViewReportCustomersTop,

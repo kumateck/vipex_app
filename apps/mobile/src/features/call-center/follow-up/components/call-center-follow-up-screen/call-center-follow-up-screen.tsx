@@ -33,12 +33,7 @@ export function CallCenterFollowUpScreen() {
   const canCollect = canCollectDoorstepAddress(permissions);
   const [mode, setMode] = useState<CallCenterQueueMode>(canRecordCall ? 'assigned' : 'addresses');
   const assigned = useAssignedCallOutcomes(canRecordCall && mode === 'assigned');
-  const addresses = useCallCenterFollowUp(
-    canCollect,
-    canRecordCall,
-    canCollect,
-    mode === 'addresses',
-  );
+  const addresses = useCallCenterFollowUp(canCollect, mode === 'addresses');
 
   if (!canRead)
     return (
@@ -76,7 +71,12 @@ export function CallCenterFollowUpScreen() {
           onSearchChange={assigned.setSearch}
           onSearch={assigned.submitSearch}
           onOpenOutcome={assigned.openOutcome}
-          onMarkCalled={(parcel) => void assigned.markCalled(parcel)}
+          selectedIds={assigned.selectedIds}
+          onToggleSelection={assigned.toggleSelection}
+          onOpenBulk={assigned.openBulk}
+          includeSavedOutcomes={assigned.includeSavedOutcomes}
+          onIncludeSavedOutcomesChange={assigned.setIncludeSavedOutcomes}
+          onResendArrival={(parcel) => void assigned.sendArrivalAgain(parcel)}
           onCallPhone={assigned.callPhone}
         />
       ) : addresses.selected ? (
@@ -132,7 +132,19 @@ export function CallCenterFollowUpScreen() {
       )}
       <CallOutcomeDialog
         parcel={assigned.selected}
+        bulkRows={assigned.bulkRows}
+        confirmedSimilar={assigned.confirmedSimilar}
+        onConfirmSimilar={assigned.setConfirmedSimilar}
+        mixedRouting={assigned.mixedRouting}
         outcome={assigned.outcome}
+        callResult={assigned.callResult}
+        responseNote={assigned.responseNote}
+        arrivalAction={assigned.arrivalAction}
+        onArrivalActionChange={assigned.setArrivalAction}
+        canSave={assigned.canSave}
+        canSetDisposition={assigned.canSetDisposition}
+        onCallResultChange={assigned.setCallResult}
+        onResponseNoteChange={assigned.setResponseNote}
         useSecondReceiver={assigned.useSecondReceiver}
         secondReceiverName={assigned.secondReceiverName}
         secondReceiverPhone={assigned.secondReceiverPhone}

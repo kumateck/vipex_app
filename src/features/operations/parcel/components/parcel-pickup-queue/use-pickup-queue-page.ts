@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useGetBranchOperationsSettingsQuery } from '@/features/branches/api/branches.api';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   type ParcelSearchRow,
@@ -56,7 +56,12 @@ export function usePickupQueuePage() {
         page: 1,
         pageSize: 20,
         search: term,
-        filters: { companyId, destinationId: branchId, status: ParcelStatus.AWAITING_PICKUP },
+        filters: {
+          companyId,
+          destinationId: branchId,
+          statuses: OFFICE_PICKUP_STATUSES,
+          pickupQueueTodayOnly: true,
+        },
       }).unwrap();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Search failed');

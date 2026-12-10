@@ -1,3 +1,5 @@
+import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
+import type { CallAttemptInput, CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import { api } from '@/services/api';
 import {
   buildServerPaginationParams,
@@ -50,6 +52,24 @@ export const parcelApiPart1 = api.injectEndpoints({
       query: (query) => ({
         url: '/shipments/parcels',
         params: buildServerPaginationParams(query),
+      }),
+      providesTags: [{ type: 'Bookings', id: 'LIST' }],
+    }),
+    listAssignedCallParcels: builder.query<
+      ServerListResponse<ParcelSearchRow>,
+      {
+        page: number;
+        pageSize: number;
+        search?: string;
+        status?: number;
+        paymentType?: 'paid' | 'to_be_paid' | 'partial';
+        includeSavedOutcomes?: boolean;
+        sessionScope: ReadonlyArray<string | null | undefined>;
+      }
+    >({
+      query: ({ page, pageSize, search, status, paymentType, includeSavedOutcomes }) => ({
+        url: '/shipments/parcels/call-center/assigned',
+        params: { page, pageSize, search, status, paymentType, includeSavedOutcomes },
       }),
       providesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),
@@ -133,11 +153,19 @@ export const parcelApiPart1 = api.injectEndpoints({
       }),
     }),
     changeCallOutcomeMainReceiver: builder.mutation<
-      { id: string; receiverId: string; status: number; receiverName: string },
       {
+        id: string;
+        receiverId: string;
+        status: number;
+        receiverName: string;
+        attempt: CallCenterAttempt;
+        notification: ParcelCallNotificationSummary | null;
+      },
+      CallAttemptInput & {
         id: string;
         telephone: string;
         fullname?: string;
+        callResult: 'picked';
         outcome: 'follow_up' | 'pickup' | 'delivery';
       }
     >({

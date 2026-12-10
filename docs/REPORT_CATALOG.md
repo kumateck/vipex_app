@@ -1,6 +1,6 @@
 # Report Catalog
 
-The report catalog holds the 61 single reports that replaced the "coming soon" report routes
+The report catalog holds the single reports (60 today) that replaced the "coming soon" report routes
 (owner decision D-12, built 2026-12-10). Each reads recorded data through one read-only server
 endpoint and opens in the Reports Center on the `ReportPage` template (shared grouped table,
 summary strip, CSV export and print). The other live reports are described in
@@ -8,7 +8,13 @@ summary strip, CSV export and print). The other live reports are described in
 
 Of the 63 former placeholder routes:
 
-- **62 built** (table below; Cashier Variance added 2026-12-10 once shift close started recording the expected balance).
+- **60 built** (table below; Cashier Variance added 2026-12-10 once shift close started recording the expected balance).
+- **2 replaced by Customer Insights:** `/reports/customers/top` and `/reports/customers/inactive` were
+  catalog reports until the development merge of 2026-12-10. They now open the Customer Insights
+  pages (`src/features/reporting/customer-performance`, `GET /v1/reports/customer-performance` and
+  `GET /v1/reports/inactive-customers`), which rank and age customers by eligible payments. See
+  [Reporting](REPORTING_MODULE.md#customer-insights). Keys `customers-top` and
+  `customers-inactive` were removed from the catalog.
 - **1 redirected:** `/reports/attendance/checkin-checkout` opens `/reports/attendance/daily`. The
   Daily Attendance register already lists each record's check-in, check-out and worked time, so a
   separate report would only copy it.
@@ -109,8 +115,6 @@ Of the 63 former placeholder routes:
 | `/reports/inventory/adjustments`       | Inventory Stock Adjustments   | `inventory-adjustments`       | `CanViewReportInventoryAdjustments`      | —          | Branch, Date range \*              | By Reason: Reason · Adjustments · Net Change / Adjustments: Date · Reason · Product · SKU · Category · Unit · Location · Branch · Change · By · Notes                                                                 |
 | `/reports/inventory/transfers`         | Inventory Stock Transfers     | `inventory-transfers`         | `CanViewReportInventoryTransfers`        | —          | Branch (either end), Date range \* | Transfers: Date · Status · Product · SKU · Category · Unit · From · To · Quantity · Fulfilled · Completed · By · Notes                                                                                                |
 | `/reports/customers/master-list`       | Customer Master List          | `customers-master-list`       | `CanViewReportCustomersMasterList`       | —          | —                                  | Customers: Customer · Phone · Type · Email · Credit · Credit Limit · Terms (days) · Created                                                                                                                           |
-| `/reports/customers/inactive`          | Inactive Customers            | `customers-inactive`          | `CanViewReportCustomersInactive`         | —          | Date range \*                      | Inactive Customers: Customer · Phone · Type · Email · Last Parcel · Customer Since                                                                                                                                    |
-| `/reports/customers/top`               | Top Customers                 | `customers-top`               | `CanViewReportCustomersTop`              | —          | Source branch, Date range \*       | Ranking: Rank · Customer · Phone · Type · Parcels · Destinations · Charges · Share · Last Parcel                                                                                                                      |
 | `/reports/customers/transactions`      | Customer Transactions         | `customers-transactions`      | `CanViewReportCustomersTransactions`     | —          | Customer, Date range \*            | Ledger: Date · Customer · Phone · Type · Source · Parcel · Amount · By · Notes                                                                                                                                        |
 | `/reports/customers/payments`          | Customer Payments             | `customers-payments`          | `CanViewReportCustomersPayments`         | —          | Customer, Branch, Date range \*    | Payments: Received · Receipt # · Customer · Phone · Paid As · Parcel · For · Method · Amount · Branch · Cashier                                                                                                       |
 | `/reports/cashier/open-shifts`         | Open Shifts                   | `cashier-open-shifts`         | `CanViewReportCashierOpenShifts`         | —          | Branch                             | Open Shifts: Cashier · Branch · Shift · Started · Hours Open · Opening · Collected                                                                                                                                    |

@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { auditLogs, cashierSessions, parcels, payments, pickupQueues } from '@/db/schemas';
+import {
+  auditLogs,
+  cashierSessions,
+  customerCreditTransactions,
+  parcels,
+  payments,
+  pickupQueues,
+} from '@/db/schemas';
 import { ParcelStatus, PaymentComponent } from '@/db/schemas/enums';
 import { confirmSignedReceiverHandover } from '@/server/features/payments/services/receiver-handover.service';
 import {
@@ -35,6 +42,36 @@ describe('Receiver payment is posted at Confirm Received', () => {
     },
   );
 
+  test.each([false, true])(
+    'delivers credit principal with no collection and preserves the sender debt (storage: %s)',
+    async (withStorage) => {
+      const { parcel, input, action } = await fixture.prepare({ credit: true, withStorage });
+      const creditRows = () =>
+        db
+          .select()
+          .from(customerCreditTransactions)
+          .where(eq(customerCreditTransactions.referenceId, parcel.id));
+      const before = await creditRows();
+      expect(before).toHaveLength(1);
+      expect(before[0]!.signedAmountPsw).toBe(1000);
+      await expect(
+        db.transaction((tx) => prepareReceiverPaymentPlan({ ...input, amountCedis: 10 }, tx)),
+      ).rejects.toThrow('customer credit account');
+
+      await fixture.sign(action);
+      expect(await confirmSignedReceiverHandover(action)).toMatchObject({
+        skipPaymentReceipt: !withStorage,
+      });
+      expect((await read(parcel.id)).status).toBe(ParcelStatus.DELIVERED_BY_OFFICE);
+      await confirmSignedReceiverHandover(action);
+      const rows = await paymentRows(parcel.id);
+      expect(rows.map(({ component }) => component)).toEqual(
+        withStorage ? [PaymentComponent.OTHER] : [],
+      );
+      expect(await creditRows()).toEqual(before);
+    },
+  );
+
   test('posts against the confirming cashier, with the payment and handover linked in audit', async () => {
     const { parcel, action } = await fixture.prepare();
     expect(await paymentRows(parcel.id)).toHaveLength(0);
@@ -59,6 +96,29 @@ describe('Receiver payment is posted at Confirm Received', () => {
     });
     await confirmSignedReceiverHandover(action);
     expect(await paymentRows(parcel.id)).toHaveLength(1);
+  });
+
+  test('collects principal and storage for an uncalled walk-in once the signed handover is confirmed', async () => {
+    const status = ParcelStatus.ARRIVED_AT_DESTINATION;
+    const { parcel, action, result } = await fixture.prepare({ status, withStorage: true });
+    expect(result).toMatchObject({ status: ParcelStatus.AWAITING_PICKUP, awaitingSignature: true });
+    expect(await paymentRows(parcel.id)).toHaveLength(0);
+    expect(await read(parcel.id)).toMatchObject({
+      status: ParcelStatus.AWAITING_PICKUP,
+      callCenterCalledAt: null,
+      pendingReceiverHandover: { snapshot: { parcelStatus: status } },
+    });
+
+    await fixture.sign(action);
+    await confirmSignedReceiverHandover(action);
+    await confirmSignedReceiverHandover(action);
+    expect((await paymentRows(parcel.id)).map((row) => row.grossAmountPsw)).toEqual([1000, 1000]);
+    expect(await read(parcel.id)).toMatchObject({
+      status: ParcelStatus.DELIVERED_BY_OFFICE,
+      callCenterCalledAt: null,
+      callCenterAttempt: null,
+      deliveryConfirmationSnapshot: { parcelStatus: status },
+    });
   });
 
   test('a failure after payment posting rolls back money, balance and pending state together', async () => {

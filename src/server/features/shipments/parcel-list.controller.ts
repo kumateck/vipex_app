@@ -1,6 +1,7 @@
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import type { PaginatedResponseDto, PaginationRequestDto } from '@/server/types/pagination.types';
 import { listParcelsSvc } from './parcel-services/queries';
+import type { AddressCollectionFilter } from './parcel-list/address-collection-day';
 
 export async function listParcelsCtrl(
   q: PaginationRequestDto<{
@@ -13,6 +14,7 @@ export async function listParcelsCtrl(
     status?: number | null;
     statuses?: number[] | null;
     riderReturnedOnly?: boolean;
+    addressCollection?: AddressCollectionFilter;
     senderPaid?: boolean | null;
     paymentType?: 'paid' | 'to_be_paid' | 'partial' | null;
     hasPickupQueue?: boolean | null;
@@ -26,6 +28,7 @@ export async function listParcelsCtrl(
     assignedToUserId?: string | null;
     callCenterAssignmentOrder?: boolean;
     callCenterUncalledOnly?: boolean;
+    includeCallCenterAttempt?: boolean;
     shelfPickerAssignmentOrder?: boolean;
     shelfPickerAssigned?: boolean;
     shelfPickerUserId?: string | null;
@@ -46,6 +49,7 @@ export async function listParcelsCtrl(
     status: q.filters?.status ?? null,
     statuses: q.filters?.statuses ?? null,
     riderReturnedOnly: q.filters?.riderReturnedOnly ?? false,
+    addressCollection: q.filters?.addressCollection,
     senderPaid: q.filters?.senderPaid ?? null,
     paymentType: q.filters?.paymentType ?? null,
     hasPickupQueue: q.filters?.hasPickupQueue ?? null,
@@ -60,6 +64,7 @@ export async function listParcelsCtrl(
     assignedToUserId: q.filters?.assignedToUserId ?? null,
     callCenterAssignmentOrder: q.filters?.callCenterAssignmentOrder ?? false,
     callCenterUncalledOnly: q.filters?.callCenterUncalledOnly ?? false,
+    includeCallCenterAttempt: q.filters?.includeCallCenterAttempt ?? false,
     shelfPickerAssignmentOrder: q.filters?.shelfPickerAssignmentOrder ?? false,
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,
     shelfPickerUserId: q.filters?.shelfPickerUserId ?? null,
@@ -72,6 +77,7 @@ export async function listParcelsCtrl(
       ...p,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
+      ...(p.addressCollectedAt ? { addressCollectedAt: p.addressCollectedAt.toISOString() } : {}),
       riderReturnedAt: p.riderReturnedAt ? p.riderReturnedAt.toISOString() : null,
       receivedAt: p.receivedAt ? p.receivedAt.toISOString() : null,
       confirmedAt: p.confirmedAt ? p.confirmedAt.toISOString() : null,

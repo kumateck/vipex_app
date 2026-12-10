@@ -1,25 +1,36 @@
 import { isParcelInCallCenterScope } from './call-center-scope';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { ParcelStatus, customers, parcels } from '@/db/schemas';
+import { customers, parcels } from '@/db/schemas';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import { recordAuditLog } from '../audit/logger';
-import { callOutcomeStatus, type CallOutcome } from './parcel-bulk-call-outcome.service';
+import { endPickupQueueForParcelSvc } from '../pickup-queues/service';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
+import {
+  CALL_DISPOSITION_STATUSES,
+  CALLABLE_PARCEL_STATUSES,
+  type CallAttemptInput,
+  type CallDisposition,
+} from '@/shared/shipments/call-center-attempt';
+import {
+  buildCallCenterAttempt,
+  callCenterAttemptMatches,
+  callCenterAttemptNeedsFollowUp,
+  resolveCallDispositionStatus,
+} from './call-center-attempt.rules';
 
-const outcomeStatuses = [
-  ParcelStatus.ARRIVED_AT_DESTINATION,
-  ParcelStatus.CUSTOMER_CONTACTED,
-  ParcelStatus.RETURNED_TO_OFFICE,
-  ParcelStatus.AWAITING_PICKUP,
-  ParcelStatus.HOME_DELIVERY_REQUESTED,
-];
-
-const callableStatuses = [
-  ...outcomeStatuses,
-  ParcelStatus.ADDRESS_COLLECTED,
-  ParcelStatus.DISPATCHED,
-  ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER,
-];
+export const callCenterParcelColumns = {
+  id: parcels.id,
+  companyId: parcels.companyId,
+  destinationId: parcels.destinationId,
+  pickupLocationId: parcels.pickupLocationId,
+  callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
+  callCenterCalledAt: parcels.callCenterCalledAt,
+  callCenterAttempt: parcels.callCenterAttempt,
+  pendingReceiverHandover: parcels.pendingReceiverHandover,
+  status: parcels.status,
+  isDeleted: parcels.isDeleted,
+};
 
 export function assertCallCenterContactCandidate<
   T extends {
@@ -28,6 +39,7 @@ export function assertCallCenterContactCandidate<
     pickupLocationId?: string | null;
     callCenterAssignedToUserId: string | null;
     callCenterCalledAt: Date | null;
+    pendingReceiverHandover?: unknown;
     status: number;
     isDeleted: boolean;
   },
@@ -38,7 +50,7 @@ export function assertCallCenterContactCandidate<
     branchId: string;
     locationId?: string | null;
     actorUserId: string;
-    outcome?: CallOutcome;
+    outcome?: CallDisposition;
   },
 ): asserts parcel is T {
   if (
@@ -48,42 +60,49 @@ export function assertCallCenterContactCandidate<
     parcel.callCenterAssignedToUserId !== input.actorUserId
   )
     throw NotFound('Assigned parcel not found at your branch');
-  if (parcel.callCenterCalledAt || !callableStatuses.includes(parcel.status)) {
+  if (parcel.callCenterCalledAt || !CALLABLE_PARCEL_STATUSES.includes(parcel.status)) {
     throw Conflict('This parcel no longer needs a call');
   }
-  if (input.outcome && !outcomeStatuses.includes(parcel.status)) {
+  if (parcel.pendingReceiverHandover) {
+    throw Conflict('This parcel has a receiver handover in progress');
+  }
+  if (
+    (input.outcome === 'pickup' || input.outcome === 'delivery') &&
+    !CALL_DISPOSITION_STATUSES.includes(parcel.status)
+  ) {
     throw Conflict('This parcel can no longer change its call outcome');
   }
 }
 
-export async function recordCallCenterContactSvc(input: {
-  parcelId: string;
-  companyId: string;
-  branchId: string;
-  locationId?: string | null;
-  actorUserId: string;
-  outcome?: CallOutcome;
-  secondReceiverId?: string | null;
-}) {
+export async function recordCallCenterContactSvc(
+  input: CallAttemptInput & {
+    parcelId: string;
+    companyId: string;
+    branchId: string;
+    locationId?: string | null;
+    actorUserId: string;
+    outcome?: CallDisposition;
+    secondReceiverId?: string | null;
+  },
+) {
   if (!input.companyId || !input.branchId) throw BadRequest('Company and branch are required');
-  if (input.secondReceiverId !== undefined && !input.outcome) {
-    throw BadRequest('Second receiver can change only with a call outcome');
+  if (input.secondReceiverId !== undefined && input.outcome !== 'pickup') {
+    throw BadRequest('Second receiver can change only with a pickup preference');
   }
   const result = await db.transaction(async (tx) => {
     const [parcel] = await tx
-      .select({
-        id: parcels.id,
-        companyId: parcels.companyId,
-        destinationId: parcels.destinationId,
-        pickupLocationId: parcels.pickupLocationId,
-        callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
-        callCenterCalledAt: parcels.callCenterCalledAt,
-        status: parcels.status,
-        isDeleted: parcels.isDeleted,
-      })
+      .select(callCenterParcelColumns)
       .from(parcels)
       .where(eq(parcels.id, input.parcelId));
     assertCallCenterContactCandidate(parcel, input);
+    const now = new Date();
+    const attempt = buildCallCenterAttempt(
+      input,
+      parcel.callCenterAttempt,
+      now,
+      CALL_DISPOSITION_STATUSES.includes(parcel.status),
+    );
+    const followUp = callCenterAttemptNeedsFollowUp(attempt);
     if (input.secondReceiverId) {
       const [receiver] = await tx
         .select({ id: customers.id })
@@ -98,8 +117,8 @@ export async function recordCallCenterContactSvc(input: {
         .limit(1);
       if (!receiver) throw NotFound('Second receiver not found in your company');
     }
-    const status = input.outcome ? callOutcomeStatus(input.outcome) : parcel.status;
-    const now = new Date();
+    const status = resolveCallDispositionStatus(attempt, parcel.status);
+    const calledAt = followUp ? null : now;
     const [updated] = await tx
       .update(parcels)
       .set({
@@ -107,7 +126,8 @@ export async function recordCallCenterContactSvc(input: {
         ...(input.secondReceiverId !== undefined
           ? { secondReceiverId: input.secondReceiverId }
           : {}),
-        callCenterCalledAt: now,
+        callCenterCalledAt: calledAt,
+        callCenterAttempt: attempt,
         updatedAt: now,
       })
       .where(
@@ -120,12 +140,22 @@ export async function recordCallCenterContactSvc(input: {
           eq(parcels.status, parcel.status),
           eq(parcels.isDeleted, false),
           isNull(parcels.callCenterCalledAt),
-          inArray(parcels.status, input.outcome ? outcomeStatuses : callableStatuses),
+          isNull(parcels.pendingReceiverHandover),
+          callCenterAttemptMatches(input.expectedAttemptId),
+          inArray(parcels.status, CALLABLE_PARCEL_STATUSES),
         ),
       )
       .returning({ id: parcels.id });
     if (!updated) throw Conflict('Parcel changed while recording the call');
-    return { id: updated.id, status, calledAt: now.toISOString() };
+    if (isOfficePickupStatus(parcel.status) && !isOfficePickupStatus(status)) {
+      await endPickupQueueForParcelSvc({ parcelId: parcel.id, endedBy: input.actorUserId }, tx);
+    }
+    return {
+      id: updated.id,
+      status,
+      calledAt: calledAt?.toISOString() ?? null,
+      attempt,
+    };
   });
   await recordAuditLog({
     companyId: input.companyId,
@@ -133,8 +163,8 @@ export async function recordCallCenterContactSvc(input: {
     entityType: 'parcel',
     entityId: input.parcelId,
     action: 'PARCEL_CALL_CENTER_CALLED',
-    message: 'Call center recorded a customer call',
-    metadata: { outcome: input.outcome ?? null, status: result.status },
+    message: 'Call center recorded a call attempt',
+    metadata: { outcome: input.outcome ?? null, status: result.status, attempt: result.attempt },
   });
   return result;
 }

@@ -1,3 +1,4 @@
+import { PaymentMethod } from '@/db/schemas/enums';
 import type { CustomerCardRecord } from '@/features/customers/api';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { isTenDigitPhone, normalizePhoneDigits, phoneLengthMessage } from '@/lib/phone';
@@ -235,7 +236,10 @@ export async function confirmReceiverDelivery({
 
   const totalChargeCedis = selectedParcel.chargePsw / 100;
   const receiverPaidCedis = receiverDuePsw / 100;
-  const senderPaidCedis = Math.max(totalChargeCedis - receiverPaidCedis, 0);
+  const senderPaidCedis =
+    selectedParcel.method === PaymentMethod.CREDIT
+      ? 0
+      : Math.max(totalChargeCedis - receiverPaidCedis, 0);
 
   return {
     awaitingSignature: false as const,

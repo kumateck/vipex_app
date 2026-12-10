@@ -9,6 +9,9 @@ UI entry points:
 - `/reports`
 - `/reports/parcels/daily-audit`
 - `/reports/parcels/analytics`
+- `/reports/customers/top`
+- `/reports/customers/inactive`
+- `/reports/customers/overdue`
 - `/accounting/reports`
 
 Backend entry points:
@@ -154,6 +157,39 @@ endpoint and QA: [Report Catalog](REPORT_CATALOG.md).
 12. Narrow the window to phone width: tables scroll inside their card; header and actions stay
     visible.
 
+## Audit trail reports
+
+Six read-only APIs under `/v1/reports/audit/*` expose the audit history behind the
+User, Module, Entity, Suspicious Changes, Deleted Parcels, and User Role Permissions
+reports. Each route requires `CanListAuditLogs`, its own report permission, and an
+authenticated company. Audit trail reports read events across that company.
+
+The APIs filter and paginate stored audit events. Deleted Parcels shows
+`PARCEL_SOFT_DELETED` events for parcels, including recorded deletion and payment
+details when present. User Role Permissions shows events recorded on role entities.
+Suspicious Changes uses case-insensitive keyword matches in the action or message.
+These matches are audit signals for review.
+
+API clients on web, desktop, and mobile can call the same routes with a staff
+session. The existing web and desktop report screens currently use the shared
+`/v1/audit/logs` endpoint. See the [audit report API contract](api/REPORTING.md#audit-trail-reports)
+for filters, responses, and failure cases.
+
+## External audit evidence
+
+The APIs under `/v1/reports/audit/evidence/*` provide a trial balance and source
+registers for posted journals, cash confirmations, bank settlements, and parcel
+payments. They expose period control totals, cash and bank exception filters,
+and CSV downloads with separate read permissions for each evidence area.
+See [External audit evidence](AUDIT_EVIDENCE.md) for calculations and QA scenarios.
+
+## Operational audit reports
+
+The APIs under `/v1/reports/audit/operations/*` expose parcel lifecycle, consignment
+receiving, internal transfers, discrepancies, and parcel reconciliation cases.
+They provide filtered control totals and CSV evidence for tracing individual parcels
+and custody exceptions. See [Operational audit reports](AUDIT_EVIDENCE.md#operational-audit-reports).
+
 ## Print and Export Pattern
 
 Operational reports use a shared frontend print/export pattern:
@@ -197,7 +233,12 @@ Implemented:
 - `GET /v1/reports/accounting/storage-waivers`
 - `GET /v1/reports/sticker-print-usage`
 - `GET /v1/reports/daily-parcel-audit`
-- `GET /v1/reports/catalog/<key>` — the 61 catalog reports, each with its own permission (see [Report Catalog](REPORT_CATALOG.md))
+- `GET /v1/reports/catalog/<key>` — the catalog reports, each with its own permission (see [Report Catalog](REPORT_CATALOG.md))
+- `GET /v1/reports/customer-performance`
+- `GET /v1/reports/customer-performance/branches`
+- `GET /v1/reports/inactive-customers`
+- `GET /v1/reports/inactive-customers/branches`
+- `GET /v1/reports/customer-overdue`
 
 Report notes:
 
@@ -288,6 +329,100 @@ QA:
 3. Export CSV downloads the rows on screen; Print opens the print dialog.
 4. Suspicious changes with "Failed attempts" sends `search=failed` (or `<typed text> failed`).
 5. Grouped cells show `-` for missing entity IDs and messages.
+
+## Customer Insights
+
+On web and desktop, open the reports from **Reports → Customer Insights**. Use **Choose
+filters** or **Edit filters**, then **Load report**. Cancelling leaves the displayed report
+and applied filters intact. A failed refresh keeps the latest successful result, except
+when authentication or permission is rejected.
+
+**Print preview** opens the loaded report with company branding, generation time, applied
+filters, summary, and all detail rows. **Print** opens the system dialog. Cancel or close
+the dialog to return to the preview, where the same result can be printed again without
+loading new data. The A4 copy uses a white background, repeated table headings, and rows
+that stay together. A supported browser print dialog can save the copy as PDF.
+Successful empty reports also print their filters and zero summary. Previews exist in the
+open report session and printing does not create a saved report. The native mobile app
+does not expose these reports.
+
+### Top Customers
+
+On web and desktop, open **Reports → Customer Insights → Top Customers**. Pick an inclusive Ghana
+payment date range of 1–366 days, choose All payments, Sender payments, or Receiver payments, and load
+the report. The default range is the first day of the current month through today in Ghana. Head
+office users can choose a company branch or all branches. Other users are scoped to their authenticated
+branch. Branch refers to the branch that recorded the payment. The report requires
+`CanViewReportCustomersTop` and has no company module gate. The native mobile app has no report screen.
+
+- Customers are ranked by gross GHS collected in the selected payment view, highest first. Name and
+  customer ID break ties. Each customer appears once, with their name, telephone, payment role,
+  distinct paid parcels, sender and receiver amounts, and total paid. All payments shows **Both**
+  when the customer has paid in both roles. Sender and receiver views count only the selected role
+  when calculating the rank, amounts, and parcel count.
+- The report uses positive, non-voided, non-credit parcel payment records by payment receipt date.
+  It includes principal, delivery fees, and other parcel payment components such as storage.
+  Unpaid charges, credit postings and settlements from a separate customer ledger, and payments on
+  deleted parcels are excluded. Multiple payment records on one parcel contribute their amounts
+  but count as one paid parcel for that customer.
+- Sender payments use the parcel's recorded sender. Receiver payments use the collector in the
+  signed Receiver Cashier handover when the snapshot explicitly links to that payment. Other
+  receiver payments use the parcel's recorded primary receiver. Each payment is assigned once.
+  Historical payments may therefore be attributed to the primary receiver even when someone else
+  paid. Customer names and phone numbers come from the current customer record.
+- The summary shows distinct paying customers and sender, receiver, and total amounts. The same
+  selection defines average paid per customer (total divided by payers), sender/receiver share
+  (role collections divided by total), repeat payer rate (payers with at least two distinct paid
+  parcels divided by all payers), and top-10 share (top ten ranked amounts divided by total).
+- Collection growth compares with the immediately preceding range of equal length using the same
+  payment role and branch. Growth is unavailable when previous collections are zero. Other ratios
+  are blank when their denominator is zero.
+
+### Inactive Customers
+
+Choose a payment branch and an inactivity window of 30, 60, 90, or 180 days. The default is
+90 days. A customer qualifies when they have made at least one eligible parcel payment in
+the selected scope and their last payment falls strictly before the start of the rolling
+window. Eligibility and payer attribution follow Top Customers. The list excludes deleted
+customer records and shows the most inactive customers first, with their last payment
+time and completed days since payment. A branch-filtered result measures activity recorded
+in that branch. Head office can choose any branch in its company or all branches. Branch
+users are locked to their own branch. Access requires `CanViewReportCustomersInactive`.
+
+### Customer Overdue Balances
+
+Filter the current company-wide balance by days overdue (all, 1–30, 31–60, 61–90, or 91+)
+and optionally enter part of a customer name or telephone. The customer credit ledger is
+company-scoped, including manual transactions. The report groups each customer's
+positive open charges by days past due using the charge's Ghana date plus the customer's
+current payment terms. Charges due today enter the report once the next Ghana day starts.
+Amounts reflect linked charge adjustments and allocated payments. A band filter totals only
+charges in that band. The report uses current ledger balances and terms. It requires
+`CanViewReportCustomersAging` and is available alongside the existing charge-level Customer Aging report.
+
+QA scenarios:
+
+- Verify a customer who pays GHS 100 as sender and GHS 50 as receiver is listed once as Both with
+  GHS 150. Verify separate sender and receiver views rank and total only their own payments.
+- Verify multiple fees and partial payments on one parcel add to the amount and count as one paid
+  parcel. Verify a signed alternate collector is counted once and earlier unlinked payments use
+  the primary receiver. Check voided, zero, credit, deleted-parcel, and same-name customer cases.
+- Verify payments at Ghana midnight, at the end of the last selected day, and on the next day.
+  Check reversed, impossible, and overlong date ranges.
+- Verify head-office company and branch filters and attempt a different branch as a branch user.
+  Check missing company or branch context, missing permission, and cross-company branch IDs.
+- Verify an empty result and a result with more than 50 customers. Compare the printed filters,
+  ranking, and summary with the screen and check that the last screen page appears in the printout.
+- Check the six Top Customers KPIs using 11 customers, split payments, and a previous period
+  with different totals. Check zero denominators and a full decline from a nonzero previous period.
+- Verify inactive customers with a payment exactly at the cutoff, another branch's recent payment,
+  a voided recent payment, and no recorded payments. Try all four inactivity windows.
+- For overdue balances, use payment terms, a partially settled charge, charge adjustments, a charge
+  due today, and balances on both sides of each aging boundary. Compare filtered bucket totals and
+  verify company isolation and name and phone search.
+- Edit and cancel filters, then trigger a failed refresh and an authorization failure. Verify
+  the applied filters in preview, print and cancel through the system dialog, then reprint the
+  same loaded result. Repeat on web and desktop.
 
 ## Known Cashier Filter Defect
 

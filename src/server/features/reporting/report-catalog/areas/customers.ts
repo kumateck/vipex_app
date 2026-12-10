@@ -9,11 +9,6 @@ const customerColumns = sql`
   c.credit_eligible AS "creditEligible", c.credit_limit_psw::float8 AS "creditLimitPsw",
   c.payment_terms_days AS "paymentTermsDays", ${stamp(sql`c.created_at`)} AS "createdAt"`;
 
-/** Latest parcel the customer sent or received, at any branch. */
-const lastActivity = sql`greatest(
-  (SELECT max(p.created_at) FROM parcels p WHERE p.sender_id = c.id AND p.is_deleted = false),
-  (SELECT max(p.created_at) FROM parcels p WHERE p.receiver_id = c.id AND p.is_deleted = false))`;
-
 /** Customers are company-wide; the branch parameter does not apply to the list. */
 function masterList(scope: CatalogScope) {
   return sql`
@@ -21,33 +16,6 @@ function masterList(scope: CatalogScope) {
     FROM customers c
     WHERE c.company_id = ${scope.companyId} AND c.is_deleted = false
     ORDER BY c.fullname, c.id`;
-}
-
-/** Customers with no parcel sent or received in the range, with their last activity. */
-function inactive(scope: CatalogScope) {
-  const active = (column: string) => sql`EXISTS (SELECT 1 FROM parcels p
-    WHERE p.${sql.raw(column)} = c.id AND p.is_deleted = false ${within(sql`p.created_at`, scope)})`;
-  return sql`
-    SELECT ${customerColumns}, ${stamp(lastActivity)} AS "lastActivityAt"
-    FROM customers c
-    WHERE c.company_id = ${scope.companyId} AND c.is_deleted = false
-      AND c.created_at < ${scope.until!.toISOString()}::timestamp
-      AND NOT ${active('sender_id')} AND NOT ${active('receiver_id')}
-    ORDER BY ${lastActivity} NULLS FIRST, c.fullname, c.id`;
-}
-
-/** Senders ranked by the charges of parcels they sent in the range. */
-function topCustomers(scope: CatalogScope) {
-  return sql`
-    SELECT ${customerColumns}, count(*)::int AS "parcels",
-      sum(p.charge_psw)::float8 AS "chargePsw", count(DISTINCT p.destination_id)::int AS "destinations",
-      ${stamp(sql`max(p.created_at)`)} AS "lastParcelAt"
-    FROM parcels p
-    JOIN customers c ON c.id = p.sender_id
-    WHERE p.company_id = ${scope.companyId} AND p.is_deleted = false
-      ${within(sql`p.created_at`, scope)} ${branchIs(sql`p.source_id`, scope)}
-    GROUP BY c.id
-    ORDER BY sum(p.charge_psw) DESC, count(*) DESC, c.id`;
 }
 
 /** Credit ledger entries (charges, payments, adjustments) in the range. */
@@ -100,18 +68,6 @@ export const CUSTOMER_CATALOG_REPORTS: CatalogReportDefinition[] = [
     PermissionKeys.CanViewReportCustomersMasterList,
     masterList,
     false,
-  ),
-  customer(
-    'customers-inactive',
-    'Customers with no parcels in a date range',
-    PermissionKeys.CanViewReportCustomersInactive,
-    inactive,
-  ),
-  customer(
-    'customers-top',
-    'Senders ranked by charges in a date range',
-    PermissionKeys.CanViewReportCustomersTop,
-    topCustomers,
   ),
   customer(
     'customers-transactions',

@@ -10,7 +10,7 @@ import { PermissionKeys } from '@/shared/permissions/constants';
 import { HttpStatus } from '../../../utils/http-status';
 import { UUID } from '../../../schemas/common';
 import { createParcelCtrl, updateParcelCtrl } from '../parcels.controller';
-import { recordCallCenterContactSvc } from '../parcel-call-center-contact.service';
+import { Gone } from '@/server/utils/http-error';
 import { legacyCallOutcomeFromParcelPatch } from '../legacy-call-outcome';
 import { ParcelStatus } from '@/db/schemas/enums';
 export const routes = new Elysia({ name: 'parcel-mutations' })
@@ -61,18 +61,8 @@ export const routes = new Elysia({ name: 'parcel-mutations' })
           PermissionKeys.CanReadParcelIncoming,
           PermissionKeys.CanReadParcelScan,
         )({ user: authUser });
-      const legacyOutcome = legacyCallOutcomeFromParcelPatch(body);
-      if (legacyOutcome) {
-        requirePermissions(PermissionKeys.CanReadCallCenterParcelStatus)({ user: authUser });
-        return recordCallCenterContactSvc({
-          parcelId: params.id,
-          companyId: authUser.companyId ?? '',
-          branchId: authUser.branchId ?? '',
-          locationId: authUser.locationId,
-          actorUserId: authUser.sub,
-          outcome: legacyOutcome,
-          secondReceiverId: body.secondReceiverId,
-        });
+      if (legacyCallOutcomeFromParcelPatch(body)) {
+        throw Gone('Record the call result and next action through Called');
       }
       return updateParcelCtrl(
         params.id,
@@ -126,16 +116,9 @@ export const routes = new Elysia({ name: 'parcel-mutations' })
       }),
       beforeHandle: [
         requireAuth(),
-        // This single endpoint is reused by several distinct status-transition workflows
-        // (call outcomes, office pickup, scan-to-receive, doorstep address collection,
-        // in-transit-incoming edits) that each gate their own page with a different
-        // permission today. Accept any of them here so existing flows keep working while
-        // closing the previously-total lack of enforcement. TODO: split into dedicated
-        // per-transition endpoints (matching the /deliveries/dd/* pattern) for real
-        // per-action granularity instead of this broad allow-list.
+        // Operational parcel edits use this route. Call-center dispositions use /call-center/contact.
         requireAnyPermissions(
           PermissionKeys.CanUpdateParcels,
-          PermissionKeys.CanReadCallCenterParcelStatus,
           PermissionKeys.CanCompleteOfficePickup,
           PermissionKeys.CanReadParcelScan,
           PermissionKeys.CanMarkDoorstepCalled,

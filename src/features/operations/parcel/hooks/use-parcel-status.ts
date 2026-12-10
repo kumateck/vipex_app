@@ -1,18 +1,12 @@
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
-import {
-  type ParcelSearchRow,
-  useRecordCallCenterContactMutation,
-  useSearchParcelsQuery,
-  useUpdateParcelMutation,
-} from '../api/parcel.api';
-import { canChangeCallOutcome } from '../components/parcel-status/utils';
+import { type ParcelSearchRow, useListAssignedCallParcelsQuery } from '../api/parcel.api';
 import { useParcelCallOutcome } from './use-parcel-call-outcome';
-import { useParcelBulkCallOutcome } from './use-parcel-bulk-call-outcome';
 import { useParcelCallNotificationResend } from './use-parcel-call-notification-resend';
+import { EMPTY_META } from '../components/parcel-super-search/constants';
+
+const emptyRows: ParcelSearchRow[] = [];
+const emptySelection: ReadonlySet<string> = new Set();
 
 export function useParcelStatus() {
   const user = useAuthStore((state) => state.user);
@@ -25,10 +19,9 @@ export function useParcelStatus() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [paymentType, setPaymentType] = useState<'all' | 'paid' | 'to_be_paid' | 'partial'>('all');
-  const [selectedParcelIds, setSelectedParcelIds] = useState<Set<string>>(new Set());
+  const [parcelStatus, setParcelStatus] = useState<number>();
   const [includeSavedOutcomes, setIncludeSavedOutcomes] = useState(false);
-  const [updateParcel, { isLoading: isUpdatingParcel }] = useUpdateParcelMutation();
-  const [recordContact, { isLoading: isRecordingContact }] = useRecordCallCenterContactMutation();
+  const [selectedIds, setSelectedIds] = useState(emptySelection);
   const baseQuery = useMemo(
     () => ({
       page,
@@ -38,139 +31,112 @@ export function useParcelStatus() {
     [page, pageSize, submittedSearch],
   );
 
-  const arrivedQuery = useSearchParcelsQuery(
+  const arrivedQuery = useListAssignedCallParcelsQuery(
     {
       ...baseQuery,
-      filters: {
-        companyId,
-        destinationId: branchId,
-        locationId,
-        statuses: [
-          ParcelStatus.ARRIVED_AT_DESTINATION,
-          ParcelStatus.RETURNED_TO_OFFICE,
-          ParcelStatus.CUSTOMER_CONTACTED,
-          ParcelStatus.AWAITING_PICKUP,
-          ParcelStatus.HOME_DELIVERY_REQUESTED,
-          ParcelStatus.ADDRESS_COLLECTED,
-          ParcelStatus.DISPATCHED,
-          ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER,
-        ],
-        assignedToCurrentUser: true,
-        callCenterUncalledOnly: !includeSavedOutcomes,
-        paymentType: paymentType === 'all' ? undefined : paymentType,
-      },
+      status: parcelStatus,
+      includeSavedOutcomes,
+      sessionScope: [user?.id, companyId, branchId, locationId],
+      paymentType: paymentType === 'all' ? undefined : paymentType,
     },
     { skip: !companyId || !branchId },
   );
 
-  const rows = arrivedQuery.data?.data ?? [];
-
-  const loading = arrivedQuery.isLoading;
-  async function refreshQueues() {
-    await arrivedQuery.refetch();
-  }
-
-  const handlePageSizeChange = (size: number) => {
-    setPage(1);
-    setPageSize(size);
-  };
-
-  const single = useParcelCallOutcome(refreshQueues);
-  const resend = useParcelCallNotificationResend();
-  const bulk = useParcelBulkCallOutcome(async () => {
-    setSelectedParcelIds(new Set());
-    await refreshQueues();
-  });
-  const isSaving =
-    isUpdatingParcel || isRecordingContact || single.isSaving || bulk.isSaving || resend.isSaving;
-  const toggleParcel = (id: string, checked: boolean) => {
-    setSelectedParcelIds((current) => {
+  const pageRows = arrivedQuery.currentData?.data ?? emptyRows;
+  const rows = useMemo(
+    () => [...new Map(pageRows.map((row) => [row.id, row])).values()],
+    [pageRows],
+  );
+  const eligibleRows = useMemo(() => rows.filter((row) => !row.callCenterCalledAt), [rows]);
+  const selectedRows = useMemo(
+    () => eligibleRows.filter((row) => selectedIds.has(row.id)),
+    [eligibleRows, selectedIds],
+  );
+  const onTogglePage = useCallback(
+    (checked: boolean) =>
+      setSelectedIds(checked ? new Set(eligibleRows.map((row) => row.id)) : emptySelection),
+    [eligibleRows],
+  );
+  const onToggleSelection = useCallback((id: string, checked: boolean) => {
+    setSelectedIds((current) => {
       const next = new Set(current);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
-  };
+  }, []);
 
-  const selectAll = (checked: boolean) =>
-    setSelectedParcelIds(
-      checked
-        ? new Set(
-            rows
-              .filter((row) => !row.callCenterCalledAt && canChangeCallOutcome(row.status))
-              .map((row) => row.id),
-          )
-        : new Set(),
-    );
-
-  async function handleReturnToPickup(parcel: ParcelSearchRow) {
-    try {
-      await updateParcel({
-        id: parcel.id,
-        status: ParcelStatus.AWAITING_PICKUP,
-      }).unwrap();
-
-      toast.success('Parcel moved to Awaiting Pickup');
-      await refreshQueues();
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to move parcel to pickup');
-    }
+  const hasPage = Boolean(arrivedQuery.currentData);
+  const loading = arrivedQuery.isFetching && !hasPage;
+  async function refreshQueues() {
+    setSelectedIds(emptySelection);
+    await arrivedQuery.refetch();
   }
 
-  async function handleMarkCalled(parcel: ParcelSearchRow) {
-    try {
-      await recordContact({ id: parcel.id }).unwrap();
-      toast.success('Call recorded');
-      await refreshQueues();
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to record call');
-    }
-  }
+  const handleTableRequestChange = useCallback(
+    (request: { page?: number; pageSize?: number }) => {
+      const nextPage = request.page ?? 1;
+      const nextPageSize = request.pageSize ?? 20;
+      if (nextPage === page && nextPageSize === pageSize) return;
+      setSelectedIds(emptySelection);
+      setPage(nextPage);
+      setPageSize(nextPageSize);
+    },
+    [page, pageSize],
+  );
 
+  const single = useParcelCallOutcome(refreshQueues, setSelectedIds);
+  const resend = useParcelCallNotificationResend();
   return {
     single,
-    bulk,
     resend,
     tableProps: {
       rows,
       loading,
-      isSaving,
+      isSaving: single.isSaving || resend.isSaving,
       companyId,
       branchId,
       searchInput,
       onSearchInputChange: setSearchInput,
       onSearchSubmit: () => {
-        setSelectedParcelIds(new Set());
+        setSelectedIds(emptySelection);
         setPage(1);
         setSubmittedSearch(searchInput.trim());
       },
+      selectedIds,
+      selectedRows,
+      eligibleCount: eligibleRows.length,
+      onToggleSelection,
+      onTogglePage,
+      onOpenBulk: () => single.openBulk(selectedRows),
       onCallOutcome: single.open,
       onResendNotification: resend.open,
       includeSavedOutcomes,
       onIncludeSavedOutcomesChange: (value: boolean) => {
         setIncludeSavedOutcomes(value);
+        setSelectedIds(emptySelection);
         setPage(1);
-        setSelectedParcelIds(new Set());
       },
-      onReturnToPickup: handleReturnToPickup,
-      onMarkCalled: handleMarkCalled,
-      selectedParcelIds,
-      onToggleParcel: toggleParcel,
-      onSelectAll: selectAll,
-      onBatchCallOutcome: () => bulk.open(rows.filter((row) => selectedParcelIds.has(row.id))),
-      meta: arrivedQuery.data?.meta,
+      meta: arrivedQuery.currentData?.meta ?? { ...EMPTY_META, page, pageSize },
+      onRequestChange: handleTableRequestChange,
       page,
       pageSize,
-      onPageChange: setPage,
-      onPageSizeChange: handlePageSizeChange,
-      refreshing: arrivedQuery.isFetching && !arrivedQuery.isLoading,
-      error: arrivedQuery.error ? 'Parcels could not be loaded.' : null,
+      onPageChange: (next: number) => handleTableRequestChange({ page: next, pageSize }),
+      onPageSizeChange: (size: number) => handleTableRequestChange({ page: 1, pageSize: size }),
+      refreshing: arrivedQuery.isFetching && hasPage,
+      error: arrivedQuery.isError ? 'Parcels could not be loaded.' : null,
       onRetry: () => void arrivedQuery.refetch(),
       paymentType,
+      parcelStatus,
+      onParcelStatusChange: (value: number | undefined) => {
+        setParcelStatus(value);
+        setPage(1);
+        setSelectedIds(emptySelection);
+      },
       onPaymentTypeChange: (value: typeof paymentType) => {
         setPage(1);
         setPaymentType(value);
-        setSelectedParcelIds(new Set());
+        setSelectedIds(emptySelection);
       },
     },
   };

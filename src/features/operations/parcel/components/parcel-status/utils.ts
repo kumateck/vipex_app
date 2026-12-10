@@ -1,8 +1,29 @@
-import { ParcelStatus } from '@/db/schemas/enums';
 import { formatDateTime } from '@/lib/date';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
+import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
+import type { ParcelSearchRow } from '../../api/parcel.api';
+
+export type CallQueuePayment = Pick<
+  ParcelSearchRow,
+  'chargeExemptCustomerType' | 'method' | 'outstandingPrincipalPsw' | 'plannedToBePaidPsw'
+>;
+
+export function callQueueStatusLabel(status: number) {
+  const label = parcelStatusLabel(status);
+  if (status === ParcelStatus.AWAITING_PICKUP) return `${label} (Office Pickup)`;
+  if (status === ParcelStatus.DISPATCHED) return `${label} (Home Delivery)`;
+  return label;
+}
 
 export function formatCurrency(amountPsw: number) {
   return `GHS ${(amountPsw / 100).toFixed(2)}`;
+}
+
+export function formatCallQueuePayment(parcel: CallQueuePayment) {
+  if (parcel.chargeExemptCustomerType != null) return 'Exempt';
+  if (parcel.method === PaymentMethod.CREDIT) return 'Credit';
+  const balance = parcel.outstandingPrincipalPsw ?? parcel.plannedToBePaidPsw;
+  return balance > 0 ? `To Be Paid · ${formatCurrency(balance)}` : 'Paid';
 }
 
 export function formatPhones(primary?: string | null, secondary?: string | null) {
@@ -14,22 +35,4 @@ export function formatReceivedAt(value?: string | null) {
   if (!value) return '-';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '-' : formatDateTime(date);
-}
-
-export function canReturnToPickup(status: number) {
-  return (
-    status === ParcelStatus.HOME_DELIVERY_REQUESTED ||
-    status === ParcelStatus.ADDRESS_COLLECTED ||
-    status === ParcelStatus.RETURNED_TO_OFFICE
-  );
-}
-
-export function canChangeCallOutcome(status: number) {
-  return [
-    ParcelStatus.ARRIVED_AT_DESTINATION,
-    ParcelStatus.CUSTOMER_CONTACTED,
-    ParcelStatus.RETURNED_TO_OFFICE,
-    ParcelStatus.AWAITING_PICKUP,
-    ParcelStatus.HOME_DELIVERY_REQUESTED,
-  ].includes(status);
 }

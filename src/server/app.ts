@@ -36,9 +36,13 @@ import { bookingWithParcelsRoutes } from './features/shipments/booking-with-parc
 import { inventoryRoutes } from './features/inventory/routes';
 import { shiftsRoutes } from './features/shifts/routes';
 import { reportingRoutes } from './features/reporting/routes';
+import { customerPerformanceRoutes } from './features/reporting/customer-performance/routes';
 import { parcelAnalyticsRoutes } from './features/reporting/parcel-analytics';
 import { personalAnalyticsRoutes } from './features/reporting/personal-analytics';
 import { reportCatalogRoutes } from './features/reporting/report-catalog';
+import { auditReportRoutes } from './features/reporting/audit';
+import { auditEvidenceRoutes } from './features/reporting/audit/evidence';
+import { auditOperationsRoutes } from './features/reporting/audit/operations';
 import { auditRoutes } from './features/audit/routes';
 import { hrRoutes } from './features/hr/routes';
 import { payrollRoutes } from './features/payroll/routes';
@@ -160,7 +164,11 @@ export const app = new Elysia()
           .use(reportingRoutes)
           .use(parcelAnalyticsRoutes)
           .use(personalAnalyticsRoutes)
-          .use(reportCatalogRoutes),
+          .use(reportCatalogRoutes)
+          .use(customerPerformanceRoutes)
+          .use(auditReportRoutes)
+          .use(auditEvidenceRoutes)
+          .use(auditOperationsRoutes),
       )
       .group('/audit', (r) => r.use(auditRoutes))
       .group('/hr', (r) => r.use(hrRoutes))

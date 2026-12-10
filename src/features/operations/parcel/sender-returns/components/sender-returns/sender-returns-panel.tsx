@@ -6,6 +6,7 @@ import { SENDER_RETURNS_PAGE_SIZE, useSenderReturns } from '../../hooks/use-send
 import { SenderReturnReceiptDialog } from '../../dialogs/sender-return-receipt-dialog';
 import { SenderReturnDialog } from '../../dialogs/sender-return-dialog';
 import { useSenderReturnColumns } from './use-sender-return-columns';
+import { ReceiveSenderReturnDialog } from '../../dialogs/receive-sender-return-dialog';
 
 const PAGE_SIZES = [SENDER_RETURNS_PAGE_SIZE];
 const getRowId = (row: SenderReturnRow) => row.id;
@@ -14,11 +15,13 @@ const getRowId = (row: SenderReturnRow) => row.id;
 export function SenderReturnsPanel({
   view,
   allowAction = true,
+  canAddReturnCharge = false,
   initialSearch = '',
   rowActions,
 }: {
   view: SenderReturnView;
   allowAction?: boolean;
+  canAddReturnCharge?: boolean;
   initialSearch?: string;
   rowActions?: (row: SenderReturnRow) => ReactNode;
 }) {
@@ -66,14 +69,25 @@ export function SenderReturnsPanel({
         />
       ) : null}
       {list.selected ? (
-        <SenderReturnDialog
-          key={list.selected.id}
-          row={list.selected}
-          view={view}
-          busy={list.busy}
-          onClose={() => setSelected(null)}
-          onSubmit={list.submit}
-        />
+        view === 'incoming' ? (
+          <ReceiveSenderReturnDialog
+            key={list.selected.id}
+            row={list.selected}
+            canAddReturnCharge={canAddReturnCharge}
+            busy={list.busy}
+            onClose={() => setSelected(null)}
+            onSubmit={list.submit}
+          />
+        ) : (
+          <SenderReturnDialog
+            key={list.selected.id}
+            row={list.selected}
+            charged={view === 'cashier'}
+            busy={list.busy}
+            onClose={() => setSelected(null)}
+            onSubmit={list.submit}
+          />
+        )
       ) : null}
     </>
   );

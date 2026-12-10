@@ -1,6 +1,13 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { auditLogs, customers, parcels, ParcelStatus, pickupQueues } from '@/db/schemas';
+import {
+  auditLogs,
+  customers,
+  parcels,
+  ParcelStatus,
+  PaymentMethod,
+  pickupQueues,
+} from '@/db/schemas';
 import { Conflict } from '@/server/utils/http-error';
 import {
   recordReceiverDelegationWork,
@@ -123,6 +130,8 @@ export async function confirmSignedReceiverHandover(input: Action) {
       id: parcel.id,
       alreadyConfirmed: false,
       delegatedReceiverPayment: Boolean(pending.delegation),
+      skipPaymentReceipt:
+        parcel.method === PaymentMethod.CREDIT && snapshot.paymentIds.length === 0,
     };
   });
   signalReceiverHandoverChange(input);

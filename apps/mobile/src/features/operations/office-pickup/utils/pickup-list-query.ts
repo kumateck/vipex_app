@@ -1,4 +1,4 @@
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { isQueueDateToday } from '@mobile/features/operations/queue-management/utils';
 import type { PickupContext, PickupListQuery, PickupParcel } from '../types';
 
@@ -31,7 +31,7 @@ export function getQueueFilterBySearch(isPickupQueueEnabled: boolean, search?: s
 
 /**
  * Builds the GET /v1/shipments/parcels query for sender-paid parcels ready
- * for office pickup at the staff member's branch: Awaiting Pickup, with no
+ * for office pickup at the staff member's branch, with no
  * principal or storage balance left to collect. Returns null when nothing
  * should be fetched (no branch scope, or no search while queues are off).
  */
@@ -50,7 +50,7 @@ export function buildPickupListQuery(
     pageSize: PICKUP_PAGE_SIZE,
     companyId: context.companyId,
     destinationId: context.branchId,
-    status: ParcelStatus.AWAITING_PICKUP,
+    statuses: OFFICE_PICKUP_STATUSES.join(','),
     cashierCollectionRequired: false,
     pickupQueueTodayOnly: isPickupQueueEnabled,
   };

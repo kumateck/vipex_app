@@ -183,18 +183,21 @@ describe('critical parcel handover notes', () => {
     expect(result.headers.get('cache-control')).toBe('no-store');
     expect(await result.json()).toEqual({ note, critical: true, canEdit: false });
 
-    await db
-      .update(parcels)
-      .set({ status: ParcelStatus.AWAITING_PICKUP })
-      .where(eq(parcels.id, row.id));
     const cashierUrl = `http://localhost/v1/shipments/parcels/receiver-cashier-queue?search=${row.bookingCode}`;
     const cashierRequest = (token: string) =>
       app.handle(new Request(cashierUrl, { headers: { authorization: `Bearer ${token}` } }));
     expect((await cashierRequest(writer)).status).toBe(403);
+    expect(await (await cashierRequest(reader)).json()).toMatchObject({ data: [] });
+    await db
+      .update(parcels)
+      .set({ status: ParcelStatus.ARRIVED_AT_DESTINATION })
+      .where(eq(parcels.id, row.id));
     const cashierList = await cashierRequest(reader);
     expect(cashierList.status).toBe(200);
     expect(await cashierList.json()).toMatchObject({
-      data: [{ id: row.id, handoverNoteCritical: true }],
+      data: [
+        { id: row.id, status: ParcelStatus.ARRIVED_AT_DESTINATION, handoverNoteCritical: true },
+      ],
     });
   });
 

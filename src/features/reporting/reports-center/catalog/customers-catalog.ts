@@ -12,7 +12,6 @@ import {
   groupRows,
   label,
   money,
-  num,
   section,
   sum,
   text,
@@ -47,11 +46,6 @@ interface CustomerRow {
   creditLimitPsw: number;
   paymentTermsDays: number | null;
   createdAt: string | null;
-  lastActivityAt?: string | null;
-  parcels?: number;
-  chargePsw?: number;
-  destinations?: number;
-  lastParcelAt?: string | null;
 }
 interface CreditTransactionRow {
   createdAt: string | null;
@@ -128,74 +122,6 @@ export const CUSTOMERS_CATALOG = [
       ],
     }),
     emptyMessage: 'No customers are recorded.',
-  }),
-  defineCatalogReport<CustomerRow>({
-    key: 'customers-inactive',
-    label: 'Inactive Customers',
-    description:
-      'Customers who sent and received no parcels in the range, with their last activity.',
-    permission: PermissionKeys.CanViewReportCustomersInactive,
-    filters: [DATES],
-    build: (rows) => ({
-      summary: [
-        { label: 'Inactive customers', value: whole(rows.length) },
-        { label: 'Never active', value: whole(countWhere(rows, (r) => !r.lastActivityAt)) },
-        { label: 'Credit customers', value: whole(countWhere(rows, (r) => r.creditEligible)) },
-      ],
-      sections: [
-        section(
-          'Inactive Customers',
-          rows,
-          [
-            ...CUSTOMER,
-            ['Email', (r) => text(r.email)],
-            ['Last Parcel', (r) => at(r.lastActivityAt)],
-            ['Customer Since', (r) => at(r.createdAt)],
-          ],
-          [CUSTOMER_GROUP],
-        ),
-      ],
-    }),
-    emptyMessage: 'Every customer was active in the selected range.',
-  }),
-  defineCatalogReport<CustomerRow>({
-    key: 'customers-top',
-    label: 'Top Customers',
-    description: 'Senders ranked by the charges of parcels they sent in the range.',
-    permission: PermissionKeys.CanViewReportCustomersTop,
-    filters: [{ kind: 'branch', label: 'Source branch' }, DATES],
-    build: (rows) => {
-      const rank = new Map(rows.map((row, index) => [row, index + 1]));
-      const total = sum(rows, (r) => r.chargePsw);
-      return {
-        summary: [
-          { label: 'Customers', value: whole(rows.length) },
-          { label: 'Parcels', value: whole(sum(rows, (r) => r.parcels)) },
-          { label: 'Charges', value: money(total) },
-          {
-            label: 'Top 10 share',
-            value: `${((sum(rows.slice(0, 10), (r) => r.chargePsw) / (total || 1)) * 100).toFixed(1)}%`,
-          },
-        ],
-        sections: [
-          section(
-            'Ranking',
-            rows,
-            [
-              ['Rank', (r) => whole(rank.get(r))],
-              ...CUSTOMER,
-              ['Parcels', (r) => whole(r.parcels)],
-              ['Destinations', (r) => whole(r.destinations)],
-              ['Charges', (r) => money(r.chargePsw)],
-              ['Share', (r) => `${((num(r.chargePsw) / (total || 1)) * 100).toFixed(1)}%`],
-              ['Last Parcel', (r) => at(r.lastParcelAt)],
-            ],
-            [CUSTOMER_GROUP],
-          ),
-        ],
-      };
-    },
-    emptyMessage: 'No parcels were sent in the selected range.',
   }),
   defineCatalogReport<CreditTransactionRow>({
     key: 'customers-transactions',

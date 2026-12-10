@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { branches, parcels } from '@/db/schemas';
 import { db } from '@/db/config';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
 import { getParcelRepo, updateParcelRepo } from '@/server/features/shipments/parcels.repository';
 import { BadRequest, Conflict, NotFound } from '@/server/utils/http-error';
 import { toPesewas } from '@/server/utils/gh-money';
@@ -100,10 +100,10 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       ? Number(toPesewas(input.deliveryFeeAmountCedis!))
       : 0;
     const settlement = await getParcelPaymentSettlement(input.parcelId, tx);
-    const outstandingPrincipalPsw = Math.max(
-      Number(parcel.plannedToBePaidPsw ?? 0) - settlement.paidPrincipalPsw,
-      0,
-    );
+    const outstandingPrincipalPsw =
+      parcel.method === PaymentMethod.CREDIT
+        ? 0
+        : Math.max(Number(parcel.plannedToBePaidPsw ?? 0) - settlement.paidPrincipalPsw, 0);
     const outstandingDeliveryFeePsw = Math.max(
       settlement.requiredDeliveryFeePsw - settlement.paidDeliveryFeePsw,
       0,

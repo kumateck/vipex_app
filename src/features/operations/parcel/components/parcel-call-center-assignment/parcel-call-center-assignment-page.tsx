@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { FilterBar, ListPage } from '@/shared/layout';
 import { useCallCenterAssignmentWorkflow } from './use-call-center-assignment-workflow';
 import { useCallCenterAssignmentColumns } from './use-call-center-assignment-columns';
@@ -18,7 +19,7 @@ const getRowId = (row: ParcelRow) => row.id;
 export function ParcelCallCenterAssignmentPage() {
   const { table, dialog } = useCallCenterAssignmentWorkflow();
   const [searchInput, setSearchInput] = useState('');
-  const refetchList = table.listQuery.refetch;
+  const refetchList = table.refetch;
   const refreshList = useCallback(() => void refetchList(), [refetchList]);
   const secondReceiver = useParcelSecondReceiver(refreshList);
   const { setQuery, handleSearchSubmit } = table;
@@ -26,7 +27,7 @@ export function ParcelCallCenterAssignmentPage() {
     staffId: dialog.selectedStaffId,
     onAssigned: () => {
       dialog.setSelectedParcel(null);
-      handleSearchSubmit(searchInput);
+      void refetchList();
     },
   });
 
@@ -38,7 +39,7 @@ export function ParcelCallCenterAssignmentPage() {
 
   const page = table.query.page ?? 1;
   const pageSize = table.query.pageSize ?? 20;
-  const meta = pageMetaFromServer(table.listQuery.data.meta, { page, pageSize }, table.rows.length);
+  const meta = pageMetaFromServer(table.meta, { page, pageSize }, table.rows.length);
   const onPageChange = useCallback(
     (next: number) => setQuery((prev) => ({ ...prev, page: next })),
     [setQuery],
@@ -65,38 +66,48 @@ export function ParcelCallCenterAssignmentPage() {
         </>
       }
     >
-      <ServerDataTable
-        label="Parcels for call centre assignment"
-        tableId="parcel-call-center-assignment"
-        columns={columns}
-        getRowId={getRowId}
-        columnToggle
-        rows={table.rows}
-        page={page}
-        pageSize={pageSize}
-        totalRows={meta.totalRows}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-        loading={table.listQuery.isLoading && table.rows.length === 0}
-        refreshing={table.listQuery.isLoading && table.rows.length > 0}
-        selection={{ selected: bulk.selectedParcelIds, onChange: bulk.setSelectedParcelIds }}
-        emptyTitle={table.searchInput ? 'No parcels match this search' : 'No parcels to assign'}
-        toolbar={
-          <FilterBar
-            search={{
-              value: searchInput,
-              onChange: setSearchInput,
-              placeholder: 'Search by tracking, booking, telephone, or receiver name',
-              onSubmit: () => handleSearchSubmit(searchInput),
-            }}
-            active={Boolean(table.searchInput)}
-            onReset={() => {
-              setSearchInput('');
-              handleSearchSubmit('');
-            }}
-          />
-        }
-      />
+      <ParcelPaymentTabs
+        senderPaid={table.senderPaid}
+        onChange={(next) => {
+          bulk.setSelectedParcelIds(new Set());
+          table.changePaymentTab(next);
+        }}
+      >
+        <ServerDataTable
+          label="Parcels for call centre assignment"
+          tableId="parcel-call-center-assignment"
+          columns={columns}
+          getRowId={getRowId}
+          columnToggle
+          rows={table.rows}
+          page={page}
+          pageSize={pageSize}
+          totalRows={meta.totalRows}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+          loading={table.isLoading}
+          refreshing={table.isRefreshing}
+          error={table.hasError ? 'Parcels could not be loaded.' : null}
+          onRetry={refreshList}
+          selection={{ selected: bulk.selectedParcelIds, onChange: bulk.setSelectedParcelIds }}
+          emptyTitle={table.query.search ? 'No parcels match this search' : 'No parcels to assign'}
+          toolbar={
+            <FilterBar
+              search={{
+                value: searchInput,
+                onChange: setSearchInput,
+                placeholder: 'Search by tracking, booking, telephone, or receiver name',
+                onSubmit: () => handleSearchSubmit(searchInput),
+              }}
+              active={Boolean(table.query.search)}
+              onReset={() => {
+                setSearchInput('');
+                handleSearchSubmit('');
+              }}
+            />
+          }
+        />
+      </ParcelPaymentTabs>
 
       <AssignParcelDialog
         open={Boolean(dialog.selectedParcel)}

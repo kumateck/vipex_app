@@ -190,13 +190,12 @@ separate choice from the stacked vertical receipt. Existing saved format choices
 The Windows driver must use the installed printer's 80 mm roll. No manual browser scale is
 needed with this profile; in the browser dialog use the matching roll, no margins and 100% scale.
 
-Paid invoices, unpaid acknowledgement notes, duplicate reprints and home-delivery receipts use
-198 mm wide artwork. Once
-fonts and images load, browser and desktop use the same preparation: measure the artwork,
-rotate it **90 degrees to the left (counterclockwise)** across the roll and scale it to fit a
-70 mm artwork area for acknowledgements and home-delivery receipts. Paid tax invoices use a
-65 mm artwork area starting 3 mm from the header side, leaving 12 mm below the receipt when held
-for reading. Fitting is automatic in both clients. The measurement includes wrapped or
+Paid invoices, acknowledgement notes, duplicate reprints and home-delivery receipts use 198 mm
+wide artwork. Browser and desktop measure the artwork, rotate it **90 degrees to the left
+(counterclockwise)**, and scale it across the roll after fonts and images load. Acknowledgement
+notes and paid tax invoices use a 65 mm artwork area starting 3 mm from the header side, leaving
+12 mm below the receipt when held for reading. Home-delivery receipts use a 70 mm artwork area.
+Fitting is automatic in both clients. The measurement includes wrapped or
 overflowing content before fitting. Roll length follows the scaled
 artwork width with 2 mm clearance at each end. Desktop uses the matching custom paper size,
 portrait orientation, no margins and 100% native scale, so the artwork is not scaled twice or
@@ -213,15 +212,20 @@ CONDITIONS APPLY**, below the parcel details and tracking QR, in the left side o
 two-column bottom area. The heading and both complete terms fit on three lines. Paid tax invoices place the QR
 and full charge breakdown alongside the parcel details. **Total** sits directly below VAT or
 the last applicable tax row in the same box. The position and footer clearance apply to both
-originals and reprints and keep the full breakdown away from the roll edge. A5, vertical rolls
-and other payment workflows retain their own terms placement.
+originals and reprints and keep the full breakdown away from the roll edge. Browser-style
+acknowledgement notes use the same terms placement and footer clearance. Their payment status
+and amount appear beside the terms. This applies to original and duplicate unpaid, credit, and
+exempt notes, with the exemption terms printed on exempt parcels. A5 and vertical rolls retain
+their own terms placement.
 
 QA: render an original and duplicate sender-paid tax invoice in the browser-style profile
 and verify that the heading and two complete terms fit on three lines beside the charge box.
 Verify **Total** prints below the tax rows.
-Check long payer and destination names, storage charges and a large total. Compare A5, 80 mm vertical, a sender
-partial-payment invoice, a receiver-paid invoice, and an unpaid acknowledgement. Verify
-their terms remain in their usual location and the browser-style proof fits on one 80 mm page.
+Print an original and duplicate unpaid acknowledgement. Verify both complete terms sit beside the
+payment summary, the amount due matches the parcel, and the tracking QR scans. Repeat with credit
+and exempt acknowledgement notes. Check long party and destination names and verify the
+browser-style proof fits on one 80 mm page. Compare A5, 80 mm vertical, a sender partial-payment
+invoice, and a receiver-paid invoice to verify their usual terms placement.
 
 Deployment troubleshooting: desktop version **0.1.51** (published 21 September 2026) predates
 roll-paper preparation and the left-rotation fix. The production Windows update feed still

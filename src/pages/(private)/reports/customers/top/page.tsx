@@ -1,5 +1,1 @@
-import { ReportsPage } from '@/features/reporting';
-
-export default function ReportsRoutePage() {
-  return <ReportsPage initialReport="customers-top" standalone />;
-}
+export { CustomerPerformancePage as default } from '@/features/reporting/customer-performance';

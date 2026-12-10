@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import ThrowErrorMessage from '@/lib/throw-error';
 import { useServerTable } from '@/shared/datatable';
-import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
+import type {
+  SenderReturnEvidence,
+  SenderReturnRow,
+  SenderReturnView,
+} from '@/shared/shipments/sender-return';
 import {
   useDeliverSenderReturnMutation,
   useListSenderReturnsQuery,
@@ -31,14 +35,17 @@ export function useSenderReturns(view: SenderReturnView, initialSearch: string) 
   const [deliver, delivering] = useDeliverSenderReturnMutation();
   const busy = receiving.isLoading || delivering.isLoading;
 
-  async function submit(evidence: { returnTag: string; signatureImage: string }) {
-    if (!selected || busy || (view !== 'incoming' && view !== 'pickup' && view !== 'cashier'))
-      return;
+  async function submit(evidence: SenderReturnEvidence) {
+    if (!selected || busy) return;
     try {
-      if (view === 'incoming') {
-        await receive({ id: selected.id, returnTag: evidence.returnTag }).unwrap();
-        toast.success('Return received at source');
-      } else {
+      if (view === 'incoming' && 'returnTag' in evidence) {
+        const result = await receive({ id: selected.id, ...evidence }).unwrap();
+        if (result.alreadyReceived) {
+          toast.info('Return already received at source');
+        } else {
+          toast.success('Return received at source');
+        }
+      } else if ((view === 'pickup' || view === 'cashier') && 'signatureImage' in evidence) {
         const result = await deliver({
           id: selected.id,
           senderId: selected.senderId,
@@ -51,6 +58,8 @@ export function useSenderReturns(view: SenderReturnView, initialSearch: string) 
         toast.success('Parcel delivered to sender');
         if (view === 'cashier')
           setReceipt({ id: selected.id, duplicate: Boolean(result.alreadyDelivered) });
+      } else {
+        return;
       }
       setSelected(null);
       table.onPageChange(1);

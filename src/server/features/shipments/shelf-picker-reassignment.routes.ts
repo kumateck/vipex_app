@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { Forbidden } from '@/server/utils/http-error';
 import { listParcelsCtrl } from './parcels.controller';
 
@@ -20,7 +20,7 @@ export const shelfPickerReassignmentRoutes = new Elysia({ name: 'shelf-picker-re
         filters: {
           companyId: actor.companyId,
           destinationId: actor.branchId,
-          status: ParcelStatus.AWAITING_PICKUP,
+          statuses: OFFICE_PICKUP_STATUSES,
           shelfPickerAssigned: true,
         },
       });

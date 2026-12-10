@@ -1,26 +1,16 @@
 import { useMemo } from 'react';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { useServerTable, type SortingState } from '@/shared/datatable';
 import { useSearchParcelsQuery } from '../../api/parcel.api';
 import { getQueueFilterBySearch, type WaitingPickupQuery } from './waiting-pickup-types';
 
-/**
- * Payment filter, matching how the screen has behaved on `main` (owner decision 2026-11-12):
- * - the list without a search shows sender-paid parcels (`senderPaid: true`: nothing planned for
- *   the receiver to pay on the charge);
- * - a search finds parcels with nothing left to collect at the cashier
- *   (`cashierCollectionRequired: false`: no outstanding charge or storage, no pending handover).
- * See docs/PARCEL_OPERATIONS.md.
- */
-export function waitingPickupPaymentFilter(search: string) {
-  return search.trim()
-    ? ({ cashierCollectionRequired: false } as const)
-    : ({ senderPaid: true } as const);
-}
-
 const QUEUE_SORT = [{ field: 'pickupQueueNumber', direction: 'asc' as const }];
 
-/** The list request: queue mode without a search sorts by queue number and shows queued parcels. */
+/**
+ * The list request: queue mode without a search sorts by queue number and shows queued parcels.
+ * Every request lists today's office-pickup parcels (Arrived, Customer Contacted, Awaiting Pickup)
+ * with nothing left to collect at the cashier. See docs/PARCEL_OPERATIONS.md.
+ */
 export function buildWaitingPickupRequest(args: {
   companyId: string | null;
   branchId: string | null;
@@ -42,8 +32,9 @@ export function buildWaitingPickupRequest(args: {
     filters: {
       companyId: args.companyId,
       destinationId: args.branchId,
-      status: ParcelStatus.AWAITING_PICKUP,
-      ...waitingPickupPaymentFilter(search),
+      statuses: OFFICE_PICKUP_STATUSES,
+      pickupQueueTodayOnly: true,
+      cashierCollectionRequired: false,
       hasPickupQueue: getQueueFilterBySearch(args.isPickupQueueEnabled, search),
     },
   };

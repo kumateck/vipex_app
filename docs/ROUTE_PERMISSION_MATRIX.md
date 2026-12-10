@@ -12,7 +12,9 @@ grants within company and branch scope. The mobile Assignment and Shelf Picker n
 `CanReadCallCenterAssignment` and `CanReadShelfPickerUpdate`. See
 [Parcel handover notes](PARCEL_HANDOVER_NOTES.md).
 `GET /v1/shipments/parcels/receiver-cashier-queue` requires `CanCreateReceiverPayments` and uses
-the authenticated company and destination branch.
+the authenticated company and destination branch. Parcel arrival is sufficient for office pickup
+eligibility, subject to the existing balance and handover rules. A call-center permission or a
+recorded outcome is unnecessary. See [Office pickup before a call outcome](PARCEL_OPERATIONS.md#office-pickup-before-a-call-outcome).
 
 ## Sender return workflow
 
@@ -20,7 +22,8 @@ The web and desktop Returns to Source queue requires `CanReadParcelReceivingModu
 `CanReadParcels`. The `incoming`, `received` and `history` views of
 `GET /v1/shipments/parcels/sender-returns` use those same grants. The
 `POST /v1/shipments/parcels/:id/receive-at-source` action also requires
-`CanReadParcelIncoming` or `CanReadParcelScan`.
+`CanReadParcelIncoming` or `CanReadParcelScan`. Adding a positive return charge during arrival
+also requires `CanUpdateParcels`.
 
 The `pickup` view and its `POST /v1/shipments/parcels/:id/deliver-to-sender` action require
 `CanCompleteOfficePickup`. The `cashier` view and confirmation require
@@ -187,6 +190,10 @@ replacement staff. Web and desktop provide the dedicated page; mobile has no equ
 See [Shelf pickup reassignment](PARCEL_OPERATIONS.md#shelf-pickup-reassignment).
 
 Mobile routes use the same exact permission constants but have their own native route names and UI guards. The current mapping for self-service completion, call-center follow-up, receiving discrepancies, delivery-change review, and customer lookup is maintained in [Mobile Frontline Workflows](MOBILE_FRONTLINE_WORKFLOWS.md). Server authorization remains authoritative for every mobile request.
+
+`CanReadCallCenterParcelStatus` permits viewing and recording assigned calls through the call-center
+contact endpoint. It does not grant generic parcel editing. The same permission covers confirmed bulk outcomes.
+The doorstep mark-called endpoint is retired.
 
 When `RoutePermissionOverrides` changes, regenerate every table and update the generation date in the same change.
 

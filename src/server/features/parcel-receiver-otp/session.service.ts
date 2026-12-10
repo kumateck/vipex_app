@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { parcels, ParcelStatus } from '@/db/schemas';
+import { parcels } from '@/db/schemas';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { BadRequest, NotFound } from '@/server/utils/http-error';
 import type { ReceiverOtpSession } from '@/shared/shipments/receiver-otp-session';
 import type { TargetReceiver } from './repository';
@@ -15,7 +16,7 @@ export async function getReceiverOtpSession(input: {
 }): Promise<ReceiverOtpSession | null> {
   if (!input.companyId || !input.branchId) throw BadRequest('Company and branch are required');
   const [parcel] = await db
-    .select({ status: parcels.status })
+    .select({ status: parcels.status, confirmedAt: parcels.confirmedAt })
     .from(parcels)
     .where(
       and(
@@ -27,7 +28,7 @@ export async function getReceiverOtpSession(input: {
     )
     .limit(1);
   if (!parcel) throw NotFound('Parcel not found at your branch');
-  if (parcel.status !== ParcelStatus.AWAITING_PICKUP) return null;
+  if (!isOfficePickupStatus(parcel.status) || parcel.confirmedAt) return null;
   const otp = await getResumableReceiverOtp(
     input.parcelId,
     input.targetReceiver,

@@ -6,6 +6,8 @@ import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useParcelStatusColumns } from '../../hooks/use-parcel-status-columns';
 import { PaymentTypeFilter } from './payment-type-filter';
 import { ParcelSavedOutcomesFilter } from './parcel-saved-outcomes-filter';
+import { CallQueuePrint } from './call-queue-print';
+import { CallQueueStatusFilter } from './call-queue-status-filter';
 
 const PAGE_SIZES = [10, 20, 30, 40, 50];
 const getRowId = (row: ParcelSearchRow) => row.id;
@@ -21,8 +23,6 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     searchInput,
     onSearchInputChange,
     onSearchSubmit,
-    selectedParcelIds,
-    onBatchCallOutcome,
     meta,
     page,
     pageSize,
@@ -36,8 +36,8 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     includeSavedOutcomes,
     onIncludeSavedOutcomesChange,
   } = props;
-  const selectedCount = rows.filter((row) => selectedParcelIds.has(row.id)).length;
-  const columns = useParcelStatusColumns(props);
+  const selectedCount = props.selectedRows.length;
+  const columns = useParcelStatusColumns({ ...props, selectedCount });
   const { totalRows } = pageMetaFromServer(meta, { page, pageSize }, rows.length);
   const canSearch = Boolean(companyId && branchId);
 
@@ -69,6 +69,10 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               onSubmit: canSearch ? onSearchSubmit : () => undefined,
             }}
           >
+            <CallQueueStatusFilter
+              value={props.parcelStatus}
+              onChange={props.onParcelStatusChange}
+            />
             <PaymentTypeFilter value={paymentType} onChange={onPaymentTypeChange} />
             <ParcelSavedOutcomesFilter
               value={includeSavedOutcomes}
@@ -76,16 +80,22 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               disabled={isSaving}
             />
           </FilterBar>
-          {selectedCount > 0 ? (
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground text-sm">
-                {selectedCount} parcel(s) selected
-              </span>
-              <Button type="button" size="sm" onClick={onBatchCallOutcome} disabled={isSaving}>
-                Call Outcome for Selected
-              </Button>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={props.onOpenBulk}
+              disabled={isSaving || loading || selectedCount === 0}
+            >
+              Bulk call outcome ({selectedCount})
+            </Button>
+            <CallQueuePrint
+              rows={selectedCount ? props.selectedRows : rows}
+              selected={selectedCount > 0}
+              page={meta.page}
+              disabled={loading || isSaving}
+            />
+          </div>
         </div>
       }
     />

@@ -66,7 +66,10 @@ export async function createShelfPickupFixture({ usePickupQueue = false } = {}) 
   const parcel = async (
     pickerStaffId: string | null = oldPicker,
     overrides: Partial<
-      Pick<typeof parcels.$inferInsert, 'bookingCode' | 'destinationId' | 'status'>
+      Pick<
+        typeof parcels.$inferInsert,
+        'bookingCode' | 'destinationId' | 'status' | 'chargePsw' | 'plannedToBePaidPsw'
+      >
     > = {},
   ) => {
     const code = createId();

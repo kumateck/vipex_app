@@ -575,7 +575,7 @@ async function printHtmlWithNativeDialog(request: PrintHtmlRequest) {
     }
 
     const result = await printLoadedWindow(request, printWindow, diagnostics);
-    if (!result.ok && !request.silent) {
+    if (!result.ok && !request.silent && request.layout !== 'report-a4') {
       console.error('[desktop-print] keeping-window-open-after-failure', {
         title,
         diagnostics,

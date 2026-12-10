@@ -1,13 +1,7 @@
-import { and, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
-import {
-  branches,
-  locations,
-  parcels,
-  ParcelStatus,
-  parcelReceiverOtps,
-  receivingOffices,
-} from '@/db/schemas';
+import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { branches, locations, parcels, parcelReceiverOtps, receivingOffices } from '@/db/schemas';
 import type { OtpAuthorizationWorkflow } from '@/shared/shipments/receiver-otp-exception';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import type { DbExecutor } from '../shipments/parcel-repositories/parcel-repository.types';
 import {
   receivingOfficeJoin,
@@ -115,7 +109,7 @@ function pendingOtpQuery(executor: DbExecutor, input: QueueScope, scope?: SQL) {
     .where(
       and(
         eq(parcels.companyId, input.companyId),
-        eq(parcels.status, ParcelStatus.AWAITING_PICKUP),
+        inArray(parcels.status, OFFICE_PICKUP_STATUSES),
         eq(parcels.isDeleted, false),
         isNull(parcels.confirmedAt),
         isNull(parcels.pendingReceiverHandover),

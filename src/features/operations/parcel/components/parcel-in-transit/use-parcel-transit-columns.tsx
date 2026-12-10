@@ -1,4 +1,5 @@
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
+import { PaymentMethod } from '@/db/schemas/enums';
 import { useMemo } from 'react';
 import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -114,7 +115,10 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
         header: 'Consignment',
         accessorFn: (row) => formatConsignmentLabel(row.consignmentSerialForDay),
         cell: ({ row }) => {
-          const outstandingPsw = Math.max(row.original.plannedToBePaidPsw ?? 0, 0);
+          const outstandingPsw =
+            row.original.method === PaymentMethod.CREDIT
+              ? 0
+              : Math.max(row.original.plannedToBePaidPsw ?? 0, 0);
           return (
             <StackedCell
               lines={[
@@ -123,7 +127,10 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
                   value: formatConsignmentLabel(row.original.consignmentSerialForDay),
                   strong: true,
                 },
-                { label: 'Sent', value: formatDate(row.original.consignmentCreatedAt) },
+                {
+                  label: 'Sent',
+                  value: `${row.original.method === PaymentMethod.CREDIT ? 'Credit · ' : ''}${formatDate(row.original.consignmentCreatedAt)}`,
+                },
                 outstandingPsw > 0
                   ? { label: 'Remaining', value: formatCurrency(outstandingPsw) }
                   : null,

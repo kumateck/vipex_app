@@ -1,11 +1,13 @@
 import { ServerDataTable } from '@/shared/datatable';
 import { FilterBar, ListPage } from '@/shared/layout';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   PendingDeliveryChangeRequestsCard,
   ReviewDeliveryChangeRequestDialog,
 } from '@/features/operations/delivery-change-requests';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useQueryTablePaging } from '../parcel-query-table';
+import { AddressCollectionHistory } from './address-collection-history';
 import { ParcelHomeDeliveryAddressDialog } from './dialogs';
 import { useHomeDeliveryAddress } from './hooks';
 import { useHomeDeliveryAddressColumns } from './use-home-delivery-address-columns';
@@ -36,30 +38,41 @@ export function ParcelHomeDeliveryAddress() {
         />
       }
     >
-      <ServerDataTable
-        label="Parcels waiting for a delivery address"
-        tableId="parcel-home-delivery-address"
-        columns={columns}
-        getRowId={getRowId}
-        columnToggle
-        rows={rows}
-        {...paging}
-        loading={listQuery.isLoading}
-        refreshing={listQuery.isFetching && !listQuery.isLoading}
-        error={listQuery.error ? 'Home delivery parcels could not be loaded.' : null}
-        onRetry={() => void listQuery.refetch()}
-        emptyTitle={query.search ? 'No parcels match this search' : 'No home delivery requests'}
-        toolbar={
-          <FilterBar
-            search={{
-              value: state.searchInput,
-              onChange: state.setSearchInput,
-              placeholder: 'Search by tracking, booking, receiver',
-              onSubmit: state.onSearch,
-            }}
+      <Tabs defaultValue="pending" className="gap-4">
+        <TabsList aria-label="Address collection">
+          <TabsTrigger value="pending">Awaiting collection</TabsTrigger>
+          <TabsTrigger value="collected">Collected</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pending">
+          <ServerDataTable
+            label="Parcels waiting for a delivery address"
+            tableId="parcel-home-delivery-address"
+            columns={columns}
+            getRowId={getRowId}
+            columnToggle
+            rows={rows}
+            {...paging}
+            loading={listQuery.isLoading}
+            refreshing={listQuery.isFetching && !listQuery.isLoading}
+            error={listQuery.error ? 'Home delivery parcels could not be loaded.' : null}
+            onRetry={() => void listQuery.refetch()}
+            emptyTitle={query.search ? 'No parcels match this search' : 'No home delivery requests'}
+            toolbar={
+              <FilterBar
+                search={{
+                  value: state.searchInput,
+                  onChange: state.setSearchInput,
+                  placeholder: 'Search by tracking, booking, receiver',
+                  onSubmit: state.onSearch,
+                }}
+              />
+            }
           />
-        }
-      />
+        </TabsContent>
+        <TabsContent value="collected">
+          <AddressCollectionHistory key={`${state.companyId}:${state.branchId}`} />
+        </TabsContent>
+      </Tabs>
 
       <ParcelHomeDeliveryAddressDialog
         parcel={state.selectedParcel}

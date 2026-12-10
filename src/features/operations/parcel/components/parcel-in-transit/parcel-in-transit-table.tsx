@@ -52,7 +52,6 @@ export function ParcelInTransitTable({
               ...prev,
               page: 1,
               search: undefined,
-              filters: workflow.serverFilters,
             }));
           }}
         />

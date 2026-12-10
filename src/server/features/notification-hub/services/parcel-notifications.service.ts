@@ -87,6 +87,7 @@ export async function sendParcelStatusNotificationSvc(input: {
   sendEmail?: boolean;
   includeSecondReceiver?: boolean;
   isResend?: boolean;
+  attemptId?: string;
 }) {
   const parcel = await getParcelRecipientsRepo(input.companyId, input.parcelId);
   if (!parcel) throw NotFound('Parcel not found');
@@ -105,11 +106,21 @@ export async function sendParcelStatusNotificationSvc(input: {
   if (input.sendSms) {
     const eventCode = getParcelStatusSmsEventCode(input.outcome);
     for (const recipient of recipients) {
-      if (!recipient.phone) continue;
+      const phone =
+        recipient.role === 'receiver'
+          ? recipient.phone?.trim() || parcel.primary.phone2?.trim()
+          : recipient.phone?.trim();
+      if (!phone) {
+        failedCount += 1;
+        failures.push(
+          buildParcelNotificationFailure('sms', recipient.role, 'Receiver telephone is missing'),
+        );
+        continue;
+      }
       const result = await dispatchSmsEventSvc({
         companyId: input.companyId,
         eventCode,
-        phone: recipient.phone,
+        phone,
         recipientType: recipient.role,
         recipientId: recipient.id,
         recipientName: recipient.name ?? null,
@@ -127,6 +138,7 @@ export async function sendParcelStatusNotificationSvc(input: {
           parcelId: parcel.parcelId,
           trackingCode: parcel.trackingCode,
           outcome: input.outcome,
+          callAttemptId: input.attemptId,
         },
       });
       if (result.status === 'sent') sentCount += 1;
@@ -211,6 +223,7 @@ export async function sendParcelStatusNotificationSvc(input: {
       sendSms: Boolean(input.sendSms),
       sendEmail: Boolean(input.sendEmail),
       isResend: Boolean(input.isResend),
+      callAttemptId: input.attemptId,
       sentCount,
       failedCount,
     },

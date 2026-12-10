@@ -1,6 +1,7 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { ServerDataTable } from '@/shared/datatable';
 import { FilterBar, ListPage } from '@/shared/layout';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { useShelfPickerUpdateWorkflow } from './use-shelf-picker-update-workflow';
 import { toast } from 'sonner';
 import { useShelfPickerUpdateColumns } from './use-shelf-picker-update-columns';
@@ -31,34 +32,36 @@ export function ParcelShelfPickerUpdatePage() {
   return (
     <ListPage
       title="Shelf Picker Update"
-      description="Update shelf picker staff assignments for parcels awaiting pickup, including both paid and to-be-paid parcels."
+      description="Assign shelf pickers to parcels eligible for office pickup."
       actions={<PaymentStatusLegend />}
     >
-      <ServerDataTable
-        label="Parcels awaiting pickup"
-        tableId="parcel-shelf-picker-update"
-        columns={columns}
-        getRowId={getParcelRowId}
-        rows={table.rows}
-        page={table.page}
-        pageSize={table.pageSize}
-        totalRows={table.totalRows}
-        onPageChange={table.onPageChange}
-        onPageSizeChange={table.onPageSizeChange}
-        loading={table.isLoading}
-        refreshing={table.isRefreshing}
-        emptyTitle="No parcels awaiting pickup"
-        toolbar={
-          <FilterBar
-            search={{
-              value: table.searchInput,
-              onChange: table.setSearchInput,
-              placeholder: 'Search by tracking, booking, telephone, or receiver name',
-              onSubmit: table.handleSearchSubmit,
-            }}
-          />
-        }
-      />
+      <ParcelPaymentTabs senderPaid={table.senderPaid} onChange={table.changePaymentTab}>
+        <ServerDataTable
+          label="Parcels eligible for office pickup"
+          tableId="parcel-shelf-picker-update"
+          columns={columns}
+          getRowId={getParcelRowId}
+          rows={table.rows}
+          page={table.page}
+          pageSize={table.pageSize}
+          totalRows={table.totalRows}
+          onPageChange={table.onPageChange}
+          onPageSizeChange={table.onPageSizeChange}
+          loading={table.isLoading}
+          refreshing={table.isRefreshing}
+          emptyTitle="No parcels eligible for office pickup"
+          toolbar={
+            <FilterBar
+              search={{
+                value: table.searchInput,
+                onChange: table.setSearchInput,
+                placeholder: 'Search by tracking, booking, telephone, or receiver name',
+                onSubmit: table.handleSearchSubmit,
+              }}
+            />
+          }
+        />
+      </ParcelPaymentTabs>
 
       <UpdateShelfPickerDialog
         open={Boolean(dialog.selectedParcel)}

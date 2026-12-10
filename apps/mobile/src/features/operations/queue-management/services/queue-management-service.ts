@@ -1,10 +1,11 @@
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import { mobileApiGet } from '@mobile/lib/api';
 import {
   createPickupQueue,
   listPickupQueueCards,
 } from '@mobile/features/operations/queue-management/services/pickup-queue-api';
-import { getParcelDetails, searchParcels } from '@mobile/features/parcels/services/parcels-api';
+import { getParcelDetails } from '@mobile/features/parcels/services/parcels-api';
+import type { ParcelSearchRow } from '@mobile/types/parcels';
 import { buildQueueParcelLookup } from './queue-management-queries';
 
 export function loadPickupQueueLocations(token: string, branchId: string) {
@@ -27,15 +28,22 @@ export function searchQueueParcels(
   token: string,
   input: { search: string; companyId: string; branchId: string; locationId?: string; page: number },
 ) {
-  return searchParcels(token, {
-    ...buildQueueParcelLookup(input.search),
-    companyId: input.companyId,
-    destinationId: input.branchId,
-    locationId: input.locationId,
-    status: ParcelStatus.AWAITING_PICKUP,
-    pickupQueueTodayOnly: true,
-    page: input.page,
-    pageSize: 20,
+  return mobileApiGet<{
+    data: ParcelSearchRow[];
+    meta?: { totalRecords?: number; totalPages?: number };
+  }>({
+    path: '/shipments/parcels',
+    token,
+    query: {
+      ...buildQueueParcelLookup(input.search),
+      companyId: input.companyId,
+      destinationId: input.branchId,
+      locationId: input.locationId,
+      statuses: OFFICE_PICKUP_STATUSES.join(','),
+      pickupQueueTodayOnly: true,
+      page: input.page,
+      pageSize: 20,
+    },
   });
 }
 

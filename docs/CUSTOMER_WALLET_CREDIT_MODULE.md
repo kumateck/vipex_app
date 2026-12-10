@@ -225,6 +225,11 @@ fee payments do not count. CREDIT parcels remain Credit until sender principal d
 fully allocated from actual credit payments, then show Paid. A phantom cash principal row does
 not label a CREDIT parcel as Paid. Credit receipts retain their original booking classification.
 
+Branch receiving and delivery can complete while the credit balance is open. Parcel principal
+remains on the sender's credit account for Accounts to settle. The handover can still collect
+separate storage or delivery fees when due. A request to collect the principal again at parcel
+handover is rejected.
+
 A zero cash charge shows **Charge missing** instead of Paid. A zero CREDIT charge shows Credit
 and a Charge missing warning. Pending corrections do not change the displayed status until approval.
 The transaction API returns `paymentStatus`, `paidPrincipalPsw` and `creditPaidPsw` for both sender

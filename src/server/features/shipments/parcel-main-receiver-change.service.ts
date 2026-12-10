@@ -4,23 +4,34 @@ import { customers, parcels } from '@/db/schemas';
 import { findCustomerNameByExactTelephoneRepo } from '../customers/repository';
 import { BadRequest, Conflict } from '../../utils/http-error';
 import { recordAuditLog } from '../audit/logger';
-import { callOutcomeStatus, type CallOutcome } from './parcel-bulk-call-outcome.service';
+import type { CallAttemptInput } from '@/shared/shipments/call-center-attempt';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
+import { endPickupQueueForParcelSvc } from '../pickup-queues/service';
+import {
+  buildCallCenterAttempt,
+  callCenterAttemptMatches,
+  callCenterAttemptNeedsFollowUp,
+  resolveCallDispositionStatus,
+} from './call-center-attempt.rules';
 import {
   assertMainReceiverChangeCandidate,
   mainReceiverChangeEligibleStatuses,
   normalizeMainReceiverPhone,
 } from './parcel-main-receiver-change.rules';
 
-export async function changeMainReceiverWithCallOutcomeSvc(input: {
-  parcelId: string;
-  companyId: string;
-  branchId: string;
-  locationId?: string | null;
-  actorUserId: string;
-  telephone: string;
-  fullname?: string;
-  outcome: CallOutcome;
-}) {
+export async function changeMainReceiverWithCallOutcomeSvc(
+  input: CallAttemptInput & {
+    parcelId: string;
+    companyId: string;
+    branchId: string;
+    locationId?: string | null;
+    actorUserId: string;
+    telephone: string;
+    fullname?: string;
+    outcome: 'pickup' | 'delivery' | 'follow_up';
+    callResult: 'picked';
+  },
+) {
   const telephone = normalizeMainReceiverPhone(input.telephone);
   if (!input.companyId || !input.branchId) throw BadRequest('Company and branch are required');
 
@@ -38,10 +49,14 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
         callCenterAssignedToUserId: parcels.callCenterAssignedToUserId,
         isDeleted: parcels.isDeleted,
         callCenterCalledAt: parcels.callCenterCalledAt,
+        callCenterAttempt: parcels.callCenterAttempt,
       })
       .from(parcels)
       .where(eq(parcels.id, input.parcelId));
     assertMainReceiverChangeCandidate(parcel, input);
+    const now = new Date();
+    const attempt = buildCallCenterAttempt(input, parcel.callCenterAttempt, now, true);
+    const followUp = callCenterAttemptNeedsFollowUp(attempt);
 
     const existing = await findCustomerNameByExactTelephoneRepo(
       { companyId: input.companyId, telephone },
@@ -71,7 +86,7 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
     }
     if (receiver.id === parcel.receiverId)
       throw Conflict('This customer is already the main receiver');
-    const status = callOutcomeStatus(input.outcome);
+    const status = resolveCallDispositionStatus(attempt, parcel.status);
     const [updated] = await tx
       .update(parcels)
       .set({
@@ -82,8 +97,9 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
         secondCardId: null,
         secondCardNumber: null,
         status,
-        callCenterCalledAt: new Date(),
-        updatedAt: new Date(),
+        callCenterCalledAt: followUp ? null : now,
+        callCenterAttempt: attempt,
+        updatedAt: now,
       })
       .where(
         and(
@@ -94,13 +110,19 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
           eq(parcels.callCenterAssignedToUserId, input.actorUserId),
           eq(parcels.isDeleted, false),
           isNull(parcels.callCenterCalledAt),
+          isNull(parcels.pendingReceiverHandover),
+          callCenterAttemptMatches(input.expectedAttemptId),
           inArray(parcels.status, mainReceiverChangeEligibleStatuses),
+          eq(parcels.status, parcel.status),
           eq(parcels.receiverId, parcel.receiverId),
         ),
       )
       .returning({ id: parcels.id });
     if (!updated) throw Conflict('Parcel changed while saving; reload and try again');
-    return { parcel, receiver, status, createdCustomer };
+    if (isOfficePickupStatus(parcel.status) && !isOfficePickupStatus(status)) {
+      await endPickupQueueForParcelSvc({ parcelId: parcel.id, endedBy: input.actorUserId }, tx);
+    }
+    return { parcel, receiver, status, createdCustomer, attempt };
   });
 
   await recordAuditLog({
@@ -117,6 +139,7 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
       receiverName: result.receiver.fullname,
       telephone,
       outcome: input.outcome,
+      attempt: result.attempt,
       status: result.status,
     },
   });
@@ -136,5 +159,6 @@ export async function changeMainReceiverWithCallOutcomeSvc(input: {
     receiverId: result.receiver.id,
     status: result.status,
     receiverName: result.receiver.fullname,
+    attempt: result.attempt,
   };
 }

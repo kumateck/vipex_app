@@ -110,12 +110,12 @@ number and then as a secondary number, confirm each links the existing ID; enter
 confirm one customer is created; verify a missing permission and invalid phone do not update the
 parcel. Repeat the existing-number case on mobile call outcomes.
 
-The web **Call Outcome** dialog also supports **Change Main Receiver** for a sender-requested
+The web and desktop **Called** dialog also supports **Change Main Receiver** for a sender-requested
 replacement. It shows the current main receiver and telephones. After staff enter a valid
 ten-digit new telephone, an exact match in the company (primary or secondary telephone) displays
 the existing customer's name and links that customer ID. If there is no match, staff enter a name
 and the server creates a customer, then associates the new ID with `parcels.receiver_id`. This is
-a single-parcel action; bulk outcomes do not change receivers. Saving also applies the selected
+a single-parcel action. Saving also applies the selected
 call outcome. It clears the former second-receiver and handover-card fields so an earlier handover
 authorization cannot carry over to the new main receiver. SMS/email options remain available for
 the single outcome and use the newly linked main receiver. The server requires the parcel to remain
@@ -150,7 +150,7 @@ The server applies this scope to `/shipments/parcels/call-center`, `/call-center
 general parcel searches with `assignedToCurrentUser=true`, overriding caller-supplied company,
 destination branch, and location filters for those assigned searches. Assignment saves validate
 both the parcel's pickup location and the target officer's active company/branch/location.
-Single and bulk call saves, legacy call-outcome PATCH requests, and main-receiver changes also
+Call-attempt saves and main-receiver changes also
 check the authenticated location. Out-of-scope parcels return 404; an unavailable or inactive
 assignment officer returns 400. Bulk assignment validates the whole selection and commits it in
 one transaction, so a mixed-location or otherwise invalid selection makes no partial assignments.
@@ -163,7 +163,7 @@ No schema migration is required.
 
 QA scenarios: sign in at HAK and verify Anloga Junction parcels and officers are excluded;
 try single and mixed-location bulk assignments directly and verify no changes persist; repeat
-single/bulk outcomes and main-receiver changes on an old misassigned parcel; verify same-location
+call saves and main-receiver changes on an old misassigned parcel; verify same-location
 saves succeed. Sign in with a branch and no location and verify every location in that branch
 is available, other branches are excluded, and inactive officers remain unavailable. Repeat
 search, pagination, and saved-outcome filtering. Automated coverage:
@@ -270,7 +270,7 @@ reassignment. Shelf Picker Update now offers **Assign Shelf Picker** for unassig
 pickers in Waiting for Pickup and Receiver Cashier have a permission-gated link to that page;
 unsaved handover/payment forms are not submitted by following it.
 
-The page lists only assigned, undeleted parcels awaiting pickup at the signed-in user's
+The page lists assigned, undeleted parcels eligible for office pickup at the signed-in user's
 company and destination branch, including both paid and to-be-paid parcels. Users can search
 booking/tracking codes, names and telephones, and paginate the results. A legacy assignment from
 the latest active pickup ticket is included when the parcel itself has no picker; ended tickets
@@ -307,9 +307,10 @@ automatically; see [Client Applications](CLIENT_APPLICATIONS.md#web-application)
 in an older bundle requires rebuilding and serving the updated web application.
 
 The Call Center Assignment and Shelf Picker Update tables show a Payment column and legend: green
-is **Paid**, amber is **To Be Paid**, and blue is **Partial**. A Paid parcel shows only its paid
-amount, a To Be Paid parcel shows only its balance due, and a Partial parcel shows both. The
-indicator is informational and does not change assignment behavior.
+is **Paid**, amber is **To Be Paid**, blue is **Partial**, and indigo is **Credit**. A Paid
+parcel shows its paid amount, a To Be Paid parcel shows its balance due, and a Partial parcel shows
+both. Credit identifies principal held on the sender's account. The indicator is informational and
+does not change assignment behavior.
 
 Shelf Picker Update lists unassigned parcels first across the full paginated result. Its existing
 date column shows **Created** from the parcel creation timestamp and **Received** from its recorded
@@ -1088,6 +1089,27 @@ QA scenarios are in [Mobile QA](MOBILE_QA_SMOKE_CHECKLIST.md#receiving-office-qa
 workflow integration suite covers single-office defaults, multi-office validation and rollback,
 reassignment, search and details, office management, and concurrent receipt and office deletion.
 
+On web and Electron, **In Transit (Receiving Branch)**, **Shelf Picker Update**, and
+**Parcel Assignment** default to **Paid** and also offer **To Be Paid**. Paid shows parcels with
+no receiver principal due, including credit and exempt parcels. Credit rows display **Credit**.
+To Be Paid includes a full receiver balance and a partial payment with a remaining receiver
+balance. Each tab fetches and paginates its own results with the current search and page filters.
+Changing tabs goes back to page 1 and clears any bulk selection on these lists. Existing branch,
+location, status and queue restrictions apply to both tabs.
+
+Staff can mark a credit parcel arrived and complete office pickup or doorstep delivery while
+the sender still owes the principal on their customer credit account. Receiving and handover do
+not collect that principal. Accounts records repayments against the customer credit account.
+Separate storage or doorstep fees still follow their collection rules, and existing OTP,
+signature, receiving office and reconciliation checks still apply. Web, Electron and mobile use
+the same server rules. Mobile receiving identifies customer credit in the parcel details.
+
+QA checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
+partial and credit parcels across multiple pages. Switch tabs with a search and a bulk selection
+active. Receive a credit parcel and complete a signed handover while the account balance is
+outstanding. Verify that the ledger balance is unchanged and any separate storage fee is recorded
+once. A direct attempt to collect the credit principal should return a conflict.
+
 The web **In Transit (Receiving Branch)** list has optional Send Date, Source Branch, and
 Consignment Number filters. Apply Filters combines them with the destination branch and in-transit
 status, the text search, and pagination; Clear Filters removes only these three fields. Send Date
@@ -1321,31 +1343,25 @@ Older pending requests with existing payments confirm using those records withou
 - **No queue:** branches without a pickup queue load nothing until a search, as before, and show "Search for a parcel to start a pickup".
 - **Row click:** clicking a row opens the verification dialog. Clicks on buttons and menus inside the row are ignored.
 - **States:** load errors show in the page with Retry; there are empty states and a column menu.
-- **One request shape:** every request has company, destination branch and Awaiting Pickup. The payment filter depends on whether there is a search (below). The queue filter is `hasPickupQueue: true` in queue mode without a search.
+- **One request shape:** every request has company, destination branch, the office-pickup statuses
+  (Arrived at Destination, Customer Contacted, Awaiting Pickup), `pickupQueueTodayOnly: true` and
+  `cashierCollectionRequired: false`. The queue filter is `hasPickupQueue: true` in queue mode
+  without a search.
 
-**Payment filter (decided 2026-11-12): split by search, matching how `main` behaves.**
-
-| Situation                             | Filter                             | Meaning                                                                                                                                |
-| ------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Listing without a search (queue list) | `senderPaid: true`                 | Nothing is planned for the receiver to pay on the charge                                                                               |
-| Any search                            | `cashierCollectionRequired: false` | Nothing is left to collect at the cashier: no outstanding charge net of payments, no outstanding storage, no pending receiver handover |
-
-Background:
-
-- On `main` the filter depended on click order:
-  - the hook set `cashierCollectionRequired: false`;
-  - the legacy table overwrote it with `senderPaid: true` on mount, on paging or sorting, and when the queue filter flipped.
-- So the queue list and paging used `senderPaid: true`, and searches mostly used `cashierCollectionRequired: false` (always on branches without a queue).
-- The redesign makes that rule explicit and predictable. It differs from `main` in two places: a queue branch's first search, and paging during a search, which both used `senderPaid: true` there.
-- The rule lives in `waitingPickupPaymentFilter()` in `use-waiting-pickup-list.ts`.
+**Payment filter.** Since the 2026-12-09 office-pickup change on development ("Office pickup before
+a call outcome" above), the list and every search show only parcels with nothing left to collect at
+the cashier: no outstanding charge net of payments, no outstanding storage, no pending receiver
+handover. Parcels with principal or storage due are handled in Receiver Cashier. The earlier split
+(`senderPaid: true` for the queue list, decided 2026-11-12) is retired. The filter is built in
+`buildWaitingPickupRequest()` in `use-waiting-pickup-list.ts`.
 
 QA (web):
 
 1. **Queue branch:** the list is in queue-number order. Search a tracking code: the result appears even without a queue ticket. Clear the search: back to the queue.
 2. **Payment filter:**
-   - A parcel with a receiver balance already paid at Receiver Cashier is found by search, but is not in the queue list unless the sender paid.
-   - A sender-paid parcel with unpaid storage is in the queue list, but not in search results.
-   - Both cases match `main`.
+   - A parcel with a receiver balance already paid at Receiver Cashier is in the list and in search results.
+   - A sender-paid parcel with unpaid storage is in neither; it appears in Receiver Cashier.
+   - An uncalled Arrived at Destination parcel with nothing due is listed and can be handed over.
 3. **Branch without a queue:** the page asks for a search. Search by receiver phone and see the results.
 4. **Row click** opens verification; Full Details, Edit and Request delivery from the row menu still work.
 5. **Full handover:** OTP → shelf picker → confirm delivered. The parcel leaves the list.
@@ -1617,9 +1633,15 @@ destination pickup ticket, and records the reason and both branches in the origi
 audit trail. The original booking, tracking code, and shipment stay together throughout.
 
 At the original source branch, open **Parcel Receiving → Returns to Source → Awaiting
-Arrival**, select **Receive at Source**, and scan or enter the parcel’s return tag. **Awaiting
-Handover** shows which queue has the parcel. Staff can review the original booking and open
-reconciliation by booking code if they have the relevant grant.
+Arrival**, select **Receive at Source**, and scan or enter the parcel’s return tag. Staff with
+`CanUpdateParcels` can enter an optional **Additional return charge (GHS)** before selecting
+**Confirm Arrival**. The dialog shows the existing and combined return charges. Leave the field
+blank or enter zero to keep the existing charge. Enter a non-negative amount with up to two
+decimal places. The combined return charge is capped at GHS 99,999,999.99, and charge-exempt
+parcels cannot incur a charge. Arrival and the charge save together and are audited. A repeat
+arrival does not add another charge. **Awaiting Handover** shows the updated amount due and which
+queue has the parcel. Staff can review the original booking and open reconciliation by booking
+code if they have the relevant grant.
 
 For a return with an amount due, staff with `CanCreateReceiverPayments` can select **Open in
 Receiver Cashier** from **Awaiting Handover**. The link opens **Sender Returns** with the original
@@ -1650,6 +1672,12 @@ Historical deliveries without handover evidence remain available through parcel 
 QA: Run all four payment cases, including a partially paid transport balance. Verify
 wrong-branch arrival, wrong return tag, missing arrival, stale balances, wrong sender,
 missing signature, open reconciliation and a missing cashier session block the action.
+At source, add a charge to a fully paid return and verify it moves to Receiver Cashier. Add a
+charge to a return that already has one and verify the combined amount in Awaiting Handover, at
+cashier collection, and on the receipt. Verify a scanner that sends Enter moves focus to the
+charge field when available. Check blank and zero amounts, invalid decimals, the combined cap,
+charge-exempt parcels, missing parcel-update permission, and concurrent arrival confirmation.
+Verify an invalid charge leaves the parcel awaiting arrival and a retry cannot double the fee.
 Use a second cashier session in the browser or desktop app to search for a return with an amount
 due before arrival. Record arrival on another terminal, repeat the same search, then open the
 direct link from **Awaiting Handover**. Check that both paths show the same booking and amount.
@@ -1866,12 +1894,13 @@ approve it with a different user, and execute it after arrival but before handov
 Confirm the case appears in both the source and destination branch lists. Repeat with a
 parcel awaiting pickup and a dispatched parcel. Completed deliveries must remain ineligible.
 
-Shelf Picker Update offers **Request Delivery** for an Awaiting Pickup parcel. Staff with
+Shelf Picker Update offers **Request Delivery** for parcels eligible for office pickup, including
+new arrivals with no recorded call outcome. Staff with
 `CanUpdateParcelShelfPicker` may use it for a parcel in their own company and destination branch.
 The server changes its status to Home Delivery Requested and ends its active pickup queue ticket
 in the same transaction. The parcel then leaves Shelf Picker Update and enters the home-delivery
-workflow. Missing, deleted, out-of-branch, already confirmed, or no-longer-awaiting-pickup parcels
-are rejected without changing status or queue. This web and desktop action is unavailable on the
+workflow. The server rejects requests for missing, deleted, out-of-branch, already confirmed, or
+ineligible parcels and parcels with a handover in progress. This web and desktop action is unavailable on the
 mobile Shelf Picker screen. QA: request delivery for an active ticket, verify the status and ended
 ticket, and confirm the parcel is no longer in the shelf picker list. Retry from a stale row and
 with another branch or missing permission; confirm each request fails without changing the parcel.
@@ -1992,12 +2021,41 @@ The mobile assigned-call queue provides separate **Call receiver** and **Call se
 action opens the device dial pad with the corresponding primary telephone prefilled; an unavailable
 telephone disables only its matching action.
 
-A parcel awaiting pickup is routed to Receiver Cashier whenever either its principal amount or its
-storage accrual remains outstanding. This includes a fully paid parcel that accumulated unpaid
-storage charges. The ordinary Waiting Pickup workflow excludes that parcel until storage is paid or
-waived by the cashier workflow. This eligibility is calculated by the API from the current company
-ageing policy, non-voided storage payments, and recorded storage waivers, so web clients cannot
-bypass the routing rule with local filters.
+### Office pickup before a call outcome
+
+When a customer comes to collect, search by booking code, tracking code, telephone, or name in
+**Receiver Cashier → Awaiting Pickup** if principal or storage is due, or **Waiting for Pickup**
+if there is no amount due. **Arrived at Destination**, **Customer Contacted**, and **Awaiting
+Pickup** parcels can be handed over at their destination branch. An arrival call or saved call
+outcome is optional. Pickup leaves the call history as recorded, and the parcel moves to
+**Delivered by Office** only when handover is confirmed. Preparing a cashier signature request
+sets **Awaiting Pickup**, saves the earlier status for reversal, and puts the parcel in
+**Receiver signatures**. The call center cannot change its outcome during that handover.
+
+Shelf Picker Update and Reassign Shelf Pickup use the same arrival eligibility. On an uncalled
+arrival, staff can assign or reassign a picker without recording a call. If the customer asks to
+switch to home delivery, use **Request Delivery** on web or desktop. This closes open pickup
+tickets and starts address collection. A single or bulk call outcome that switches a parcel from
+office pickup to home delivery also closes its open tickets. A bulk save that includes a parcel in
+a pending cashier handover returns a conflict and leaves the batch unsaved.
+
+Where queues are enabled, issue today's ticket in **Pickup Queue** before handover. Follow the
+branch's OTP and signature rules and resolve any blocking reconciliation or storage clearance.
+The usual company, branch and permission checks apply. Parcels still in transit, in a home-delivery
+workflow, delivered, or outside the destination branch are ineligible for this pickup flow.
+
+Storage uses the effective receipt time, the company grace period, valid non-voided payments,
+and executed waivers, including for parcels awaiting a call. A fully paid parcel with storage
+still owed goes through Receiver Cashier. Web and desktop support this in the existing screens.
+Mobile supports it in **Waiting for Pickup**, **Queue Management**, and the existing Receiver
+Cashier batch handover. Mobile can also capture signatures for prepared single-parcel requests.
+
+QA: Assign and reassign a picker for an uncalled arrival. Confirm its status and call history are
+preserved. Search for an uncalled arrival with principal due, one with storage only due, and one with
+no balance. Confirm the appropriate list and complete handover. With queueing and OTP enabled,
+verify a missing, held, or expired ticket and a missing OTP block confirmation. Repeat with a
+signature request and verify payment posts once, at final confirmation. Confirm no call outcome
+is created and an in-transit, home-delivery, or other-branch parcel stays out of the list.
 
 ### Delivered receiver receipt reprinting
 
@@ -2268,6 +2326,11 @@ current/unpaid/requested/remaining days, returned-request editing, and desktop n
 
 Internal transfers provide a custody trail when a parcel moves between internal actors or locations. Creation and acknowledgement are distinct operations. History must preserve the sender, receiver, time, parcel, and resulting state.
 
+Authorized operational auditors can export parcel lifecycle, consignment receiving,
+and internal transfer evidence to trace the booking, active manifest arrival, and
+transfer acknowledgement for a sample. Discrepancy and reconciliation case reports
+use a separate read grant. See [Operational audit reports](AUDIT_EVIDENCE.md#operational-audit-reports).
+
 ## Reconciliation and Corrections
 
 Reconciliation cases are the approved path for correcting controlled parcel, payment, or operational discrepancies. Corrections should preserve the original values, requested changes, approver, decision, timestamps, and reason.
@@ -2289,63 +2352,107 @@ Recent correction support includes original-session amount corrections so adjust
 - Retried domain actions must avoid duplicate payments, duplicate parcel creation, and duplicate completion.
 - Partial multi-parcel failure must show which parcels succeeded and which require retry.
 
-Bulk call outcomes on the web Call Receivers page show the selected booking preview and resulting
-status. **Send SMS** is enabled by default, matching the single-parcel Call Outcome form. Staff
-may uncheck it to save only the outcomes. One request validates and saves all selected statuses;
-only after success, the web client calls the existing parcel-status notification endpoint once
-per saved parcel, with at most four requests in flight. Each main customer receives the configured
-SMS for that parcel and outcome, including its booking/tracking and branch variables. Bulk outcomes
-do not send email, notify second receivers, or change receiver assignments.
+### Recording individual call attempts
 
-A failed batch retains its selection and sends no SMS. Notification failure does not undo saved
-outcomes: the dialog closes, selection clears, and the list refreshes after notification attempts.
-The result reports sent, failed (including unknown response failures), and skipped counts; missing
-customer phone numbers are skipped. Failed/unknown notifications are not automatically retried.
-The existing notification-hub module gate, provider settings, templates, permissions, dispatch
-history, and audit apply. Mobile and single-parcel workflows retain their existing behavior;
-desktop clients using the web page receive the same bulk SMS controls.
+On web and desktop, use **Parcel Status (Call Receivers)**. On mobile, use **Call Center
+Follow-up → Assigned calls**. Choose **Called** on an assigned parcel and select **Missed**,
+**Unavailable**, or **Picked up**. Opening the phone dialer leaves the queue and call history
+unchanged until the agent saves.
 
-For single-parcel Call Outcome saves, web and desktop show the failed channel, main or second
-receiver, and provider reason below the notification counts. With an older backend that returns
-only counts, the warning points staff to Notification Hub Dispatch Logs. The warning stays visible
-for ten seconds. An mNotify HTTP 500/other 5xx error means delivery acceptance could not be
-confirmed; check the provider's delivery reports before retrying to avoid a duplicate message.
-The saved outcome remains valid and messages are not automatically retried. Mobile and bulk
-notification feedback is unchanged. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration)
-for API failure details and provider recovery behavior.
+- **Missed** and **Unavailable** require an explicit next action. **Send arrival SMS and
+  keep for follow-up** saves the result and sends the main receiver an arrival SMS.
+  **Keep for follow-up** saves an open attempt. Both preserve parcel status. Staff can use
+  **Send arrival SMS** on the saved attempt to send later or retry.
+- **Picked up** requires a customer response note of 1–1,000 characters after trimming and a
+  preference. **Office pickup** sets Awaiting Pickup. **Home delivery** sets Home Delivery
+  Requested and sends the parcel to address collection. Both close the assigned call.
+  **Keep for follow-up** preserves the current parcel status and keeps the parcel in the call
+  queue. Pickup can still set a second receiver. SMS and email for answered calls start off.
+  Select **Send SMS (optional)** to send one message to the main receiver.
+- After address collection or dispatch, a picked-up call requires a note and an explicit
+  choice to close the call and keep the delivery status, or keep it open for follow-up.
+  Unanswered calls after those steps stay open and offer only follow-up. Completed
+  deliveries are excluded from the call queue.
 
-To send again after an outcome was saved, enable **Include saved outcomes** on web/desktop Call
-Receivers, find the booking, and choose **Resend Notification** in the row menu. Choose SMS/email
-and whether to include the saved second receiver, then click **Resend Notification**. This sends
-the current saved pickup, delivery, or follow-up message without saving the outcome again or
-changing the call timestamp, receiver, status, assignment, or payment. The server rechecks the
-current assignment and destination branch and rejects changed, uncalled, or progressed outcomes.
-The default queue still hides called parcels; including saved rows retains server pagination,
-search, and payment filters. Called rows cannot be changed through the single/bulk outcome actions.
-The resend dialog stays open after failure or missing contact details and closes on success.
-Every manual resend creates a new notification attempt and can resend previously successful
-selected recipients. Verify an unconfirmed mNotify send in provider reports before trying again.
-Mobile retains its current workflow. No schema change or migration is needed.
+The assigned queue shows the latest result and response note. Enable **Include saved outcomes**
+on any client to review closed calls. The parcel history records call attempts with their
+response notes and SMS choices. The server limits recording to the current assignee at the
+destination branch and assigned location when applicable, and rejects stale attempt IDs.
+The mark-only action, direct Return to Pickup action, and legacy call-outcome PATCH have
+been retired. For **Bulk call outcome**, select parcels at the same routing stage, then confirm
+that every selected customer was called and shares the same result, response note and next action.
+The dialog shows the selected bookings and maximum SMS count when opted in. The batch saves
+atomically and can send at most one SMS per selected parcel. Receiver changes remain per parcel.
+QA includes a stale parcel blocking an entire batch, plus bulk saves with SMS off and opted in.
 
-Call Center Assignment sets newly assigned arrived, returned, or follow-up parcels to **Awaiting
-Pickup** as a provisional customer pickup choice. Assignment and reassignment clear the separate
-call marker. An assigned parcel remains in the caller's web and mobile worklist while uncalled,
-including when its status is Awaiting Pickup or Home Delivery Requested. The caller may record an
-outcome to switch between pickup and home delivery, or choose **Mark as Called** to keep the
-current status. A saved call outcome, including a bulk outcome or main-receiver change, records
-the call marker; a provisional assignment does not. Address collection and rider dispatch still
-leave an uncalled parcel in the caller's list for the mark-only action. Called parcels and parcels
-delivered at office or home leave the list. Only the assigned caller at the destination branch may
-record the call; repeated calls and changes after dispatch are rejected. QA: assign a parcel and
-verify Awaiting Pickup and an uncalled badge; change pickup to home delivery and verify it leaves
-the queue as called; assign another parcel and mark it called without changing pickup; complete
-an uncalled delivery and verify it leaves the queue; reject a different caller or branch.
-Older call-center clients submit a two-field parcel update (`status` 5 or 7 plus
-`secondReceiverId`) when saving an outcome. The server routes that exact payload through the
-same authorized call recording action, so it sets `callCenterCalledAt` and removes the parcel
-from the active calling queue. Other parcel updates retain their normal behavior. QA: save
-pickup and delivery outcomes from an older client, verify the call audit and queue removal,
-then verify a status-only pickup update does not mark a call.
+On web and desktop, **Call Outcomes** shows **Bulk call outcome** in the toolbar, enabled after a
+selection. To work on one status at a time, choose **Awaiting Pickup (Office Pickup)** or
+**Dispatched (Home Delivery)** from the **Parcel status** filter above the table, then select rows
+or use the header checkbox to select all
+open calls on the current page. The status filter applies before pagination and a search, filter,
+or page change clears the selection. The bulk dialog counts selected parcels by status and explains
+when Save is blocked because the parcels have incompatible next actions. Choose **Keep Awaiting
+Pickup (Office Pickup)**, **Keep Dispatched (Home Delivery)**, or another status shown in the dialog. This keeps
+only the previously selected parcels with that status, updates the table selection, and opens the
+call fields for those parcels in the same dialog. For compatible selections, the dialog describes
+what each next action does and shows the remaining requirement next to Save. On this dialog,
+**Answered** means the customer picked up the phone.
+
+**Print current page** opens an A4 call list for the displayed
+page, including the booking, contact information, payment, parcel status, and latest call result.
+The **Payment** column shows **Paid** when the parcel charge is settled or **To Be Paid** with
+the remaining parcel charge in GHS, including any balance after partial payment. The printout
+uses the planned amount when the current principal balance is unavailable. Credit and exempt
+parcels display **Credit** and **Exempt** respectively.
+When rows are selected, **Print selected** prints those rows. A print error leaves the list
+available for retry. Printing creates no call attempt and makes no parcel update.
+
+QA: Select a mix of Awaiting Pickup and Dispatched parcels and check for status counts and the
+disabled Save explanation. Choose **Keep Dispatched (Home Delivery)** and verify the dialog and
+table keep only the dispatched parcels already selected. Repeat with **Keep Awaiting Pickup
+(Office Pickup)**.
+In the list, choose either status and verify the header checkbox selects only open calls with
+that status. Confirm that an answered bulk call with a
+note, next action, and matching-call confirmation can be saved. Select eligible rows using the
+header checkbox and deselect one. Print the selection and
+check its booking codes and order. Clear the selection and print the current page after applying
+a search or filter. Open **Include saved outcomes** and verify closed calls can appear on the
+current-page printout and are skipped by bulk selection. Print a fully paid parcel, a parcel
+with the full charge due, and a partially paid parcel. Verify the latter two show their
+remaining parcel charges and credit and exempt parcels show their respective labels.
+
+Call Center Assignment sets the assignee while preserving parcel status. Reassignment of
+an open call preserves its latest call attempt. Closed calls cannot be reassigned through
+the call-center assignment endpoint. Migration `0107_parcel_call_center_attempt` adds nullable
+`parcels.call_center_attempt` JSONB for the latest attempt ID, result, timestamp, SMS choice,
+optional note, and preference. Existing parcel statuses and call markers carry forward.
+`callCenterCalledAt` records a closed call, while open attempts have only the attempt timestamp.
+Forwarding to another branch clears the active attempt and call marker for the new branch.
+
+Parcel updates are saved before notification dispatch. Provider or contact failures are shown to
+staff and the call remains saved. If mNotify could not confirm acceptance, check its delivery
+report before resending. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
+
+### Finding collected delivery addresses
+
+On web and desktop, **Address Collection** opens to **Awaiting collection**. Select **Collected**
+to see saved doorstep addresses for your company and destination branch, newest collection first.
+The list includes parcels that have progressed beyond address collection, such as dispatched
+parcels. It uses the timestamp saved when staff collect the address and fee. Records without that
+timestamp do not appear in the Collected tab.
+
+Choose a **Collection date** to show addresses collected on that Accra calendar day. Search by
+booking, tracking, or receiver also works with the date filter. Changing the date or search resets
+the list to page one, and **Clear date** shows all matching days. A failed request shows a load
+error. Opening the page and reading collected addresses require `CanMarkDoorstepCalled`.
+The web and desktop pending tab uses general parcel search permissions. On mobile,
+**Delivery addresses** is the pending collection queue.
+
+For QA, collect addresses for bookings created in a different order and verify that **Collected**
+lists them by collection time across pages. Dispatch one of them and confirm it still appears.
+Check that the date filter includes midnight at the start of the selected day, excludes midnight
+at the start of the next day, combines with search, and clears back to all dates. Verify that
+records from a different destination branch and records without a collection timestamp are absent.
 
 ## Verification Scenarios
 
@@ -2357,12 +2464,13 @@ receiver changes. Migration `0072_contacted_parcels_awaiting_pickup` restores pr
 received, unconfirmed, active parcels saved with the legacy **Customer Contacted** status to
 **Awaiting Pickup** only when they have no active doorstep delivery or collected address. It leaves
 deleted, unreceived, confirmed, and home-delivery parcels untouched; payment and
-OTP checks still apply at handover. The Call Outcome queue lists only parcels with no
-`callCenterCalledAt` value, regardless of their pickup or home-delivery status; recording the call
-time removes a parcel from that queue. Verify a previously contacted, fully paid parcel can be found
-by booking code in Waiting for Pickup and Shelf Picker Update, and one with an amount due can be
-found in Receiver Cashier. Verify an uncalled Awaiting Pickup parcel remains on Call Outcome and
-leaves it after marking called. Verify a legacy Customer Contacted parcel with an active doorstep
+OTP checks still apply at handover. The assigned-call queue uses the closed-call marker, so pending attempts remain visible.
+Verify a previously contacted, fully paid parcel can be found by booking code in Waiting for
+Pickup and Shelf Picker Update, and one with an amount due can be found in Receiver Cashier.
+On web, desktop, and mobile, verify a missed attempt and an answered follow-up stay assigned,
+then record an answered pickup or home-delivery choice and verify the parcel leaves the queue.
+Check that two saves from the same attempt produce one success and one conflict.
+Verify a legacy Customer Contacted parcel with an active doorstep
 delivery or saved address retains its status through the migration. Verify an unpaid parcel cannot
 be completed without collection.
 
@@ -2425,7 +2533,7 @@ be completed without collection.
 - Reconciliation request, approval, rejection, and original-session correction.
 
 The web Call Outcome queue uses server-side pagination. The selected rows-per-page value is sent as
-`pageSize` to the parcel search endpoint, and page changes send the corresponding `page` value;
+`pageSize` to the assigned calls endpoint, and page changes send the corresponding `page` value;
 `meta.totalRecords` and `meta.totalPages` drive the controls. Search resets to the first page, so
 assigned calls beyond the first 20 rows remain reachable. QA: with more than 20 uncalled parcels
 assigned to one call agent, select 50 rows per page and verify up to 50 rows load, then navigate to

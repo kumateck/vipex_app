@@ -40,7 +40,9 @@ export function ReceiverPaymentPrimarySections({
       ) : null}
       <StorageChargeSummary dialog={dialog} parcel={parcel} />
       <ParcelSummary dialog={dialog} parcel={parcel} />
-      <PaymentInputs dialog={dialog} parcel={parcel} />
+      {parcel.method !== PaymentMethod.CREDIT || dialog.storageOutstandingPsw > 0 ? (
+        <PaymentInputs dialog={dialog} parcel={parcel} />
+      ) : null}
       <StorageWaiver context={context} dialog={dialog} parcel={parcel} />
       <PickerAndMomo context={context} dialog={dialog} parcel={parcel} />
     </>
@@ -110,9 +112,15 @@ function ParcelSummary({ dialog, parcel }: { dialog: WorkflowDialog; parcel: Sel
       <p>
         <strong>Content:</strong> {parcel.parcelContent}
       </p>
-      <p>
-        <strong>Receiver Due:</strong> {formatCurrency(dialog.receiverDuePsw)}
-      </p>
+      {parcel.method === PaymentMethod.CREDIT ? (
+        <p>
+          <strong>Payment:</strong> Customer credit
+        </p>
+      ) : (
+        <p>
+          <strong>Receiver Due:</strong> {formatCurrency(dialog.receiverDuePsw)}
+        </p>
+      )}
     </div>
   );
 }
@@ -120,19 +128,23 @@ function ParcelSummary({ dialog, parcel }: { dialog: WorkflowDialog; parcel: Sel
 function PaymentInputs({ dialog, parcel }: { dialog: WorkflowDialog; parcel: SelectedParcel }) {
   return (
     <div className="space-y-2 rounded-md border p-3">
-      <Label htmlFor="receiver-payment-amount">Payment Amount (GHS)</Label>
-      <Input
-        id="receiver-payment-amount"
-        inputMode="decimal"
-        value={dialog.paymentAmount}
-        onChange={(event) => dialog.setPaymentAmount(event.target.value)}
-        placeholder="0.00"
-        disabled={dialog.receiverDuePsw <= 0}
-      />
-      <p className="text-xs text-muted-foreground">
-        Base receiver due: {formatCurrency(dialog.receiverDuePsw)}. Suggested total with storage
-        info: {formatCurrency(dialog.receiverDuePsw + (parcel.storageChargePsw ?? 0))}.
-      </p>
+      {parcel.method !== PaymentMethod.CREDIT ? (
+        <>
+          <Label htmlFor="receiver-payment-amount">Payment Amount (GHS)</Label>
+          <Input
+            id="receiver-payment-amount"
+            inputMode="decimal"
+            value={dialog.paymentAmount}
+            onChange={(event) => dialog.setPaymentAmount(event.target.value)}
+            placeholder="0.00"
+            disabled={dialog.receiverDuePsw <= 0}
+          />
+          <p className="text-xs text-muted-foreground">
+            Base receiver due: {formatCurrency(dialog.receiverDuePsw)}. Suggested total with storage
+            info: {formatCurrency(dialog.receiverDuePsw + (parcel.storageChargePsw ?? 0))}.
+          </p>
+        </>
+      ) : null}
       <Label htmlFor="receiver-storage-amount">Storage Payment Amount (GHS)</Label>
       <Input
         id="receiver-storage-amount"

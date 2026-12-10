@@ -1,7 +1,20 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { branches, cashierSessions, parcels, payments } from '@/db/schemas';
-import { PaymentMethod, CashierType, Payer, PaymentComponent } from '@/db/schemas/enums';
+import {
+  branches,
+  cashierSessions,
+  customerCreditTransactions,
+  parcels,
+  payments,
+} from '@/db/schemas';
+import {
+  PaymentMethod,
+  CashierType,
+  Payer,
+  PaymentComponent,
+  ParcelStatus,
+  CustomerCreditSourceType,
+} from '@/db/schemas/enums';
 import { encodeHandoverSignature } from '@/shared/shipments/handover-signature';
 import { collectReceiverPaymentAndDeliverSvc } from '@/server/features/payments/service';
 import { captureReceiverHandoverSignature } from '@/server/features/payments/services/receiver-handover.service';
@@ -41,15 +54,24 @@ export async function createReceiverHandoverFixture() {
   );
 
   const prepare = async (
-    options: { storageOnly?: boolean; withStorage?: boolean; senderPaid?: boolean } = {},
+    options: {
+      storageOnly?: boolean;
+      withStorage?: boolean;
+      senderPaid?: boolean;
+      credit?: boolean;
+      status?: ParcelStatus;
+    } = {},
   ) => {
-    const parcel = await fixture.parcel();
+    const parcel = await fixture.parcel(undefined, {
+      status: options.status ?? ParcelStatus.AWAITING_PICKUP,
+    });
     await db
       .update(parcels)
       .set({
         receivedAt: options.withStorage ? parcel.receivedAt : new Date(),
         ...(options.storageOnly ? { chargePsw: 0, plannedToBePaidPsw: 0 } : {}),
         ...(options.senderPaid ? { chargePsw: 2000 } : {}),
+        ...(options.credit ? { method: PaymentMethod.CREDIT } : {}),
       })
       .where(eq(parcels.id, parcel.id));
     if (options.senderPaid)
@@ -68,12 +90,22 @@ export async function createReceiverHandoverFixture() {
           tx,
         ),
       );
+    if (options.credit) {
+      await db.insert(customerCreditTransactions).values({
+        companyId: fixture.companyId,
+        createdBy: fixture.actor,
+        customerId: parcel.senderId,
+        sourceType: CustomerCreditSourceType.PARCEL,
+        signedAmountPsw: parcel.chargePsw,
+        referenceId: parcel.id,
+      });
+    }
     const ticket = await fixture.ticket(parcel.id);
     const input = {
       ...scope,
       parcelId: parcel.id,
       cashierUserId: fixture.actor,
-      amountCedis: options.storageOnly ? 0 : 10,
+      amountCedis: options.storageOnly || options.credit ? 0 : 10,
       storageAmountCedis: options.withStorage ? 10 : 0,
       method: PaymentMethod.CASH,
       confirmedBy: fixture.oldPicker,
@@ -88,7 +120,7 @@ export async function createReceiverHandoverFixture() {
       handoverId: result.handoverId!,
       actorId: fixture.newPicker,
     };
-    return { parcel, ticket, input, action };
+    return { parcel, ticket, input, action, result };
   };
   const sign = (action: Parameters<typeof captureReceiverHandoverSignature>[0]) =>
     captureReceiverHandoverSignature(action);
@@ -99,6 +131,9 @@ export async function createReceiverHandoverFixture() {
     sign: (action: Omit<Parameters<typeof captureReceiverHandoverSignature>[0], 'signature'>) =>
       sign({ ...action, signature: { source: 'touchscreen', signatureImage } }),
     cleanup: async () => {
+      await db
+        .delete(customerCreditTransactions)
+        .where(eq(customerCreditTransactions.companyId, fixture.companyId));
       await db.delete(payments).where(eq(payments.companyId, fixture.companyId));
       await db
         .delete(cashierSessions)

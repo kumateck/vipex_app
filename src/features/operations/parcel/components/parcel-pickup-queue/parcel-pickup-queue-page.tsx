@@ -27,7 +27,7 @@ export function ParcelPickupQueuePage() {
   return (
     <ListPage
       title="Pickup Queue"
-      description="Search awaiting-pickup parcels at the gate and issue a queue number for service."
+      description="Find parcels received at this branch and issue a queue number for office pickup."
       aboveTable={
         !isPickupQueueEnabled ? (
           <div className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
@@ -52,7 +52,7 @@ export function ParcelPickupQueuePage() {
         loading={list.isSearching}
         emptyTitle={
           list.hasSearched
-            ? 'No awaiting-pickup parcel matches this search'
+            ? 'No parcel ready for office pickup matches this search'
             : 'Search for a parcel first. This page does not preload waiting parcels.'
         }
         toolbar={

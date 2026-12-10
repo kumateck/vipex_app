@@ -223,27 +223,32 @@ an editable completion form.
 
 The Call Center Follow-up screen has two permission-aware queues:
 
-- **Assigned calls** is available with `CanReadCallCenterParcelStatus`. It uses `GET /shipments/parcels/call-center/assigned`, which restricts results to the authenticated user's company, destination branch, and user ID. Assigned parcels remain visible while uncalled, even after a provisional pickup or home-delivery choice; completed deliveries are excluded.
+- **Assigned calls** is available with `CanReadCallCenterParcelStatus`. It uses `GET /shipments/parcels/call-center/assigned`, scoped by company, destination branch, the caller’s assigned location when applicable, and caller ID. Open calls and follow-ups remain visible until the caller records a closing outcome or the parcel is delivered. Enable **Include saved outcomes** to review closed calls. Completed deliveries are excluded.
 - **Delivery addresses** is available with `CanMarkDoorstepCalled`. It uses `GET /shipments/parcels/call-center/address-collection`, scoped by the server to the authenticated company and branch and to Home Delivery Requested parcels.
 
 When both permissions are present, mobile shows a native queue switch and defaults to Assigned calls. Users with only one permission see only the permitted workflow. Both queues support search by booking, tracking, receiver, or telephone data.
 
-An assigned parcel card shows booking and received time, parcel and receiver details, route, receiver amount, contact state, and underlying parcel status. The Call Outcome sheet can open the device telephone application and records one of:
+An assigned parcel card shows the latest call result and customer response when recorded. **Call
+receiver** and **Call sender** open the phone app. Return to the parcel and tap **Called** to
+record one of these results:
 
-- Customer will get back → Awaiting Pickup (the call is recorded separately)
-- Customer will come → Awaiting Pickup
-- Customer wants delivery → Home Delivery Requested
-
-Assignment can set Awaiting Pickup before a call. **Mark as called** records contact without
-changing that status. **Change outcome and record call** can switch between pickup and home
-delivery while the parcel has not advanced to address collection or dispatch. Both actions remove
-the parcel from Assigned calls; merely opening the telephone application does not mark it called.
-
-Awaiting Pickup optionally supports a second receiver, subject to server customer-create permission and validation. The form requires a name and a ten-digit telephone number. An exact match to an active customer phone in the company links that existing customer; otherwise the server creates one. SMS is selected by default; email is optional. Parcel status is saved before notification dispatch. If notification dispatch fails, mobile reports partial success, closes the completed outcome, and refreshes the assigned queue rather than inviting a duplicate status mutation.
-
-- In Delivery addresses, users who also have `CanReadCallCenterParcelStatus` can record the call through `/deliveries/dd/:parcelId/call`.
-- Users with `CanMarkDoorstepCalled` can save a confirmed address and delivery fee through `/deliveries/dd/:parcelId/address-collected`.
-- A user with only one permission receives only that capability; opening the telephone application itself does not grant the server mutation.
+- **Missed** or **Unavailable** requires **Send arrival SMS and keep for follow-up** or
+  **Keep for follow-up**. Both preserve the parcel’s status and leave the call open. The
+  card’s **Send arrival SMS** action sends later or retries the saved attempt.
+- **Picked up** requires a response note and a preference. **Office pickup** sets Awaiting
+  Pickup and can add a second receiver with a name and ten-digit telephone. **Home delivery**
+  sets Home Delivery Requested. Both close the call. **Keep for follow-up** leaves the
+  parcel and call open. **Send SMS (optional)** starts off for picked-up calls.
+  After address collection or dispatch, staff can keep following up
+  or close an answered call without changing the delivery status.
+- SMS dispatch failures are shown after saving and the call stays in Assigned calls. A
+  later SMS send uses the saved attempt and does not record another call.
+- For **Bulk call outcome**, select parcels with the same result and next action and confirm
+  that every selected customer was called. The same note applies to all selected parcels. When
+  SMS is selected, the dialog shows how many messages may be sent before saving.
+- In **Delivery addresses**, calling opens the dialer. Staff with `CanMarkDoorstepCalled`
+  save a confirmed address and delivery fee through `/deliveries/dd/:parcelId/address-collected`.
+  The retired doorstep mark-called endpoint returns 410 for authorized old clients.
 
 Address validation requires at least three characters. Delivery fees must be numeric and non-negative. A successful save moves the parcel to Address Collected according to the server delivery service.
 

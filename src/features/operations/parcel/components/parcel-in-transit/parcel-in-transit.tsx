@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { ListPage } from '@/shared/layout';
+import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { ParcelReceiptActions } from '../parcel-receipt-actions';
 import { PaymentStatusLegend } from '../parcel-processed-consignment/payment-status-legend';
 import { ConfirmMarkArrivedDialog } from './confirm-mark-arrived-dialog';
@@ -96,7 +97,13 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
         ) : null
       }
     >
-      <ParcelInTransitTable workflow={workflow} />
+      {view === 'incoming' ? (
+        <ParcelPaymentTabs senderPaid={workflow.senderPaid} onChange={workflow.changePaymentTab}>
+          <ParcelInTransitTable workflow={workflow} />
+        </ParcelPaymentTabs>
+      ) : (
+        <ParcelInTransitTable workflow={workflow} />
+      )}
 
       <ParcelDetailsDialog parcelId={selectedParcelId} onClose={() => setSelectedParcelId(null)} />
 

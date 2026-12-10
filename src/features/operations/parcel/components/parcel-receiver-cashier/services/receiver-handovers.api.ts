@@ -47,7 +47,12 @@ const receiverHandoversApi = api.injectEndpoints({
       ],
     }),
     confirmReceiverHandover: builder.mutation<
-      { id: string; alreadyConfirmed: boolean; delegatedReceiverPayment?: boolean },
+      {
+        id: string;
+        alreadyConfirmed: boolean;
+        delegatedReceiverPayment?: boolean;
+        skipPaymentReceipt?: boolean;
+      },
       HandoverKey
     >({
       query: ({ parcelId, ...body }) => ({

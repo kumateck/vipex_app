@@ -22,7 +22,23 @@ preserve the chosen branch without repeating `switchBranch`.
 Internal parcel responses expose handover note indicators. The scoped
 `GET/PATCH /v1/shipments/parcels/:id/handover-note` endpoints return or update the note itself.
 `GET /v1/shipments/parcels/receiver-cashier-queue` lists parcels requiring collection at the
-authenticated cashier's branch, with optional search and pagination.
+authenticated cashier's branch, with optional search and pagination. Credit principal is excluded
+from the collection balance. A separate outstanding storage fee can still place a credit parcel
+in this queue.
+
+Office collection accepts `ARRIVED_AT_DESTINATION`, `CUSTOMER_CONTACTED`, and `AWAITING_PICKUP`.
+The Receiver Cashier queue and the shared parcel-list queries with `statuses=3,4,5` use those
+statuses. `cashierCollectionRequired` separates parcels with balances from settled parcels and
+excludes confirmed or pending-signature handovers. OTP, queue tickets, office confirmation,
+receiver payment and batch handover use the same pickup statuses. Preparing a cashier signature
+request sets `AWAITING_PICKUP` and saves the prior status for reversal. It leaves call history as
+recorded. Ineligible or stale handovers return 409. At final confirmation, the usual branch, OTP,
+balance and signature rules apply.
+
+The parcel list, Shelf Picker and Parcel Assignment accept `senderPaid=true` for parcels with
+no receiver principal due, including credit, and `senderPaid=false` for positive receiver balances,
+including partial payments. The filter applies before pagination and counting.
+[Identity and operations](api/IDENTITY_AND_OPERATIONS.md).
 See [Parcel handover notes](PARCEL_HANDOVER_NOTES.md#api-and-rollout).
 
 The company-wide booking-code correction API under `/v1/shipments/parcels/customer-corrections`
@@ -278,6 +294,29 @@ state for parcels created on that Ghana calendar date. Head office may add `bran
 are scoped to their own branch. It requires `CanViewReportParcelsDailyAudit`. See
 [Reporting](api/REPORTING.md) for response and failure behavior.
 
+`GET /v1/reports/audit/{user,module,entity,suspicious,deleted,roles}` returns
+company-scoped audit events with server-side filters and pagination. Each endpoint
+requires `CanListAuditLogs` and its report-specific grant. See the
+[audit report API contract](api/REPORTING.md#audit-trail-reports).
+
+`GET /v1/reports/audit/evidence/*` provides trial balance, journal lines, cash
+confirmations, bank settlements, and parcel payments with date and branch scope,
+control totals, and CSV sampling. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
+
+`GET /v1/reports/audit/operations/*` provides parcel lifecycle, consignment
+receiving, internal transfer acknowledgement, discrepancy, and reconciliation
+case registers with filterable JSON control totals and CSV downloads.
+See [Operational audit reports](api/REPORTING.md#operational-audit-reports).
+
+`GET /v1/reports/customer-performance` ranks customers by collected parcel payments for inclusive
+Ghana payment dates and supports sender, receiver, and payment-branch filters. It and its
+`/branches` endpoint require `CanViewReportCustomersTop`. See [Top Customers](api/REPORTING.md#top-customers).
+
+Customer Insights also provides `GET /v1/reports/inactive-customers` with a branch and inactivity
+window filter, plus `GET /v1/reports/customer-overdue` with aging and customer filters. See
+[Inactive Customers](api/REPORTING.md#inactive-customers) and
+[Customer Overdue Balances](api/REPORTING.md#customer-overdue-balances).
+
 `POST /v1/self-service/drafts/:id/complete` accepts optional boolean `callSender`. The completed
 parcel uses that explicit officer choice; if omitted, it keeps the stored draft value. The
 existing completion permission, branch ownership, state, and charge validation still apply. Web
@@ -395,15 +434,16 @@ client differences and QA scenarios.
 
 Shelf picker operations are available under `/v1/shipments/parcels`:
 
-- `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns the paginated Awaiting
-  Pickup list for the authenticated company and destination branch. The response includes
+- `GET /shelf-picker` requires `CanReadShelfPickerUpdate` and returns paginated office pickup
+  parcels for the authenticated company and destination branch. Eligible statuses are Arrived at
+  Destination, Customer Contacted, and Awaiting Pickup, regardless of call history. The response includes
   `usePickupQueue` and each row’s `pickupQueueNumber` and `pickupQueueCode` from today’s active ticket, or `null`.
   With queues enabled and no search term, the list includes only parcels with active tickets.
   Searches can also find parcels without one. An unavailable branch returns an empty list
   with `usePickupQueue: false`.
 - `GET /shelf-picker-reassignments` requires `CanUpdateParcelShelfPicker`; accepts `search`,
   `page`, and `pageSize` (1–100). Returns the standard paginated parcel response, limited to
-  assigned, undeleted Awaiting Pickup parcels at the actor's company and destination branch.
+  assigned, undeleted office pickup parcels at the actor's company and destination branch.
   `pickerStaffId`/`pickerStaffName` resolve the parcel's picker or latest active ticket picker.
   Historical tickets do not duplicate rows or supply an assignment by themselves.
 - `GET /shelf-picker-staff` accepts `CanReadShelfPickerUpdate` or `CanUpdateParcelShelfPicker`.
@@ -416,7 +456,7 @@ Shelf picker operations are available under `/v1/shipments/parcels`:
 
 Missing authentication/permission returns 401/403. Wrong company/branch, unknown or deleted
 parcels return 404; inactive, foreign-branch or wrong-location staff returns 400. A parcel that
-is no longer awaiting pickup or is already confirmed, an inconsistent ticket scope, or a changed
+is ineligible for office pickup or is already confirmed, an inconsistent ticket scope, or a changed
 expected picker returns 409 with no changes. Parcel, active tickets and audit are committed
 atomically under locks; an audit/database failure rolls back all changes. Ended tickets, queue
 codes/numbers, payments and delivery status are unchanged. Repeating the current assignment
@@ -439,8 +479,8 @@ payment. Executed and rejected cases do not block delivery.
 branch. Success returns the parcel ID and `RETURN_TO_SOURCE` status. It returns 404
 when the parcel is outside that branch, 409 when the parcel is not eligible or has an
 open reconciliation case, and 400 for an invalid reason. Delivery attempts after return
-receive HTTP 409. Web and desktop expose the action in All Parcels Super Search;
-mobile does not expose it.
+receive HTTP 409. Web and desktop expose the action in All Parcels Super Search. Mobile exposes
+the action in parcel details from Super Search.
 
 The legacy `GET /v1/shipments/parcels/return-to-source` list remains available to clients
 with `CanReadParcels`. It searches original source-branch parcels in `RETURN_TO_SOURCE`
@@ -452,8 +492,13 @@ searches by return tag, booking, tracking, sender name or telephone. Every view 
 company and original source branch from the session. See the
 [route grants](ROUTE_PERMISSION_MATRIX.md#sender-return-workflow).
 
-`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and records source
-arrival. A repeated receipt returns `alreadyReceived: true`. The wrong tag returns 400.
+`POST /v1/shipments/parcels/:id/receive-at-source` takes `returnTag` and optional integer
+`additionalReturnChargePsw` (pesewas). A positive amount requires `CanUpdateParcels` in addition
+to the receiving grants, or the request returns 403. An omitted or zero amount preserves the
+saved fee. A positive amount adds to the existing fee in the same transaction as source arrival.
+An incorrect tag, a positive amount for an exempt parcel, or a resulting fee above 9,999,999,999
+pesewas returns 400. A repeated receipt returns `alreadyReceived: true` without changing the fee.
+The return list includes `isReturnChargeExempt` for the source-arrival form.
 
 `POST /v1/shipments/parcels/:id/deliver-to-sender` takes `senderId`, `signatureImage`,
 `senderIdentityVerified: true`, `view` (`pickup` or `cashier`), `principalPsw` and
@@ -542,43 +587,69 @@ officers 400, missing queue context 403, and invalid request schemas 422. See
 [Parcel Operations](PARCEL_OPERATIONS.md#parcel-assignment-and-call-outcome-location-scope) for
 client behavior and QA scenarios.
 
-Call-center clients should use `POST /v1/shipments/parcels/:id/call-center/contact` to record
-a call outcome. For older clients, `PATCH /v1/shipments/parcels/:id` with exactly `status` 5 or
-7 and `secondReceiverId` is handled as the equivalent call outcome. It requires call-center
-permission and an assignment to the caller at the destination branch and assigned location,
-when present. Single/bulk call outcomes and main-receiver changes enforce the same scope.
-The call time is saved,
-the action is audited, and the parcel leaves the active calling queue. Other PATCH payloads
-remain ordinary parcel updates.
+### Call-center contact and notifications
 
-`POST /v1/notification-hub/events/parcel-status-call` returns
-`{ parcelId, trackingCode, sentCount, failedCount, failures }`, where each failure is
-`{ channel: 'sms' | 'email', recipientType: 'receiver' | 'second_receiver', message }`.
-The additive failure details contain bounded, redacted provider diagnostics; successful sends
-return an empty array. Provider rejection remains a notification result, separate from saving
-the call outcome. mNotify HTTP 5xx errors report unconfirmed delivery acceptance and must not
-trigger automatic resends. Existing permissions/module gates and missing-contact skip behavior
-are unchanged. See [Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
+`POST /v1/shipments/parcels/:id/call-center/contact` requires `callResult`
+(`missed`, `unavailable`, or `picked`) and an applicable next action. Unanswered calls
+require `arrivalAction: 'send_sms' | 'follow_up'`. Picked-up calls require a trimmed
+1–1,000 character `responseNote` and `outcome: 'pickup' | 'delivery' | 'follow_up'`.
+After address collection or dispatch, an answered call must choose `follow_up` or
+`keep_current`. Unanswered calls at those stages accept only the `follow_up` action.
+`secondReceiverId` is accepted with pickup. Pass `expectedAttemptId` when the parcel
+has an open attempt. The main-receiver change endpoint also requires a picked-up call
+with a response and preference.
 
-`POST /v1/notification-hub/events/parcel-status-call/resend` accepts
-`{ parcelId, expectedOutcome: 'pickup' | 'delivery' | 'follow_up', sendSms, sendEmail,
-includeSecondReceiver? }` and returns the same notification result. `sendSms` and `sendEmail`
-are required booleans; at least one must be true. Company, destination branch, and caller
-assignment are checked from the authenticated session. A completed call and a matching current
-saved outcome are required. The handler does not repeat contact recording or mutate the parcel.
-Missing scope/no channels returns 400, missing authentication 401, missing permission/module 403,
-missing/deleted/out-of-scope/reassigned parcel 404, changed/uncalled/progressed outcome 409, and
-malformed input 422. Provider failures return notification failed counts/details without automatic
-retry. The existing call-center notification permissions/module gate apply. Each explicit resend
-creates new dispatch records and marks its notification audit metadata `isResend: true`.
+The result contains `{ id, status, calledAt, attempt, notification }`.
+`attempt` has `id`, `result`, `note`, `outcome`, `arrivalAction`, channel choices, `attemptedAt`, and `actorUserId`.
+Unanswered attempts and answered follow-ups retain the parcel status and return a null
+`calledAt`. Pickup or delivery closes the call and changes status. `keep_current`
+closes an answered call without changing the progressed delivery status.
 
-The web bulk outcome form saves through `POST /v1/shipments/parcels/bulk-call-outcome` first.
-Its **Send SMS** checkbox defaults on; when checked, it then uses the existing
-`POST /v1/notification-hub/events/parcel-status-call` for each server-confirmed parcel ID, with
-SMS enabled, email disabled, and second receivers excluded. No bulk endpoint body/schema changes
-are required. The UI reports SMS sent/failed/skipped counts independently of the saved outcome;
-failed/unknown sends do not resubmit the status update or retry SMS automatically. See
-[parcel operations](PARCEL_OPERATIONS.md#failure-and-recovery) for workflow and QA cases.
+`GET /v1/shipments/parcels/call-center/assigned` includes `callCenterAttempt` and supports
+`includeSavedOutcomes=true`, `paymentType`, and an optional numeric `status` in addition to search
+and pagination. `status` narrows the queue to one callable parcel status before pagination.
+Unsupported numeric statuses return 400 and malformed values return 422.
+Reading and recording require `CanReadCallCenterParcelStatus` and the assigned caller’s
+company, destination branch, and location when assigned. Invalid input returns 400 or 422.
+Missing or out-of-scope parcels return 404. A stale attempt, closed call, or pending receiver
+handover returns 409. Assigned call lists exclude parcels with a pending receiver handover.
+The former doorstep mark-called action returns 410 after authorization.
+The exact older status-plus-second-receiver PATCH returns 410 for authorized parcel editors.
+
+`GET /v1/shipments/parcels/call-center/address-collection` lists the pending queue by default.
+Web and desktop use `view=collected` to list saved addresses newest-first and `collectedDate=YYYY-MM-DD`
+to filter to an Accra calendar day before pagination. Search can be combined with either view.
+The server requires `CanMarkDoorstepCalled` and scopes results to the authenticated company and
+destination branch. See [Shipments API](api/IDENTITY_AND_OPERATIONS.md#shipments).
+Call-center permission alone does not authorize a generic parcel PATCH.
+
+After saving, the server dispatches SMS for `arrivalAction: 'send_sms'` or a picked-up
+call with `sendSms: true`. Picked-up calls can independently opt into `sendEmail: true`.
+Both channels default off. `notification` contains sent and failed counts with bounded
+details, or null if staff did not select a channel. Send failures leave the outcome saved.
+The call audit records the notification choices. Dispatch metadata references the attempt ID.
+
+`POST /v1/shipments/parcels/bulk-call-outcome` accepts the same result, note, action, and
+channel choices plus `confirmedSimilar: true` and 1–100 unique `parcels` with `parcelId`
+and each parcel’s `expectedAttemptId` when applicable. All selected parcels must be at
+the same routing stage. One transaction saves all calls or none and ends any open pickup tickets
+for parcels moved from office pickup to home delivery. No SMS is sent if the
+batch fails. After success, selected messages go to the main receiver of each parcel.
+The response includes `updatedCount` and `notifications` with sent, failed, and skipped counts.
+
+The former standalone `POST /v1/notification-hub/events/parcel-status-call` returns
+410 after authorization. To send an arrival SMS later, use `POST /v1/notification-hub/events/parcel-status-call/resend` with
+`expectedOutcome: 'arrival'`, the current unanswered `expectedAttemptId`, `sendSms: true`,
+and `sendEmail: false`. This sends to the main receiver without recording another attempt.
+The resend route also supports saved answered outcomes and older completed calls. New attempt
+records require a matching ID when resending. The server checks the
+authenticated company, destination branch, location when assigned, and current caller.
+
+Notification Hub access requires the enabled module and either
+`CanSendCallCenterNotifications` or `CanReadCallCenterParcelStatus`. Notification responses
+return `{ parcelId, trackingCode, sentCount, failedCount, failures }`. Each failure includes a
+channel, recipient type, and bounded diagnostic. See
+[Notification Hub](NOTIFICATION_HUB_MODULE.md#call-center-integration).
 
 `GET /v1/shipments/parcels/financial-repair/preview?search=<booking-or-tracking-code>` and
 `POST /v1/shipments/parcels/financial-repair/execute` require

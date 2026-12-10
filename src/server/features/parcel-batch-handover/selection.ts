@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { branches, customers, parcels, ParcelStatus, users, UserStatus } from '@/db/schemas';
+import { branches, customers, parcels, users, UserStatus } from '@/db/schemas';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import {
   MAX_BATCH_PARCELS,
   normalizeBatchTelephone,
@@ -46,7 +47,7 @@ export function availableParcelScope(actor: BatchActor) {
   return and(
     eq(parcels.companyId, actor.companyId),
     eq(parcels.destinationId, actor.branchId),
-    eq(parcels.status, ParcelStatus.AWAITING_PICKUP),
+    inArray(parcels.status, OFFICE_PICKUP_STATUSES),
     isNull(parcels.confirmedAt),
     isNull(parcels.pendingReceiverHandover),
     eq(parcels.isDeleted, false),

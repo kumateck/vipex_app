@@ -1,5 +1,1 @@
-import { ReportsPage } from '@/features/reporting';
-
-export default function ReportsRoutePage() {
-  return <ReportsPage initialReport="customers-inactive" standalone />;
-}
+export { InactiveCustomersPage as default } from '@/features/reporting/customer-performance';

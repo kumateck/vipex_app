@@ -12,6 +12,7 @@ import { getParcelRepo } from '../shipments/parcels.repository';
 import { assertParcelFullyPaid } from '../shipments/parcel-payment-settlement';
 import { getDeliveryByParcelRepo, updateDeliveryRepo } from './repository';
 import { toPesewas } from '@/server/utils/gh-money';
+import { assertCreditPrincipalNotCollected } from '../payments/utils';
 import { postCustomerCreditChargeSvc } from '../customers/service';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../shipments/parcel-delivery-reconciliation-guard';
 
@@ -31,6 +32,7 @@ export async function doorToDoorCompleteSvc(input: {
     await assertNoOpenParcelReconciliationCaseForDelivery(input.parcelId, tx);
 
     if (input.principalAmountCedis && Number(input.principalAmountCedis) > 0) {
+      assertCreditPrincipalNotCollected(parcel.method, PaymentComponent.PRINCIPAL);
       if (input.method === PaymentMethod.CREDIT) {
         await postCustomerCreditChargeSvc({
           customerId: parcel.receiverId,

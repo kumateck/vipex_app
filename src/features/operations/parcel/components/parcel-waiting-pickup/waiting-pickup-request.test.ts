@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { ParcelStatus } from '@/db/schemas/enums';
-import { buildWaitingPickupRequest, waitingPickupPaymentFilter } from './use-waiting-pickup-list';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
+import { buildWaitingPickupRequest } from './use-waiting-pickup-list';
 
 const base = {
   companyId: 'co_1',
@@ -22,8 +22,9 @@ describe('waiting pickup request', () => {
       filters: {
         companyId: 'co_1',
         destinationId: 'br_1',
-        status: ParcelStatus.AWAITING_PICKUP,
-        senderPaid: true,
+        statuses: OFFICE_PICKUP_STATUSES,
+        pickupQueueTodayOnly: true,
+        cashierCollectionRequired: false,
         hasPickupQueue: true,
       },
     });
@@ -45,19 +46,19 @@ describe('waiting pickup request', () => {
     expect(request.filters?.hasPickupQueue).toBeUndefined();
   });
 
-  it('lists sender-paid parcels without a search, and cashier-cleared parcels when searching', () => {
-    expect(waitingPickupPaymentFilter('')).toEqual({ senderPaid: true });
-    expect(waitingPickupPaymentFilter('  ')).toEqual({ senderPaid: true });
-    expect(waitingPickupPaymentFilter('VX-1')).toEqual({ cashierCollectionRequired: false });
+  it('lists and searches only parcels with nothing left to collect at the cashier', () => {
     const listing = buildWaitingPickupRequest({ ...base, page: 1 }).filters;
-    expect(listing).toMatchObject({ senderPaid: true });
-    expect(listing).not.toHaveProperty('cashierCollectionRequired');
+    expect(listing).toMatchObject({ cashierCollectionRequired: false });
+    expect(listing).not.toHaveProperty('senderPaid');
     const searching = buildWaitingPickupRequest({
       ...base,
       isPickupQueueEnabled: false,
       search: '0240000000',
     }).filters;
-    expect(searching).toMatchObject({ cashierCollectionRequired: false });
-    expect(searching).not.toHaveProperty('senderPaid');
+    expect(searching).toMatchObject({
+      statuses: OFFICE_PICKUP_STATUSES,
+      pickupQueueTodayOnly: true,
+      cashierCollectionRequired: false,
+    });
   });
 });

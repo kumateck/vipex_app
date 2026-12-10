@@ -4,7 +4,7 @@ import { BadRequest, Conflict } from '@/server/utils/http-error';
 export function assertCreditPrincipalNotCollected(parcelMethod: number, component: number) {
   if (parcelMethod === PaymentMethod.CREDIT && component === PaymentComponent.PRINCIPAL) {
     throw Conflict(
-      'This parcel is on customer credit. Record credit repayments through the customer credit account; printing must not collect another parcel payment.',
+      'This parcel is on customer credit. Record repayments through the customer credit account.',
     );
   }
 }

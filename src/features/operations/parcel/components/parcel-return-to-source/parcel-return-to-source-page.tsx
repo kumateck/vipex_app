@@ -73,6 +73,7 @@ export function ParcelReturnToSourcePage() {
         key={view}
         view={view}
         allowAction={Boolean(canReceive)}
+        canAddReturnCharge={Boolean(permissions?.includes(PermissionKeys.CanUpdateParcels))}
         rowActions={rowActions}
       />
       <ParcelSuperSearchDetailsDialog

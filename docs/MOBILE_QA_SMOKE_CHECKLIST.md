@@ -430,12 +430,20 @@ Needs `apps/mobile/android/app/google-services.json` in the build (the APK workf
    - Confirm Assigned calls contains only the signed-in user's Arrived, Contacted, and Returned to Office assignments for the current branch.
    - Search by booking, tracking, receiver, and telephone; confirm an unassigned parcel cannot be found.
    - Open the device telephone app from an assigned parcel; verify a missing telephone disables the action.
-   - Save Customer will get back and confirm the parcel is Awaiting Pickup and searchable in the pickup and shelf picker queues; the call is recorded separately.
-   - Save Customer will come and confirm the parcel moves to Awaiting Pickup and leaves the assigned queue.
-   - Enable a second receiver, reject missing/short values, and save a valid ten-digit telephone when customer-create permission is present.
-   - Save Customer wants delivery and confirm it enters Delivery addresses when that queue is permitted.
-   - Test SMS/email combinations, no notification, successful notification, and notification failure after a successful outcome save.
-   - Switch to Delivery addresses, record a permitted call, validate address and fee, and save collection.
+   - Save a missed call with Send arrival SMS and keep for follow-up. Save an unavailable call
+     with Keep for follow-up. Confirm both require a next action and remain visible after reload.
+   - Call from Delivery addresses and return from the dialer. Confirm no call result was recorded.
+   - Try Picked up with a blank response or missing preference. Enter a note, choose Keep for
+     follow-up, and verify both the note and open call are visible.
+   - Choose Office pickup and verify Awaiting Pickup. Choose Home delivery on another parcel
+     and verify it enters Delivery addresses. Check both completed calls in Include saved outcomes.
+   - Verify SMS defaults off for Picked up. Opt in and check that the dispatch links to that attempt.
+   - Select several eligible parcels, confirm their matching outcome, and verify the maximum
+     SMS count is shown when enabled. Verify a stale parcel prevents the entire batch from saving.
+   - Enable a second receiver for pickup and verify validation for a missing or short telephone.
+   - Verify arrival SMS acceptance, provider failure, and a missing receiver number. Use Send
+     arrival SMS to retry and confirm it creates no additional call attempt.
+   - Switch to Delivery addresses, validate address and fee, and save collection.
 7. Receiving discrepancies:
    - Select expected parcel or enter unmatched identifiers.
    - Require notes and photo; test denied camera and failed photo upload after successful create.

@@ -37,8 +37,6 @@ export type CatalogReportKey =
   | 'inventory-adjustments'
   | 'inventory-transfers'
   | 'customers-master-list'
-  | 'customers-inactive'
-  | 'customers-top'
   | 'customers-transactions'
   | 'customers-payments'
   | 'cashier-open-shifts'

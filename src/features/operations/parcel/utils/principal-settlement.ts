@@ -1,4 +1,4 @@
-import { PaymentComponent } from '@/db/schemas/enums';
+import { PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 type PrincipalPayment = {
   component: number;
@@ -9,7 +9,9 @@ type PrincipalPayment = {
 export function getOutstandingPrincipalPsw(
   chargePsw: number | null | undefined,
   payments: PrincipalPayment[],
+  method?: number,
 ) {
+  if (method === PaymentMethod.CREDIT) return 0;
   const paidPrincipalPsw = payments.reduce((sum, payment) => {
     if (payment.component !== PaymentComponent.PRINCIPAL || payment.voidedAt) return sum;
     return sum + Number(payment.grossAmountPsw ?? 0);

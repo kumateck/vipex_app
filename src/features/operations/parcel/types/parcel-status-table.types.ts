@@ -1,5 +1,5 @@
 import type { ParcelSearchRow } from '../api/parcel.api';
-import type { PaginationMeta } from '@/server/types/pagination.types';
+import type { PaginationMeta, PaginationRequestDto } from '@/server/types/pagination.types';
 import type { PaymentType } from '../components/parcel-status/payment-type-filter';
 
 export type ParcelStatusTableProps = {
@@ -14,14 +14,15 @@ export type ParcelStatusTableProps = {
   includeSavedOutcomes: boolean;
   onIncludeSavedOutcomesChange: (value: boolean) => void;
   onResendNotification: (parcel: ParcelSearchRow) => void;
+  selectedIds: ReadonlySet<string>;
+  selectedRows: ParcelSearchRow[];
+  eligibleCount: number;
+  onToggleSelection: (id: string, checked: boolean) => void;
+  onTogglePage: (checked: boolean) => void;
+  onOpenBulk: () => void;
   onCallOutcome: (parcel: ParcelSearchRow) => void;
-  onReturnToPickup: (parcel: ParcelSearchRow) => Promise<void>;
-  onMarkCalled: (parcel: ParcelSearchRow) => Promise<void>;
-  selectedParcelIds: Set<string>;
-  onToggleParcel: (parcelId: string, checked: boolean) => void;
-  onSelectAll: (checked: boolean) => void;
-  onBatchCallOutcome: () => void;
-  meta?: PaginationMeta;
+  meta: PaginationMeta;
+  onRequestChange: (request: PaginationRequestDto) => void;
   page: number;
   pageSize: number;
   onPageChange: (page: number) => void;
@@ -30,5 +31,7 @@ export type ParcelStatusTableProps = {
   error: string | null;
   onRetry: () => void;
   paymentType: PaymentType;
+  parcelStatus?: number;
+  onParcelStatusChange: (value: number | undefined) => void;
   onPaymentTypeChange: (value: PaymentType) => void;
 };

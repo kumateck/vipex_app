@@ -61,6 +61,7 @@ const IMPLEMENTED_STANDALONE_REPORT_URLS = new Set<string>([
   '/reports/consignments/summary',
   '/reports/customers/inactive',
   '/reports/customers/master-list',
+  '/reports/customers/overdue',
   '/reports/customers/payments',
   '/reports/customers/top',
   '/reports/customers/transactions',

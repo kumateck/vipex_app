@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ParcelStatus } from '@/db/schemas/enums';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import type { ParcelReceiverQuery } from '../types';
 import { getQueueFilterBySearch } from '../components/parcel-receiver-cashier/receiver-cashier-utils';
 
@@ -19,13 +20,15 @@ export function useReceiverCashierTable({
     (search?: string) => ({
       companyId,
       destinationId: branchId,
-      status,
+      ...(isDelivered
+        ? { status: ParcelStatus.DELIVERED_BY_OFFICE }
+        : { statuses: OFFICE_PICKUP_STATUSES, pickupQueueTodayOnly: true }),
       cashierCollectionRequired: isDelivered ? undefined : true,
       hasPickupQueue: isDelivered
         ? undefined
         : getQueueFilterBySearch(isPickupQueueEnabled, search),
     }),
-    [companyId, branchId, status, isDelivered, isPickupQueueEnabled],
+    [companyId, branchId, isDelivered, isPickupQueueEnabled],
   );
   const sort = useCallback(
     () =>

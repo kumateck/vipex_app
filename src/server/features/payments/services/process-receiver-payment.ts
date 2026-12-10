@@ -1,6 +1,7 @@
 import { BadRequest, Conflict, Forbidden } from '../../../utils/http-error';
 import { parcels, pickupQueues, branches } from '@/db/schemas';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { ParcelStatus, PaymentMethod } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { and, eq, isNull } from 'drizzle-orm';
 import { updateParcelRepo } from '../../shipments/parcels.repository';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '../../shipments/parcel-delivery-reconciliation-guard';
@@ -41,6 +42,7 @@ export async function processReceiverPayment(
   const [beforeDelivery] = await tx
     .select({
       status: parcels.status,
+      method: parcels.method,
       pickupLocationId: parcels.pickupLocationId,
       isDeleted: parcels.isDeleted,
       receiverId: parcels.receiverId,
@@ -71,7 +73,7 @@ export async function processReceiverPayment(
   if (beforeDelivery.pending) {
     throw Conflict('Handover is already prepared. Open the parcel in Receiver signatures.');
   }
-  if (beforeDelivery.status !== ParcelStatus.AWAITING_PICKUP || beforeDelivery.confirmedAt) {
+  if (!isOfficePickupStatus(beforeDelivery.status) || beforeDelivery.confirmedAt) {
     throw Conflict('Parcel is no longer awaiting pickup');
   }
   const [destinationBranch] = await tx
@@ -120,7 +122,8 @@ export async function processReceiverPayment(
   if (
     needsSignature &&
     (!input.handoverTarget ||
-      !(Number(input.amountCedis) > 0 || Number(input.storageAmountCedis) > 0))
+      (beforeDelivery.method !== PaymentMethod.CREDIT &&
+        !(Number(input.amountCedis) > 0 || Number(input.storageAmountCedis) > 0)))
   ) {
     throw BadRequest(
       'Select the collector and enter the receiver payment before requesting a signature',
@@ -256,6 +259,7 @@ export async function processReceiverPayment(
     pending
       ? {
           ...handoverFields,
+          status: ParcelStatus.AWAITING_PICKUP,
           pendingReceiverHandover: pending,
         }
       : {

@@ -70,6 +70,7 @@ Financial, operational, people, customer, parcel, inventory, and audit report ro
 | `/reports/customers/payments`          | `CanViewReportCustomersPayments`         |
 | `/reports/customers/credit-summary`    | `CanViewReportCustomersCreditSummary`    |
 | `/reports/customers/aging`             | `CanViewReportCustomersAging`            |
+| `/reports/customers/overdue`           | `CanViewReportCustomersAging`            |
 | `/reports/customers/top`               | `CanViewReportCustomersTop`              |
 | `/reports/customers/inactive`          | `CanViewReportCustomersInactive`         |
 | `/reports/parcels/bookings`            | `CanViewReportParcelsBookings`           |
@@ -109,6 +110,52 @@ Financial, operational, people, customer, parcel, inventory, and audit report ro
 | `/reports/audit/suspicious`            | `CanViewReportAuditSuspicious`           |
 | `/reports/audit/deleted`               | `CanViewReportAuditDeleted`              |
 | `/reports/audit/roles`                 | `CanViewReportAuditRoles`                |
+
+## Audit trail report APIs
+
+Each `GET /v1/reports/audit/{user,module,entity,suspicious,deleted,roles}` route
+requires `CanListAuditLogs` and the matching report permission in the table.
+Results are scoped to the authenticated company across its branches. Requests
+without an authenticated company context return 403.
+
+## External audit evidence APIs
+
+| API under `/v1/reports/audit/evidence`     | Required permission           | Company module |
+| ------------------------------------------ | ----------------------------- | -------------- |
+| `GET /trial-balance`, `GET /journal-lines` | `CanViewAuditLedgerEvidence`  | Accounting     |
+| `GET /cash-confirmations`                  | `CanViewAuditCashEvidence`    | Accounting     |
+| `GET /bank-settlements`                    | `CanViewAuditBankEvidence`    | Reconciliation |
+| `GET /parcel-payments`                     | `CanViewAuditPaymentEvidence` |                |
+
+The grants apply to JSON and CSV. Head-office users can read across their company
+or choose a company branch. Other users are limited to their authenticated branch.
+See [External audit evidence](../AUDIT_EVIDENCE.md).
+
+## Operational audit APIs
+
+| API under `/v1/reports/audit/operations`                                         | Required permission            |
+| -------------------------------------------------------------------------------- | ------------------------------ |
+| `GET /parcel-lifecycle`, `GET /consignment-receiving`, `GET /internal-transfers` | `CanViewAuditParcelOperations` |
+| `GET /discrepancies`, `GET /reconciliation-cases`                                | `CanViewAuditParcelExceptions` |
+
+The same grants govern JSON and CSV. Head-office users can read across their
+company or choose one company branch. Other users are restricted to their
+authenticated branch. The APIs read parcel operations without an accounting
+or financial reconciliation module dependency. See [Operational audit reports](../AUDIT_EVIDENCE.md#operational-audit-reports).
+
+## Customer Insights APIs
+
+`/reports/customers/top`, `GET /v1/reports/customer-performance`, and
+`GET /v1/reports/customer-performance/branches` require `CanViewReportCustomersTop`.
+Head office can report across its company or select one of its company branches.
+Other users are locked to their authenticated payment branch. Both APIs derive company
+and branch access from the session and require an authenticated company context.
+
+`GET /v1/reports/inactive-customers` and `GET /v1/reports/inactive-customers/branches` require
+`CanViewReportCustomersInactive` and use the same payment branch scope as Top Customers.
+`GET /v1/reports/customer-overdue` requires `CanViewReportCustomersAging` and reads the
+authenticated company's credit ledger across branches. None of these reports adds a
+module gate or a new permission grant.
 
 ## Parcel analytics
 

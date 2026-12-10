@@ -1,4 +1,5 @@
-import { ParcelStatus } from '@/db/schemas/enums';
+import { PaymentMethod } from '@/db/schemas/enums';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { db } from '@/db/config';
 import type { pickupQueues } from '@/db/schemas';
 import { Conflict, Forbidden, NotFound } from '@/server/utils/http-error';
@@ -48,7 +49,7 @@ export async function createPickupQueueSvc(input: {
   ) {
     throw Forbidden('Issue pickup queue tickets at the destination branch');
   }
-  if (parcel.status !== ParcelStatus.AWAITING_PICKUP) {
+  if (!isOfficePickupStatus(parcel.status) || parcel.confirmedAt) {
     throw Conflict('Queue tickets can only be created for parcels awaiting pickup');
   }
   if (parcel.hasPendingReceiverHandover) {
@@ -56,7 +57,10 @@ export async function createPickupQueueSvc(input: {
   }
 
   const branch = await getBranchSvc(parcel.destinationId);
-  const paymentBucket = Number(parcel.plannedToBePaidPsw ?? 0) > 0 ? 'TP' : 'SP';
+  const paymentBucket =
+    parcel.method !== PaymentMethod.CREDIT && Number(parcel.plannedToBePaidPsw ?? 0) > 0
+      ? 'TP'
+      : 'SP';
   const queueLocationId = parcel.pickupLocationId ?? null;
   const queueLocation = queueLocationId ? await getLocationSvc(queueLocationId) : null;
   if (
@@ -75,7 +79,8 @@ export async function createPickupQueueSvc(input: {
     const current = await lockPickupQueueParcelRepo(parcel.id, tx);
     if (
       !current ||
-      current.status !== ParcelStatus.AWAITING_PICKUP ||
+      !isOfficePickupStatus(current.status) ||
+      current.confirmedAt ||
       current.hasPendingReceiverHandover
     ) {
       throw Conflict('The parcel is no longer eligible for a pickup queue ticket');

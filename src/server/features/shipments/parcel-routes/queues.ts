@@ -21,6 +21,8 @@ import {
 } from '../parcel-financial-repair.service';
 import { emptyParcelList } from './helpers';
 import { hasPickupQueueLocations } from '../../pickup-queues/location-settings';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
+import { addressCollectionDayBounds } from '../parcel-list/address-collection-day';
 export const routes = new Elysia({ name: 'parcel-queues' })
   .use(authPlugin)
   .use(parcelCreditChargeRoutes)
@@ -104,6 +106,8 @@ export const routes = new Elysia({ name: 'parcel-queues' })
     '/call-center/address-collection',
     async ({ query, user }) => {
       const authUser = user as AuthUser;
+      const day = query.collectedDate ? addressCollectionDayBounds(query.collectedDate) : undefined;
+      const showCollected = query.view === 'collected' || day !== undefined;
       if (!authUser.companyId || !authUser.branchId) return emptyParcelList(query);
       return listParcelsCtrl({
         page: query.page,
@@ -112,7 +116,8 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         filters: {
           companyId: authUser.companyId,
           destinationId: authUser.branchId,
-          status: ParcelStatus.HOME_DELIVERY_REQUESTED,
+          status: showCollected ? undefined : ParcelStatus.HOME_DELIVERY_REQUESTED,
+          addressCollection: showCollected ? { day } : undefined,
         },
       });
     },
@@ -121,9 +126,11 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        view: t.Optional(t.Literal('collected')),
+        collectedDate: t.Optional(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanMarkDoorstepCalled)],
-      detail: { tags: ['Shipments'], summary: 'List parcels awaiting doorstep address collection' },
+      detail: { tags: ['Shipments'], summary: 'List pending or collected doorstep addresses' },
     },
   )
   .get(
@@ -144,8 +151,9 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         filters: {
           companyId: user.companyId,
           destinationId: user.branchId,
-          status: ParcelStatus.AWAITING_PICKUP,
+          statuses: OFFICE_PICKUP_STATUSES,
           cashierCollectionRequired: true,
+          pickupQueueTodayOnly: true,
           hasPickupQueue: search ? undefined : true,
         },
       });
@@ -184,9 +192,10 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         filters: {
           companyId: authUser.companyId,
           destinationId: authUser.branchId,
-          status: ParcelStatus.AWAITING_PICKUP,
+          statuses: OFFICE_PICKUP_STATUSES,
           pickupQueueTodayOnly: true,
           shelfPickerAssignmentOrder: true,
+          senderPaid: query.senderPaid,
           shelfPickerUserId: query.assignedToMe ? authUser.sub : null,
           hasPickupQueue: queuedOnly ? true : undefined,
         },
@@ -199,9 +208,13 @@ export const routes = new Elysia({ name: 'parcel-queues' })
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
         assignedToMe: t.Optional(t.Boolean()),
+        senderPaid: t.Optional(t.Boolean()),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadShelfPickerUpdate)],
-      detail: { tags: ['Shipments'], summary: 'List parcels for shelf picker updates' },
+      detail: {
+        tags: ['Shipments'],
+        summary: 'List office pickup parcels for shelf picker updates',
+      },
     },
   )
   .get(

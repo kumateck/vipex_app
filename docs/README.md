@@ -48,6 +48,7 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Customer wallet and credit QA](CUSTOMER_WALLET_CREDIT_QA_CHECKLIST.md)
 - [Organisation admin lists: branches, locations, warehouses, users, roles](ORGANISATION_ADMIN_LISTS.md)
 - [Reporting](REPORTING_MODULE.md)
+- [External audit evidence](AUDIT_EVIDENCE.md)
 - [Parcel analytics](PARCEL_ANALYTICS.md)
 - [Report catalog](REPORT_CATALOG.md)
 - [Notification hub](NOTIFICATION_HUB_MODULE.md)
