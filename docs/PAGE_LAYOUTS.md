@@ -25,6 +25,25 @@ Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` 
 - A failed load must be visible in the page (`PageError`, or the table's own error state). The API layer's toast alone leaves the page looking empty.
 - `PageShell` does not use `ScrollableWrapper`: the layout's `ContentScroller` scrolls the page (see [Page scrolling](NAVIGATION_SHELL.md#page-scrolling)), and the shell never grows wider than the screen, so a wide table scrolls inside its own card instead of pushing the header and actions off-screen (found while testing at phone width).
 - Status values are shown with `StatusBadge` and a label, not raw numbers.
+- Database ids (cuid, uuid) are never shown as text. Show the record's own number or name
+  (booking code, PO no., supplier, product, location); where none exists, show nothing. Ids stay
+  in links and requests only. Current state (2026-12-10): self-service queues (web and mobile) and
+  the customer's saved page, inventory tasks, approval requests, audit journal, stock count
+  sessions, expiry alerts, replenishment proposals, supplier quotes, purchase orders, goods
+  receipts, storage clearance and call device names. Error pages still show a request ID for
+  support on purpose.
+
+### Breadcrumbs
+
+Nested pages only, that is pages below a menu page (view, edit, create or a record page such
+as `/parcels/self-service/:id`), show breadcrumbs in the top bar of both layouts (classic and
+workspace). Menu pages themselves show none. The trail is built from the sidebar menu
+(`@/shared/navigation/breadcrumbs`, `buildBreadcrumbs`); each step links to its page and groups
+without a page are plain text. The last crumb names the nested page:
+"Details" for a record, "Edit", "New", or the path word (for example "Receive"). Ids are never
+shown. On phones only a back link to the parent page appears. Pages
+outside the menu show no breadcrumbs (the workspace layout keeps its group title). Pages may still
+pass `back` to `PageHeader`; both work together.
 
 ## Full-height lists
 
@@ -174,6 +193,7 @@ Web and desktop. The native mobile app is not affected.
 - `src/shared/layout/components/filter-dialog.test.tsx`: Filters button, count of filters in use, controls kept out of the page, `FilterBar` `filtersInDialog`.
 - `src/features/operations/parcel/components/parcel-payment-tabs/parcel-payment-tabs.test.tsx`: All, Paid, To Be Paid order and All selected when no payment filter is set.
 - `src/features/inventory/stock/utils/inventory-task-labels.test.ts`.
+- `src/shared/navigation/breadcrumbs/build-breadcrumbs.test.ts`: menu page, record page without the id, action words, closest menu page, paths outside the menu, the self-service completion page.
 - `src/server/features/reporting/personal-analytics/` (`scope.test.ts`: self-only scope, query ids ignored, range limits; `service.test.ts`: totals and method labels; `routes.test.ts`: 401 without a session, 403 without `CanViewPersonalAnalytics`, the service always called with the session's user and company) and `src/features/analytics/utils/personal-analytics.test.ts`.
 - `src/features/analytics/utils/analytics-dates.test.ts` (preset and custom ranges, badge label) and `analytics-data.test.ts` (parcel, shift revenue and branch profitability mapping, top-five ranking, received from the destination run).
 - `src/features/dashboard/utils/dashboard-queries.test.ts` (combined loading/error, retry of failed queries only, hidden figures, date-time range, branch ranking), `src/features/customers/customer-upsert/utils/customer-upsert-form.test.ts` (validation messages, unchanged request body, non-business never credit eligible), `src/features/auth/password-recovery/utils/password-recovery.test.ts`.
@@ -200,3 +220,5 @@ Web and desktop. The native mobile app is not affected.
 16. Personal analytics: as a cashier with `CanViewPersonalAnalytics`, book two parcels and take one cash payment today, then open `/analytics` with Today: Parcels booked shows 2, Payments taken 1, and Takings by method shows Cash. Another user's figures do not change yours. Adding `userId=` to the request in the browser's network tools returns your own figures. Without the permission the module shows "Personal figures need the personal analytics permission" and no request is sent.
 17. Full-height lists: at 1440x900 and 800x600 open In Transit (Sending Branch) with 25 or more parcels; the title and the paging footer stay visible while the rows scroll, and the column headings stay at the top of the rows. Open a dialog from a row: it is centred on the window. At phone width the whole page scrolls.
 18. Filters: on In Transit (Receiving Branch) the toolbar shows only search, Filters and Columns. Open Filters, enter a consignment number and press Enter: the dialog closes, the list reloads with that number and the button shows 1. Reopen it: the number is still there; Clear Filters empties the list filter. On Previous Consignments, Retrieve with no date shows "Select a date or date range" and keeps the dialog open.
+19. Breadcrumbs: open a self-service booking from the queue; the top bar shows Operations › Booking & Shipping › Self-Service Bookings › Details, and Self-Service Bookings returns to the queue. Open an inventory stock request, a purchase order and an edit page: each ends with Details, Edit or New, and no id appears. The queue itself shows no breadcrumbs. At phone width only "‹ Self-Service Bookings" shows on the booking page. Repeat in the workspace layout.
+20. No ids: the self-service queue (web and mobile), stock count sessions, expiry alerts, replenishment proposal lines, supplier quotes, purchase orders and goods receipts show names or numbers, or "—" when the linked record is missing; no cuid or uuid text appears.

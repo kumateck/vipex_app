@@ -36,13 +36,14 @@ function useQuoteColumns(accepting: boolean, onAccept: (id: string) => void) {
       { accessorKey: 'quoteNo', header: 'Quote no.' },
       {
         // Source group (demand, supplier): sorts by demand, as the old Demand column did.
-        accessorKey: 'demandId',
+        id: 'source',
+        accessorFn: (row) => row.demandNo ?? '',
         header: 'Source',
         cell: ({ row }) => (
           <StackedCell
             lines={[
-              { label: 'Demand', value: row.original.demandId, strong: true },
-              { label: 'Supplier', value: row.original.supplierId },
+              { label: 'Demand', value: row.original.demandNo ?? '—', strong: true },
+              { label: 'Supplier', value: row.original.supplierName ?? '—' },
             ]}
           />
         ),

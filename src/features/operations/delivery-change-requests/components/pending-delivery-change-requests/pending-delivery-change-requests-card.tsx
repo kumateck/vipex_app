@@ -10,19 +10,15 @@ type Props = {
 
 const getRowId = (request: DeliveryChangeRequest) => request.deliveryId;
 
-/** Pending rider address and fee changes, reviewed before the rider confirms handover. */
+/** Pending rider address and fee changes (a tab on the address collection page). */
 export function PendingDeliveryChangeRequestsCard({ requests, isLoading, onReview }: Props) {
   const columns = usePendingDeliveryChangeColumns(onReview);
   return (
-    <section aria-labelledby="pending-delivery-changes-title" className="space-y-3">
-      <div className="space-y-1">
-        <h2 id="pending-delivery-changes-title" className="text-base font-semibold">
-          Pending Rider Address and Fee Changes
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          Approve a request to update the active delivery before the rider confirms handover.
-        </p>
-      </div>
+    <section aria-label="Pending rider address and fee changes" className="space-y-3">
+      <p className="text-muted-foreground text-sm">
+        Riders' address and fee change requests. Approve one to update the active delivery before
+        the rider confirms handover.
+      </p>
       <ClientDataTable
         label="Pending rider address and fee changes"
         tableId="pending-delivery-change-requests"

@@ -17,12 +17,6 @@ export function useInventoryTaskColumns({ isUpdating, onStart, onComplete }: Opt
   return useMemo<VxColumnDef<InventoryTask>[]>(
     () => [
       {
-        accessorKey: 'id',
-        header: 'Task',
-        enableHiding: false,
-        cell: ({ row }) => <span className="font-mono text-xs">{row.original.id}</span>,
-      },
-      {
         id: 'type',
         accessorFn: (task) => taskTypeLabel(task.taskType),
         header: 'Type',

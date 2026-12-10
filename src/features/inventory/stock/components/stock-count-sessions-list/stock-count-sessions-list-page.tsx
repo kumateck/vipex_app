@@ -30,7 +30,7 @@ const COLUMNS: VxColumnDef<SessionRow>[] = [
       </Link>
     ),
   },
-  { accessorKey: 'locationId', header: 'Location' },
+  { id: 'location', accessorFn: (row) => row.locationName ?? '—', header: 'Location' },
   {
     id: 'status',
     header: 'Status',

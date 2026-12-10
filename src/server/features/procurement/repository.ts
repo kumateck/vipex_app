@@ -1,4 +1,15 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  isNull,
+  or,
+} from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
   procurementDemandConsolidationItems,
@@ -625,9 +636,19 @@ export async function listProcurementSupplierQuotesRepo(
     .from(procurementSupplierQuotes)
     .where(and(...where));
 
+  // Names for display; ids stay on the row for links and filters.
   const rows = await db
-    .select()
+    .select({
+      ...getTableColumns(procurementSupplierQuotes),
+      demandNo: procurementDemands.demandNo,
+      supplierName: procurementSuppliers.name,
+    })
     .from(procurementSupplierQuotes)
+    .leftJoin(procurementDemands, eq(procurementDemands.id, procurementSupplierQuotes.demandId))
+    .leftJoin(
+      procurementSuppliers,
+      eq(procurementSuppliers.id, procurementSupplierQuotes.supplierId),
+    )
     .where(and(...where))
     .orderBy(desc(procurementSupplierQuotes.createdAt), desc(procurementSupplierQuotes.id))
     .limit(params.limit)
@@ -698,8 +719,15 @@ export async function listProcurementPurchaseOrdersRepo(
     .where(and(...where));
 
   const rows = await db
-    .select()
+    .select({
+      ...getTableColumns(procurementPurchaseOrders),
+      supplierName: procurementSuppliers.name,
+    })
     .from(procurementPurchaseOrders)
+    .leftJoin(
+      procurementSuppliers,
+      eq(procurementSuppliers.id, procurementPurchaseOrders.supplierId),
+    )
     .where(and(...where))
     .orderBy(desc(procurementPurchaseOrders.createdAt), desc(procurementPurchaseOrders.id))
     .limit(params.limit)
@@ -781,8 +809,12 @@ export async function listProcurementGoodsReceiptsRepo(params: ListProcurementGo
   const [countRow] = await db.select({ c: count() }).from(procurementGoodsReceipts).where(where);
 
   const rows = await db
-    .select()
+    .select({ ...getTableColumns(procurementGoodsReceipts), poNo: procurementPurchaseOrders.poNo })
     .from(procurementGoodsReceipts)
+    .leftJoin(
+      procurementPurchaseOrders,
+      eq(procurementPurchaseOrders.id, procurementGoodsReceipts.purchaseOrderId),
+    )
     .where(where)
     .orderBy(desc(procurementGoodsReceipts.createdAt), desc(procurementGoodsReceipts.id))
     .limit(params.limit)

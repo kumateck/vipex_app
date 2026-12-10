@@ -13,13 +13,14 @@ type Line = Proposal['lines'][number];
 const qty = (value: string | number) => <span className="tabular-nums">{value}</span>;
 const LINE_COLUMNS: VxColumnDef<Line>[] = [
   {
-    accessorKey: 'productId',
+    id: 'item',
+    accessorFn: (row) => row.productName ?? '',
     header: 'Item',
     cell: ({ row }) => (
       <StackedCell
         lines={[
-          { label: 'Product', value: row.original.productId, strong: true },
-          { label: 'Location', value: row.original.locationId },
+          { label: 'Product', value: row.original.productName ?? '—', strong: true },
+          { label: 'Location', value: row.original.locationName ?? '—' },
         ]}
       />
     ),
