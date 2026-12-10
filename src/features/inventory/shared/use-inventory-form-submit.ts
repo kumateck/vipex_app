@@ -11,7 +11,10 @@ interface InventoryFormSubmitOptions<TOutput> {
   fieldNames: readonly string[];
   /** Calls the mutation (`.unwrap()`); throw to show the error. */
   save: (values: TOutput) => Promise<unknown>;
-  successMessage: string;
+  /** Success toast; leave out for forms that never showed one. */
+  successMessage?: string;
+  /** Checks that need more than the schema; a message is toasted and nothing is saved. */
+  validate?: (values: TOutput) => string | null | undefined;
   /** Where to go after a save; `undefined` stays on the page. */
   redirectTo?: string | ((values: TOutput, result: unknown) => string | undefined);
   /** `navigate(..., { replace })`; inventory forms replace by default. */
@@ -34,6 +37,7 @@ export function useInventoryFormSubmit<TInput extends FieldValues, TOutput exten
     replace = true,
     fallbackMessage = INVENTORY_SAVE_FALLBACK,
     onSaved,
+    validate,
   }: InventoryFormSubmitOptions<TOutput>,
 ) {
   const navigate = useNavigate();
@@ -47,11 +51,16 @@ export function useInventoryFormSubmit<TInput extends FieldValues, TOutput exten
   const submit = useCallback(
     async (values: TOutput) => {
       if (lockRef.current) return;
+      const invalid = validate?.(values);
+      if (invalid) {
+        toast.error(invalid);
+        return;
+      }
       lockRef.current = true;
       clearServerError();
       try {
         const result = await save(values);
-        toast.success(successMessage);
+        if (successMessage) toast.success(successMessage);
         onSaved?.(values, result);
         const to = typeof redirectTo === 'function' ? redirectTo(values, result) : redirectTo;
         if (to) navigate(to, { replace });
@@ -70,6 +79,7 @@ export function useInventoryFormSubmit<TInput extends FieldValues, TOutput exten
       replace,
       save,
       successMessage,
+      validate,
     ],
   );
 

@@ -6,8 +6,7 @@ import { useListInventoryLocationsQuery } from '@/features/inventory/locations/a
 import { useListInventoryProductsQuery } from '@/features/inventory/products/api/inventory-products.api';
 import { useGetStockTransferQuery } from '@/features/inventory/api';
 import { InventoryFormPage } from '../../../shared';
-import { StockTransferStatusForm } from '../../components/stock-transfer-status-form';
-import { useUpdateStockTransferAction } from '../../hooks/use-stock-actions';
+import { StockTransferStatusForm } from '../stock-transfer-status-form';
 
 const OPTIONS_PAGE_SIZE = 100;
 const TITLE = 'Dispatch / fulfill stock transfer';
@@ -24,7 +23,6 @@ export function StockTransfersEditPage() {
   } = useGetStockTransferQuery(id ?? '', {
     skip: !id,
   });
-  const { onSubmit, isSubmitting } = useUpdateStockTransferAction(id ?? '');
 
   const optionsQuery = useMemo(
     () => ({ page: 1, pageSize: OPTIONS_PAGE_SIZE, filters: { companyId } }),
@@ -67,8 +65,6 @@ export function StockTransfersEditPage() {
   return (
     <StockTransferStatusForm
       transfer={transfer}
-      onSubmit={onSubmit}
-      isSubmitting={isSubmitting}
       title={TITLE}
       submitButtonText="Save changes"
       actions={

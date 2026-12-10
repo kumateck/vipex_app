@@ -5,64 +5,20 @@ import {
   useAcknowledgeStockRequestLineMutation,
   useAcknowledgeStockTransferReceiptMutation,
   useApproveStockRequestMutation,
-  useCreateStockMaintenanceRecordMutation,
   useCreateStockRequestMutation,
-  useCreateStockAdjustmentMutation,
-  useCreateStockMovementMutation,
   useCreateStockTransferMutation,
   useFulfillStockRequestLineMutation,
-  useResolveStockMaintenanceRecordMutation,
   useRejectStockRequestMutation,
   useSubmitStockRequestMutation,
-  useUpdateStockTransferMutation,
 } from '@/features/inventory/api';
 import type {
-  CreateStockMaintenanceFormValues,
   CreateStockRequestFormValues,
   FulfillStockRequestLineFormValues,
   RejectStockRequestFormValues,
-  ResolveStockMaintenanceFormValues,
-  CreateStockAdjustmentFormValues,
-  CreateStockMovementFormValues,
   CreateStockTransferFormValues,
-  UpdateStockTransferFormValues,
   StockRequestLineAcknowledgeFormValues,
 } from '../schemas/stock-forms.schema';
 import { getInventoryStockErrorMessage } from '../utils/inventory-stock-error';
-
-export function useCreateStockMovementAction() {
-  const navigate = useNavigate();
-  const [createStockMovement, { isLoading: isSubmitting }] = useCreateStockMovementMutation();
-
-  const onSubmit = async (values: CreateStockMovementFormValues) => {
-    try {
-      await createStockMovement(values).unwrap();
-      toast.success('Stock movement created successfully');
-      navigate('/inventory/stock-movements', { replace: true });
-    } catch (error) {
-      toast.error(getInventoryStockErrorMessage(error));
-    }
-  };
-
-  return { onSubmit, isSubmitting };
-}
-
-export function useCreateStockAdjustmentAction() {
-  const navigate = useNavigate();
-  const [createStockAdjustment, { isLoading: isSubmitting }] = useCreateStockAdjustmentMutation();
-
-  const onSubmit = async (values: CreateStockAdjustmentFormValues) => {
-    try {
-      await createStockAdjustment(values).unwrap();
-      toast.success('Stock adjustment created successfully');
-      navigate('/inventory/stock-adjustments', { replace: true });
-    } catch (error) {
-      toast.error(getInventoryStockErrorMessage(error));
-    }
-  };
-
-  return { onSubmit, isSubmitting };
-}
 
 export function useCreateStockTransferAction() {
   const navigate = useNavigate();
@@ -72,23 +28,6 @@ export function useCreateStockTransferAction() {
     try {
       await createStockTransfer(values).unwrap();
       toast.success('Stock transfer created successfully');
-      navigate('/inventory/stock-transfers', { replace: true });
-    } catch (error) {
-      toast.error(getInventoryStockErrorMessage(error));
-    }
-  };
-
-  return { onSubmit, isSubmitting };
-}
-
-export function useUpdateStockTransferAction(id: string) {
-  const navigate = useNavigate();
-  const [updateStockTransfer, { isLoading: isSubmitting }] = useUpdateStockTransferMutation();
-
-  const onSubmit = async (values: UpdateStockTransferFormValues) => {
-    try {
-      await updateStockTransfer({ id, body: values }).unwrap();
-      toast.success('Stock transfer updated successfully');
       navigate('/inventory/stock-transfers', { replace: true });
     } catch (error) {
       toast.error(getInventoryStockErrorMessage(error));
@@ -251,40 +190,6 @@ export function useAcknowledgeStockRequestLineAction(requestId: string) {
       }).unwrap();
       toast.success('Request line acknowledged successfully');
       navigate(`/inventory/stock-requests/receive/${requestId}`, { replace: true });
-    } catch (error) {
-      toast.error(getInventoryStockErrorMessage(error));
-    }
-  };
-
-  return { onSubmit, isSubmitting };
-}
-
-export function useCreateStockMaintenanceAction() {
-  const navigate = useNavigate();
-  const [createRecord, { isLoading: isSubmitting }] = useCreateStockMaintenanceRecordMutation();
-
-  const onSubmit = async (values: CreateStockMaintenanceFormValues) => {
-    try {
-      await createRecord(values).unwrap();
-      toast.success('Stock maintenance record created successfully');
-      navigate('/inventory/stock-maintenance', { replace: true });
-    } catch (error) {
-      toast.error(getInventoryStockErrorMessage(error));
-    }
-  };
-
-  return { onSubmit, isSubmitting };
-}
-
-export function useResolveStockMaintenanceAction(id: string) {
-  const navigate = useNavigate();
-  const [resolveRecord, { isLoading: isSubmitting }] = useResolveStockMaintenanceRecordMutation();
-
-  const onSubmit = async (values: ResolveStockMaintenanceFormValues) => {
-    try {
-      await resolveRecord({ id, body: values }).unwrap();
-      toast.success('Stock maintenance record resolved successfully');
-      navigate('/inventory/stock-maintenance', { replace: true });
     } catch (error) {
       toast.error(getInventoryStockErrorMessage(error));
     }
