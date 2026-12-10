@@ -6,7 +6,6 @@ import { LocationFormSkeleton } from '../location-form-skeleton';
 import { LocationLoadError } from '../location-load-error';
 import { useUpdateLocationAction } from '../../hooks/use-location-actions';
 import { getLocationErrorMessage } from '../../utils/location-error';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 
 export function LocationsEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,50 +21,58 @@ export function LocationsEditPage() {
 
   if (isError) {
     return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <LocationLoadError
-            message={getLocationErrorMessage(error, 'Failed to load location')}
-            onBack={handleBack}
-          />
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="w-full p-4">
+            <LocationLoadError
+              message={getLocationErrorMessage(error, 'Failed to load location')}
+              onBack={handleBack}
+            />
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
     );
   }
 
   if (!id) {
     return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <LocationLoadError message="Invalid location id" onBack={handleBack} />
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="w-full p-4">
+            <LocationLoadError message="Invalid location id" onBack={handleBack} />
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
     );
   }
 
   if (isLoading || !location) {
     return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <LocationFormSkeleton />
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="w-full p-4">
+            <LocationFormSkeleton />
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
     );
   }
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <LocationForm
-          mode="edit"
-          initialData={location}
-          onSubmit={onSubmit}
-          isSubmitting={isSubmitting}
-          title="Edit location"
-          submitButtonText="Save changes"
-        />
-        {location.canReceive ? <LocationReceivingOffices locationId={id} /> : null}
+    <div className="max-w-full">
+      <div className="pb-6">
+        <div className="w-full p-4">
+          <LocationForm
+            mode="edit"
+            initialData={location}
+            onSubmit={onSubmit}
+            isSubmitting={isSubmitting}
+            title="Edit location"
+            submitButtonText="Save changes"
+          />
+          {location.canReceive ? <LocationReceivingOffices locationId={id} /> : null}
+        </div>
       </div>
-    </ScrollableWrapper>
+    </div>
   );
 }

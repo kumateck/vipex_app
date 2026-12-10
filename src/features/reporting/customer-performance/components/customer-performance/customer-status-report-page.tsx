@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
   PrintableReportDocument,
   type PrintableReportDocumentProps,
@@ -58,38 +57,40 @@ export function CustomerStatusReportPage({
           </Button>
         </div>
       </div>
-      <ScrollableWrapper>
-        <div className="space-y-4">
-          {isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              Could not load the report. Check the filters and try again.
-            </p>
-          ) : null}
-          {document ? (
-            <Card aria-busy={isFetching}>
-              <CardHeader>
-                <CardTitle>Report results</CardTitle>
-                <dl className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                  {document.filters?.map(({ label, value }) => (
-                    <div key={label}>
-                      <dt className="text-muted-foreground">{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="space-y-4">
+            {isError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Could not load the report. Check the filters and try again.
+              </p>
+            ) : null}
+            {document ? (
+              <Card aria-busy={isFetching}>
+                <CardHeader>
+                  <CardTitle>Report results</CardTitle>
+                  <dl className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                    {document.filters?.map(({ label, value }) => (
+                      <div key={label}>
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  {document.sections.map((section) => (
+                    <CustomerStatusReportTable
+                      key={`${document.generatedAt}-${section.heading}`}
+                      section={section}
+                    />
                   ))}
-                </dl>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {document.sections.map((section) => (
-                  <CustomerStatusReportTable
-                    key={`${document.generatedAt}-${section.heading}`}
-                    section={section}
-                  />
-                ))}
-              </CardContent>
-            </Card>
-          ) : null}
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
       {document && printDocument ? (
         <ReportPrintPreviewDialog title={title} onClose={() => setPrintDocument(undefined)}>
           <PrintableReportDocument {...printDocument} />

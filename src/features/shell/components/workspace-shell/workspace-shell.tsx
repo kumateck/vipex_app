@@ -4,6 +4,7 @@ import { ScreenTimeoutGuard } from '@/features/auth/components/screen-timeout-gu
 import { cn } from '@/lib/utils';
 import { useActiveNavGroup } from '../../hooks/use-active-nav-group';
 import { useNavigationGroups } from '../../hooks/use-navigation-groups';
+import { ContentScroller } from '../content-scroller';
 import { IconRail } from './icon-rail';
 import { MobileNavigation } from './mobile-navigation';
 import { ModulePanel } from './module-panel';
@@ -33,15 +34,14 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
             className="border-surface-border w-(--sidebar-width) shrink-0 rounded-l-xl border"
           />
         ) : null}
-        <main
-          id="main-content"
+        <ContentScroller
           className={cn(
-            'bg-canvas border-surface-border flex min-w-0 flex-1 flex-col gap-4 overflow-auto border',
+            'bg-canvas border-surface-border border',
             panelOpen ? 'rounded-r-xl border-l-0' : 'rounded-xl',
           )}
         >
           {children}
-        </main>
+        </ContentScroller>
       </div>
       {isMobile ? (
         <MobileNavigation

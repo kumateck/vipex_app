@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuthStore } from '@/stores/auth-store';
 import { AppUpdateProgress } from './app-update-progress';
@@ -169,95 +168,97 @@ export function AppUpdatesPage() {
         </Badge>
       </div>
 
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Updater Status</CardTitle>
-            <CardDescription>
-              Current state of the packaged desktop updater and available actions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{STATUS_LABEL[status.state]}</Badge>
-              {(status.currentVersion ?? status.version) ? (
-                <Badge variant="secondary">
-                  Installed: {status.currentVersion ?? status.version}
-                </Badge>
+      <div className="max-w-full">
+        <div className="pb-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Updater Status</CardTitle>
+              <CardDescription>
+                Current state of the packaged desktop updater and available actions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">{STATUS_LABEL[status.state]}</Badge>
+                {(status.currentVersion ?? status.version) ? (
+                  <Badge variant="secondary">
+                    Installed: {status.currentVersion ?? status.version}
+                  </Badge>
+                ) : null}
+                {status.availableVersion ? (
+                  <Badge variant="default">Available: {status.availableVersion}</Badge>
+                ) : null}
+                {status.state === 'downloaded' ? (
+                  <Badge variant="default" className="gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Ready
+                  </Badge>
+                ) : null}
+                {status.state === 'error' ? (
+                  <Badge variant="destructive" className="gap-1">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    Attention
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div className="rounded-md border p-3">
+                <p className="text-sm text-muted-foreground">
+                  {status.message ?? 'No update activity yet.'}
+                </p>
+              </div>
+
+              {status.state === 'downloading' ? (
+                <AppUpdateProgress progress={status.progress} />
               ) : null}
-              {status.availableVersion ? (
-                <Badge variant="default">Available: {status.availableVersion}</Badge>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  onClick={() => void handleCheck()}
+                  disabled={!isDesktop || isBusy}
+                >
+                  <RefreshCcw className="mr-2 h-4 w-4" />
+                  Check for Updates
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleDownload()}
+                  disabled={!canDownload || isBusy}
+                >
+                  {status.state === 'downloading' ? (
+                    <Spinner className="mr-2" />
+                  ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                  )}
+                  {status.state === 'downloading'
+                    ? `Downloading ${roundedDownloadProgress}%`
+                    : 'Download Update'}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={() => void handleInstall()}
+                  disabled={!canInstall || isBusy}
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  Restart & Install
+                </Button>
+              </div>
+
+              {!isDesktop ? (
+                <p className="text-sm text-muted-foreground">
+                  Open the installed desktop app to use update controls. Web browser sessions cannot
+                  trigger desktop install.
+                </p>
               ) : null}
-              {status.state === 'downloaded' ? (
-                <Badge variant="default" className="gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Ready
-                </Badge>
-              ) : null}
-              {status.state === 'error' ? (
-                <Badge variant="destructive" className="gap-1">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Attention
-                </Badge>
-              ) : null}
-            </div>
-
-            <div className="rounded-md border p-3">
-              <p className="text-sm text-muted-foreground">
-                {status.message ?? 'No update activity yet.'}
-              </p>
-            </div>
-
-            {status.state === 'downloading' ? (
-              <AppUpdateProgress progress={status.progress} />
-            ) : null}
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                onClick={() => void handleCheck()}
-                disabled={!isDesktop || isBusy}
-              >
-                <RefreshCcw className="mr-2 h-4 w-4" />
-                Check for Updates
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void handleDownload()}
-                disabled={!canDownload || isBusy}
-              >
-                {status.state === 'downloading' ? (
-                  <Spinner className="mr-2" />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" />
-                )}
-                {status.state === 'downloading'
-                  ? `Downloading ${roundedDownloadProgress}%`
-                  : 'Download Update'}
-              </Button>
-
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => void handleInstall()}
-                disabled={!canInstall || isBusy}
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Restart & Install
-              </Button>
-            </div>
-
-            {!isDesktop ? (
-              <p className="text-sm text-muted-foreground">
-                Open the installed desktop app to use update controls. Web browser sessions cannot
-                trigger desktop install.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
