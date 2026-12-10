@@ -1570,14 +1570,16 @@ Automated coverage is in `tests/server/parcel-information-edit*.spec.ts` and
 
 Shelf Picker Update stacks details above content in **Parcel**, and status above the shelf
 picker in **Status / Shelf Picker**. Waiting for Pickup and Receiver Cashier combine parties
-in **Customer**: receiver name, receiver phone(s), sender name, sender phone(s), in that order.
-Multiple phones use `/`. **Route** shows source branch, source location, destination branch,
-and destination location. Call-sender and storage-fee indicators, dates, payment amounts, and
+in **Customer**: receiver name on the first line, then smaller lines for the receiver phone(s),
+any receiving staff and second receiver, and "From" the sender name and phone(s), in that order.
+Multiple phones use `/`. **Route** shows "source branch → destination branch" on the first line
+and "source location → destination location" on a smaller second line (changed 2026-12-10 to the
+two-line cell; a missing location shows `-`). Call-sender and storage-fee indicators, dates, payment amounts, and
 actions remain available. These layouts apply to web and desktop; mobile keeps its native cards.
 Location/route text wraps within a bounded column across shared data tables and native shared
 tables, including report and attendance pages. See [Appearance System](APPEARANCE_SYSTEM.md).
 QA: check long multiword and unbroken location names at narrow and wide window sizes, the
-four-line party/route ordering, missing names/phones, both phone numbers, shelf assignments,
+two-line party/route ordering, missing names/phones, both phone numbers, shelf assignments,
 payment badges, and table actions. Automated layout coverage is in
 `tests/utils/parcel-table-layout.spec.tsx`.
 
