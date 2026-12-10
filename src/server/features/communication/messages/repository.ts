@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from 'drizzle-orm';
 import { db } from '@/db/config';
+import { Conflict } from '@/server/utils/http-error';
 import {
   commMessages,
   commReadReceipts,
@@ -17,8 +18,6 @@ import type {
   CommunicationMessagesMarkThreadReadInput,
   CommunicationMessagesUnreadCountItem,
   CommunicationMessagesUnreadCountsInput,
-  CommunicationMessagesToggleFlagInput,
-  CommunicationMessagesToggleReactionInput,
   CommunicationMessagesUpdateInput,
 } from './dto';
 
@@ -69,7 +68,7 @@ export async function listCommunicationMessagesRepo(
       and(
         eq(commMessages.threadId, input.threadId),
         eq(commThreads.companyId, input.companyId),
-        eq(commMessages.isDeleted, false),
+        input.includeDeleted ? undefined : eq(commMessages.isDeleted, false),
       ),
     )
     .orderBy(desc(commMessages.createdAt), desc(commMessages.id))
@@ -205,48 +204,36 @@ export async function getCommunicationMessageByIdRepo(input: {
 
 export async function createCommunicationMessagesRepo(
   input: CommunicationMessagesCreateInput,
-): Promise<CommunicationMessagesItem> {
-  const [created] = await db
-    .insert(commMessages)
-    .values({
-      threadId: input.threadId,
-      senderUserId: input.userId,
-      messageType: input.messageType ?? 'text',
-      body: input.body ?? null,
-      metadataJson: input.metadataJson ?? null,
-      replyToMessageId: input.replyToMessageId ?? null,
-    })
-    .returning({
-      id: commMessages.id,
-      threadId: commMessages.threadId,
-      senderUserId: commMessages.senderUserId,
-      messageType: commMessages.messageType,
-      body: commMessages.body,
-      metadataJson: commMessages.metadataJson,
-      replyToMessageId: commMessages.replyToMessageId,
-      editedAt: commMessages.editedAt,
-      deletedAt: commMessages.deletedAt,
-      createdAt: commMessages.createdAt,
-    });
-  if (!created) throw new Error('Failed to create message');
-
-  await db
-    .update(commThreads)
-    .set({ lastMessageAt: new Date() })
-    .where(eq(commThreads.id, input.threadId));
-
-  const enriched = await getCommunicationMessageByIdRepo({
-    id: created.id,
-    companyId: input.companyId,
+): Promise<{ message: CommunicationMessagesItem; inserted: boolean }> {
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(commMessages)
+      .values({
+        id: input.clientMessageId,
+        threadId: input.threadId,
+        senderUserId: input.userId,
+        messageType: input.messageType ?? 'text',
+        body: input.body ?? null,
+        metadataJson: input.metadataJson ?? null,
+        replyToMessageId: input.replyToMessageId ?? null,
+      })
+      .onConflictDoNothing({ target: commMessages.id })
+      .returning({ id: commMessages.id });
+    if (row) {
+      await tx
+        .update(commThreads)
+        .set({ lastMessageAt: new Date() })
+        .where(eq(commThreads.id, input.threadId));
+    }
+    return row;
   });
-  if (enriched) return enriched;
-
-  return {
-    ...created,
-    editedAt: created.editedAt ? created.editedAt.toISOString() : null,
-    deletedAt: created.deletedAt ? created.deletedAt.toISOString() : null,
-    createdAt: created.createdAt ? created.createdAt.toISOString() : null,
-  };
+  const id = created?.id ?? input.clientMessageId;
+  if (!id) throw new Error('Failed to create message');
+  const message = await getCommunicationMessageByIdRepo({ id, companyId: input.companyId });
+  if (!message || message.threadId !== input.threadId || message.senderUserId !== input.userId) {
+    throw Conflict('This message could not be recovered');
+  }
+  return { message, inserted: Boolean(created) };
 }
 
 export async function updateCommunicationMessageRepo(
@@ -329,99 +316,6 @@ export async function softDeleteCommunicationMessageRepo(
     deletedAt: updated.deletedAt ? updated.deletedAt.toISOString() : null,
     createdAt: updated.createdAt ? updated.createdAt.toISOString() : null,
   };
-}
-
-export async function toggleCommunicationMessageFlagRepo(
-  input: CommunicationMessagesToggleFlagInput,
-): Promise<CommunicationMessagesItem> {
-  const existing = await getCommunicationMessageByIdRepo({
-    id: input.id,
-    companyId: input.companyId,
-  });
-  if (!existing) throw new Error('Message not found');
-
-  const metadata = (
-    existing.metadataJson &&
-    typeof existing.metadataJson === 'object' &&
-    !Array.isArray(existing.metadataJson)
-      ? (existing.metadataJson as Record<string, unknown>)
-      : {}
-  ) as Record<string, unknown>;
-
-  const current = Array.isArray(metadata[input.flag])
-    ? (metadata[input.flag] as unknown[]).filter((item): item is string => typeof item === 'string')
-    : [];
-
-  const set = new Set(current);
-  if (input.enabled) set.add(input.userId);
-  else set.delete(input.userId);
-
-  const nextMetadata: Record<string, unknown> = { ...metadata, [input.flag]: [...set] };
-
-  return updateCommunicationMessageRepo({
-    companyId: input.companyId,
-    userId: input.userId,
-    id: input.id,
-    body: existing.body,
-    metadataJson: nextMetadata,
-  });
-}
-
-export async function toggleCommunicationMessageReactionRepo(
-  input: CommunicationMessagesToggleReactionInput,
-): Promise<CommunicationMessagesItem> {
-  const existing = await getCommunicationMessageByIdRepo({
-    id: input.id,
-    companyId: input.companyId,
-  });
-  if (!existing) throw new Error('Message not found');
-
-  const metadata = (
-    existing.metadataJson &&
-    typeof existing.metadataJson === 'object' &&
-    !Array.isArray(existing.metadataJson)
-      ? (existing.metadataJson as Record<string, unknown>)
-      : {}
-  ) as Record<string, unknown>;
-
-  const current = Array.isArray(metadata.reactions)
-    ? metadata.reactions
-        .map((item) => {
-          if (typeof item === 'string') {
-            const emoji = item.trim();
-            return emoji ? { emoji, userId: null as string | null } : null;
-          }
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-          const record = item as Record<string, unknown>;
-          const emoji = typeof record.emoji === 'string' ? record.emoji.trim() : '';
-          if (!emoji) return null;
-          const userId =
-            typeof record.userId === 'string' && record.userId.trim() ? record.userId : null;
-          return { emoji, userId };
-        })
-        .filter((item): item is { emoji: string; userId: string | null } => Boolean(item))
-    : [];
-
-  const emoji = input.emoji.trim();
-  if (!emoji) throw new Error('Reaction emoji is required');
-
-  const shouldEnable = input.enabled ?? true;
-  // Enforce one reaction per user: replace existing user reaction with latest selection.
-  const withoutCurrentUserReaction = current.filter((item) => item.userId !== input.userId);
-  const nextReactions = shouldEnable
-    ? [...withoutCurrentUserReaction, { emoji, userId: input.userId }]
-    : withoutCurrentUserReaction;
-
-  return updateCommunicationMessageRepo({
-    companyId: input.companyId,
-    userId: input.userId,
-    id: input.id,
-    body: existing.body,
-    metadataJson: {
-      ...metadata,
-      reactions: nextReactions,
-    },
-  });
 }
 
 function hasMentionForUser(metadataJson: unknown, userId: string): boolean {
@@ -532,7 +426,7 @@ export async function listCommunicationMessagesUnreadCountsRepo(
 
 export async function markCommunicationThreadReadRepo(
   input: CommunicationMessagesMarkThreadReadInput,
-): Promise<{ threadId: string; readAt: string | null }> {
+): Promise<{ threadId: string; readAt: string | null; lastReadMessageAt?: string | null }> {
   const [latest] = await db
     .select({
       id: commMessages.id,
@@ -575,5 +469,6 @@ export async function markCommunicationThreadReadRepo(
     readAt: receipt?.readAt
       ? receipt.readAt.toISOString()
       : (latest.createdAt?.toISOString() ?? null),
+    lastReadMessageAt: latest.createdAt?.toISOString() ?? null,
   };
 }

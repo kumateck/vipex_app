@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
+import { Button, Card } from '@mobile/components/ui/v2';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { getReturnToSourceUnavailableReason } from '@/shared/shipments/return-to-source';
@@ -29,10 +29,10 @@ export function ParcelReturnActions({
 
   if (!canReturn && !canPrint) return null;
   return (
-    <AppCard>
+    <Card>
       {canReturn ? (
         <>
-          <AppButton
+          <Button
             title="Return to source"
             variant="secondary"
             onPress={() => state.setEditing(true)}
@@ -43,7 +43,7 @@ export function ParcelReturnActions({
       {canPrint ? (
         <>
           <Text selectable>{parcel.returnTag}</Text>
-          <AppButton
+          <Button
             title="Print return sticker"
             variant="secondary"
             disabled={state.busy}
@@ -52,6 +52,6 @@ export function ParcelReturnActions({
           />
         </>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }

@@ -8,14 +8,12 @@ import type { ParcelBookingFormValues } from './parcel-form.types';
 
 type UseParcelCreatePrintPreferenceArgs = {
   form: UseFormReturn<ParcelBookingFormValues>;
-  shouldPrintOnSubmit: boolean;
-  setShouldPrintOnSubmit: (value: boolean) => void;
+  setPrintAfterSubmit: (value: boolean) => void;
 };
 
 export function useParcelCreatePrintPreference({
   form,
-  shouldPrintOnSubmit,
-  setShouldPrintOnSubmit,
+  setPrintAfterSubmit,
 }: UseParcelCreatePrintPreferenceArgs) {
   const user = useAuthStore((state) => state.user);
   const parcels = useWatch({ control: form.control, name: 'parcels' });
@@ -36,15 +34,11 @@ export function useParcelCreatePrintPreference({
 
   const canPrintAfterSubmit = canCollectSenderPayments && hasPrintableParcel && !!activeSession;
 
+  // Tick the box when printing becomes available and untick it when it is not. It reacts only to
+  // availability, so a cashier who unticks it keeps that choice for later bookings on this page.
   useEffect(() => {
-    if (canPrintAfterSubmit) {
-      setShouldPrintOnSubmit(true);
-      return;
-    }
-    if (shouldPrintOnSubmit) {
-      setShouldPrintOnSubmit(false);
-    }
-  }, [canPrintAfterSubmit, setShouldPrintOnSubmit, shouldPrintOnSubmit]);
+    setPrintAfterSubmit(canPrintAfterSubmit);
+  }, [canPrintAfterSubmit, setPrintAfterSubmit]);
 
   return { canCollectSenderPayments, hasPrintableParcel, canPrintAfterSubmit };
 }

@@ -1,6 +1,5 @@
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { PHONE_DIGITS, limitPhoneDigits } from '@/lib/phone';
 import {
   Select,
   SelectContent,
@@ -13,103 +12,61 @@ import {
   formatScreenTimeoutLabel,
 } from '@/features/auth/constants';
 
-type ProfileFormFieldsProps = {
-  fullname: string;
-  onFullnameChange: (value: string) => void;
-  telephone: string;
-  onTelephoneChange: (value: string) => void;
-  isEditing: boolean;
-  isUpdating: boolean;
-  email: string;
-  roleName: string;
-  branchName: string;
-  locationName: string;
-  timeoutMinutes: number;
-  onTimeoutChange: (value: string) => void;
-  canChangeTimeout: boolean;
-};
-
-export function ProfileFormFields({
-  fullname,
-  onFullnameChange,
-  telephone,
-  onTelephoneChange,
-  isEditing,
-  isUpdating,
+/** Read-only account facts set by an administrator. */
+export function ProfileAccountFields({
   email,
   roleName,
   branchName,
   locationName,
+}: {
+  email: string;
+  roleName: string;
+  branchName: string;
+  locationName: string;
+}) {
+  const rows = [
+    { id: 'profile-email', label: 'Email', value: email },
+    { id: 'profile-role', label: 'Role', value: roleName },
+    { id: 'profile-branch', label: 'Branch', value: branchName },
+    { id: 'profile-location', label: 'Location', value: locationName },
+  ];
+  return (
+    <FieldGroup className="grid gap-4 md:grid-cols-2">
+      {rows.map((row) => (
+        <Field key={row.id}>
+          <FieldLabel htmlFor={row.id}>{row.label}</FieldLabel>
+          <Input id={row.id} value={row.value} readOnly disabled placeholder={row.label} />
+        </Field>
+      ))}
+    </FieldGroup>
+  );
+}
+
+/** Screen timeout: applies at once on this device, outside the profile form. */
+export function ProfileScreenTimeoutField({
   timeoutMinutes,
   onTimeoutChange,
-  canChangeTimeout,
-}: ProfileFormFieldsProps) {
+  disabled,
+}: {
+  timeoutMinutes: number;
+  onTimeoutChange: (value: string) => void;
+  disabled: boolean;
+}) {
   return (
-    <FieldGroup>
-      <Field>
-        <FieldLabel htmlFor="profile-fullname">Full name</FieldLabel>
-        <Input
-          id="profile-fullname"
-          value={fullname}
-          onChange={(event) => onFullnameChange(event.target.value)}
-          disabled={!isEditing || isUpdating}
-          placeholder="Full name"
-        />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-email">Email</FieldLabel>
-        <Input id="profile-email" value={email} disabled placeholder="Email" />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-telephone">Telephone</FieldLabel>
-        <Input
-          id="profile-telephone"
-          value={telephone}
-          onChange={(event) => onTelephoneChange(limitPhoneDigits(event.target.value))}
-          disabled={!isEditing || isUpdating}
-          placeholder="0240000000"
-          inputMode="numeric"
-          autoComplete="tel"
-          maxLength={PHONE_DIGITS}
-        />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-role">Role</FieldLabel>
-        <Input id="profile-role" value={roleName} disabled placeholder="Role" />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-branch">Branch</FieldLabel>
-        <Input id="profile-branch" value={branchName} disabled placeholder="Branch" />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-location">Location</FieldLabel>
-        <Input id="profile-location" value={locationName} disabled placeholder="Location" />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="profile-screen-timeout">Screen timeout</FieldLabel>
-        <Select
-          value={String(timeoutMinutes)}
-          onValueChange={onTimeoutChange}
-          disabled={!canChangeTimeout}
-        >
-          <SelectTrigger id="profile-screen-timeout">
-            <SelectValue placeholder="Select timeout" />
-          </SelectTrigger>
-          <SelectContent>
-            {SCREEN_TIMEOUT_OPTIONS_MINUTES.map((minutes) => (
-              <SelectItem key={minutes} value={String(minutes)}>
-                {formatScreenTimeoutLabel(minutes)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-    </FieldGroup>
+    <Field className="md:max-w-sm">
+      <FieldLabel htmlFor="profile-screen-timeout">Screen timeout</FieldLabel>
+      <Select value={String(timeoutMinutes)} onValueChange={onTimeoutChange} disabled={disabled}>
+        <SelectTrigger id="profile-screen-timeout">
+          <SelectValue placeholder="Select timeout" />
+        </SelectTrigger>
+        <SelectContent>
+          {SCREEN_TIMEOUT_OPTIONS_MINUTES.map((minutes) => (
+            <SelectItem key={minutes} value={String(minutes)}>
+              {formatScreenTimeoutLabel(minutes)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
   );
 }

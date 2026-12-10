@@ -1,5 +1,5 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
+import { ReportsPage } from '@/features/reporting';
 
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Payroll Cost by Branch" />;
+export default function ReportsRoutePage() {
+  return <ReportsPage initialReport="branch-payroll-cost" standalone />;
 }

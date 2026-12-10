@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
+import { useServerTable } from '@/shared/datatable';
+import { ALL } from '@/shared/layout';
 import {
   useListDepartmentOptionsQuery,
   useListEmployeeOptionsQuery,
@@ -7,101 +9,81 @@ import {
   useListJobTitleOptionsQuery,
 } from '../../../api/hr.api';
 
+const orUndefined = (value: string) => (value === ALL ? undefined : value);
+const toOptions = (items: readonly { id: string; name: string }[]) =>
+  items.map((item) => ({ value: item.id, label: item.name }));
+
+/** Employees: server search and paging with branch, department, job title and officer filters. */
 export function useEmployeesPage() {
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [branchId, setBranchId] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [jobTitleId, setJobTitleId] = useState('');
-  const [reportingOfficerId, setReportingOfficerId] = useState('');
+  const [branchId, setBranchId] = useState(ALL);
+  const [departmentId, setDepartmentId] = useState(ALL);
+  const [jobTitleId, setJobTitleId] = useState(ALL);
+  const [reportingOfficerId, setReportingOfficerId] = useState(ALL);
 
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => setSearch(searchInput), 3000);
-    return () => window.clearTimeout(timeoutId);
-  }, [searchInput]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [searchInput, branchId, departmentId, jobTitleId, reportingOfficerId]);
-
-  const listQuery = useMemo(
+  // Same filter keys the API always received.
+  const filters = useMemo(
     () => ({
-      page,
-      pageSize,
-      search: search.trim() || undefined,
-      filters: {
-        branchId: branchId || undefined,
-        departmentId: departmentId || undefined,
-        jobTitleId: jobTitleId || undefined,
-        officerEmployeeId: reportingOfficerId || undefined,
-      },
+      branchId: orUndefined(branchId),
+      departmentId: orUndefined(departmentId),
+      jobTitleId: orUndefined(jobTitleId),
+      officerEmployeeId: orUndefined(reportingOfficerId),
     }),
-    [branchId, departmentId, jobTitleId, page, pageSize, reportingOfficerId, search],
+    [branchId, departmentId, jobTitleId, reportingOfficerId],
   );
-
-  const { data, isLoading } = useListEmployeesQuery(listQuery);
+  const table = useServerTable({ filters });
+  const result = useListEmployeesQuery(table.request);
   const { data: reportingEmployees = [] } = useListEmployeeOptionsQuery();
   const { data: departmentOptions = [] } = useListDepartmentOptionsQuery();
   const { data: jobTitleOptions = [] } = useListJobTitleOptionsQuery();
   const { data: branchOptions = [] } = useListBranchOptionsQuery();
 
-  const reportingOfficerOptions = useMemo(
-    () =>
-      reportingEmployees.map((employee) => ({
-        id: employee.id,
-        name: `${employee.displayName} (${employee.employeeNumber})`,
+  const options = useMemo(
+    () => ({
+      branches: toOptions(branchOptions),
+      departments: toOptions(departmentOptions),
+      jobTitles: toOptions(jobTitleOptions),
+      officers: reportingEmployees.map((employee) => ({
+        value: employee.id,
+        label: `${employee.displayName} (${employee.employeeNumber})`,
       })),
-    [reportingEmployees],
+    }),
+    [branchOptions, departmentOptions, jobTitleOptions, reportingEmployees],
   );
   const reportingTitleById = useMemo(
     () => new Map(jobTitleOptions.map((jobTitle) => [jobTitle.id, jobTitle.name] as const)),
     [jobTitleOptions],
   );
-  const hasActiveFilters = Boolean(
-    searchInput.trim() || branchId || departmentId || jobTitleId || reportingOfficerId,
-  );
 
-  const resetFilters = useCallback(() => {
-    setSearchInput('');
+  const { setSearch } = table;
+  const reset = useCallback(() => {
     setSearch('');
-    setBranchId('');
-    setDepartmentId('');
-    setJobTitleId('');
-    setReportingOfficerId('');
-    setPage(1);
-  }, []);
+    setBranchId(ALL);
+    setDepartmentId(ALL);
+    setJobTitleId(ALL);
+    setReportingOfficerId(ALL);
+  }, [setSearch]);
 
-  const changePageSize = useCallback((value: number) => {
-    setPageSize(value);
-    setPage(1);
-  }, []);
+  const filtered =
+    table.search.trim() !== '' ||
+    [branchId, departmentId, jobTitleId, reportingOfficerId].some((value) => value !== ALL);
 
   return {
-    rows: data?.data ?? [],
-    meta: data?.meta,
-    isLoading,
-    filters: {
-      searchInput,
-      branchId,
-      departmentId,
-      jobTitleId,
-      reportingOfficerId,
-      hasActiveFilters,
-    },
-    options: { branchOptions, departmentOptions, jobTitleOptions, reportingOfficerOptions },
-    actions: {
-      setSearchInput,
-      setBranchId,
-      setDepartmentId,
-      setJobTitleId,
-      setReportingOfficerId,
-      resetFilters,
-      setPage,
-      changePageSize,
-    },
-    pageSize,
+    table,
+    result,
+    branchOptions,
+    options,
     reportingTitleById,
+    filters: {
+      branchId,
+      setBranchId,
+      departmentId,
+      setDepartmentId,
+      jobTitleId,
+      setJobTitleId,
+      reportingOfficerId,
+      setReportingOfficerId,
+    },
+    filtered,
+    reset,
   };
 }

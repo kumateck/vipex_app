@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import {
@@ -48,7 +48,9 @@ export function CashierReportCalendarDialog(props: Props) {
             >
               <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
             </Pressable>
-            <Text style={[styles.month, { color: theme.colors.text }]}>{formatMonth(month)}</Text>
+            <AppText variant="headline" style={styles.month}>
+              {formatMonth(month)}
+            </AppText>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Next month"
@@ -105,10 +107,10 @@ export function CashierReportCalendarDialog(props: Props) {
           </View>
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton title="Cancel" variant="secondary" onPress={props.onClose} />
+              <Button title="Cancel" variant="secondary" onPress={props.onClose} />
             </View>
             <View style={styles.action}>
-              <AppButton title="Today" onPress={() => select(toDateKey())} />
+              <Button title="Today" onPress={() => select(toDateKey())} />
             </View>
           </View>
         </View>

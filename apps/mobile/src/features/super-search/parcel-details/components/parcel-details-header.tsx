@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { router } from '@mobile/navigation/router-compat';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -26,7 +27,9 @@ export function ParcelDetailsHeader({ bookingCode }: { bookingCode?: string }) {
         <Ionicons name="arrow-back" size={21} color={theme.colors.text} />
       </Pressable>
       <View style={styles.copy}>
-        <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>PARCEL RECORD</Text>
+        <AppText variant="eyebrow" tone="primary" style={styles.eyebrow}>
+          PARCEL RECORD
+        </AppText>
         <Text numberOfLines={1} style={[styles.title, { color: theme.colors.text }]}>
           {bookingCode?.trim() || 'Parcel details'}
         </Text>

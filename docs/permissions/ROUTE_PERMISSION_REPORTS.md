@@ -119,3 +119,12 @@ require the same permission and authenticated company scope. Head office may sel
 company branches; other users are forced to their own branch for the chosen source/
 destination basis. Missing company/branch context fails closed. No BI module gate
 or new permission is added. See [Parcel Analytics](../PARCEL_ANALYTICS.md).
+
+## Personal analytics
+
+`GET /v1/reports/personal-analytics` requires `CanViewPersonalAnalytics` (the legacy
+`view_personal_analytics` alias that the `/analytics` module menu also accepts is not enough
+for the endpoint). It is self-only: the server takes the user and company from the session
+and accepts no user or company parameter, so no permission lets one user read another's
+figures. The `/analytics` page shows the Personal module's figures only when the user holds
+the current key.

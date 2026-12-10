@@ -100,6 +100,11 @@ declare global {
         }>;
       }>;
       listPrinters: () => Promise<DesktopPrinterInfo[]>;
+      /** Close or quit request from the desktop shell; answer each request exactly once. */
+      appClose?: {
+        onRequest: (handler: () => void) => () => void;
+        respond: (decision: 'close' | 'cancel') => void;
+      };
       updates: {
         getStatus: () => Promise<DesktopUpdateStatus>;
         check: (request?: DesktopUpdateAuthRequest) => Promise<{

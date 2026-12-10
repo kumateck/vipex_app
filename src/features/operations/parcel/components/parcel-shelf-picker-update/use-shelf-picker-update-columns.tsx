@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { CallSenderBadge } from '../call-sender-badge';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +20,7 @@ import { CallCenterAssignmentPaymentCell } from '../parcel-call-center-assignmen
 import type { ParcelRow } from './shelf-picker-update-types';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 
-const queueNumberColumn: ColumnDef<ParcelRow> = {
+const queueNumberColumn: VxColumnDef<ParcelRow> = {
   id: 'pickupQueueNumber',
   header: 'Queue Number',
   enableSorting: false,
@@ -69,12 +69,12 @@ export function useShelfPickerUpdateColumns({
   onMenuOpenChange: (parcelId: string, open: boolean) => void;
   isRequestingDelivery: boolean;
   canRequestDelivery: boolean;
-}): ColumnDef<ParcelRow>[] {
-  return useMemo<ColumnDef<ParcelRow>[]>(
+}): VxColumnDef<ParcelRow>[] {
+  return useMemo<VxColumnDef<ParcelRow>[]>(
     () => [
       {
         accessorKey: 'bookingCode',
-        header: 'Booking Code',
+        header: 'Booking',
         cell: ({ row }) => (
           <div className="space-y-1">
             <div className="font-mono font-medium">{row.original.bookingCode}</div>
@@ -90,22 +90,14 @@ export function useShelfPickerUpdateColumns({
       ...(isPickupQueueEnabled ? [queueNumberColumn] : []),
       {
         accessorKey: 'receiverName',
-        header: 'Receiver',
+        header: 'Customer',
         cell: ({ row }) => (
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 font-medium">
-              {row.original.receiverName ?? '-'}
-              <CallSenderBadge callSender={row.original.callSender} />
-              {row.original.homeDeliveryRequested ? <strong>Home delivery</strong> : null}
-            </div>
-            <div className="text-xs text-muted-foreground">{row.original.receiverPhone ?? '-'}</div>
-            {row.original.secondReceiverName ? (
-              <div className="text-xs text-muted-foreground">
-                2nd: {row.original.secondReceiverName}
-                {row.original.secondReceiverPhone ? ` (${row.original.secondReceiverPhone})` : ''}
-              </div>
-            ) : null}
-          </div>
+          <ParcelCustomerCell
+            parcel={row.original}
+            showSender={false}
+            showSecondReceiver
+            showHomeDelivery
+          />
         ),
       },
       {
@@ -121,16 +113,11 @@ export function useShelfPickerUpdateColumns({
       {
         accessorKey: 'parcelDetails',
         header: 'Parcel',
-        cell: ({ row }) => (
-          <div className="space-y-1 text-sm">
-            <div className="font-medium">{row.original.parcelDetails || '-'}</div>
-            <div className="text-xs text-muted-foreground">{row.original.parcelContent || '-'}</div>
-          </div>
-        ),
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
         id: 'pickupLocation',
-        header: 'Pickup Location / Office',
+        header: 'Office',
         cell: ({ row }) => (
           <ParcelPickupOffice parcel={row.original} showLabel={false} fallback="-" />
         ),
@@ -142,16 +129,28 @@ export function useShelfPickerUpdateColumns({
       },
       {
         accessorKey: 'status',
-        header: 'Status / Shelf Picker',
+        header: 'Status',
         cell: ({ row }) => (
-          <div className="flex flex-col items-start gap-1">
-            <Badge variant={getStatusVariant(row.original.status)}>
-              {getStatusLabel(row.original.status)}
-            </Badge>
-            <Badge variant={row.original.pickerStaffName ? 'outline' : 'secondary'}>
-              {row.original.pickerStaffName || 'Not Assigned'}
-            </Badge>
-          </div>
+          <StackedCell
+            lines={[
+              {
+                label: 'Status',
+                value: (
+                  <Badge variant={getStatusVariant(row.original.status)}>
+                    {getStatusLabel(row.original.status)}
+                  </Badge>
+                ),
+              },
+              {
+                label: 'Shelf picker',
+                value: (
+                  <Badge variant={row.original.pickerStaffName ? 'outline' : 'secondary'}>
+                    {row.original.pickerStaffName || 'Not Assigned'}
+                  </Badge>
+                ),
+              },
+            ]}
+          />
         ),
       },
       {

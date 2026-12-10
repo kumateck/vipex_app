@@ -51,6 +51,15 @@ Secrets are write-only:
 
 "Configured" means: provider row active + default, with an access token and phone number ID (row or env).
 
+### Settings page (`/settings/whatsapp`)
+
+Shared page header (the "Platform Configuration" badge was removed) with Provider and Templates
+tabs; a failed load shows the shared error with Retry instead of "Loading…". The provider form
+uses the shared form builder: Phone number ID (required), WABA ID, access token, Graph API
+version, app secret and webhook verify token (secrets are password fields showing whether a value
+is stored), and "Use WhatsApp for this company". After saving, the secret fields clear again. The
+Ready / Not configured badge uses the status colours.
+
 ## Sending
 
 `dispatchWhatsAppEventSvc` (`notification-hub/services/whatsapp-events.service.ts`):

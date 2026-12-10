@@ -1,9 +1,9 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { Card } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { memo } from 'react';
 import { Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui/mobile';
 import { formatQueueDate } from '@mobile/features/operations/queue-management/utils';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { PickupParcel, PickupParcelDetails } from '../../types';
@@ -27,7 +27,7 @@ export const PickupSummaryCard = memo(function PickupSummaryCard({
   const { theme } = useAppearance();
   const phones = [parcel.receiverPhone, parcel.receiverPhone2].filter(Boolean).join(' · ');
   return (
-    <AppCard>
+    <Card>
       <Text style={[pickupStyles.title, { color: theme.colors.text }]}>{parcel.trackingCode}</Text>
       <ParcelInstructions
         callSender={parcel.callSender}
@@ -49,7 +49,7 @@ export const PickupSummaryCard = memo(function PickupSummaryCard({
         label="Pickup location"
         value={pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName)}
       />
-    </AppCard>
+    </Card>
   );
 });
 

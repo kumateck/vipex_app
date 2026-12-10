@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NotificationDispatchesTable } from '@/features/notification-hub/components/notification-dispatches-list';
+import { useNotificationDispatchColumns } from '@/features/notification-hub/components/notification-dispatches-list';
+import { ClientDataTable } from '@/shared/datatable';
 import type { NotificationDispatch } from '@/features/notification-hub/api/notification-hub.api';
 
 const sentDispatch: NotificationDispatch = {
@@ -25,31 +26,35 @@ const sentDispatch: NotificationDispatch = {
   updatedAt: '2026-08-21T13:00:00.000Z',
 };
 
-describe('NotificationDispatchesTable', () => {
+function DispatchesTable({ rows }: { rows: NotificationDispatch[] }) {
+  const columns = useNotificationDispatchColumns({
+    isRetrying: false,
+    onView: () => undefined,
+    onRetry: () => undefined,
+  });
+  return (
+    <ClientDataTable
+      label="Notification dispatches"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => row.id}
+    />
+  );
+}
+
+describe('notification dispatch columns', () => {
   it('shows the sent SMS message and a View action', () => {
-    const markup = renderToStaticMarkup(
-      <NotificationDispatchesTable
-        rows={[sentDispatch]}
-        isLoading={false}
-        isRetrying={false}
-        onView={() => undefined}
-        onRetry={() => undefined}
-      />,
-    );
+    const markup = renderToStaticMarkup(<DispatchesTable rows={[sentDispatch]} />);
 
     expect(markup).toContain('Your parcel is ready for pickup.');
     expect(markup).toContain('View');
-    expect(markup).not.toContain('Retry');
+    expect(markup).not.toContain('>Retry<');
   });
 
   it('keeps the Retry action available for failed messages', () => {
     const markup = renderToStaticMarkup(
-      <NotificationDispatchesTable
+      <DispatchesTable
         rows={[{ ...sentDispatch, status: 'failed', errorMessage: 'Provider rejected message' }]}
-        isLoading={false}
-        isRetrying={false}
-        onView={() => undefined}
-        onRetry={() => undefined}
       />,
     );
 

@@ -1,5 +1,5 @@
 import { Modal, ScrollView, Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppSelectField } from '@mobile/components/ui/mobile';
+import { AppText, Button, Card, SelectField, TextField } from '@mobile/components/ui/v2';
 import { CustomerSignaturePad } from '@mobile/components/courier';
 import { PaymentMethod } from '@mobile/constants/payment';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -33,19 +33,19 @@ export function DelegatedHandoverDialog({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 24, flexGrow: 1, justifyContent: 'center' }}
       >
-        <AppCard>
+        <Card>
           <Text accessibilityRole="header" style={{ color: theme.colors.text }}>
             Prepare handover for {ownerName}
           </Text>
           {state.error ? (
-            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            <AppText accessibilityRole="alert" variant="subhead" tone="danger">
               {state.error}
-            </Text>
+            </AppText>
           ) : null}
           {state.handoverId ? (
             <>
               <CustomerSignaturePad disabled={state.busy} onChange={state.setSignature} />
-              <AppButton
+              <Button
                 title="Save signature for cashier"
                 disabled={state.busy || !state.signature}
                 onPress={() => void state.sign()}
@@ -53,45 +53,47 @@ export function DelegatedHandoverDialog({
             </>
           ) : details ? (
             <>
-              <Text style={{ color: theme.colors.text }}>
+              <AppText variant="subhead">
                 {details.parcel.bookingCode} · {details.summary?.receiverName}
-              </Text>
+              </AppText>
               {state.principalPsw !== undefined && state.storagePsw !== undefined ? (
-                <Text style={{ color: theme.colors.text }}>
+                <AppText variant="subhead">
                   Amount due GHS {((state.principalPsw + state.storagePsw) / 100).toFixed(2)}
-                </Text>
+                </AppText>
               ) : null}
-              <AppSelectField
+              <SelectField
                 label="Shelf picker"
                 value={state.associateId}
                 placeholder="Choose shelf picker"
-                onValueChange={state.setSelectedStaff}
+                onChange={state.setSelectedStaff}
                 disabled={Boolean(
                   details.parcel.shelfPickerStaffId ?? details.pickupQueue?.pickerStaffId,
                 )}
                 options={state.staff.map(({ id, fullname }) => ({ value: id, label: fullname }))}
               />
               {details.parcel.secondReceiverId ? (
-                <AppSelectField
+                <SelectField
                   label="Collector"
                   value={state.target}
-                  onValueChange={(value) => state.setTarget(value === 'second' ? 'second' : 'main')}
+                  onChange={(value) => state.setTarget(value === 'second' ? 'second' : 'main')}
                   options={[
                     { value: 'main', label: 'Main receiver' },
                     { value: 'second', label: 'Second receiver' },
                   ]}
                 />
               ) : null}
-              <AppSelectField
+              <SelectField
                 label="Payment method"
                 value={String(state.method)}
                 options={methods}
-                onValueChange={(value) => state.setMethod(Number(value))}
+                onChange={(value) => state.setMethod(Number(value))}
               />
               {otp.verified ? (
-                <Text style={{ color: theme.colors.success }}>Receiver OTP verified</Text>
+                <AppText variant="subhead" tone="success">
+                  Receiver OTP verified
+                </AppText>
               ) : null}
-              <AppButton
+              <Button
                 title={otp.sentAt ? 'Resend receiver OTP' : 'Send receiver OTP'}
                 variant="secondary"
                 disabled={state.busy || otp.requestPending || otp.verifyPending}
@@ -99,7 +101,7 @@ export function DelegatedHandoverDialog({
               />
               {otp.sentAt && !otp.verified ? (
                 <>
-                  <AppInput
+                  <TextField
                     accessibilityLabel="Receiver OTP"
                     keyboardType="number-pad"
                     maxLength={6}
@@ -107,14 +109,14 @@ export function DelegatedHandoverDialog({
                     onChangeText={otp.setCode}
                     placeholder="Six-digit code"
                   />
-                  <AppButton
+                  <Button
                     title="Verify OTP"
                     disabled={otp.code.length !== 6 || otp.verifyPending}
                     onPress={() => void otp.verify()}
                   />
                 </>
               ) : null}
-              <AppButton
+              <Button
                 title="Request signature"
                 loading={state.busy}
                 disabled={
@@ -128,10 +130,12 @@ export function DelegatedHandoverDialog({
               />
             </>
           ) : !state.error ? (
-            <Text style={{ color: theme.colors.textMuted }}>Loading parcel…</Text>
+            <AppText variant="subhead" tone="muted">
+              Loading parcel…
+            </AppText>
           ) : null}
-          <AppButton title="Close" variant="plain" disabled={state.busy} onPress={onClose} />
-        </AppCard>
+          <Button title="Close" variant="ghost" disabled={state.busy} onPress={onClose} />
+        </Card>
       </ScrollView>
     </Modal>
   );

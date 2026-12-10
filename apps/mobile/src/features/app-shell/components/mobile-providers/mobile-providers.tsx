@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CallProvider } from '@mobile/features/communication/calls';
 import { MobileUpdateGate } from '@mobile/features/mobile-updates';
 import { AppearanceProvider } from '@mobile/providers/appearance-provider';
 import { AuthProvider } from '@mobile/providers/auth-provider';
@@ -13,7 +14,9 @@ export function MobileProviders({ children }: PropsWithChildren) {
         <AuthProvider>
           <MobileUpdateGate />
           <CommunicationNotificationsProvider>
-            <SnackbarProvider>{children}</SnackbarProvider>
+            <SnackbarProvider>
+              <CallProvider>{children}</CallProvider>
+            </SnackbarProvider>
           </CommunicationNotificationsProvider>
         </AuthProvider>
       </AppearanceProvider>

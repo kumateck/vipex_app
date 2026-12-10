@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { AppText } from '@mobile/components/ui/v2';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -24,7 +25,9 @@ function PickupChoiceChipsInner<T extends string>({
   return (
     <View style={styles.wrap}>
       {label ? (
-        <Text style={[styles.label, { color: theme.colors.textSubtle }]}>{label}</Text>
+        <AppText variant="eyebrow" tone="subtle" style={styles.label}>
+          {label}
+        </AppText>
       ) : null}
       <View style={styles.row} accessibilityRole="radiogroup">
         {options.map((option) => {

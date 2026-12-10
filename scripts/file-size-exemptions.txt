@@ -17,10 +17,8 @@ build.ts
 scripts/generate-routes.ts
 scripts/seed_accounting.ts
 scripts/seed_hr_staff.ts
-src/components/datagrid/index.tsx
 src/components/sidebar/cashier-session-controls.tsx
 src/components/sidebar/menu.tsx
-src/components/sidebar/navigation.tsx
 src/components/ui/chart.tsx
 src/components/ui/sidebar.tsx
 src/db/schemas/accounting.ts
@@ -181,7 +179,5 @@ src/features/payroll/components/payroll-cycles/payroll-cycles-page.tsx
 src/features/payroll/components/payroll-inputs/payroll-inputs-page.tsx
 src/features/payroll/components/payslip-detail/payslip-detail-page.tsx
 src/features/procurement/components/procurement-demands-list/procurement-demands-list-page.tsx
-src/features/reporting/components/daily-cashier-sales/daily-cashier-sales-page.tsx
-src/features/reporting/components/reports/reports-page.tsx
 src/features/warehouses/components/warehouses/warehouses-page.tsx
 src/routes/generated.tsx

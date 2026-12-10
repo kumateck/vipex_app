@@ -72,6 +72,18 @@ jobs:
             exit 1
           fi
 
+      - name: Add Firebase config for push notifications
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.MOBILE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICES_JSON}" ]; then
+            printf '%s' "${GOOGLE_SERVICES_JSON}" > apps/mobile/android/app/google-services.json
+            echo "Firebase config added; push notifications are on in this build."
+          else
+            echo "MOBILE_GOOGLE_SERVICES_JSON is not set; this build has push notifications off."
+          fi
+
       - name: Build APK with Gradle
         working-directory: apps/mobile/android
         run: |

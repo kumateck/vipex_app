@@ -74,9 +74,9 @@ export function UpdateIndicator() {
       ? {
           label: 'Update ready to install',
           Icon: CheckCircle2,
-          dot: 'bg-green-500',
-          icon: 'text-green-600',
-          ring: 'border-green-500/60',
+          dot: 'bg-status-success-solid',
+          icon: 'text-status-success',
+          ring: 'border-status-success/60',
         }
       : {
           label:
@@ -84,9 +84,9 @@ export function UpdateIndicator() {
               ? `Downloading update – ${Math.round(Math.max(0, Math.min(100, status.progress ?? 0)))}%`
               : 'Update available',
           Icon: status.state === 'downloading' ? RefreshCcw : ArrowDownCircle,
-          dot: 'bg-amber-500',
-          icon: 'text-amber-600',
-          ring: 'border-amber-500/60',
+          dot: 'bg-status-warning-solid',
+          icon: 'text-status-warning',
+          ring: 'border-status-warning/60',
         };
 
   return (

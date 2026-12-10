@@ -83,7 +83,7 @@ export function PickupOtpVerificationSection({
           </p>
         </div>
         {otp.otpVerified ? (
-          <Badge variant="outline" className="border-green-600 text-green-600">
+          <Badge variant="outline" className="border-status-success text-status-success">
             Verified
           </Badge>
         ) : null}

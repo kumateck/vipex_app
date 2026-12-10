@@ -1,8 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, EmptyState, Screen } from '@mobile/components/ui/v2';
 import Animated from 'react-native-reanimated';
-import { AppScreen } from '@mobile/components/screen';
-import { MobileNoAccess } from '@mobile/components/ui';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { useAssignedDeliveries, useAssignedDeliveriesMotion } from '../../hooks';
 import { AssignedDeliveriesHeader } from './assigned-deliveries-header';
@@ -16,13 +14,16 @@ import { DeliveryChangeRequestDialog, DeliverySignatureDialog } from '../../dial
 export function AssignedDeliveriesScreen() {
   const deliveries = useAssignedDeliveries();
   const motion = useAssignedDeliveriesMotion();
-  const { theme } = useAppearance();
 
   if (!deliveries.canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access rider operations." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access rider operations."
+        />
+      </Screen>
     );
   }
 
@@ -32,8 +33,8 @@ export function AssignedDeliveriesScreen() {
 
   return (
     <>
-      <AppScreen
-        style={styles.screen}
+      <Screen
+        contentStyle={styles.screen}
         refreshing={deliveries.refreshing && !deliveries.loading}
         onRefresh={deliveries.refresh}
         keyboardShouldPersistTaps="handled"
@@ -54,12 +55,14 @@ export function AssignedDeliveriesScreen() {
             onClear={deliveries.clearSearch}
           />
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Delivery queue</Text>
+            <AppText variant="headline" style={styles.sectionTitle}>
+              Delivery queue
+            </AppText>
             {deliveries.hasData ? (
-              <Text style={[styles.sectionCount, { color: theme.colors.textSubtle }]}>
+              <AppText variant="caption1" tone="subtle" style={styles.sectionCount}>
                 {deliveries.assignedRows.length}{' '}
                 {deliveries.assignedRows.length === 1 ? 'stop' : 'stops'}
-              </Text>
+              </AppText>
             ) : null}
           </View>
 
@@ -99,7 +102,7 @@ export function AssignedDeliveriesScreen() {
             </View>
           </AssignedDeliveriesQueueState>
         </Animated.View>
-      </AppScreen>
+      </Screen>
       {signatureDelivery ? (
         <DeliverySignatureDialog
           key={signatureDelivery.parcelId}

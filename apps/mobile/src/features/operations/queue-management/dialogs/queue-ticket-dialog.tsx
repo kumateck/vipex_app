@@ -1,6 +1,6 @@
 import { Modal, Share, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import Clipboard from '@react-native-clipboard/clipboard';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { mobileSpacing } from '@mobile/theme/layout';
@@ -46,25 +46,23 @@ export function QueueTicketDialog({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <AppCard>
+        <Card>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.text }]}>
             Queue ticket ready
           </Text>
           <Text selectable style={[styles.code, { color: theme.colors.text }]}>
             {ticket.queueCode}
           </Text>
-          {ticket.locationName ? (
-            <Text style={{ color: theme.colors.text }}>{ticket.locationName}</Text>
-          ) : null}
+          {ticket.locationName ? <AppText variant="subhead">{ticket.locationName}</AppText> : null}
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.textMuted }}>
             {smsText[ticket.smsStatus]}
           </Text>
           <View style={styles.actions}>
-            <AppButton title="Copy code" variant="secondary" onPress={copyCode} />
-            <AppButton title="Share ticket" onPress={() => void shareTicket()} />
-            <AppButton title="Done" variant="plain" onPress={onClose} />
+            <Button title="Copy code" variant="secondary" onPress={copyCode} />
+            <Button title="Share ticket" onPress={() => void shareTicket()} />
+            <Button title="Done" variant="ghost" onPress={onClose} />
           </View>
-        </AppCard>
+        </Card>
       </View>
     </Modal>
   );

@@ -13,7 +13,8 @@ const server = serve({
   async fetch(req, server) {
     const { pathname } = new URL(req.url);
 
-    if (pathname === '/v1/communication/ws') {
+    // Mobile builds up to 2026-12 open the socket with a trailing slash.
+    if (pathname === '/v1/communication/ws' || pathname === '/v1/communication/ws/') {
       return await upgradeCommunicationSocket(req, server);
     }
 

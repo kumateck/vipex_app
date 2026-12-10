@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test';
 import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-test-renderer';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { DataTable, useDataTable } from '@/components/datatable';
 import { renderHook } from './render-hook';
 
 type Row = { id: string; name: string };
-const columns: ColumnDef<Row>[] = [{ accessorKey: 'name', header: 'Name' }];
+const columns: VxColumnDef<Row>[] = [{ accessorKey: 'name', header: 'Name' }];
 const meta = {
   totalRecords: 1,
   totalPages: 1,

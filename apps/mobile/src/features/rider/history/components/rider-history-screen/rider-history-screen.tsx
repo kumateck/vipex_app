@@ -1,19 +1,20 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import {
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  SkeletonCard,
+  StatusBadge,
+  TextField,
+} from '@mobile/components/ui/v2';
 import { router, useLocalSearchParams } from '@mobile/navigation/router-compat';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
+import { StyleSheet, View } from 'react-native';
 import { ParcelCard, PaymentBreakdownCard } from '@mobile/components/courier';
 import { useAppearance } from '@mobile/providers/appearance-provider';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppPageHeader,
-  AppSkeletonCard,
-  AppStatusChip,
-  MobileNoAccess,
-} from '@mobile/components/ui';
 import {
   doorstepToParcelRow,
   formatCedisFromPsw,
@@ -40,8 +41,12 @@ function DetailRow({ label, value, first }: { label: string; value: string; firs
         },
       ]}
     >
-      <Text style={[styles.detailLabel, { color: theme.colors.textSubtle }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.colors.text }]}>{value}</Text>
+      <AppText variant="subhead" tone="subtle" style={styles.detailLabel}>
+        {label}
+      </AppText>
+      <AppText variant="subhead" style={styles.detailValue}>
+        {value}
+      </AppText>
     </View>
   );
 }
@@ -51,7 +56,6 @@ export function RiderHistoryScreen() {
   const initialDate = typeof params.date === 'string' && params.date.trim() ? params.date : '';
   const [search, setSearch] = useState('');
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
-  const { theme } = useAppearance();
   const {
     canView,
     rows: historyRows,
@@ -88,33 +92,33 @@ export function RiderHistoryScreen() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access rider operations." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access rider operations."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen refreshing={refreshing} onRefresh={() => void load()}>
-      <AppPageHeader title="Delivery History" subtitle="Completed rider deliveries" />
-      <AppButton
-        title="Back to Rider Dashboard"
-        variant="secondary"
-        onPress={() => router.back()}
-      />
+    <Screen refreshing={refreshing} onRefresh={() => void load()}>
+      <PageHeader title="Delivery History" subtitle="Completed rider deliveries" />
+      <Button title="Back to Rider Dashboard" variant="secondary" onPress={() => router.back()} />
 
-      <AppInput value={search} onChangeText={setSearch} placeholder="Search history..." />
+      <TextField value={search} onChangeText={setSearch} placeholder="Search history..." />
 
       {error ? <RiderBoardLoadError message={error} onRetry={() => void load()} /> : null}
       {loading ? (
         <View style={styles.listWrap}>
-          <AppSkeletonCard lines={4} />
-          <AppSkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
         </View>
       ) : error && historyList.length === 0 ? null : historyList.length === 0 ? (
-        <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.empty}>
           No delivery history found.
-        </Text>
+        </AppText>
       ) : (
         <View style={styles.listWrap}>
           {historyList.map((item) => (
@@ -129,10 +133,12 @@ export function RiderHistoryScreen() {
       )}
 
       {selectedRow ? (
-        <AppCard>
+        <Card>
           <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Parcel Details</Text>
-            <AppStatusChip label={selectedRow.deliveryStatus} />
+            <AppText variant="headline" style={styles.sectionTitle}>
+              Parcel Details
+            </AppText>
+            <StatusBadge label={String(selectedRow.deliveryStatus)} />
           </View>
           <ParcelInstructions callSender={selectedRow.callSender} />
           <View style={styles.detailList}>
@@ -153,9 +159,9 @@ export function RiderHistoryScreen() {
             transitFeePsw={getRiderCollectedPrincipalPsw(selectedRow)}
             senderPaidTransit={false}
           />
-        </AppCard>
+        </Card>
       ) : null}
-    </AppScreen>
+    </Screen>
   );
 }
 

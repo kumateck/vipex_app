@@ -3,9 +3,32 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { LeaveFormDialog } from '@/shared/forms/dialogs/leave-form-dialog';
+import { useDialogCloseGuard } from '@/shared/forms/hooks/use-dialog-close-guard';
+import { DirtyFormScopeContext } from '@/shared/forms/utils/dirty-form-scope';
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+/**
+ * Closing by Escape, overlay click or the close button asks first when a form inside holds unsaved
+ * edits (see `docs/FORMS.md`); a close the caller makes by setting `open` is never intercepted.
+ */
+function Dialog({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const guard = useDialogCloseGuard({ open, defaultOpen, onOpenChange });
+  return (
+    <DirtyFormScopeContext.Provider value={guard.scopes}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        open={guard.open}
+        onOpenChange={guard.onOpenChange}
+        {...props}
+      />
+      <LeaveFormDialog open={guard.confirming} onLeave={guard.leave} onStay={guard.stay} />
+    </DirtyFormScopeContext.Provider>
+  );
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {

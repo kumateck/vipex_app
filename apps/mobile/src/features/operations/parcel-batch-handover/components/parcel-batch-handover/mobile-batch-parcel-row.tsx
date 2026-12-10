@@ -1,8 +1,8 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { memo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppCard } from '@mobile/components/ui/mobile';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -23,7 +23,7 @@ export const MobileBatchParcelRow = memo(function MobileBatchParcelRow({
   const { theme } = useAppearance();
   const blocked = disabled || Boolean(row.blockedReason);
   return (
-    <AppCard>
+    <Card>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked, disabled: blocked }}
@@ -37,12 +37,12 @@ export const MobileBatchParcelRow = memo(function MobileBatchParcelRow({
           color={checked ? theme.colors.primary : theme.colors.textMuted}
         />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+          <AppText variant="subhead" weight="600">
             {row.trackingCode} · {row.receiverName}
-          </Text>
-          <Text style={{ color: theme.colors.textMuted }}>
+          </AppText>
+          <AppText variant="subhead" tone="muted">
             {row.bookingCode} · {row.parcelDetails}
-          </Text>
+          </AppText>
           <ParcelInstructions callSender={row.callSender} />
           <PickupOfficeText
             location={row.pickupLocationName}
@@ -50,15 +50,19 @@ export const MobileBatchParcelRow = memo(function MobileBatchParcelRow({
             style={{ color: theme.colors.textMuted }}
           />
           {row.queueNumber != null ? (
-            <Text style={{ color: theme.colors.textMuted }}>Queue #{row.queueNumber}</Text>
+            <AppText variant="subhead" tone="muted">
+              Queue #{row.queueNumber}
+            </AppText>
           ) : null}
           {row.principalPsw + row.storagePsw > 0 ? (
-            <Text style={{ color: theme.colors.text }}>
+            <AppText variant="subhead">
               {formatBatchAmount(row.principalPsw + row.storagePsw)} due
-            </Text>
+            </AppText>
           ) : null}
           {row.blockedReason ? (
-            <Text style={{ color: theme.colors.danger }}>{row.blockedReason}</Text>
+            <AppText variant="subhead" tone="danger">
+              {row.blockedReason}
+            </AppText>
           ) : null}
         </View>
       </Pressable>
@@ -67,6 +71,6 @@ export const MobileBatchParcelRow = memo(function MobileBatchParcelRow({
         hasHandoverNote={row.hasHandoverNote}
         handoverNoteCritical={row.handoverNoteCritical}
       />
-    </AppCard>
+    </Card>
   );
 });

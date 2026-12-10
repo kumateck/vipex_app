@@ -151,6 +151,21 @@ export function hasUserFlag(
   return values.some((value) => value === userId);
 }
 
+/**
+ * Whether the message shows as pinned or starred for this user. In a group, pins are shared,
+ * so a message anyone pinned counts as pinned; stars stay personal.
+ */
+export function isMessageFlagged(
+  message: CommunicationMessage,
+  userId: string,
+  flag: 'pinnedByUserIds' | 'starredByUserIds',
+  sharedPins: boolean,
+): boolean {
+  if (flag !== 'pinnedByUserIds' || !sharedPins) return hasUserFlag(message, userId, flag);
+  const values = asRecord(message.metadataJson)?.[flag];
+  return Array.isArray(values) && values.length > 0;
+}
+
 export function isWithinMinutes(value?: string | null, minutes = 5): boolean {
   if (!value) return false;
   const time = new Date(value).getTime();
@@ -233,12 +248,12 @@ export function renderMeetingReminderBubble(message: CommunicationMessage, nowTs
   if (isReminderWindow) {
     const minutesLeft = Math.max(1, Math.ceil((startsAtTs - nowTs) / 60_000));
     return (
-      <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
-        <p className="inline-flex items-center gap-1 font-semibold text-amber-200">
+      <div className="mt-2 rounded-lg border border-status-warning/40 bg-status-warning-surface px-3 py-2 text-xs">
+        <p className="inline-flex items-center gap-1 font-semibold text-status-warning">
           <Bell className="h-3.5 w-3.5" />
           Reminder
         </p>
-        <p className="text-amber-100/90">
+        <p className="text-status-warning/90">
           Starts in {minutesLeft} minute{minutesLeft === 1 ? '' : 's'}.
         </p>
       </div>
@@ -246,12 +261,12 @@ export function renderMeetingReminderBubble(message: CommunicationMessage, nowTs
   }
 
   return (
-    <div className="mt-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs">
-      <p className="inline-flex items-center gap-1 font-semibold text-emerald-200">
+    <div className="mt-2 rounded-lg border border-status-success/40 bg-status-success-surface px-3 py-2 text-xs">
+      <p className="inline-flex items-center gap-1 font-semibold text-status-success">
         <Bell className="h-3.5 w-3.5" />
         Meeting Started
       </p>
-      <p className="text-emerald-100/90">This meeting is now in progress.</p>
+      <p className="text-status-success/90">This meeting is now in progress.</p>
     </div>
   );
 }
@@ -267,7 +282,7 @@ export function renderRichText(body: string, resolveMentionLabel: (handle: strin
           return (
             <span
               key={`${segment}-${index}`}
-              className="rounded-md bg-blue-500/25 px-1 text-blue-200"
+              className="rounded-md bg-status-info-surface px-1 text-status-info"
             >
               @{displayLabel}
             </span>

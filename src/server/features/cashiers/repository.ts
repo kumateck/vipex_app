@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gte, lt, lte, or, sql, isNull, inArray } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { cashierSessionTypes, cashierSessions, parcels, payments, users } from '@/db/schemas';
+import { PaymentMethod } from '@/db/schemas/enums';
 import type { SortField } from '@/server/types/pagination.types';
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
@@ -183,11 +184,35 @@ export async function openSessionRepo(
   return row!;
 }
 
+/**
+ * Cash that should be in a drawer from a session: the cashier's non-voided cash payments at the
+ * session's branch from the session start to its close (sending, to-be-paid and delivery alike).
+ */
+export async function sumSessionCashReceiptsRepo(
+  input: { cashierId: string; branchId: string; from: Date; to: Date },
+  executor: DbExecutor = db,
+): Promise<number> {
+  const [row] = await executor
+    .select({ totalPsw: sql<number>`coalesce(sum(${payments.grossAmountPsw}), 0)` })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.cashierUserId, input.cashierId),
+        eq(payments.branchId, input.branchId),
+        eq(payments.method, PaymentMethod.CASH),
+        isNull(payments.voidedAt),
+        gte(payments.receivedAt, input.from),
+        lte(payments.receivedAt, input.to),
+      ),
+    );
+  return Number(row?.totalPsw ?? 0);
+}
+
 export async function closeSessionRepo(
   id: string,
   patch: Pick<
     typeof cashierSessions.$inferInsert,
-    'actualEndTime' | 'closingBalancePsw' | 'status'
+    'actualEndTime' | 'closingBalancePsw' | 'expectedClosingBalancePsw' | 'variancePsw' | 'status'
   >,
   executor: DbExecutor = db,
 ): Promise<{ id: string } | null> {

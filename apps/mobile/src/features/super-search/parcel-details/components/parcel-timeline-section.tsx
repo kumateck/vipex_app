@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@/components/ui/mobile';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelHistoryEvent } from '@mobile/types/parcels';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -19,8 +19,10 @@ export function ParcelTimelineSection({
   const muted = { color: theme.colors.textSubtle };
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>History ({events.length})</Text>
+    <Card>
+      <AppText variant="title3" style={styles.title}>
+        History ({events.length})
+      </AppText>
       {loading ? <ActivityIndicator /> : null}
       {error ? <Text style={[styles.note, muted]}>{error} Pull down to retry.</Text> : null}
       {!loading && !error && events.length === 0 ? (
@@ -31,11 +33,13 @@ export function ParcelTimelineSection({
           <Text style={[styles.dayLabel, muted]}>{day.toUpperCase()}</Text>
           {items.map((event) => (
             <View key={event.id} style={[styles.entry, { borderLeftColor: theme.colors.primary }]}>
-              <Text style={[styles.entryTitle, { color: theme.colors.text }]}>{event.title}</Text>
+              <AppText variant="subhead" style={styles.entryTitle}>
+                {event.title}
+              </AppText>
               {event.description ? (
-                <Text style={[styles.note, { color: theme.colors.textMuted }]}>
+                <AppText variant="footnote" tone="muted" style={styles.note}>
                   {event.description}
-                </Text>
+                </AppText>
               ) : null}
               <Text style={[styles.meta, muted]}>
                 {formatDate(event.occurredAt)}
@@ -46,7 +50,7 @@ export function ParcelTimelineSection({
           ))}
         </View>
       ))}
-    </AppCard>
+    </Card>
   );
 }
 

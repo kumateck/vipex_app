@@ -14,6 +14,8 @@ COPY apps/mobile/package.json /temp/dev/apps/mobile/package.json
 COPY packages/ui/package.json /temp/dev/packages/ui/package.json
 COPY packages/lib/package.json /temp/dev/packages/lib/package.json
 COPY backend/package.json /temp/dev/backend/package.json
+# Dependency patches (patchedDependencies in package.json) must exist before install.
+COPY patches /temp/dev/patches
 RUN cd /temp/dev && bun install --frozen-lockfile
 
 # install with --production (exclude devDependencies)

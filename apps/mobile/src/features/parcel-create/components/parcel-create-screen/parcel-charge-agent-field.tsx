@@ -1,4 +1,4 @@
-import { AppButton, AppSelectField } from '@mobile/components/ui/mobile';
+import { Button, SelectField } from '@mobile/components/ui/v2';
 
 type Props = {
   value: string;
@@ -19,10 +19,10 @@ export function ParcelChargeAgentField({
 }: Props) {
   return (
     <>
-      <AppSelectField
+      <SelectField
         label="Agent who charged the parcel (required)"
         value={value}
-        onValueChange={onChange}
+        onChange={onChange}
         options={options}
         loading={loading}
         disabled={loading || failed || !options.length}
@@ -35,7 +35,7 @@ export function ParcelChargeAgentField({
         }
         searchPlaceholder="Search agents..."
       />
-      {failed ? <AppButton title="Retry loading agents" variant="plain" onPress={onRetry} /> : null}
+      {failed ? <Button title="Retry loading agents" variant="ghost" onPress={onRetry} /> : null}
     </>
   );
 }

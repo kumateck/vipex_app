@@ -129,3 +129,15 @@ Coverage: `saved-parcel-call-outcome.test.ts`, `parcel-call-resend.service.test.
 - [ ] Check location create/edit and SMS variable buttons at desktop and narrow widths.
       Native mobile uses server SMS substitution and adds no administration screen.
 - [ ] Run isolated integration test `SMS_LOCATION_TEST=1 TEST_DATABASE_URL=postgres://localhost/vipex_sms_location_test bun test tests/server/sms-location.spec.ts` on the named empty local DB only.
+
+## Page layout (2026-12-08)
+
+1. Each list shows its title, filters and Reset; a failed load shows the error in the table with
+   Retry.
+2. Typing in a list search refreshes the results about 300 ms after typing stops.
+3. Approvals: with more than 20 pending campaigns, the next page shows the rest. Reject opens a
+   dialog; an empty reason is refused; a reason rejects the campaign.
+4. Template and provider dialogs: required-field toasts and saves behave as before; Channel and
+   Code/Provider key cannot be changed when editing.
+5. New campaign: without a template and body override, "Provide a template or body override" is
+   shown; changing Channel clears the template; a saved campaign opens the campaigns list.

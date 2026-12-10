@@ -1,17 +1,17 @@
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
 import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppLabel,
-  AppPageHeader,
-  AppSelectField,
-  AppSkeletonCard,
-  MobileNoAccess,
-} from '@mobile/components/ui/mobile';
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  SelectField,
+  SkeletonCard,
+  TextField,
+} from '@mobile/components/ui/v2';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { canViewIncomingConsignments } from '@mobile/lib/permissions';
@@ -47,9 +47,13 @@ export function ReceiveDiscrepanciesScreen() {
 
   if (!canRead)
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to record receiving discrepancies." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to record receiving discrepancies."
+        />
+      </Screen>
     );
 
   const reset = () => {
@@ -78,57 +82,59 @@ export function ReceiveDiscrepanciesScreen() {
   };
 
   return (
-    <AppScreen>
-      <AppPageHeader
+    <Screen>
+      <PageHeader
         title="Receiving Discrepancies"
         subtitle="Record missing or unmatched parcels with mandatory photo evidence."
-        rightSlot={
-          <AppButton
+        actions={
+          <Button
             title={creating ? 'Cancel' : 'Log new'}
-            variant="plain"
+            variant="ghost"
             onPress={() => (creating ? reset() : setCreating(true))}
           />
         }
       />
       {workflow.pendingEvidence ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.warning }]}>
+        <Card>
+          <AppText variant="headline" tone="warning" style={styles.title}>
             Photo evidence pending
-          </Text>
-          <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+          </AppText>
+          <AppText variant="subhead" tone="muted" style={styles.text}>
             The discrepancy was saved. Retry the photo upload without logging another discrepancy.
-          </Text>
-          <AppButton
+          </AppText>
+          <Button
             title="Retry photo upload"
             loading={workflow.saving}
             onPress={() => void workflow.retryEvidence()}
           />
-        </AppCard>
+        </Card>
       ) : null}
       {creating ? (
         <>
-          <AppCard>
-            <AppSelectField
+          <Card>
+            <SelectField
               label="Discrepancy type"
               value={type}
               options={TYPE_OPTIONS}
-              onValueChange={(value) => {
+              onChange={(value) => {
                 setType(value as DiscrepancyType);
                 setParcel(null);
               }}
             />
             {type === 'record_not_physical' ? (
               <>
-                <AppLabel>Find expected parcel</AppLabel>
+                <AppText variant="footnote" weight="600" tone="muted">
+                  Find expected parcel
+                </AppText>
                 <View style={styles.row}>
                   <View style={styles.flex}>
-                    <AppInput
+                    <TextField
                       value={search}
                       onChangeText={setSearch}
                       placeholder="Tracking or booking code"
                     />
                   </View>
-                  <AppButton
+                  <Button
                     title="Find"
                     variant="secondary"
                     onPress={() => void workflow.searchParcels(search)}
@@ -146,37 +152,43 @@ export function ReceiveDiscrepanciesScreen() {
                       },
                     ]}
                   >
-                    <Text style={[styles.title, { color: theme.colors.text }]}>
+                    <AppText variant="headline" style={styles.title}>
                       {match.bookingCode}
                       {match.receivingOfficeName
                         ? ` · ${pickupOfficeLabel(match.pickupLocationName, match.receivingOfficeName)}`
                         : ''}
-                    </Text>
-                    <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+                    </AppText>
+                    <AppText variant="subhead" tone="muted" style={styles.text}>
                       {match.trackingCode} · {match.parcelDetails}
-                    </Text>
+                    </AppText>
                   </Pressable>
                 ))}
               </>
             ) : (
               <>
-                <AppLabel>Tracking code (if visible)</AppLabel>
-                <AppInput value={trackingCode} onChangeText={setTrackingCode} />
-                <AppLabel>Booking code (if visible)</AppLabel>
-                <AppInput value={bookingCode} onChangeText={setBookingCode} />
+                <TextField
+                  label="Tracking code (if visible)"
+                  value={trackingCode}
+                  onChangeText={setTrackingCode}
+                />
+                <TextField
+                  label="Booking code (if visible)"
+                  value={bookingCode}
+                  onChangeText={setBookingCode}
+                />
               </>
             )}
-            <AppLabel>Receiving notes</AppLabel>
-            <AppInput
+            <TextField
+              label="Receiving notes"
               value={notes}
               onChangeText={setNotes}
               multiline
               maxLength={1000}
               placeholder="Describe what was expected or physically found."
             />
-          </AppCard>
+          </Card>
           <DiscrepancyPhotoCapture value={photo} onChange={setPhoto} />
-          <AppButton
+          <Button
             title="Log discrepancy"
             loading={workflow.saving}
             disabled={!valid}
@@ -184,27 +196,27 @@ export function ReceiveDiscrepanciesScreen() {
           />
         </>
       ) : workflow.loading ? (
-        <AppSkeletonCard />
+        <SkeletonCard />
       ) : workflow.openItems.length ? (
         workflow.openItems.map((item) => (
-          <AppCard key={item.id}>
-            <Text style={[styles.title, { color: theme.colors.text }]}>
+          <Card key={item.id}>
+            <AppText variant="headline" style={styles.title}>
               {item.bookingCode ?? item.trackingCode ?? 'Unmatched parcel'}
-            </Text>
-            <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+            </AppText>
+            <AppText variant="subhead" tone="muted" style={styles.text}>
               {item.discrepancyType.replaceAll('_', ' ')}
-            </Text>
-            <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+            </AppText>
+            <AppText variant="subhead" tone="subtle" style={styles.text}>
               {item.notes ?? 'No notes'}
-            </Text>
-          </AppCard>
+            </AppText>
+          </Card>
         ))
       ) : (
-        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.text}>
           No open discrepancies for this branch.
-        </Text>
+        </AppText>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { ParcelSearchRow } from '../api/parcel.api';
-import type { PaginationMeta, PaginationRequestDto } from '@/server/types/pagination.types';
+import type { PaginationMeta } from '@/server/types/pagination.types';
 import type { PaymentType } from '../components/parcel-status/payment-type-filter';
 
 export type ParcelStatusTableProps = {
@@ -22,7 +22,13 @@ export type ParcelStatusTableProps = {
   onSelectAll: (checked: boolean) => void;
   onBatchCallOutcome: () => void;
   meta?: PaginationMeta;
-  onRequestChange: (request: PaginationRequestDto) => void;
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  refreshing: boolean;
+  error: string | null;
+  onRetry: () => void;
   paymentType: PaymentType;
   onPaymentTypeChange: (value: PaymentType) => void;
 };

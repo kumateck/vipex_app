@@ -1,11 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -14,11 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select-searchable';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { UNIT_OF_MEASURE_OPTIONS } from '@/features/inventory/products/components/inventory-product-columns';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import { convertToBaseUnits } from '@/shared/inventory/unit-conversion';
+import { FormSection } from '@/shared/layout';
+import { InventoryFormPage } from '../../../shared';
 import {
   acknowledgeStockRequestLineReceiptSchema,
   type StockRequestLineReceiptAcknowledgeFormValues,
@@ -27,6 +25,8 @@ import { StockRequestAcknowledgeVarianceField } from './stock-request-acknowledg
 import { StockRequestAcknowledgeSummary } from './stock-request-acknowledge-summary';
 
 interface StockRequestAcknowledgeFormProps {
+  /** Read-only context shown above the form, e.g. the line quantities. */
+  before?: ReactNode;
   requestId: string;
   lineId: string;
   pendingAckBase: number;
@@ -41,6 +41,7 @@ interface StockRequestAcknowledgeFormProps {
 }
 
 export function StockRequestAcknowledgeForm({
+  before,
   requestId,
   lineId,
   pendingAckBase,
@@ -158,134 +159,124 @@ export function StockRequestAcknowledgeForm({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Receipt acknowledgement</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form className="space-y-4" onSubmit={handleSubmit(submit)}>
-          <FieldGroup>
-            <input type="hidden" {...register('lineId')} />
+    <InventoryFormPage
+      title="Acknowledge request line receipt"
+      back={{ to: `/inventory/stock-requests/receive/${requestId}`, label: 'Back to request' }}
+      onSubmit={handleSubmit(submit)}
+      submitLabel="Acknowledge Receipt"
+      submittingLabel="Saving..."
+      isSubmitting={isSubmitting}
+      width="form"
+    >
+      {before}
+      <FormSection title="Receipt acknowledgement" columns={1}>
+        <input type="hidden" {...register('lineId')} />
+        <Field>
+          <FieldLabel htmlFor="receiveMode">Acknowledgement mode</FieldLabel>
+          <Controller
+            control={control}
+            name="receiveMode"
+            render={({ field }) => (
+              <Select value={field.value ?? 'full'} onValueChange={field.onChange}>
+                <SelectTrigger id="receiveMode">
+                  <SelectValue placeholder="Select mode" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full">Full receipt</SelectItem>
+                  <SelectItem value="partial">Partial receipt</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+
+        {receiveMode === 'partial' ? (
+          <div className="grid gap-3 md:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="receiveMode">Acknowledgement mode</FieldLabel>
+              <FieldLabel htmlFor="partialReceivedQuantity">Received quantity</FieldLabel>
+              <Input
+                id="partialReceivedQuantity"
+                placeholder="e.g. 20"
+                aria-invalid={!!errors.partialReceivedQuantity}
+                {...register('partialReceivedQuantity')}
+              />
+              {errors.partialReceivedQuantity?.message ? (
+                <p className="text-sm text-destructive">{errors.partialReceivedQuantity.message}</p>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="partialQuantityUnitOfMeasure">Received unit</FieldLabel>
               <Controller
                 control={control}
-                name="receiveMode"
+                name="partialQuantityUnitOfMeasure"
                 render={({ field }) => (
-                  <Select value={field.value ?? 'full'} onValueChange={field.onChange}>
-                    <SelectTrigger id="receiveMode">
-                      <SelectValue placeholder="Select mode" />
+                  <Select
+                    value={String(field.value ?? baseUnitOfMeasure)}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                  >
+                    <SelectTrigger id="partialQuantityUnitOfMeasure">
+                      <SelectValue placeholder="Select unit" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="full">Full receipt</SelectItem>
-                      <SelectItem value="partial">Partial receipt</SelectItem>
+                      {unitOptions.map((option) => (
+                        <SelectItem key={option.value} value={String(option.value)}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
               />
             </Field>
+          </div>
+        ) : null}
 
-            {receiveMode === 'partial' ? (
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="partialReceivedQuantity">Received quantity</FieldLabel>
-                  <Input
-                    id="partialReceivedQuantity"
-                    placeholder="e.g. 20"
-                    aria-invalid={!!errors.partialReceivedQuantity}
-                    {...register('partialReceivedQuantity')}
-                  />
-                  {errors.partialReceivedQuantity?.message ? (
-                    <p className="text-sm text-destructive">
-                      {errors.partialReceivedQuantity.message}
-                    </p>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="partialQuantityUnitOfMeasure">Received unit</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="partialQuantityUnitOfMeasure"
-                    render={({ field }) => (
-                      <Select
-                        value={String(field.value ?? baseUnitOfMeasure)}
-                        onValueChange={(value) => field.onChange(Number(value))}
-                      >
-                        <SelectTrigger id="partialQuantityUnitOfMeasure">
-                          <SelectValue placeholder="Select unit" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {unitOptions.map((option) => (
-                            <SelectItem key={option.value} value={String(option.value)}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </Field>
-              </div>
-            ) : null}
+        <StockRequestAcknowledgeSummary
+          receivedBase={receivedBase}
+          damagedBase={damagedBase}
+          missingBase={missingBase}
+          acknowledgedBase={acknowledgedBase}
+          pendingAfterBase={pendingAfterBase}
+          conversionRows={conversionRows}
+        />
 
-            <StockRequestAcknowledgeSummary
-              receivedBase={receivedBase}
-              damagedBase={damagedBase}
-              missingBase={missingBase}
-              acknowledgedBase={acknowledgedBase}
-              pendingAfterBase={pendingAfterBase}
-              conversionRows={conversionRows}
-            />
+        <div className="grid gap-3 md:grid-cols-2">
+          <StockRequestAcknowledgeVarianceField
+            quantityId="damagedQuantity"
+            unitId="damagedQuantityUnitOfMeasure"
+            label="Damaged quantity (optional)"
+            register={register}
+            control={control}
+            unitOptions={unitOptions}
+            baseUnitOfMeasure={baseUnitOfMeasure}
+          />
+          <StockRequestAcknowledgeVarianceField
+            quantityId="missingQuantity"
+            unitId="missingQuantityUnitOfMeasure"
+            label="Missing quantity (optional)"
+            register={register}
+            control={control}
+            unitOptions={unitOptions}
+            baseUnitOfMeasure={baseUnitOfMeasure}
+          />
+        </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <StockRequestAcknowledgeVarianceField
-                quantityId="damagedQuantity"
-                unitId="damagedQuantityUnitOfMeasure"
-                label="Damaged quantity (optional)"
-                register={register}
-                control={control}
-                unitOptions={unitOptions}
-                baseUnitOfMeasure={baseUnitOfMeasure}
+        <Field>
+          <FieldLabel htmlFor="notes">Notes</FieldLabel>
+          <Controller
+            control={control}
+            name="notes"
+            render={({ field }) => (
+              <Textarea
+                id="notes"
+                placeholder="Optional receiving remarks (include missing/damaged details)"
+                value={field.value ?? ''}
+                onChange={field.onChange}
               />
-              <StockRequestAcknowledgeVarianceField
-                quantityId="missingQuantity"
-                unitId="missingQuantityUnitOfMeasure"
-                label="Missing quantity (optional)"
-                register={register}
-                control={control}
-                unitOptions={unitOptions}
-                baseUnitOfMeasure={baseUnitOfMeasure}
-              />
-            </div>
-
-            <Field>
-              <FieldLabel htmlFor="notes">Notes</FieldLabel>
-              <Controller
-                control={control}
-                name="notes"
-                render={({ field }) => (
-                  <Textarea
-                    id="notes"
-                    placeholder="Optional receiving remarks (include missing/damaged details)"
-                    value={field.value ?? ''}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </Field>
-
-            <div className="flex gap-2">
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? <Spinner /> : null}
-                {isSubmitting ? 'Saving...' : 'Acknowledge Receipt'}
-              </Button>
-              <Button type="button" variant="outline" asChild>
-                <Link to={`/inventory/stock-requests/receive/${requestId}`}>Cancel</Link>
-              </Button>
-            </div>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+            )}
+          />
+        </Field>
+      </FormSection>
+    </InventoryFormPage>
   );
 }

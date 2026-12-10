@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { AppText, Button, SelectField } from '@mobile/components/ui/v2';
 import { Text } from 'react-native';
-import { AppButton, AppSelectField } from '@mobile/components/ui/mobile';
 import { PickupSignatureDialog } from '@mobile/features/operations/office-pickup/dialogs';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { isReceiverCashierSignature } from '@/shared/shipments/receiver-cashier-signature';
@@ -22,29 +22,29 @@ export function MobileBatchCheckout({ flow }: { flow: ReturnType<typeof useMobil
         OTP verified for {flow.telephone}.
       </Text>
       {flow.totalPsw > 0 ? (
-        <AppSelectField
+        <SelectField
           label="Payment method"
           value={flow.paymentMethod}
           options={PAYMENT_OPTIONS}
-          onValueChange={(value) => flow.setPaymentMethod(value as BatchPaymentMethod)}
+          onChange={(value) => flow.setPaymentMethod(value as BatchPaymentMethod)}
           disabled={flow.busy}
         />
       ) : null}
       {signed ? (
-        <Text style={{ color: theme.colors.text }}>
-          Signature captured for all selected parcels.
-        </Text>
+        <AppText variant="subhead">Signature captured for all selected parcels.</AppText>
       ) : null}
       {flow.signature && !signed ? (
-        <Text style={{ color: theme.colors.danger }}>Capture a new signature.</Text>
+        <AppText variant="subhead" tone="danger">
+          Capture a new signature.
+        </AppText>
       ) : null}
-      <AppButton
+      <Button
         title={signed ? 'Sign again' : 'Capture one signature'}
         variant="secondary"
         disabled={flow.busy}
         onPress={() => setSigning(true)}
       />
-      <AppButton
+      <Button
         title={
           flow.totalPsw > 0
             ? `Confirm payment and hand over ${flow.selected.length} parcels`

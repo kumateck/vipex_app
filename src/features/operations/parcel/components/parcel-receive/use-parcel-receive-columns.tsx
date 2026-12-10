@@ -1,7 +1,7 @@
 import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { toast } from 'sonner';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import type { ParcelSearchRow } from '../../api/parcel.api';
 import { ParcelInternalHolderBadge } from '../parcel-internal-holder-badge';
 import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
 import type { useParcelReceiveWorkflow } from './use-parcel-receive-workflow';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 
 function formatDate(value: string | null | undefined) {
   if (!value) return '-';
@@ -35,7 +36,7 @@ export function useParcelReceiveColumns({
   ReturnType<typeof useParcelReceiveWorkflow>,
   'confirmReceive' | 'isUpdating' | 'triggerScanSuccessFeedback'
 >) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'booking',
@@ -54,19 +55,20 @@ export function useParcelReceiveColumns({
           </div>
         ),
       },
-      { accessorKey: 'parcelDetails', header: 'Parcel Details' },
-      { accessorKey: 'parcelContent', header: 'Parcel Content' },
       {
-        id: 'sender',
-        header: 'Sender',
-        accessorFn: (row) =>
-          `${row.senderName ?? '-'}${row.senderPhone ? ` (${row.senderPhone})` : ''}`,
+        id: 'parcel',
+        header: 'Parcel',
+        accessorFn: (row) => `${row.parcelDetails ?? ''} ${row.parcelContent ?? ''}`,
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
-        id: 'receiver',
-        header: 'Receiver',
+        id: 'customer',
+        header: 'Customer',
         accessorFn: (row) =>
-          `${row.receiverName ?? '-'}${row.receiverPhone ? ` (${row.receiverPhone})` : ''}`,
+          [row.receiverName, row.receiverPhone, row.senderName, row.senderPhone]
+            .filter(Boolean)
+            .join(' '),
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
       },
       {
         accessorKey: 'createdAt',

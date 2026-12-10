@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppButton } from '@mobile/components/ui/mobile';
+import { Button } from '@mobile/components/ui/v2';
 import { useMobileStickerPrint } from '@mobile/features/parcel-create/hooks';
 import type { ParcelFullDetails, ParcelSearchRow } from '@mobile/types/parcels';
 
@@ -37,13 +37,13 @@ export function ParcelStickerReprint({
     }
   };
   return printer.pendingLog ? (
-    <AppButton
+    <Button
       title="Retry sticker print log"
-      variant="plain"
+      variant="ghost"
       onPress={() => void printer.retryLog()}
     />
   ) : (
-    <AppButton
+    <Button
       title="Reprint sticker"
       variant="secondary"
       loading={printing}

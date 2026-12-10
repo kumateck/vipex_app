@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
@@ -7,6 +7,10 @@ import { formatDateTime } from '@/lib/dates';
 import type { SelfServiceDraft } from '../../api/self-service-agent.api';
 import { formatSelfServiceGroupLabel } from '@/shared/self-service/group-label';
 
+const phones = (first: string | null | undefined, second: string | null | undefined) =>
+  second ? `${first ?? ''} / ${second}` : first;
+
+/** Booking | Customer (sender, receiver) | Parcel (content, value) | Status | Submitted | Action. */
 export function useSelfServiceQueueColumns(input: {
   canComplete: boolean;
   userId?: string;
@@ -14,11 +18,11 @@ export function useSelfServiceQueueColumns(input: {
   onComplete: (draft: SelfServiceDraft) => void;
   onView: (draft: SelfServiceDraft) => void;
 }) {
-  return useMemo<ColumnDef<SelfServiceDraft>[]>(
+  return useMemo<VxColumnDef<SelfServiceDraft>[]>(
     () => [
       {
         id: 'bookingCode',
-        header: 'Booking code',
+        header: 'Booking',
         // Includes the group code so searching it lists every draft of the submission.
         accessorFn: (row) => `${row.id} ${formatSelfServiceGroupLabel(row) ?? ''}`,
         cell: ({ row }) => {
@@ -31,34 +35,41 @@ export function useSelfServiceQueueColumns(input: {
           );
         },
       },
-      ...(['sender', 'receiver'] as const).map(
-        (role): ColumnDef<SelfServiceDraft> => ({
-          id: role,
-          header: role === 'sender' ? 'Sender' : 'Receiver',
-          accessorFn: (row) =>
-            `${row[`${role}Fullname`]} ${row[`${role}Phone`]} ${row[`${role}Phone2`] ?? ''}`,
-          cell: ({ row }) => (
-            <div>
-              <div className="font-medium">{row.original[`${role}Fullname`]}</div>
-              <div className="text-xs text-muted-foreground">
-                {row.original[`${role}Phone`]}
-                {row.original[`${role}Phone2`] ? ` / ${row.original[`${role}Phone2`]}` : ''}
-              </div>
-            </div>
-          ),
-        }),
-      ),
       {
-        accessorKey: 'parcelContent',
-        header: 'Content',
-        cell: ({ getValue }) => (
-          <div className="max-w-xs whitespace-normal">{String(getValue())}</div>
+        id: 'customer',
+        header: 'Customer',
+        accessorFn: (row) => row.senderFullname,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Sender', value: row.original.senderFullname, strong: true },
+              {
+                label: 'Telephone',
+                value: phones(row.original.senderPhone, row.original.senderPhone2),
+              },
+              { label: 'Receiver', value: row.original.receiverFullname, strong: true },
+              {
+                label: 'Telephone',
+                value: phones(row.original.receiverPhone, row.original.receiverPhone2),
+              },
+            ]}
+          />
         ),
       },
       {
-        accessorKey: 'parcelValuePsw',
-        header: 'Value',
-        cell: ({ row }) => `GH₵${(row.original.parcelValuePsw / 100).toFixed(2)}`,
+        accessorKey: 'parcelContent',
+        header: 'Parcel',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Content', value: row.original.parcelContent, strong: true },
+              {
+                label: 'Value',
+                value: `GH₵${(row.original.parcelValuePsw / 100).toFixed(2)}`,
+              },
+            ]}
+          />
+        ),
       },
       {
         id: 'status',

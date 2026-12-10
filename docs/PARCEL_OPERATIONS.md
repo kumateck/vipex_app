@@ -356,8 +356,8 @@ held. Submitting a search, pressing **Search** again with the same term, paging,
 actions (assign picker, edit, second receiver, request home delivery) still reload the list.
 Clearing the search and pressing **Search** reloads the queue list once and resumes live updates;
 changes that happened during the search are not replayed as an extra read. Only the submitted term
-counts; typing in the search field does not pause updates. The Pickup Queue Board has no search
-and is unchanged. Waiting for Pickup, Receiver Cashier and Call Center Assignment do not use
+counts; typing in the search field does not pause updates. The Pickup Queue Board's search
+filters the loaded cards in the browser only (no request) and does not pause live updates. Waiting for Pickup, Receiver Cashier and Call Center Assignment do not use
 pickup-queue live refresh. Mobile is unchanged: Awaiting Pickup (office pickup) and the handover
 note queues still refresh on live queue changes while a search is active.
 QA: open Shelf Picker Update with live updates connected, submit a search, then call and complete
@@ -387,6 +387,132 @@ Waiting for Pickup (Awaiting Pickup parcels) and Receiver Cashier also show **Cr
 `receivedAt` from the current list response; no new endpoint or sort order is introduced.
 QA: compare Created on all four pages to the parcel record, confirm Received is unchanged, and
 verify a missing receipt timestamp displays `-` without affecting sorting or actions.
+
+### Grouped Customer, Route and Parcel columns (design system v2)
+
+Parcel tables show related fields in one column as labelled lines instead of one column per field
+(standard in `docs/DATATABLE.md`):
+
+- **Customer:** Receiver, Telephone (both numbers), Receiving staff when set, 2nd receiver and
+  Telephone (Pickup Queue and Call Center Assignment), Sender, Telephone. The CS badge stays on the
+  Receiver line.
+- **Route:** Source, Location, Destination, Location (pickup location → receiving office).
+- **Parcel:** Details, Content.
+
+Applies to Parcel Status, Call Center Assignment, Waiting for Pickup, Receiver Cashier, In Transit,
+Processed Consignments, Receive Parcels, Pickup Queue, Sender Payments, Discrepancies, Uncollected
+and Super Search; also Shelf Picker Update (Customer without sender, with 2nd receiver and Home
+delivery), Home Delivery Address Collection, Dispatch and Rider Assigned, Rider Current and Rider
+History (Customer without sender), Delivery Cashier (Customer without sender, with 2nd receiver),
+Internal Transfers search (Customer with sender) and Internal Transfer History (**Route**: From, To).
+On the home-delivery and internal-transfer tables the CS badge moved from the Booking column to the
+Receiver line. Only the layout changes: the same response fields are read, and no request,
+sort key or permission changes. In Transit's route labels changed from From/To to
+Source/Destination. Empty values show `-`.
+
+Waiting for Pickup searches when **Enter** or **Search** is pressed, as before v2; clearing the box
+shows the list again at once. QA: type a booking code without pressing Enter and confirm no search
+request is sent; press Enter and confirm one request.
+
+#### Shared table and page layout: branch operation screens
+
+These screens moved from the legacy table inside a card to the shared table (`ServerDataTable` /
+`ClientDataTable`) and the list page layout (title, description and actions in the page header;
+search and filters in the table toolbar; load errors shown in the table with **Retry**). Requests,
+query arguments, polling, permissions, dialogs and printing are unchanged. Clients: web and desktop.
+
+| Screen                                                                                                    | Columns (group: lines)                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch Receiving Manifest (incoming consignments)                                                         | Consignment; **Dispatch**: From, Date; **Arrivals**: Arrived (x of y), Pending; Status; Action                                                                                                                                |
+| Call Center Assignment                                                                                    | Booking; **Customer**; **Pickup** (office); Payment; **Dates**; **Parcel**; **Assignee**; Action                                                                                                                              |
+| Pickup Queue                                                                                              | Booking; **Customer**; **Parcel**; **Route**; **Pickup**: Queue, Payment; Action                                                                                                                                              |
+| Delivery Cashier, Finalization tab                                                                        | Booking (with pickup office, storage fee); **Customer** (no sender, with 2nd receiver); **Delivery**: Rider, Address, Delivered; **Amounts**: Delivery fee, To be paid; Action                                                |
+| Delivery Cashier, Upcoming Handovers tab                                                                  | **Reference**: Booking, Tracking, Consignment; **Customer** (with 2nd receiver); **Parcel**; **Route**; **Delivery**: Stage, Rider, Address; **Payment** (paid / to be paid, Delivery fee, Fee to collect); **Dates**; Action |
+| Parcel Discrepancies                                                                                      | Booking; **Discrepancy**: Type, Notes; **Customer**; **Route**; **Recorded**: At, By; Action                                                                                                                                  |
+| In Transit (sending and receiving)                                                                        | Select (incoming); No.; Booking; **Parcel**; **Customer**; **Route**; **Consignment**: Number, Sent, Remaining; Action                                                                                                        |
+| Home Delivery Address Collection                                                                          | Booking; **Customer**; **Parcel**; To Be Paid; Action                                                                                                                                                                         |
+| Home Delivery Dispatch                                                                                    | Booking; **Customer**; **Parcel**; **Delivery**: Status, Address, Drop-off; **Amounts**: To be paid, Delivery fee; Action                                                                                                     |
+| Rider Assigned Parcels                                                                                    | Booking; **Customer**; **Parcel**; **Delivery**: Status, Address; **Amounts**: To be paid, Delivery fee; Action                                                                                                               |
+| Acknowledge Internal Transfers                                                                            | Reference; **Route**: From, To; Parcels; **Transferred**: At, By; Action                                                                                                                                                      |
+| Internal Transfer History                                                                                 | Reference; **Route**: From, To; Status; Parcels; **Transferred**: At, By; Action                                                                                                                                              |
+| Create Internal Transfer (parcel search)                                                                  | Booking; **Customer**; **Parcel**; **Storage**: Age (Aged badge), Fee; **Holder**; Action                                                                                                                                     |
+| Storage Clearance requests, approvals and execution                                                       | **Parcel**: Booking (opens details), Tracking; **Customer**: Receiver, Sender; **Days**: Requested (executed days once executed), Accrued; **Request**: Amount (executed amount once executed), Reason, By; Status; Action    |
+| Returns to Source (all three tabs) and the Sender Returns tabs on Waiting for Pickup and Receiver Cashier | **Booking**: Booking, Return tag; **Route**: From (destination), To (source); **Sender**: Name, Telephone; Parcel; **Amount**: Due, Handover (Awaiting Handover tab) or **Delivered** (completed views); Actions              |
+| Rider Returns                                                                                             | Select; **Parcel**: Booking, Details, Content; **Customer**; **Delivery**: Address, Previous rider; **Amounts**: Delivery fee, To be paid; Status; Action                                                                     |
+| Reverse Delivery Confirmation                                                                             | **Booking**: Booking, Tracking; **Customer** (receiver and sender); **Delivery**: Status, Confirmed; Action                                                                                                                   |
+| Pending Rider Address and Fee Changes (above Home Delivery Address Collection)                            | Booking; Rider; **Request**: Address, Fee, Reason; Action                                                                                                                                                                     |
+
+Layout notes:
+
+- Searches on the parcel list endpoint (heavy-read pool) are still sent only on **Enter** or
+  **Search**: Call Center Assignment, Pickup Queue, Delivery Cashier (both tabs), In Transit, Home
+  Delivery Address and Dispatch, Create Internal Transfer. On Upcoming Handovers, clearing the box
+  shows the full list at once. Discrepancies and the two transfer lists search while typing, as before.
+- Call Center Assignment and Home Delivery Dispatch use the table's own row checkboxes; the
+  selection is kept across pages, and **Assign selected (n)** / rider and **Dispatch Selected (n)**
+  are in the page header. In Transit (receiving) keeps its own arrival selection column.
+- Pickup Queue's Search does nothing until the branch turns on the pickup queue (the button used to
+  look disabled). Before a search the table says the page does not preload parcels.
+- Internal transfer pages show their counts in a summary strip. Users without
+  `CanReadParcelInternalTransfers` see only the "Restricted" header. The history page's cancel form
+  stays inline under the table.
+- Upcoming Handovers no longer shows "Second receiver: Not added"; the action reads **Add Second
+  Receiver** when there is none.
+- Storage clearance lists search while typing (debounced, as the parcel list is not involved) and
+  return to page 1 when the search, status filter or screen changes; the history screen keeps
+  **Create Clearance** in the page header and its status filter in the toolbar.
+- Sender returns (`GET /shipments/parcels/sender-returns`) search on **Enter** or **Search**,
+  as before; the endpoint always returns 20 rows a page, so the page-size menu offers only 20.
+  Clearing the box shows the unfiltered list at once, and search text is capped at 255 characters
+  (the endpoint limit). Returns to Source keeps its three tabs above the table.
+- Rider Returns and Reverse Delivery Confirmation search the parcel list on **Enter** or
+  **Search**. Rider Returns keeps its rider selector in the toolbar and its bulk bar shows while
+  rows are selected; changing page, page size or search clears the selection, as before.
+- Pending Rider Address and Fee Changes is a titled section with its own table (20 rows a page)
+  above the address-collection list.
+- Reverse Delivery Confirmation no longer shows the "lower bound" record total wording; the table
+  footer shows the count the endpoint returns.
+
+Sorting: the parcel list endpoint (`GET /shipments/parcels`) orders only by `createdAt`,
+`trackingCode`, `bookingCode`, `pickupQueueNumber` and `id`; any other sort field is dropped and the
+rows come back unordered. The old Delivery Cashier sorts (rider, address, delivery fee, to be paid,
+delivery date) and Dispatch sorts (status, to be paid, delivery fee) therefore never sorted, and
+their grouped columns are now not sortable. The call-centre list endpoint ignores sort entirely, so
+its headers are not sortable. Known gap (unchanged): In Transit sends `booking`, `parcel` and
+`consignment`, and Home Delivery Address sends `receiver`, `parcelDetails` and `toBePaid`, which the
+endpoint ignores. Upcoming Handovers (`bookingCode`, `createdAt`) and Discrepancies sort as before. Storage
+clearance, sender returns, rider returns and delivery reversal lists were never sortable and stay
+so; the pending change requests table sorts in the browser by Booking.
+
+QA:
+
+1. Open each screen above: the header shows title and description, the grouped columns show the
+   labelled lines listed, empty values show `-`, and the column menu hides and shows columns.
+2. On each parcel-search screen, type a booking code without pressing Enter: no request is sent.
+   Press Enter: one request; paging and page size keep the search.
+3. Call Center Assignment: tick rows on two pages, **Assign selected** shows both counts; bulk
+   assign and single **Assign/Reassign** still work; 2nd receiver actions follow
+   `CanManageParcelSecondReceiver`.
+4. Delivery Cashier: **Finalize** and **Return to Pickup** open the same dialogs; Upcoming
+   Handovers tab appears only with `CanManageParcelSecondReceiver`.
+5. In Transit (receiving): filters, page selection, **Mark Arrived (n)**, **Log Missing Physical
+   Parcel**, edit and sticker/receipt print work as before.
+6. Home Delivery Dispatch: select parcels, pick a rider, **Dispatch Selected**; Print and Send
+   receipt still work. Rider Assigned: rider and list selectors, **Print List**, row Print.
+7. Internal transfers: acknowledge a pending transfer, cancel one from history with a reason, and
+   create one from search results with the Aged / Storage filters.
+8. Stop the API and reload a screen: the table shows the load error with **Retry**.
+9. Storage clearances: on approvals approve and reject; on execution execute, return and reject;
+   on history filter by status and resubmit a returned request. Buttons hide after an action.
+10. Returns to Source: switch tabs; **Receive at Source** (with `CanReadParcelIncoming` or
+    `CanReadParcelScan`), **Review Details**, **Open in Receiver Cashier** (balance due and
+    `CanCreateReceiverPayments`) and **Manage Reconciliation** work. Receiver Cashier opened from
+    that link pre-fills and applies the booking search; **Collect and Deliver** prints the receipt
+    and **Reprint Receipt** works on the receipts tab.
+11. Rider Returns: select a rider, **Redispatch** one row and bulk redispatch; **Move to Pickup**.
+12. Reverse Delivery Confirmation: search, **Reverse** with a reason of 5+ characters.
+13. Home Delivery Address: review a pending address and fee change from the section above the
+    list.
 
 Shelf Picker Update and Call Center Assignment (sidebar **Parcel Assignment**) also show a
 **Content** column with the parcel content recorded at creation (`-` when empty), next to
@@ -551,6 +677,103 @@ traffic remains isolated by client IP. A failed list request leaves the current 
 - Server: `src/server/features/shipments`, `consignments`, `deliveries`, `pickup-queues`, `parcel-internal-transfers`, and `parcel-receiver-otp`.
 - Mobile: `mobile/src/features/parcel-create`, `receive`, `operations`, and `rider`.
 
+#### Shared table and page layout: cashier, search and consignment screens
+
+These screens also moved to the shared table and list page. Requests, filters, sort keys, polling,
+permissions, actions, dialogs and print are unchanged. Clients: web and desktop.
+
+| Screen                            | Columns (group: lines)                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parcel Status (call centre)       | Booking; **Parcel**; **Customer**; **Route**; **Payment**: Receiver pays, Amount; **Status**: Call, Parcel status                                                                           |
+| Reconciliation Cases              | Booking; **Case**: Type, Action; Status; **Correction**: Charge, Cashier, Effective; **Requested**: At, By; Action                                                                          |
+| Rider Current Deliveries          | Booking; **Customer** (receiver only); **Parcel**; **Change**; Action. Expected delivery fee and to-be-paid totals in a summary strip                                                       |
+| Sender Payments                   | Columns unchanged; legend and **Refresh** in the page header; 15-minute polling kept                                                                                                        |
+| Super Search                      | **Reference**: Booking, Consignment; **Dates**: Sent, Created, Received, Delivered; **Customer**; **Parcel**; **Payment**; **Route**; **Status**: Status, Rider, Created by (storage badge) |
+| Uncollected                       | Booking; **Customer**; **Age**: Days, Aged; **Storage**: Accrued, Owed, Start; **Parcel**; Action                                                                                           |
+| Previous Consignments             | Consignment; **Route**: Source, Destination; Consignment Date; Parcels; Print Status; Action                                                                                                |
+| Receive Parcels (manual search)   | Columns unchanged; scanner stays above the table                                                                                                                                            |
+| Receiver Cashier                  | **Parcel** is the shared Details/Content cell; other columns unchanged                                                                                                                      |
+| Shelf Picker Update               | Booking; **Customer**; **Dates**; **Parcel**; **Office**; Payment; **Status**: Status, Shelf picker; Action                                                                                 |
+| Processed Parcels for Consignment | Columns unchanged; page split into filters, selection bar and hooks (was 847 lines)                                                                                                         |
+
+Behaviour notes:
+
+- Searches on parcel endpoints run only on **Enter** or **Search** (heavy-read pool): Reconciliation
+  Cases, Sender Payments, Uncollected and Processed Parcels used to search about 3 s after typing.
+  Super Search, Receive Parcels and Receiver Cashier still load nothing until a search. Processed
+  Parcels still loads only on **Load Data**; a filter change waits for **Load Data** again.
+- Load errors show inside the table with **Retry** (Reconciliation, Uncollected, Rider Current)
+  instead of an alert above it.
+- Sender Payments and Receiver Cashier show the page header (legend, Refresh) without an open cashier
+  session; the table and dialogs stay behind the session check.
+- Reconciliation keeps the `?search=` deep link.
+
+QA: on each screen, page through, change the page size, sort where offered, search with Enter (and
+confirm typing alone sends nothing), open every row action and dialog, print a consignment manifest
+and a reprint, and check an empty list and a failed load (Retry).
+
+#### Shared table and page layout: approvals, reassignment and details
+
+| Screen                           | Columns (group: lines)                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parcel Charge Approvals          | **Booking**: Booking, Tracking; **Customer**; **Charge**: Amount, Method; Reason; Status; **Requested**: By, At; **Review**: By, At, Note; Action |
+| Shelf Pickup Reassignment        | Booking (pickup office, storage fee); **Customer** (receiver); **Parcel**; **Picker**; Action                                                     |
+| OTP Approvals                    | Booking; Recipient; Destination; **OTP**: Requested, Status; Action. Workflow filter in the table toolbar                                         |
+| Parcel details dialog → Payments | **Payment**: For, Paid by, Method, Receipt; Amount; **Recorded**: At, By; **Voided**: At, By, Reason. Voided rows stay struck through             |
+| Rider History                    | **Delivery**: Status, Fee (sorts by parcel status)                                                                                                |
+| Rider Current Deliveries         | **Delivery**: Address, Fee, between Parcel and Change                                                                                             |
+
+- Charge Approvals, Shelf Pickup Reassignment and OTP Approvals keep their own 20-row paging (the
+  APIs return no total; **Next** stays enabled while the server reports more). Charge Approvals
+  still searches about 0.3 s after typing (not a parcel-search endpoint, 80-character cap). Shelf
+  Pickup Reassignment searches on **Enter** or **Search** and still accepts `?search=`. OTP
+  Approvals keeps submit search and its 30-second refresh.
+- Load errors and empty states show inside the table. Shelf Pickup Reassignment's count no longer
+  shows a "+" after a lower-bound total.
+- No table: Financial Repair and Customer Corrections are single-parcel forms; the sender and
+  receiver pickup queues are display boards. Their page layout is described under "Page templates:
+  forms and queue boards" below.
+
+QA: page forward and back on each screen, search, switch the OTP workflow, open **Review
+correction**, **Reassign** and **Authorize without OTP**, and open a parcel with a voided payment.
+
+#### Page templates: forms and queue boards
+
+Layout only; requests, permissions, polling and business rules are unchanged. Clients: web and
+desktop.
+
+- **Parcel Financial Repair** (`/parcels/financial-repair`, `CanRepairParcelFinancialState`) uses
+  the form page: a **Find parcel** section (booking or tracking code, at least 3 characters,
+  **Review**), then a section titled with the booking code (tracking code, pickup office,
+  **Full Details**, the four amounts, and the reason box, the "Repair unavailable" warning or "No
+  repair needed"). **Apply repair** sits in the fixed action bar and appears only when the
+  preview needs a repair and has no restriction; it stays disabled until the reason has 5
+  characters.
+- **Parcel Customer Corrections** (`/parcels/customer-corrections`) uses the form page: **Find
+  parcel** (booking code, lookup error, parcel choice when several share the booking), then a
+  **Correction** section with the parcel, customer choice and editor. **Save correction** sits in
+  the fixed action bar and submits the editor form, so browser validation (required name,
+  10-digit telephones, reason) and the disabled rules are unchanged. Users without
+  `CanCorrectParcelCustomers` or `CanOverrideParcelCustomerDetails` still see only the permission
+  message.
+- **Queue Board (Sender / Receiver)** (`/parcels/pickup-queue/sender` and `/receiver`) use the
+  page shell: the header keeps the title, description with the live-update note and **Refresh**;
+  a summary strip shows **In queue**, **Next to call** (queue code) and **On hold**; a search box
+  filters the loaded cards by queue code, queue number, booking, receiver or telephone in the
+  browser (the next-to-call card is still chosen from the whole queue); a failed load shows the
+  in-page error with **Retry**. The queue cards, their actions and the "pickup queues not enabled"
+  notice with **Open Locations** are unchanged.
+
+QA:
+
+1. Financial Repair: review a parcel that needs a repair, enter a reason, **Apply repair** from
+   the bar; review one that matches (no button, "No repair needed") and one with a restriction.
+2. Customer Corrections: find a booking with two parcels, pick one, switch customer, save a
+   name/telephone correction and a relink from the bar; an invalid telephone blocks the save.
+3. Queue boards: the summary counts match the cards; search by queue code and booking; clear the
+   search; hold a card and see **On hold** rise; stop the API and reload to see the error with
+   **Retry**; with queues disabled, only the notice shows.
+
 ## Core Records
 
 | Record              | Purpose                                                                                      |
@@ -579,6 +802,54 @@ Important rules:
 - The `callSender` option is available in web and mobile parcel creation and self-service officer
   completion. It follows the parcel into receiving workflows and prints as `CS` on stickers while
   preserving receiver name and phone. Staff must call the sender before receiver handover.
+
+### Load errors on parcel and cashier lists (2026-11-13)
+
+If their list fails to load, these pages now show the shared in-page error with the server's message and **Retry**, instead of a toast over an empty table:
+
+- home delivery address, dispatch and rider-assigned;
+- previous consignments;
+- reconciliation cases;
+- rider current and rider history;
+- internal transfers history and acknowledge;
+- uncollected;
+- discrepancies;
+- cashier sessions (open, active, history, close).
+
+Nothing else on those pages changed, except **Rider delivery history**, which moved onto the list template (title, empty state and column menu).
+
+### Web booking page layout (B-51, 2026-11-12)
+
+`/parcels/create` uses the shared form template:
+
+- page title and description;
+- **Sender** and **Parcels** sections, with **Add Parcel** in the Parcels header;
+- a bar fixed to the bottom with the payment note, **Print after submit**, **Cancel** and **Save Booking**.
+
+**Unchanged:**
+
+- the sender and parcel card fields;
+- their inline validation;
+- the charge policy;
+- customer creation;
+- the sender payment dialog, receipts, stickers and the request bodies.
+
+Two additions:
+
+- **Error banner:** when a save fails (a validation rule in the submit step or an API error), the reason also shows in a dismissible banner above the form. The toast is unchanged. The banner clears on the next save or on Cancel.
+- **Unsaved parcels:** leaving the page with parcel details entered asks "Leave without saving?". The remembered sender and the fields the form fills in itself (`relatedStaffId`, location name) do not count. After a save or Cancel the parcels are empty, so leaving does not ask.
+
+The per-parcel amount checks moved, unchanged, into `parcel-create-amounts.ts`. The messages are the same.
+
+**Proof of no change:** the four baseline bookings in `tests/baselines/parcel-booking/` (1 and 3 parcels, sender and receiver paid) were run again on the new page against the testing database. All request bodies (IDs aside) and all eight printed sticker/invoice bodies (codes, times and QR graphics normalised) were identical. See `compare.py` there.
+
+**Print after submit (fixed 2026-11-13).**
+
+- **Default:** the box is ticked when printing is available (a sending or full cashier who may collect sender payments, with an open session) and unticked otherwise.
+- **The fix:** cashiers can now untick it. Before, the print-preference hook re-ticked it immediately, because the checkbox and "auto-print the latest receipt" shared one state.
+- **Persistence:** the choice is kept for later bookings until the page is reloaded.
+- **Unticked:** a receiver-paid booking shows its receipts card without printing. In the sender payment dialog, **Pay and Print** still prints, since the button says so, and **Print Later** does not, as before.
+- **Code:** the box is `printAfterSubmit`; the receipts card's auto-print is `autoPrintLatest`.
 
 ## Creation Print Decision
 
@@ -1033,6 +1304,53 @@ Older pending requests with existing payments confirm using those records withou
 
 ## Pickup and Last-Mile Delivery
 
+### Web Waiting for Pickup list (ERP layout, pilot B-50)
+
+`/parcels/waiting-pickup` uses the shared list template and server table.
+
+**Unchanged:**
+
+- the verification dialog: OTP, shelf picker, receiver cards, second receiver and handover;
+- the edit dialog, Request delivery, Full Details and handover notes;
+- every API call.
+
+**Changes:**
+
+- **Search** filters as you type, after a 300 ms pause, instead of needing the Search button. Clearing the search returns to the queue.
+- **Queue order:** branches with a pickup queue and no search sort by queue number, with column sorting off. While searching, or on branches without a queue, columns can be sorted.
+- **No queue:** branches without a pickup queue load nothing until a search, as before, and show "Search for a parcel to start a pickup".
+- **Row click:** clicking a row opens the verification dialog. Clicks on buttons and menus inside the row are ignored.
+- **States:** load errors show in the page with Retry; there are empty states and a column menu.
+- **One request shape:** every request has company, destination branch and Awaiting Pickup. The payment filter depends on whether there is a search (below). The queue filter is `hasPickupQueue: true` in queue mode without a search.
+
+**Payment filter (decided 2026-11-12): split by search, matching how `main` behaves.**
+
+| Situation                             | Filter                             | Meaning                                                                                                                                |
+| ------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Listing without a search (queue list) | `senderPaid: true`                 | Nothing is planned for the receiver to pay on the charge                                                                               |
+| Any search                            | `cashierCollectionRequired: false` | Nothing is left to collect at the cashier: no outstanding charge net of payments, no outstanding storage, no pending receiver handover |
+
+Background:
+
+- On `main` the filter depended on click order:
+  - the hook set `cashierCollectionRequired: false`;
+  - the legacy table overwrote it with `senderPaid: true` on mount, on paging or sorting, and when the queue filter flipped.
+- So the queue list and paging used `senderPaid: true`, and searches mostly used `cashierCollectionRequired: false` (always on branches without a queue).
+- The redesign makes that rule explicit and predictable. It differs from `main` in two places: a queue branch's first search, and paging during a search, which both used `senderPaid: true` there.
+- The rule lives in `waitingPickupPaymentFilter()` in `use-waiting-pickup-list.ts`.
+
+QA (web):
+
+1. **Queue branch:** the list is in queue-number order. Search a tracking code: the result appears even without a queue ticket. Clear the search: back to the queue.
+2. **Payment filter:**
+   - A parcel with a receiver balance already paid at Receiver Cashier is found by search, but is not in the queue list unless the sender paid.
+   - A sender-paid parcel with unpaid storage is in the queue list, but not in search results.
+   - Both cases match `main`.
+3. **Branch without a queue:** the page asks for a search. Search by receiver phone and see the results.
+4. **Row click** opens verification; Full Details, Edit and Request delivery from the row menu still work.
+5. **Full handover:** OTP → shelf picker → confirm delivered. The parcel leaves the list.
+6. **Backend stopped:** the in-page error with Retry appears.
+
 Mobile Operations → Waiting for Pickup implements settled-parcel office handover with
 scan/search, branch queue and OTP settings, shelf-picker selection, optional receiver cards
 and the collector’s handwritten signature. The signed confirmation endpoint stores the
@@ -1467,18 +1785,19 @@ Automated coverage: `home-delivery-pickup.rules.test.ts`,
 `tests/server/rider-return-delivery-fee.service.spec.ts`.
 
 Staff with `CanDispatchForDelivery` use **Last Mile Delivery → Rider Returns** to search and
-page through returns at their own company's destination branch. The list groups each return
-into five columns: **Parcel** (booking code, parcel details, parcel content), **Recipient**
-(receiver name, telephone, home address), **Payment** (delivery fee, to-be-paid amount, and the
-status rendered from the parcel status as `RETURNED_TO_OFFICE`), **Previous Assigned Rider**
-(the rider who brought the parcel back, shown as `—` when none), and **Action** (a kebab menu
-with **Move to Pickup** and **Redispatch**). Tracking code and return timestamp are no longer
+page through returns at their own company's destination branch. The list (shared table; search
+on **Enter** or **Search**) groups each return into these columns: **Parcel** (Booking, Details,
+Content), **Customer** (receiver, telephone), **Delivery** (home address, previous rider: the
+rider who brought the parcel back, `-` when none), **Amounts** (Delivery fee, To be paid),
+**Status** (rendered from the parcel status as `RETURNED_TO_OFFICE`), and **Action** (a kebab
+menu with **Move to Pickup** and **Redispatch**). Tracking code and return timestamp are no longer
 shown as columns; the return time remains in parcel audit history. **Redispatch**
 is disabled in the menu, with a hint to select a rider, until a rider is chosen in the **Rider
 for redispatch** selector; **Move to Pickup** stays available either way. Staff can move a
 returned parcel to **Awaiting Pickup** for office collection, or choose a rider and redispatch
 it. Every row has a checkbox, and the header checkbox selects or clears the whole page (showing
-a partial state when only some rows are selected). Selecting rows reveals a bulk bar with the
+a partial state when only some rows are selected; checkboxes lock while a reprocess or bulk
+redispatch runs). Selecting rows reveals a bulk bar in the table toolbar with the
 count, **Redispatch N to rider**, and **Clear selection**. The bulk button stays disabled, with
 a hint, until a rider is chosen in **Rider for redispatch**; it calls
 `POST /deliveries/dd/returned/redispatch-bulk`, which validates the rider once and then applies

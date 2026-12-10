@@ -2,6 +2,7 @@ import { toPesewas } from '@/server/utils/gh-money';
 import { BadRequest, Forbidden, NotFound } from '../../utils/http-error';
 import { lockReceiverDelegationSessionForClose } from './receiver-delegation/session-guard';
 import { recordAuditLog } from '../audit/logger';
+import { sessionCloseBalances } from './session-close-balances';
 
 import {
   createSessionTypeRepo,
@@ -10,6 +11,7 @@ import {
   listSessionsRepo,
   openSessionRepo,
   closeSessionRepo,
+  sumSessionCashReceiptsRepo,
   getSessionTypeRepo,
   findActiveSessionRepo,
   hasSameDayCompletedSessionRepo,
@@ -135,15 +137,35 @@ export async function closeSessionSvc(
     throw BadRequest('Only active sessions can be closed');
   }
 
-  const patch = {
-    actualEndTime: new Date(input.endTime),
-    closingBalancePsw:
-      input.closingBalanceCedis != null ? Number(toPesewas(input.closingBalanceCedis)) : 0,
-    status: 'COMPLETED',
-  };
+  const actualEndTime = new Date(input.endTime);
+  const countedClosingPsw =
+    input.closingBalanceCedis != null ? Number(toPesewas(input.closingBalanceCedis)) : null;
   const updated = await db.transaction(async (tx) => {
     await lockReceiverDelegationSessionForClose(id, tx);
-    return closeSessionRepo(id, patch, tx);
+    const cashReceiptsPsw = await sumSessionCashReceiptsRepo(
+      {
+        cashierId: existing.cashierId,
+        branchId: existing.branchId,
+        from: existing.scheduledStartTime,
+        to: actualEndTime,
+      },
+      tx,
+    );
+    const balances = sessionCloseBalances({
+      openingBalancePsw: existing.openingBalancePsw,
+      cashReceiptsPsw,
+      countedClosingPsw,
+    });
+    return closeSessionRepo(
+      id,
+      {
+        actualEndTime,
+        closingBalancePsw: countedClosingPsw ?? 0,
+        ...balances,
+        status: 'COMPLETED',
+      },
+      tx,
+    );
   });
   if (!updated) throw NotFound('Session not found');
   await recordAuditLog({

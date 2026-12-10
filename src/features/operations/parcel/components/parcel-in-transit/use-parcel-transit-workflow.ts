@@ -92,7 +92,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     [markParcelReceived, user?.id],
   );
 
-  const { data, isLoading, refetch } = useSearchParcelsQuery(query, {
+  const { data, isLoading, isFetching, error, refetch } = useSearchParcelsQuery(query, {
     skip: !companyId || !branchId,
     refetchOnMountOrArgChange: view === 'incoming',
   });
@@ -100,8 +100,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   const batchArrival = useIncomingParcelBatchArrival({ rows, onArrived: refetch });
 
   const handleSearchSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    (event?: FormEvent<HTMLFormElement>) => {
+      event?.preventDefault();
       const term = searchInput.trim();
       batchArrival.clearSelection();
       if (
@@ -276,6 +276,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     isLoggingDiscrepancy,
     data,
     isLoading,
+    isFetching,
+    error,
     refetch,
     rows,
     batchArrival,

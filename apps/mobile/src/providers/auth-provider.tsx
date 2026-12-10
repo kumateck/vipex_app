@@ -1,3 +1,5 @@
+import { runLogoutTasks } from '@mobile/lib/logout-tasks';
+import { isSessionExpiredError, shouldSignOutAfterStartupCheck } from '@mobile/lib/session-errors';
 import { sessionBranchKey, type BranchSwitchChoice } from '@/shared/auth/branch-switch';
 import {
   createContext,
@@ -12,10 +14,11 @@ import type { PropsWithChildren } from 'react';
 import { clearSession, loadSession, saveSession } from '@mobile/lib/storage';
 import {
   authorizedRequestWithRefresh,
-  getMobileDeviceAccess,
+  forgetSessionRefreshes,
   login as loginRequest,
   switchMobileSessionBranch,
 } from '@mobile/lib/api';
+import { getMobileDeviceAccess } from '@mobile/features/auth/device-registration/services/device-api';
 import type { SessionState } from '@mobile/types/auth';
 
 type AuthContextValue = {
@@ -34,27 +37,24 @@ const EMPTY_SESSION: SessionState = {
   refreshToken: null,
 };
 
-function isSessionExpiredError(error: unknown) {
-  if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  return (
-    message.includes('token revoked') ||
-    message.includes('invalid refresh token') ||
-    message.includes('session expired') ||
-    message.includes('device blocked') ||
-    message.includes('device revoked') ||
-    message.includes('device permanently denied') ||
-    message.includes('unauthorized') ||
-    message.includes('(401)')
-  );
-}
+const SIGNED_OUT_KEY = sessionBranchKey(EMPTY_SESSION.user);
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function createStartupGate() {
+  let open = () => {};
+  const ready = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { ready, open };
+}
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [bootstrapped, setBootstrapped] = useState(false);
   const [session, setSessionState] = useState<SessionState>(EMPTY_SESSION);
   const currentSession = useRef(EMPTY_SESSION);
+  // Settles when the start-up check has decided which session the app runs with.
+  const [startup] = useState(createStartupGate);
 
   const setSession = useCallback(async (next: SessionState) => {
     currentSession.current = next;
@@ -71,10 +71,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
             stored,
             getMobileDeviceAccess,
             async (next) => {
+              // The old refresh token is used up now: keep the new pair even if saving fails.
               restored = next;
-              await saveSession(next);
+              await saveSession(next).catch((error: unknown) => {
+                console.warn('[auth] could not save the refreshed session', error);
+              });
             },
-          ).catch(() => false);
+          ).catch((error: unknown) => !shouldSignOutAfterStartupCheck(error));
           if (!allowed) {
             await clearSession();
             return;
@@ -84,7 +87,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSessionState(restored);
       })
       .catch(() => setSessionState(EMPTY_SESSION))
-      .finally(() => setBootstrapped(true));
+      .finally(() => {
+        startup.open();
+        setBootstrapped(true);
+      });
   }, []);
 
   const login = useCallback(
@@ -96,6 +102,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const logout = useCallback(async () => {
+    await runLogoutTasks(currentSession.current.accessToken);
+    forgetSessionRefreshes();
     currentSession.current = EMPTY_SESSION;
     setSessionState(EMPTY_SESSION);
     await clearSession();
@@ -104,8 +112,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const activeBranchKey = sessionBranchKey(session.user);
   const withAuth = useCallback(
     async <T,>(run: (accessToken: string) => Promise<T>): Promise<T> => {
+      // A request made during start-up waits for the session the start-up check saved.
+      await startup.ready;
       const started = currentSession.current;
-      if (sessionBranchKey(started.user) !== activeBranchKey) {
+      // A screen opened before sign-in finished has no branch of its own to protect.
+      if (
+        activeBranchKey !== SIGNED_OUT_KEY &&
+        sessionBranchKey(started.user) !== activeBranchKey
+      ) {
         throw new Error('Session changed. Reopen the screen and try again.');
       }
       try {
@@ -129,7 +143,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         throw error;
       }
     },
-    [activeBranchKey, logout, setSession],
+    [activeBranchKey, logout, setSession, startup],
   );
 
   const switchBranch = useCallback(

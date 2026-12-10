@@ -1,7 +1,7 @@
-import { CallSenderBadge } from '../call-sender-badge';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,11 +21,12 @@ type UseParcelInternalTransfersSearchColumnsOptions = {
   onAddParcel: (parcel: ParcelSearchRow) => void;
 };
 
+/** Columns: Booking, Customer, Parcel, Storage (age, fee), Holder, Action. */
 export function useParcelInternalTransfersSearchColumns({
   selectedParcelIds,
   onAddParcel,
 }: UseParcelInternalTransfersSearchColumnsOptions) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'booking',
@@ -41,44 +42,55 @@ export function useParcelInternalTransfersSearchColumns({
                 )}
               </span>
             ) : null}
-            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),
       },
-      { accessorKey: 'receiverName', header: 'Receiver' },
-      { accessorKey: 'parcelDetails', header: 'Parcel' },
       {
-        id: 'ageing',
-        header: 'Ageing',
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-xs">
-            <p>{row.original.ageingDays != null ? `${row.original.ageingDays} days` : '-'}</p>
-            {row.original.isParcelAged ? (
-              <Badge variant="destructive" className="text-[10px] px-1 py-0">
-                Aged
-              </Badge>
-            ) : null}
-          </div>
-        ),
+        accessorKey: 'receiverName',
+        header: 'Customer',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
+      },
+      {
+        accessorKey: 'parcelDetails',
+        header: 'Parcel',
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
         id: 'storage',
         header: 'Storage',
+        enableSorting: false,
         cell: ({ row }) => (
-          <div className="text-xs">
-            GHS {(((row.original.storageChargePsw ?? 0) as number) / 100).toFixed(2)}
-          </div>
+          <StackedCell
+            lines={[
+              {
+                label: 'Age',
+                value: row.original.ageingDays != null ? `${row.original.ageingDays} days` : null,
+                strong: true,
+                adornment: row.original.isParcelAged ? (
+                  <Badge variant="destructive" className="px-1 py-0 text-[10px]">
+                    Aged
+                  </Badge>
+                ) : null,
+              },
+              {
+                label: 'Fee',
+                value: `GHS ${(((row.original.storageChargePsw ?? 0) as number) / 100).toFixed(2)}`,
+              },
+            ]}
+          />
         ),
       },
       {
         id: 'holder',
-        header: 'Current Holder',
+        header: 'Holder',
+        enableSorting: false,
         cell: ({ row }) => <ParcelInternalHolderBadge holder={row.original} />,
       },
       {
         id: 'action',
         header: 'Action',
+        enableSorting: false,
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -86,6 +98,7 @@ export function useParcelInternalTransfersSearchColumns({
                 size="icon"
                 variant="outline"
                 className="h-8 w-8"
+                aria-label="Parcel actions"
                 disabled={selectedParcelIds.has(row.original.id)}
               >
                 <EllipsisVertical className="h-4 w-4" />

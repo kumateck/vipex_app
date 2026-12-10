@@ -2,9 +2,8 @@ import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiEr
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateProcurementPurchaseOrderFromAcceptedQuotesMutation } from '../api/procurement.api';
 
@@ -42,29 +41,35 @@ export function ProcurementPurchaseOrdersCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Purchase Order From Accepted Quotes</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea
-              placeholder="Accepted quote IDs (comma or newline separated)"
-              value={quoteIdsInput}
-              onChange={(event) => setQuoteIdsInput(event.target.value)}
-            />
-            <Textarea
-              placeholder="Note (optional)"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <Button onClick={onSubmit} disabled={isLoading}>
-              Create purchase order
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Create Purchase Order From Accepted Quotes"
+      back={{ to: '/procurement/purchase-orders', label: 'Purchase orders' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/purchase-orders')}
+          submitLabel="Create purchase order"
+        />
+      }
+    >
+      <FormSection title="Accepted quotes" columns={1}>
+        <Textarea
+          placeholder="Accepted quote IDs (comma or newline separated)"
+          value={quoteIdsInput}
+          onChange={(event) => setQuoteIdsInput(event.target.value)}
+        />
+        <Textarea
+          placeholder="Note (optional)"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </FormSection>
+    </FormPage>
   );
 }

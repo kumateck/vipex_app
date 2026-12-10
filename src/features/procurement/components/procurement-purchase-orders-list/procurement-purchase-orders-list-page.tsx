@@ -1,102 +1,104 @@
 import { useMemo, useState } from 'react';
-import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
 import { Link } from 'react-router-dom';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  tableDateTime,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import {
+  ALL,
+  FilterBar,
+  FilterSelect,
+  ListPage,
+  StatusBadge,
+  statusOptions,
+} from '@/shared/layout';
 import { useListProcurementPurchaseOrdersQuery } from '../../api/procurement.api';
+import { PURCHASE_ORDER_STATUS, statusOf } from '../../utils/procurement-status-labels';
 
-function poStatusLabel(status: number) {
-  if (status === 0) return 'Open';
-  if (status === 1) return 'Partially Received';
-  if (status === 2) return 'Received';
-  if (status === 3) return 'Cancelled';
-  return 'Unknown';
-}
+type PurchaseOrderRow = NonNullable<
+  ReturnType<typeof useListProcurementPurchaseOrdersQuery>['data']
+>['data'][number];
 
+const getRowId = (row: PurchaseOrderRow) => row.id;
+
+const COLUMNS: VxColumnDef<PurchaseOrderRow>[] = [
+  { accessorKey: 'poNo', header: 'PO no.' },
+  { accessorKey: 'supplierId', header: 'Supplier' },
+  {
+    id: 'status',
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = statusOf(PURCHASE_ORDER_STATUS, row.original.status);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+  {
+    // Recorded group (at, by).
+    id: 'createdAt',
+    header: 'Recorded',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-36"
+        lines={[
+          {
+            label: 'At',
+            value: <span className="tabular-nums">{tableDateTime(row.original.createdAt)}</span>,
+            strong: true,
+          },
+          { label: 'By', value: row.original.createdBy },
+        ]}
+      />
+    ),
+  },
+];
+
+/** Purchase orders (ERP list template). Server paging as before, plus the server status filter. */
 export function ProcurementPurchaseOrdersListPage() {
-  const [page, setPage] = useState(1);
-  const query = useMemo(() => ({ page, pageSize: 20 }), [page]);
-  const { data, isLoading } = useListProcurementPurchaseOrdersQuery(query);
-  const rows = data?.data ?? [];
-  const meta = data?.meta;
+  const [status, setStatus] = useState(ALL);
+  const filters = useMemo(
+    () => (status === ALL ? undefined : { status: Number(status) }),
+    [status],
+  );
+  const table = useServerTable({ filters });
+  const result = useListProcurementPurchaseOrdersQuery(table.request);
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Purchase Orders</CardTitle>
-            <Button asChild>
-              <Link to="/procurement/purchase-orders/new">Create purchase order</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>PO No</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead>Created At</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>Loading purchase orders...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.poNo}</TableCell>
-                      <TableCell>{row.supplierId}</TableCell>
-                      <TableCell>{poStatusLabel(row.status)}</TableCell>
-                      <TableCell>{row.createdBy}</TableCell>
-                      <TableCell>{formatDateTimeShared(row.createdAt)}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5}>No purchase orders found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? 1} of {meta?.totalPages ?? 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) <= 1}
-                  onClick={() => setPage((prev) => prev - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) >= (meta?.totalPages ?? 1)}
-                  onClick={() => setPage((prev) => prev + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Purchase orders"
+      description="Orders raised with suppliers and how much of each has been received."
+      actions={
+        <Button asChild>
+          <Link to="/procurement/purchase-orders/new">Create purchase order</Link>
+        </Button>
+      }
+    >
+      <ServerDataTable
+        label="Purchase orders"
+        tableId="procurement-purchase-orders"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={
+          status === ALL ? 'No purchase orders yet' : 'No purchase orders with this status'
+        }
+        toolbar={
+          <FilterBar active={status !== ALL} onReset={() => setStatus(ALL)}>
+            <FilterSelect
+              label="Status"
+              allLabel="All statuses"
+              value={status}
+              onChange={setStatus}
+              options={statusOptions(PURCHASE_ORDER_STATUS)}
+            />
+          </FilterBar>
+        }
+        {...serverListProps(table, result, 'Purchase orders could not be loaded.')}
+      />
+    </ListPage>
   );
 }

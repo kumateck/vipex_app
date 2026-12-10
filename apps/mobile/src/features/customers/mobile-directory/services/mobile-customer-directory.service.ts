@@ -1,4 +1,5 @@
-import { mobileApiGet, updateCustomer } from '@mobile/lib/api';
+import { mobileApiGet } from '@mobile/lib/api';
+import { updateCustomer } from '@mobile/features/customers/services/customers-api';
 import type { MobileCustomer, MobileCustomerPatch } from '../types';
 
 export function listMobileCustomers(token: string, search: string) {

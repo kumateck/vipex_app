@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -47,7 +47,7 @@ export function createUserColumns(options?: {
   isResendingInvite?: boolean;
   isUpdatingStatus?: boolean;
   onLinkEmployee?: (user: User) => void;
-}): ColumnDef<User>[] {
+}): VxColumnDef<User>[] {
   const onResendInvite = options?.onResendInvite;
   const onToggleStatus = options?.onToggleStatus;
   const isResendingInvite = options?.isResendingInvite ?? false;
@@ -76,7 +76,7 @@ export function createUserColumns(options?: {
     {
       accessorFn: (row) => `${row.branchName ?? ''} ${row.locationName ?? ''}`,
       id: 'workplace',
-      header: 'Workplace',
+      header: 'Location',
       cell: ({ row }) => <UserWorkplaceCell user={row.original} />,
     },
     {

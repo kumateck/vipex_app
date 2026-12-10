@@ -12,7 +12,7 @@ export const StorageClearanceBlockAlert = memo(function StorageClearanceBlockAle
   return (
     <div
       role="alert"
-      className="flex gap-2 rounded-md border border-amber-500/60 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+      className="flex gap-2 rounded-md border border-status-warning/60 bg-status-warning-surface p-3 text-sm text-foreground"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="space-y-1">

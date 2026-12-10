@@ -11,12 +11,36 @@ import {
   type ControllerProps,
   type FieldPath,
   type FieldValues,
+  type FormProviderProps,
 } from 'react-hook-form';
 
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
+import { UnsavedChangesPrompt } from '@/shared/forms/components/unsaved-changes-prompt';
 
-const Form = FormProvider;
+/**
+ * React Hook Form's provider that also registers the form with the app-wide leave guard, so leaving
+ * the page or closing its dialog with unsaved edits asks first. Pass `guardUnsavedChanges={false}`
+ * for forms whose edits are not worth keeping, such as filters.
+ */
+function Form<
+  TFieldValues extends FieldValues,
+  TContext = unknown,
+  TTransformedValues = TFieldValues,
+>({
+  guardUnsavedChanges = true,
+  children,
+  ...methods
+}: FormProviderProps<TFieldValues, TContext, TTransformedValues> & {
+  guardUnsavedChanges?: boolean;
+}) {
+  return (
+    <FormProvider {...methods}>
+      <UnsavedChangesPrompt control={methods.control} enabled={guardUnsavedChanges} />
+      {children}
+    </FormProvider>
+  );
+}
 
 type FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,

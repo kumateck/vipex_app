@@ -15,6 +15,7 @@ export const corsPlugin = cors({
     'X-Vipex-Client',
     'X-Vipex-Device-Id',
     'X-Vipex-Device-Secret',
+    'X-Communication-Answer',
     'Access-Control-Allow-Origin',
   ],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

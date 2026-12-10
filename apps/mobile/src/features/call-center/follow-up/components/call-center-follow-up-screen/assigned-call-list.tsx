@@ -1,8 +1,8 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, Button, Card, SkeletonCard, TextField } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard, AppInput, AppSkeletonCard } from '@mobile/components/ui';
 import { getParcelStatusLabel } from '@mobile/constants/parcel-status';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -23,12 +23,11 @@ type Props = {
 };
 
 export function AssignedCallList(props: Props) {
-  const { theme } = useAppearance();
   return (
     <>
       <View style={styles.searchRow}>
         <View style={styles.searchInput}>
-          <AppInput
+          <TextField
             value={props.search}
             onChangeText={props.onSearchChange}
             placeholder="Booking, tracking, receiver or phone"
@@ -36,24 +35,24 @@ export function AssignedCallList(props: Props) {
             onSubmitEditing={props.onSearch}
           />
         </View>
-        <AppButton title="Search" loading={props.loading} onPress={props.onSearch} />
+        <Button title="Search" loading={props.loading} onPress={props.onSearch} />
       </View>
       {props.loading ? (
         <>
-          <AppSkeletonCard lines={5} />
-          <AppSkeletonCard lines={5} />
+          <SkeletonCard lines={5} />
+          <SkeletonCard lines={5} />
         </>
       ) : props.parcels.length ? (
         props.parcels.map((parcel) => (
-          <AppCard key={parcel.id}>
+          <Card key={parcel.id}>
             <View style={styles.topRow}>
               <View style={styles.identity}>
-                <Text style={[styles.title, { color: theme.colors.text }]}>
+                <AppText variant="headline" style={styles.title}>
                   {parcel.bookingCode}
-                </Text>
-                <Text style={[styles.caption, { color: theme.colors.textSubtle }]}>
+                </AppText>
+                <AppText variant="caption1" tone="subtle" style={styles.caption}>
                   Received {formatReceivedAt(parcel.receivedAt)}
-                </Text>
+                </AppText>
               </View>
               <ContactState contacted={Boolean(parcel.callCenterCalledAt)} />
             </View>
@@ -67,33 +66,33 @@ export function AssignedCallList(props: Props) {
               handoverNoteCritical={parcel.handoverNoteCritical}
             />
             <View style={styles.details}>
-              <Text style={[styles.text, { color: theme.colors.text }]}>
+              <AppText variant="subhead" style={styles.text}>
                 {parcel.receiverName ?? '-'}
-              </Text>
-              <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+              </AppText>
+              <AppText variant="subhead" tone="muted" style={styles.text}>
                 {[parcel.receiverPhone, parcel.receiverPhone2].filter(Boolean).join(', ') || '-'}
-              </Text>
-              <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+              </AppText>
+              <AppText variant="subhead" tone="muted" style={styles.text}>
                 {parcel.parcelDetails || '-'} · {parcel.parcelContent || '-'}
-              </Text>
-              <Text style={[styles.caption, { color: theme.colors.textSubtle }]}>
+              </AppText>
+              <AppText variant="caption1" tone="subtle" style={styles.caption}>
                 {parcel.sourceLocationName ?? parcel.sourceName ?? '-'} →{' '}
                 {pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName) ||
                   parcel.destinationName ||
                   '-'}
-              </Text>
+              </AppText>
             </View>
             <View style={styles.metaRow}>
-              <Text style={[styles.caption, { color: theme.colors.textSubtle }]}>
+              <AppText variant="caption1" tone="subtle" style={styles.caption}>
                 {getParcelStatusLabel(parcel.status)}
-              </Text>
-              <Text style={[styles.payment, { color: theme.colors.text }]}>
+              </AppText>
+              <AppText variant="footnote" style={styles.payment}>
                 Receiver pays: {formatPsw(parcel.plannedToBePaidPsw)}
-              </Text>
+              </AppText>
             </View>
             <View style={styles.callRow}>
               <View style={styles.callAction}>
-                <AppButton
+                <Button
                   title="Call receiver"
                   variant="secondary"
                   disabled={!parcel.receiverPhone || props.saving}
@@ -101,7 +100,7 @@ export function AssignedCallList(props: Props) {
                 />
               </View>
               <View style={styles.callAction}>
-                <AppButton
+                <Button
                   title="Call sender"
                   variant="secondary"
                   disabled={!parcel.senderPhone || props.saving}
@@ -118,24 +117,24 @@ export function AssignedCallList(props: Props) {
                 ParcelStatus.HOME_DELIVERY_REQUESTED,
               ] as number[]
             ).includes(parcel.status) ? (
-              <AppButton
+              <Button
                 title="Change outcome and record call"
                 disabled={props.saving}
                 onPress={() => props.onOpenOutcome(parcel)}
               />
             ) : null}
-            <AppButton
+            <Button
               title="Mark as called"
               variant="secondary"
               disabled={props.saving}
               onPress={() => props.onMarkCalled(parcel)}
             />
-          </AppCard>
+          </Card>
         ))
       ) : (
-        <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.empty}>
           No parcels are currently assigned to you for calling.
-        </Text>
+        </AppText>
       )}
     </>
   );

@@ -32,6 +32,45 @@ and a handover/delivery cutoff. Its lookup/save contracts and failure cases are 
 
 Base URL: `/v1`
 
+Workplace chat uses `GET /communication/groups/invitees`, `GET /communication/groups/:id`
+and `PATCH /communication/groups/:id` for scoped group membership and administration.
+Direct-call recipients reserve the offer through `POST /communication/calls/:id/answer`
+and pass the returned answer key in `X-Communication-Answer` when requesting a LiveKit token.
+Conference calls start with `POST /communication/calls/conference` (`userIds` 1–12, `callType`; same scope
+as group invitations); their threads appear only with `GET /communication/threads?include=conference`.
+They decline with `POST /communication/calls/:id/decline` (direct offers only, while ringing; 403 for
+the caller, 409 once it stopped ringing); call items carry `declinedAt` and `declinedByUserId`.
+See [Workplace chat and calls](COMMUNICATION_SUITE_SPEC.md#vipex-v2-workplace-chat-and-calls)
+for rollout and authorization rules.
+Reports: `POST /communication/moderation/reports` (participants; `messageId`, `reason` spam|harassment|inappropriate|other,
+optional `note` up to 500 characters and required for other; 400 for your own, deleted, call or system messages; 409 when you
+already reported it). With `CanModerateCommunicationMessages`: `GET /communication/moderation/reports?scope=open|closed`,
+`POST /communication/moderation/reports/:id/dismiss` and `POST /communication/moderation/reports/:id/remove-message`
+(409 once reviewed). Thread list items carry `lastMessage` (`senderUserId`, `messageType`, `preview` up to 120 characters,
+`deleted`, `createdAt`). See [Reports and moderation](COMMUNICATION_SUITE_SPEC.md#reports-and-moderation).
+Message tools use `GET /communication/messages/flagged` (your pins or stars in a thread; in a group, every pinned message, since group pins are shared and any member can unpin for everyone; direct chats drop mention fields on create and edit),
+`GET /communication/messages/read-state` (other members' read positions for read ticks) and
+`POST /communication/messages/:id/forward` (copy into up to 10 of your conversations). See
+[Message actions](COMMUNICATION_SUITE_SPEC.md#conversation-and-message-actions).
+Meetings use `GET|POST /communication/meetings`, `GET|PATCH /communication/meetings/:id`,
+`POST /communication/meetings/:id/cancel|end`, `GET /communication/meetings/:id/lobby`,
+`POST /communication/meetings/:id/lobby/:requestId` (host only), `POST /communication/meetings/join/:code`
+(signed in) and the unauthenticated `GET /communication/meetings/public/:code` and
+`POST /communication/meetings/public/:code/join` (name, optional invite token or lobby key; 40 per minute per IP).
+Join returns `joined` with a LiveKit token, or `waiting`, `declined`, `not_started`, `ended`,
+`guests_not_allowed`, or `in_call` with `callId` (a group member opening a group call's guest link; open the call instead).
+Create and update take `recurrence` (`none`, `daily`, `weekdays`, `weekly`, `monthly`; default `none`) and an optional
+`recurrenceUntil`; a repeating meeting needs `startsAt` and an end date not before it (400). Meeting items carry
+`recurrence` and `recurrenceUntil`. Guest links of group calls are left out of the meeting list.
+Group call guest links use `GET|POST|DELETE /communication/calls/:id/guest-link` (members of the group; LiveKit calls
+module): GET returns `{ meetingId, joinCode }` or null, POST creates or returns the open link (400 for direct or conference
+calls and ended calls; 403 outside the group), DELETE stops it and returns null. Guests join through the public meeting
+join route with no lobby. See [Meetings](COMMUNICATION_SUITE_SPEC.md#meetings) and [Calls](COMMUNICATION_SUITE_SPEC.md#calls).
+
+Uploads: `POST /uploads/file` takes multipart form data (`modelType`, `modelId`, `fileName`, `file` up to 10 MB, same
+allowed types) and returns the same upload record as `POST /uploads`, which keeps its base64 `dataUrl` JSON body for
+older callers such as the mobile app.
+
 Customer CRM can fetch a printable, all-dates debt snapshot through
 `GET /customers/:id/credit/outstanding-statement`. See
 [Outstanding Debt](CRM_SYSTEM.md#outstanding-debt) for balances and permission scope.
@@ -209,6 +248,30 @@ global, branch, and status parcel KPIs plus paginated drill-down. Both require
 filters are `from`, `to` (inclusive booking dates, maximum 366 days), and
 `basis=source|destination`. See [Parcel Analytics](PARCEL_ANALYTICS.md) for calculations,
 responses, validation, clients, and limitations.
+
+`GET /v1/reports/personal-analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` returns the signed-in
+user's own recorded work for inclusive days `from`–`to` (maximum 366 days; UTC day bounds as
+parcel analytics). It requires `CanViewPersonalAnalytics`. The request takes no user, company or
+branch id: the server always uses the authenticated user (`sub`) and their company, across all
+of that company's branches. Missing user or company context returns 403; a bad or reversed
+range returns 400. Response (`PersonalAnalyticsReport`, `src/shared/reporting/personal-analytics.ts`):
+`parcels` (booked = `parcels.created_by`, received = `received_by`/`received_at`, handed over =
+`confirmed_by`/`confirmed_at`; deleted parcels excluded), `takings` (payments where the user is
+`cashier_user_id`, by `received_at`, voided excluded: count, gross, net, tax and per method),
+`shifts` (cashier sessions assigned to the user by actual or scheduled start, cancelled excluded,
+and how many completed), `deliveries` (as rider: assigned, completed and returned by their own
+timestamps) and `calls` (calls the user started, how many of those were answered, and calls the
+user answered). Work with no acting-user column (for example call outcomes for the person called)
+is not reported. Used by the Personal module on `/analytics`.
+
+`GET /v1/reports/catalog/<key>` serves the 61 catalog reports (HR, attendance, leave, payroll,
+parcels, consignments, inventory, customers, cashier, cash, expenses and branch). Each key needs
+its own `CanViewReport…` permission and, where set, the `hr`, `payroll` or `accounting` module.
+Query: optional `branchId` (head office only; other users are locked to their branch),
+`departmentId`, `employeeId`, `customerId`, `payrollCycleId`, and `from`/`to` (required for dated
+reports, inclusive, 1–366 days). Missing required parameters or a bad range → 400; 20 s statement
+timeout. Response `{ generatedAt, truncated, rowLimit: 5000, rows }`. See
+[Report Catalog](REPORT_CATALOG.md) for every key, its parameters and its row fields.
 
 `GET /v1/reports/daily-parcel-audit?date=YYYY-MM-DD` provides the current payment and delivery
 state for parcels created on that Ghana calendar date. Head office may add `branchId`; other users
@@ -992,6 +1055,7 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
 - `GET /v1/shipments/parcels` supports an exact current-day queue code in `parcelCode`
   with `pickupQueueTodayOnly=true`. `GET /v1/shipments/parcels/shelf-picker?assignedToMe=true`
   filters assignments using the authenticated user.
+- The communication WebSocket is served at `/v1/communication/ws`; `/v1/communication/ws/` (trailing slash, sent by mobile builds up to 2026-12) is accepted as the same endpoint.
 - The WebSocket channel at `/v1/communication/ws?channel=pickup-queues` requires queue or
   handover access and an assigned branch. Its `pickup-queue.changed` event invalidates branch
   queue data. `pickup-queue.assigned` is sent to the newly assigned picker. Events are published
@@ -1063,3 +1127,23 @@ The ticket and attachment records are committed together after storing the files
 module. `GET /v1/customer-service/tickets/:id/attachments` lists attachment metadata, and
 `GET /v1/customer-service/tickets/:id/attachments/:attachmentId` serves the private file.
 Both attachment endpoints require authentication and the company's enabled module.
+
+### Supply chain list search
+
+These list endpoints accept the optional `search` query parameter (the shared pagination
+`search`; blank or missing means no search). The term is trimmed, cut to 100 characters and
+matched case-insensitively as "contains"; `%`, `_` and `\` match literally. It is always bound
+as a parameter. The search adds to the existing company scope, filters and permissions:
+related products, locations, suppliers, purchase orders and demands are looked up only inside
+the caller's company. Paging and `totalRecords` reflect the filtered rows.
+
+| Endpoint                                     | Permission                               | Matches                                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/procurement/goods-receipts`         | `CanReadProcurement`, procurement module | Receipt number, note, purchase order number, supplier name                                                                                  |
+| `GET /v1/procurement/demands/consolidations` | `CanReadProcurement`, procurement module | Consolidation number, note, source or target location name, consolidated demand number, item code or item name                              |
+| `GET /v1/inventory/stock-lots`               | `CanReadStockLevels`                     | Batch number, supplier batch number, product name or SKU, location name (combines with `batchNumber`, `locationType` and the other filters) |
+| `GET /v1/inventory/stock-count-sessions`     | `CanReadStockLevels`                     | Session number, notes, location name                                                                                                        |
+| `GET /v1/inventory/stock-reservations`       | `CanReadStockRequests`                   | Notes, product name or SKU, requester location name                                                                                         |
+
+Deleted inventory locations do not match by name. Example:
+`GET /v1/inventory/stock-lots?companyId=…&search=B-12&page=1&pageSize=20`.

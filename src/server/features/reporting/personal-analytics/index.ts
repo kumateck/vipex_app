@@ -1,0 +1,1 @@
+export { personalAnalyticsRoutes } from './routes';

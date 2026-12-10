@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppText, Card, EmptyState, Screen, SkeletonCard } from '@mobile/components/ui/v2';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from '@mobile/navigation/router-compat';
-import { AppScreen } from '@mobile/components/screen';
-import { listIncomingConsignments, type IncomingConsignment } from '@mobile/lib/api';
+import {
+  listIncomingConsignments,
+  type IncomingConsignment,
+} from '@mobile/features/receive/services/consignments-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { canViewIncomingConsignments } from '@mobile/lib/permissions';
 import { hapticTap } from '@mobile/lib/haptics';
-import { AppCard, AppSkeletonCard, MobileNoAccess } from '@/components/ui/mobile';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 const CONSIGNMENT_STATUS = {
@@ -74,28 +76,34 @@ export function ReceiveConsignmentsScreen() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access consignment receiving." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access consignment receiving."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen refreshing={loading} onRefresh={() => void load()}>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Incoming Consignments</Text>
-      <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+    <Screen refreshing={loading} onRefresh={() => void load()}>
+      <AppText variant="title1" style={styles.title}>
+        Incoming Consignments
+      </AppText>
+      <AppText variant="subhead" tone="subtle" style={styles.subtitle}>
         Consignments dispatched to your branch. Open one to scan parcels against its checklist.
-      </Text>
+      </AppText>
 
       {loading ? (
         <View style={styles.list}>
-          <AppSkeletonCard lines={3} />
-          <AppSkeletonCard lines={3} />
+          <SkeletonCard lines={3} />
+          <SkeletonCard lines={3} />
         </View>
       ) : rows.length === 0 ? (
-        <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.empty}>
           No incoming consignments yet.
-        </Text>
+        </AppText>
       ) : (
         <View style={styles.list}>
           {rows.map((item) => (
@@ -106,23 +114,25 @@ export function ReceiveConsignmentsScreen() {
                 void hapticTap();
               }}
             >
-              <AppCard>
+              <Card>
                 <View style={styles.rowHead}>
-                  <Text style={[styles.code, { color: theme.colors.text }]}>{item.code}</Text>
+                  <AppText variant="headline" style={styles.code}>
+                    {item.code}
+                  </AppText>
                   <StatusChip item={item} />
                 </View>
-                <Text style={[styles.meta, { color: theme.colors.textSubtle }]}>
+                <AppText variant="caption1" tone="subtle" style={styles.meta}>
                   From {item.sourceName}
-                </Text>
+                </AppText>
                 <Text style={[styles.progress, { color: theme.colors.secondary }]}>
                   {item.arrived} of {item.total} arrived
                 </Text>
-              </AppCard>
+              </Card>
             </Pressable>
           ))}
         </View>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

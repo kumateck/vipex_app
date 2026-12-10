@@ -1,0 +1,170 @@
+/*
+ * VIPEX interface tokens.
+ * Density values here are the compact defaults; ThemeProvider overwrites them at
+ * runtime from `createInterfaceTokens()` when the user picks another density.
+ * Colour tokens are derived from the shadcn palette variables so every base and
+ * theme colour keeps working.
+ */
+
+:root {
+  --density-scale: 1;
+  /* Body and header font sizes (Appearance settings; defaults 12 px / 14 px, as in ORYX). */
+  --ui-font-size: 12px;
+  --ui-line-height: 18px;
+  --heading-font-size: 14px;
+  --heading-line-height: 20px;
+  --control-height: 1.875rem;
+  --control-height-sm: 1.625rem;
+  --control-height-xs: 1.375rem;
+  --control-height-lg: 2.25rem;
+  --table-head-height: 2.125rem;
+  --table-cell-x: 0.625rem;
+  --table-cell-y: 0.375rem;
+  --card-padding: 1rem;
+  --layout-gap: 0.75rem;
+  --page-padding: 1rem;
+  /* Text fields, selects and comboboxes. 36 px in every style; the VIPEX style ties them to
+     the density control height (style-vipex.css). */
+  --field-height: 2.25rem;
+  --field-height-sm: 2rem;
+
+  --canvas: color-mix(in oklch, var(--background) 96%, var(--foreground));
+  --surface: var(--card);
+  --surface-border: var(--border);
+  --rail: color-mix(in oklch, var(--sidebar) 94%, var(--foreground));
+  --hover: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --selected: color-mix(in oklch, var(--primary) 12%, transparent);
+  /* Keyboard focus: a strong neutral mixed from the theme, so it stays >= 3:1 against the
+     background in every base colour, accent and mode (WCAG 2.2, 1.4.11). */
+  --focus: color-mix(in oklch, var(--foreground) 70%, var(--background));
+
+  /* Status: text and icons (theme-aware, >= 4.5:1 on card and surface), and a tinted surface. */
+  --status-success: oklch(0.5 0.13 152);
+  --status-success-surface: oklch(0.95 0.05 152);
+  --status-warning: oklch(0.52 0.14 60);
+  --status-warning-surface: oklch(0.96 0.06 85);
+  --status-danger: oklch(0.52 0.2 27);
+  --status-danger-surface: oklch(0.95 0.04 20);
+  --status-info: oklch(0.5 0.15 250);
+  --status-info-surface: oklch(0.95 0.04 250);
+  --status-neutral: oklch(0.5 0 0);
+  --status-neutral-surface: oklch(0.95 0 0);
+  /* Accent: a distinct "special" state, for example charge-exempt or pending. */
+  --status-accent: oklch(0.5 0.2 295);
+  --status-accent-surface: oklch(0.95 0.04 295);
+
+  /* Solid fills for dots, legends and filled badges. Same in both themes; white text passes
+     on all but warning, which uses --status-on-warning-solid. */
+  --status-success-solid: oklch(0.53 0.13 158);
+  --status-warning-solid: oklch(0.7 0.16 65);
+  --status-danger-solid: oklch(0.55 0.21 27);
+  --status-info-solid: oklch(0.55 0.17 245);
+  --status-neutral-solid: oklch(0.55 0 0);
+  --status-accent-solid: oklch(0.55 0.2 295);
+  --status-on-solid: oklch(1 0 0);
+  /* Warning solid is a light amber: white text fails on it, so it pairs with dark text. */
+  --status-on-warning-solid: oklch(0.27 0.07 55);
+
+  /* Print and document scale: fixed, never affected by density. */
+  --doc-font-size: 10pt;
+  --doc-line-height: 1.35;
+  --doc-heading-size: 13pt;
+  --doc-gap: 4mm;
+}
+
+.dark {
+  --canvas: color-mix(in oklch, var(--background) 88%, black);
+  --rail: color-mix(in oklch, var(--sidebar) 90%, black);
+  --hover: color-mix(in oklch, var(--foreground) 7%, transparent);
+  --selected: color-mix(in oklch, var(--primary) 18%, transparent);
+
+  --status-success: oklch(0.75 0.15 152);
+  --status-success-surface: oklch(0.3 0.06 152);
+  --status-warning: oklch(0.8 0.14 80);
+  --status-warning-surface: oklch(0.32 0.06 75);
+  --status-danger: oklch(0.72 0.17 25);
+  --status-danger-surface: oklch(0.3 0.08 25);
+  --status-info: oklch(0.75 0.13 250);
+  --status-info-surface: oklch(0.3 0.06 250);
+  --status-neutral: oklch(0.75 0 0);
+  --status-neutral-surface: oklch(0.3 0 0);
+  --status-accent: oklch(0.75 0.14 295);
+  --status-accent-surface: oklch(0.3 0.08 295);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-border: var(--surface-border);
+  --color-rail: var(--rail);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-focus: var(--focus);
+  --color-status-success: var(--status-success);
+  --color-status-success-surface: var(--status-success-surface);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-surface: var(--status-warning-surface);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-surface: var(--status-danger-surface);
+  --color-status-info: var(--status-info);
+  --color-status-info-surface: var(--status-info-surface);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-surface: var(--status-neutral-surface);
+  --color-status-accent: var(--status-accent);
+  --color-status-accent-surface: var(--status-accent-surface);
+  --color-status-success-solid: var(--status-success-solid);
+  --color-status-warning-solid: var(--status-warning-solid);
+  --color-status-danger-solid: var(--status-danger-solid);
+  --color-status-info-solid: var(--status-info-solid);
+  --color-status-neutral-solid: var(--status-neutral-solid);
+  --color-status-accent-solid: var(--status-accent-solid);
+  --color-status-on-solid: var(--status-on-solid);
+  --color-status-on-warning-solid: var(--status-on-warning-solid);
+
+  --spacing-control: var(--control-height);
+  --spacing-control-sm: var(--control-height-sm);
+  --spacing-control-xs: var(--control-height-xs);
+  --spacing-control-lg: var(--control-height-lg);
+  --spacing-table-head: var(--table-head-height);
+  --spacing-cell-x: var(--table-cell-x);
+  --spacing-cell-y: var(--table-cell-y);
+  --spacing-card: var(--card-padding);
+  --spacing-layout: var(--layout-gap);
+  --spacing-page: var(--page-padding);
+  --spacing-field: var(--field-height);
+  --spacing-field-sm: var(--field-height-sm);
+
+  --text-ui: var(--ui-font-size);
+  --text-ui--line-height: var(--ui-line-height);
+}
+
+/* Motion: the Reduce motion setting, or the operating system's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Style previews inside a VIPEX page (the appearance page) keep the fixed field height. */
+.style-vega,
+.style-nova,
+.style-maia,
+.style-lyra,
+.style-mira:not(.style-vipex) {
+  --field-height: 2.25rem;
+  --field-height-sm: 2rem;
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
+import { StyleSheet, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -24,9 +25,13 @@ export function QueueDetailRow({
         },
       ]}
     >
-      <Text style={[styles.label, { color: theme.colors.textSubtle }]}>{label}</Text>
+      <AppText variant="subhead" tone="subtle" style={styles.label}>
+        {label}
+      </AppText>
       {primitive ? (
-        <Text style={[styles.value, { color: theme.colors.text }]}>{value}</Text>
+        <AppText variant="subhead" style={styles.value}>
+          {value}
+        </AppText>
       ) : (
         <View style={styles.valueWrap}>{value}</View>
       )}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@/components/ui/mobile';
+import { AppText, Card } from '@mobile/components/ui/v2';
+import { StyleSheet, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -25,8 +25,10 @@ export function ParcelDetailCard({
     Boolean(row),
   );
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>
+    <Card>
+      <AppText variant="title3" style={styles.title}>
+        {title}
+      </AppText>
       {visible.length ? (
         <View style={styles.list}>
           {visible.map(([label, value], index) => (
@@ -40,16 +42,18 @@ export function ParcelDetailCard({
                 },
               ]}
             >
-              <Text style={[styles.label, { color: theme.colors.textSubtle }]}>{label}</Text>
-              <Text style={[styles.value, { color: theme.colors.text }]}>
+              <AppText variant="subhead" tone="subtle" style={styles.label}>
+                {label}
+              </AppText>
+              <AppText variant="subhead" style={styles.value}>
                 {value == null || value === '' ? '-' : String(value)}
-              </Text>
+              </AppText>
             </View>
           ))}
         </View>
       ) : null}
       {children}
-    </AppCard>
+    </Card>
   );
 }
 

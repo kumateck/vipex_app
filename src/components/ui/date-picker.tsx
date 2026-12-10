@@ -38,7 +38,7 @@ export function DatePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
-        <Calendar mode="single" selected={date} onSelect={onDateChange} initialFocus />
+        <Calendar mode="single" selected={date} onSelect={onDateChange} autoFocus />
       </PopoverContent>
     </Popover>
   );

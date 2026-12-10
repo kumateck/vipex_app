@@ -1,6 +1,6 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, tableDate, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,12 @@ import {
 import { StatusBadge } from '../../accounting-shared';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { createEmptyTaxProfileForm } from '../utils/accounting-setup-utils';
+import {
+  fromTaxProfileValues,
+  taxProfileFormSchema,
+  toTaxProfileValues,
+} from '../utils/setup-form-values';
+import { useEntityForm } from '@/shared/forms';
 
 export function useAccountingSetupTaxProfilesTab({
   companyId,
@@ -36,7 +42,10 @@ export function useAccountingSetupTaxProfilesTab({
   onSelectProfile?: (profileId: string) => void;
   onAfterDelete?: () => Promise<void>;
 }) {
-  const [taxProfileForm, setTaxProfileForm] = useState(() => createEmptyTaxProfileForm(companyId));
+  const form = useEntityForm({
+    schema: taxProfileFormSchema,
+    defaultValues: toTaxProfileValues(createEmptyTaxProfileForm(companyId)),
+  });
   const [editingTaxProfileId, setEditingTaxProfileId] = useState<string | null>(null);
 
   const {
@@ -51,7 +60,7 @@ export function useAccountingSetupTaxProfilesTab({
 
   function resetTaxProfileForm() {
     setEditingTaxProfileId(null);
-    setTaxProfileForm(createEmptyTaxProfileForm(companyId));
+    form.reset(toTaxProfileValues(createEmptyTaxProfileForm(companyId)));
   }
 
   function handleEditTaxProfile(profile: TaxProfileRow) {
@@ -62,7 +71,7 @@ export function useAccountingSetupTaxProfilesTab({
 
     setEditingTaxProfileId(profile.id);
     onSelectProfile?.(profile.id);
-    setTaxProfileForm({ companyId, name: profile.name, active: profile.active });
+    form.reset(toTaxProfileValues({ companyId, name: profile.name, active: profile.active }));
   }
 
   async function handleSaveTaxProfile() {
@@ -80,6 +89,7 @@ export function useAccountingSetupTaxProfilesTab({
       return;
     }
 
+    const taxProfileForm = fromTaxProfileValues(form.getValues(), companyId);
     const payload: TaxProfileMutationInput = {
       companyId,
       name: taxProfileForm.name.trim(),
@@ -134,9 +144,22 @@ export function useAccountingSetupTaxProfilesTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<TaxProfileRow>[]>(
+  const columns = useMemo<VxColumnDef<TaxProfileRow>[]>(
     () => [
-      { accessorKey: 'name', header: 'Profile Name' },
+      { accessorKey: 'name', header: 'Profile' },
+      {
+        id: 'dates',
+        header: 'Dates',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Created', value: tableDate(row.original.createdAt) },
+              { label: 'Updated', value: tableDate(row.original.updatedAt) },
+            ]}
+          />
+        ),
+      },
       {
         id: 'active',
         header: 'Status',
@@ -180,10 +203,9 @@ export function useAccountingSetupTaxProfilesTab({
     isDeletingTaxProfile,
     isFetching,
     isUpdatingTaxProfile,
-    taxProfileForm,
+    form,
     taxProfiles,
     resetTaxProfileForm,
-    setTaxProfileForm,
     handleDeleteTaxProfile,
     handleSaveTaxProfile,
   };

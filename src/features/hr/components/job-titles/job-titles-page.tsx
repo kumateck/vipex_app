@@ -1,69 +1,83 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { useListJobTitlesQuery } from '../../api/hr.api';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import { useListJobTitlesQuery, type JobTitle } from '../../api/hr.api';
+import { ActiveBadge, dayCount, orDash } from '../../utils/hr-table-cells';
 import { AddJobTitleDialog } from './add-job-title-dialog';
 
+const getRowId = (row: JobTitle) => row.id;
+
+/** Job titles (ERP list template): server search on name and paging over active titles. */
 export function JobTitlesPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { data, isLoading } = useListJobTitlesQuery();
+  const table = useServerTable();
+  const result = useListJobTitlesQuery(table.request);
 
-  const rows = data?.data ?? [];
+  const columns = useMemo<VxColumnDef<JobTitle>[]>(
+    () => [
+      {
+        // Title group (name, code, department): sorts by name, as the old Name column did.
+        accessorKey: 'name',
+        header: 'Title',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.name, strong: true },
+              { label: 'Code', value: orDash(row.original.code) },
+              { label: 'Department', value: orDash(row.original.departmentName) },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'defaultLeaveDays',
+        header: 'Default leave days',
+        cell: ({ row }) => dayCount(row.original.defaultLeaveDays),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
+      },
+    ],
+    [],
+  );
 
+  const searching = table.search.trim() !== '';
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Job Titles</CardTitle>
-            <Button onClick={() => setIsDialogOpen(true)}>Add job title</Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Default Leave Days</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>Loading job titles...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.departmentName ?? '-'}</TableCell>
-                      <TableCell>{row.code ?? '-'}</TableCell>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{Math.max(0, Number(row.defaultLeaveDays ?? 0))}</TableCell>
-                      <TableCell>{row.isActive ? 'Active' : 'Inactive'}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5}>No job titles found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+    <ListPage
+      title="Job titles"
+      description="Roles employees hold, with their department and default annual leave."
+      actions={<Button onClick={() => setIsDialogOpen(true)}>Add job title</Button>}
+    >
+      <ServerDataTable
+        label="Job titles"
+        tableId="hr-job-titles"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={searching ? 'No job titles match this search' : 'No job titles yet'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              placeholder: 'Search job titles',
+            }}
+            active={searching}
+            onReset={() => table.setSearch('')}
+          />
+        }
+        {...serverListProps(table, result, 'Job titles could not be loaded.')}
+      />
       <AddJobTitleDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
-    </ScrollableWrapper>
+    </ListPage>
   );
 }

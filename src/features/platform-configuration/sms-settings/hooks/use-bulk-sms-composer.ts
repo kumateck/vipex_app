@@ -1,17 +1,21 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useCallback, useMemo, useReducer } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
+import { z } from 'zod';
+import { useEntityForm } from '@/shared/forms';
 import { useCreateBulkSmsCampaignMutation } from '../services';
 import type { BulkSmsAudience, CompanySmsTemplate } from '../types';
 import { appendSmsVariable, getUnsupportedBulkSmsVariables } from '../utils';
 
-type BulkSmsDraft = {
-  name: string;
-  audienceType: BulkSmsAudience;
-  source: 'template' | 'new';
-  templateId: string;
-  body: string;
-};
+const bulkSmsDraftSchema = z.object({
+  name: z.string(),
+  audienceType: z.custom<BulkSmsAudience>(),
+  source: z.enum(['template', 'new']),
+  templateId: z.string(),
+  body: z.string(),
+});
+type BulkSmsDraft = z.infer<typeof bulkSmsDraftSchema>;
 
 const INITIAL_DRAFT: BulkSmsDraft = {
   name: '',
@@ -22,9 +26,16 @@ const INITIAL_DRAFT: BulkSmsDraft = {
 };
 
 export function useBulkSmsComposer(templates: CompanySmsTemplate[], onCreated: () => void) {
-  const [draft, updateDraft] = useReducer(
-    (current: BulkSmsDraft, patch: Partial<BulkSmsDraft>) => ({ ...current, ...patch }),
-    INITIAL_DRAFT,
+  // react-hook-form holds the draft; `updateDraft` keeps the field components' patch API.
+  const form = useEntityForm({ schema: bulkSmsDraftSchema, defaultValues: INITIAL_DRAFT });
+  const draft = useWatch({ control: form.control }) as BulkSmsDraft;
+  const updateDraft = useCallback(
+    (patch: Partial<BulkSmsDraft>) => {
+      for (const [key, value] of Object.entries(patch)) {
+        form.setValue(key as keyof BulkSmsDraft, value as never, { shouldDirty: true });
+      }
+    },
+    [form],
   );
   const [createCampaign, { isLoading }] = useCreateBulkSmsCampaignMutation();
   const selectedTemplate = useMemo(
@@ -63,12 +74,13 @@ export function useBulkSmsComposer(templates: CompanySmsTemplate[], onCreated: (
         toast.success(
           submitForApproval ? 'Bulk SMS submitted for approval' : 'Bulk SMS draft saved',
         );
+        form.reset(INITIAL_DRAFT);
         onCreated();
       } catch (error) {
         toast.error(getApplicationErrorMessage(error, '') || 'Failed to create bulk SMS');
       }
     },
-    [createCampaign, draft, onCreated, selectedTemplate?.body],
+    [createCampaign, draft, form, onCreated, selectedTemplate?.body],
   );
 
   return {

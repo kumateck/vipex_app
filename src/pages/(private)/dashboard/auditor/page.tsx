@@ -1,5 +1,1 @@
-import { AuditorDashboardV1Page } from '@/features/dashboard/pages/auditor-dashboard-v1-page';
-
-export default function AuditorDashboardPage() {
-  return <AuditorDashboardV1Page />;
-}
+export { AuditorDashboardV1Page as default } from '@/features/dashboard/pages/auditor-dashboard-v1-page';

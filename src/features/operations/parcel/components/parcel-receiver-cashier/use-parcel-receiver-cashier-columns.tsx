@@ -1,7 +1,7 @@
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
 import { ParcelStatus } from '@/db/schemas/enums';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +11,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ParcelSearchRow } from '../../api/parcel.api';
-import { ParcelCustomerCell, ParcelRouteCell } from '../parcel-party-route-cells';
+import {
+  ParcelContentCell,
+  ParcelCustomerCell,
+  ParcelRouteCell,
+} from '../parcel-party-route-cells';
 import { ParcelTimestampsCell } from '../parcel-timestamps';
 import {
   formatCurrency,
@@ -42,8 +46,8 @@ export function useParcelReceiverCashierColumns({
   onReprintReceipt,
   onRequestDelivery,
 }: UseParcelReceiverCashierColumnsOptions) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(() => {
-    const columns: ColumnDef<ParcelSearchRow>[] = [
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(() => {
+    const columns: VxColumnDef<ParcelSearchRow>[] = [
       {
         id: 'rowNumber',
         header: 'No.',
@@ -71,17 +75,14 @@ export function useParcelReceiverCashierColumns({
       {
         id: 'parcel',
         header: 'Parcel',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.parcelDetails || '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.parcelContent || '-'}</p>
-          </div>
-        ),
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
         id: 'customer',
         header: 'Customer',
-        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
+        cell: ({ row }) => (
+          <ParcelCustomerCell parcel={row.original} showHomeDelivery showStorageFee />
+        ),
       },
       {
         id: 'route',

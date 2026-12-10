@@ -53,6 +53,10 @@ const routeMap: Record<string, string> = {
   '/communication/voice/[channelId]': 'VoiceChannel',
   '/(app)/communication/thread/[threadId]': 'CommunicationThread',
   '/(app)/communication/voice/[channelId]': 'VoiceChannel',
+  '/communication/meeting/[meetingId]': 'MeetingDetail',
+  '/(app)/communication/meeting/[meetingId]': 'MeetingDetail',
+  '/communication/meet/[code]': 'Meeting',
+  '/(app)/communication/meet/[code]': 'Meeting',
   '/(app)/super-search/[parcelId]': 'SuperSearchRecord',
   '/(app)/receive-process/[parcelId]': 'ReceiveProcess',
 };

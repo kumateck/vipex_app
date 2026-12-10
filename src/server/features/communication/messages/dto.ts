@@ -3,6 +3,8 @@ export type CommunicationMessagesListInput = {
   userId: string;
   threadId: string;
   limit?: number;
+  /** Web transcript only: include soft-deleted rows so they render as "message deleted". */
+  includeDeleted?: boolean;
 };
 
 export type CommunicationMessagesUnreadCountsInput = {
@@ -26,6 +28,7 @@ export type CommunicationMeetingsListInput = {
 };
 
 export type CommunicationMessagesCreateInput = {
+  clientMessageId?: string;
   companyId: string;
   userId: string;
   threadId: string;
@@ -99,4 +102,29 @@ export type CommunicationMeetingItem = {
   startsAt: string | null;
   metadataJson: unknown;
   createdAt: string | null;
+};
+
+export type CommunicationMessagesFlaggedListInput = {
+  companyId: string;
+  userId: string;
+  threadId: string;
+  flag: 'pinnedByUserIds' | 'starredByUserIds';
+};
+
+export type CommunicationMessagesReadStateInput = {
+  companyId: string;
+  userId: string;
+  threadId: string;
+};
+
+export type CommunicationMessagesReadStateItem = {
+  userId: string;
+  lastReadMessageAt: string | null;
+};
+
+export type CommunicationMessagesForwardInput = {
+  companyId: string;
+  userId: string;
+  id: string;
+  threadIds: string[];
 };

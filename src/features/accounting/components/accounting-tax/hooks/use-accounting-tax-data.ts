@@ -39,12 +39,14 @@ export function useAccountingTaxData({ user }: { user: AuthUser }) {
   const {
     data: filingPeriods = [],
     isFetching: isLoadingPeriods,
+    error: periodsError,
     refetch: refetchPeriods,
   } = useListTaxFilingPeriodsQuery({ companyId }, { skip: !companyId });
 
   const {
     data: taxItems = [],
     isFetching: isLoadingItems,
+    error: taxItemsError,
     refetch: refetchTaxItems,
   } = useListTaxJournalItemsQuery(
     {
@@ -149,6 +151,11 @@ export function useAccountingTaxData({ user }: { user: AuthUser }) {
   ).length;
 
   return {
+    loadError: periodsError ?? taxItemsError,
+    retryLoad: () => {
+      if (periodsError) void refetchPeriods();
+      if (taxItemsError) void refetchTaxItems();
+    },
     branchId,
     branchNameById,
     branchOptions,

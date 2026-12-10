@@ -159,6 +159,31 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
    - KPI cards
    - Empty state messages
    - Buttons and chip labels
+4. VIPEX v2 colours (mobile rebuild): the accent is amber (deep amber `#BB4D00` in light mode, bright amber `#E17100` with dark text in dark mode), surfaces are neutral greys, and primary-coloured text stays readable in both modes on every screen, including screens not rebuilt yet.
+5. Bottom tabs read Home, Chats, Search and Me. The selected tab shows a tinted pill and a filled icon. Chats shows the unread total (99+ above 99) and VoiceOver/TalkBack reads "Chats, N unread".
+
+## App shell (Work and Me tabs)
+
+1. Sign in as a cashier, a rider and a user with no work permissions. The Work tab shows only the
+   entries each user may open, and is hidden for the user with none.
+2. Open every Work entry; each screen opens with a back button that returns to Work.
+3. Queue, Scan To Receive and Create Parcel show a back chevron instead of a menu icon.
+4. Me shows name, email, user type, role, branch and location; the branch switch still works.
+5. Change the appearance (System, Light, Dark) from Me.
+6. Change password appears only with permission; Sign out asks before signing out.
+7. Run the network check and confirm API, LiveKit and MinIO results.
+8. Android back from a pushed screen returns to the tab it came from; there is no edge-swipe drawer.
+
+## Workplace directory (Chats tab)
+
+1. Open Chats: "Workplace" header, search, and the chips Chats, Groups, Colleagues, Requests, Voice rooms. With unread messages, Chats and Groups chips show counts.
+2. Rows are newest first and mix direct and group chats; a group has a rounded-square avatar. Previews read "You: …" for your messages, "Name: …" in groups, "Photo" for an image, and "This message was deleted".
+3. Have a colleague type in a direct chat: the row shows "typing…".
+4. Search for a colleague's name, their role and a word from the last message: each finds the row; a nonsense word shows "No matches".
+5. Groups shows only groups. With no conversations, Chats offers "Find colleagues", which opens Colleagues.
+6. Pull to refresh on each view. Open a row and go back: the unread count clears after reading.
+7. In Colleagues choose to request a chat: the view switches to Requests with that person selected.
+8. Large text (accessibility sizes): names and previews truncate on one line without overlapping the time or badge.
 
 ## Permission checks
 
@@ -211,6 +236,117 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
    - Queue boards and search results
    - Rider lists
    - Receive incoming list
+
+## Sign-in and start-up
+
+1. Sign in, then close the app and turn on flight mode (or stop the API). Open the app: it opens signed in, showing cached data, and does not return to the sign-in screen.
+2. Revoke the device (web: device review) or sign the user out everywhere, then open the app online: it returns to the sign-in screen.
+
+## Conversation screen
+
+1. Open a chat with history: it opens at the newest message; the header shows the name and, in a group, the member count; the latest pinned message shows under the header and tapping it scrolls to it.
+2. Consecutive messages from one person within 5 minutes form a group: one sender name (groups), tail on the last bubble. Day chips separate days.
+3. Your own messages show one tick, then two ticks once the other person has opened the chat.
+4. Long-press someone else's message: six reactions, Reply, Copy text, Pin, Star, Report (no Edit or Delete). React with ❤️: the chip appears; tap the chip again to remove it.
+5. Long-press your own message sent less than 5 minutes ago: Edit and Delete show. Edit the text: the bubble shows "edited". Delete it after the confirmation: it reads "This message was deleted" for everyone. After 5 minutes Edit and Delete are gone.
+6. Report: pick Other with no note: Report stays disabled. Add a note and report: "Reported" shows.
+7. Tap a reply quote: the original message scrolls into view and is outlined for 3 seconds.
+8. Scroll up and receive a message: the view stays where you are.
+9. The header does not stay on "Connecting…": with the app online the status line clears within a few seconds. Have someone else send a message, react to yours and edit theirs: each change appears without leaving the chat.
+10. Long-press a message → Forward: your other chats are listed (direct chats by the person's name), search filters them, an 11th pick is not allowed. Forward to two chats: "Forwarded — Sent to 2 conversations." shows; both chats show the copy with a "Forwarded" label, without the original's reactions. A call message has no Forward.
+11. Long-press → Select messages: tick two messages, Copy (paste shows "Sender: text" lines in order), Star (both show a star), Forward. Deleted messages cannot be ticked; Android Back leaves selection.
+12. Your own messages show Edit and Delete for 5 minutes, and stars and your reactions show as yours (this checks that the app knows the signed-in user's id).
+
+## Composer
+
+1. With the field empty the round button shows a mic; type and it becomes send; while sending it shows a spinner.
+2. Tap the emoji button: the keyboard closes and the emoji panel opens. Place the cursor in the middle of some text and tap an emoji: it goes in at the cursor. Tap the keyboard button: the keyboard returns.
+3. Long-press a message → Reply: "Replying to <name>" shows above the bar; the close button cancels it; sending makes a reply with the quote.
+4. In a group, type "@": @everyone and colleagues are listed; in a direct chat nothing is listed.
+5. With text in the field the camera button hides; with the field empty it shows and takes a photo.
+
+## Chat attachments (new app build)
+
+1. In a conversation tap the attach button: Photos, Camera and File. Pick two photos: each shows a progress bar above the composer, then arrives as its own message in the order picked; the web app shows them as images.
+2. Camera: the first time, the app asks for camera access. Deny it: a notice says to allow camera access in Settings. Allow it: the photo is sent.
+3. File: pick a PDF. It shows as a row with the name and size; tapping it opens it in another app.
+4. Turn on flight mode and send a photo: the row turns into "Not sent" with Retry and Remove. Turn flight mode off and tap Retry: it is sent.
+5. Images and files sent from the web app show in the mobile conversation the same way.
+6. Pick a file over 10 MB: "File too large … up to 10 MB" shows and nothing is uploaded.
+
+## Image viewer (new app build)
+
+1. In a conversation with several photos, tap one: it opens full screen with "N of M" for that photo; swipe left and right through the others in time order.
+2. Pinch to zoom in and drag around; while zoomed, swiping does not change photo. Double-tap zooms in and out. A single tap hides and shows the bars.
+3. Info shows the sender ("You" for your own), date and time, file name and size.
+4. Save: a notice says it is saving; Android's download notification finishes and the photo is in Pictures/VIPEX in the Gallery. Saving the same photo twice keeps both. On Android 9 or older, storage permission is asked first.
+5. A photo whose file is gone shows "This photo did not load." Close and Android Back return to the conversation.
+6. Large text and TalkBack: the bar buttons are read as Close, Photo info, Save to phone; the photo reads its name.
+
+## Voice notes (new app build)
+
+1. In a conversation tap the mic: the first time the app asks for microphone access. Deny it: "Microphone off" shows and nothing records.
+2. Allow it and tap the mic: the bar shows Delete, a pulsing red dot and the time counting up; the mic becomes a send button. Speak for a few seconds and tap send: an upload row shows, then the note arrives as a player with its length. The web app shows it as a voice note with the same length.
+3. Tap play: the progress bar moves and the time counts; tap pause and play again: it carries on. Start another voice note: the first one stops.
+4. Record and tap Delete: nothing is sent. Tap the mic and send at once (under 1 second): "Too short" shows and nothing is sent.
+5. Leave the conversation while a note plays: playback stops. Leave while recording: the recording is discarded.
+6. Record for 5 minutes: recording stops and the note is sent by itself ("N s left" shows in the last 30 seconds).
+7. A voice note sent from the web app plays on mobile.
+8. With TalkBack on, the buttons read "Record voice note", "Send voice note", "Delete recording", and "Play/Pause voice note".
+
+## Calls (direct and group)
+
+Needs two accounts in the same company with the LiveKit calls module on, and a LiveKit server that accepts the API's key (see the local setup mismatch in `docs/COMMUNICATION_SUITE_SPEC.md`, Mobile app → Calls). Keep the app open on the phone; it does not ring in the background yet.
+
+1. In a direct conversation the header shows Video call and Voice call. Tap Voice call: the app asks for the microphone the first time. Deny: "Call failed" with "Allow the microphone…" shows and no call stays ringing on the other side.
+2. Allow and call again: the dark call screen shows the name and "Connecting…", then "Ringing…"; the other person's web or phone rings and the chat gets a call card. If nobody answers, the call stops after 45 seconds and shows "Call ended".
+3. Have the other person answer: the status turns into a running time and you hear each other. Mute, Speaker and Camera toggle (the camera shows you top right, mirrored); the other side sees your mute state.
+4. Tap the arrow (or Android Back): the green "Return to call · time" strip shows over the app and the call goes on while you open other screens. Tap it to go back.
+5. Tap End: the call ends on both sides. Start another call and let the other person hang up: "Call ended" shows for about two seconds and the screen closes.
+6. Have someone call you (voice): a full-screen ring shows their name with Decline and Answer, and the phone vibrates. A video call shows Decline, Video and Voice only.
+7. Decline: the ring stops, the caller sees "Call declined", and call history lists it as Declined. Let another call ring until the caller cancels: the ring stops by itself. Let one ring for 45 seconds: it stops.
+8. Answer: the call screen opens with the caller. Answer the same call on a second device signed in as you: only the first device gets the call.
+9. In a group, start a call: members' apps ring with "Name is calling the group". Declining as a member only hides the ring. When a member leaves a live group call with End, the call goes on for the others.
+10. Turn the network off for a few seconds during a call and back on: the call screen stays and the other side still lists you in the call.
+11. While in a call, the call buttons in conversations are off, and other calls do not ring.
+12. In a direct chat, a call card shows Voice call or Video call and the outcome: Completed with a duration after a call that was answered, Not answered on your own unanswered call, Missed on one you did not answer, Declined on one that was declined. Cards update without reopening the chat.
+13. In a group, have someone start a call: the card reads "Ongoing — tap Join to take part" with Join. Decline the ring, then tap Join: the call screen opens and you are in the call. After 45 seconds with nobody in the call, or once everyone has left, Join disappears.
+14. Workplace → Calls lists your calls newest first with name, ↙/↗ arrow, outcome, Voice/Video, duration and time. Incoming, Outgoing and Missed filter the list; search by name narrows it. A call made while the list is open appears at the top.
+15. Tap a direct or group row: the conversation opens. Tap the call button on a row: a call with the same media starts. The button is off during a call.
+16. With the API unreachable, Calls shows "Call history did not load" and Try again works once it is back.
+17. Calls → New call: the sheet lists eligible colleagues with branch and location; search narrows it; ticking stops at 12; the line under the list says how many will be rung. Choose two and Start: the call screen shows "Conference call", both colleagues' apps or browsers ring with "Conference call", and the call appears in history as Conference call with no conversation to open.
+18. Android, background ringing: put the app in the background (Home) and have someone call you. A full-screen call notification (or a heads-up one if full-screen notifications are off for the app) rings with the caller's name and Decline and Answer. Group calls read "Name is calling the group."
+19. Press Decline on it: the ringing stops without opening the app; the caller sees Call declined and history shows Declined. On a group call only your ring stops.
+20. Ring again and press Answer: the app opens and joins the call (video offers with the camera on). Ring again and tap the notification itself: the app opens on the ring screen. Have the caller cancel while it rings: the notification goes. Leave it ringing: it goes after 45 seconds.
+21. In a call, press Home: an "Ongoing calls" notification shows "Voice call in progress" (or video) and the other side still hears you. Tap it: you are back in the app. Press Hang up on it: the call ends and the notification goes.
+22. With the Firebase project set up: force-stop the app and have someone call you. The same call notification rings; Decline works without opening the app (the call shows Declined) and Answer opens the app into the call.
+
+## Meetings
+
+1. Workplace → Meetings lists upcoming meetings you host or were invited to with status, time and host; a repeating one reads "Next: … · Every week on Monday". Past shows ended and cancelled ones. With none, the empty text says to schedule on the web app.
+2. Create or edit a meeting on the web: the mobile list updates without pulling down.
+3. Join → type a code (or paste a `/meet/…` link) → Join opens the meeting. A wrong code shows the hint and Join stays off.
+4. Open a meeting: details show status, time, repeat rule (with "until" when it has an end date), code, description and People (host first, guests marked). As host of a scheduled meeting, Cancel meeting asks first and then shows Cancelled; as host of a live meeting, End meeting ends it.
+5. A meeting invite card in the chat with the host shows the title, time and Open; Open shows the details.
+6. As an invitee, Join meeting more than 10 minutes before the start shows "You can join from …"; within 10 minutes (or once the host is in) the room opens.
+7. As a colleague who was not invited, Join shows "Waiting for the host to let you in…". The host's People button shows 1; People → Admit lets you in within a few seconds. Decline shows "The host did not let you in."; Ask again puts you back in the lobby.
+8. In the room: the count of people is right, others' tiles show names (web guests as their names, unnamed as Guest), Mute and Camera work (camera asks for permission the first time), the speaker switch toggles speaker and earpiece.
+9. Chat: send a message from the phone and from the web; both see each other's. With the chat closed, the Chat button counts new messages.
+10. Press Home in the room: the ongoing notification shows and the others still hear you; Hang up on it leaves the meeting.
+11. Leave and Android Back ask first; the host sees End for everyone, which ends the meeting for everyone (the web room closes, the list shows Ended).
+12. While in a call, Join meeting says to leave the call first.
+
+## Push notifications (new app build with Firebase set up)
+
+Needs `apps/mobile/android/app/google-services.json` in the build (the APK workflow writes it from the `MOBILE_GOOGLE_SERVICES_JSON` secret) and `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` on the server. Without them, check only item 6.
+
+1. Sign in on Android 13+: the app asks to show notifications. Allow: a row for this device appears in `comm_push_tokens` (platform android, active).
+2. With the app in the background, have someone mention you in a group: a notification arrives; tapping it opens that conversation.
+3. Close the app fully and repeat: tapping the notification starts the app and opens the conversation.
+4. With the app open, receive a mention in another conversation: an in-app notice shows instead of a system notification. In the conversation that is open, no notice shows; the message just appears.
+5. In Android settings → Apps → Vipex Mobile → Notifications: the channels **Messages** and **Calls** are listed. A notification shows the VIPEX icon and pops up at the top of the screen.
+6. Sign out: the device's token row turns inactive, and no more notifications arrive.
+7. Build without `google-services.json`: the app starts, signs in and chats normally; no permission prompt, no errors.
 
 ## Functional smoke checks
 
@@ -277,7 +413,7 @@ and reinstall checks are in [Native Device Registration](DEVICE_REGISTRATION.md)
    - After confirming an arrived parcel from both scan and manual search, return to the receive screen with a cleared flow ready for the next parcel.
    - Tap **Back To Incoming List** after opening a parcel from scanning, manual search, and a direct route; each case must open the native parcel scanner screen, never the desktop incoming page.
 5. Self-service:
-   - With `CanReadSelfServiceBookings`, confirm Self-Service Bookings appears in both the drawer and
+   - With `CanReadSelfServiceBookings`, confirm Self-Service Bookings appears in both the Work tab and
      Operations Hub; without it, confirm both entry points are hidden and direct access is denied.
    - List drafts and confirm each card shows sender, receiver, declared value, submission time,
      expiry, and claim status.
@@ -429,7 +565,7 @@ unchanged and no duplicate customer or premature booking should be created.
 ## Other Customer Booking
 
 - With booking permission, open **Other Customer Booking** from both the Operations Hub and
-  the drawer. Check the web **Booking & Shipping** link and direct route. Without booking
+  the Work tab. Check the web **Booking & Shipping** link and direct route. Without booking
   permission, verify the entries are hidden and direct access is denied.
 - Look up each eligible sender category by primary or secondary phone. Confirm the name and
   category appear. Look up an Individual-only number and an unknown number, and verify the

@@ -46,9 +46,12 @@ This directory is the canonical documentation set for the current Vipex applicat
 - [Customer website enquiries, complaints and feedback](CUSTOMER_WEBSITE_MESSAGES.md)
 - [Customer wallet and credit](CUSTOMER_WALLET_CREDIT_MODULE.md)
 - [Customer wallet and credit QA](CUSTOMER_WALLET_CREDIT_QA_CHECKLIST.md)
+- [Organisation admin lists: branches, locations, warehouses, users, roles](ORGANISATION_ADMIN_LISTS.md)
 - [Reporting](REPORTING_MODULE.md)
 - [Parcel analytics](PARCEL_ANALYTICS.md)
+- [Report catalog](REPORT_CATALOG.md)
 - [Notification hub](NOTIFICATION_HUB_MODULE.md)
+- [IT support tickets](IT_SUPPORT_TICKETS.md)
 
 ## People and Supply Chain
 
@@ -93,9 +96,17 @@ This directory is the canonical documentation set for the current Vipex applicat
 ## UI and Engineering Standards
 
 - [Appearance system](APPEARANCE_SYSTEM.md)
+- [Navigation and application shell](NAVIGATION_SHELL.md)
+- [Data tables](DATATABLE.md)
+- [Page layout templates](PAGE_LAYOUTS.md)
+- [Forms (shared form builder)](FORMS.md)
 - [Appearance parity plan](APPEARANCE_STYLE_PARITY_PLAN.md)
 - [Create/edit architecture](create-edit-architecture.md)
 - [Creatable combobox](CREATABLE_COMBOBOX.md)
+- [Modernization master plan (Phase 1 in progress)](modernization/MASTER_PLAN.md)
+- [Design system v2: sync with development, WCAG 2.2 audit and gap list](modernization/12-design-system-v2-sync-and-audit.md)
+- [Chat and calls redesign (Dodo Workspace pattern): tokens, gap list and plan](modernization/13-chat-calls-dodo-redesign.md)
+- [Mobile rebuild: audit, v2 design system for React Native, shell and communication plan](modernization/14-mobile-rebuild.md)
 
 ## Specialized Design, Rollout, and QA References
 

@@ -1,6 +1,7 @@
 import {
   createBrowserRouter,
   createHashRouter,
+  Outlet,
   RouterProvider,
   type IndexRouteObject,
   type RouteObject,
@@ -10,6 +11,8 @@ import {
   DomainDashboardRoutePage,
   DomainModuleRoutePage,
 } from '@/features/dashboard/domain-dashboard';
+import { NavigationLeaveGuard } from '@/shared/forms';
+import RouteError from './route-error';
 
 function isIndexRoute(route: RouteObject): route is IndexRouteObject {
   return route.index === true;
@@ -66,7 +69,24 @@ function isElectronRuntime() {
   return false;
 }
 
-const routeObjects = appendDomainDashboardRoutes(routes as RouteObject[]);
+/** Pathless root around every layout, so app-wide guards cover public and private pages alike. */
+function AppRootRoute() {
+  return (
+    <>
+      <Outlet />
+      <NavigationLeaveGuard />
+    </>
+  );
+}
+
+const routeObjects: RouteObject[] = [
+  {
+    id: 'app-root',
+    Component: AppRootRoute,
+    errorElement: <RouteError />,
+    children: appendDomainDashboardRoutes(routes as RouteObject[]),
+  },
+];
 const router = isElectronRuntime()
   ? createHashRouter(routeObjects)
   : createBrowserRouter(routeObjects);

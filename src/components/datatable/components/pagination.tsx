@@ -1,4 +1,4 @@
-import { type Table } from '@tanstack/react-table';
+import type { VxRow, VxTable } from '@/shared/datatable';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -12,14 +12,14 @@ import {
 import type { PaginationMeta } from '@/server/types/pagination.types';
 import { formatRecordTotal } from '@/shared/pagination/record-total';
 
-interface DataTablePaginationProps<TData> {
-  table: Table<TData>;
+interface DataTablePaginationProps<TData extends VxRow> {
+  table: VxTable<TData>;
   mode: 'client' | 'server' | 'grid';
   meta?: PaginationMeta;
   pageSizeOptions?: number[];
 }
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData extends VxRow>({
   table,
   mode,
   meta,
@@ -27,7 +27,7 @@ export function DataTablePagination<TData>({
 }: DataTablePaginationProps<TData>) {
   if (mode === 'grid') return null;
 
-  const state = table.getState().pagination;
+  const state = table.state.pagination;
   const pageIndex = mode === 'server' ? Math.max((meta?.page ?? 1) - 1, 0) : state.pageIndex;
   const pageSize = mode === 'server' ? (meta?.pageSize ?? state.pageSize) : state.pageSize;
   const pageCount =

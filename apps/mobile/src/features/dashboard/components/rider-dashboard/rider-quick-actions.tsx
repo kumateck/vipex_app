@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui';
 import { router } from '@mobile/navigation/router-compat';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -8,26 +8,28 @@ import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 export function RiderQuickActions({ date }: { date: string }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.heading}>
         <Ionicons name="flash-outline" size={20} color={theme.colors.primary} />
-        <Text style={[styles.title, { color: theme.colors.text }]}>Quick actions</Text>
+        <AppText variant="headline" style={styles.title}>
+          Quick actions
+        </AppText>
       </View>
-      <Text style={[styles.body, { color: theme.colors.textMuted }]}>
+      <AppText variant="footnote" tone="muted" style={styles.body}>
         Continue today&apos;s delivery work or open the full daily operations view.
-      </Text>
+      </AppText>
       <View style={styles.actions}>
-        <AppButton
+        <Button
           title="View Assigned Deliveries"
           onPress={() => router.push({ pathname: '/(app)/rider-assigned', params: { date } })}
         />
-        <AppButton
+        <Button
           title="Open Rider Operations"
-          variant="tinted"
+          variant="secondary"
           onPress={() => router.push('/(app)/rider' as never)}
         />
       </View>
-    </AppCard>
+    </Card>
   );
 }
 

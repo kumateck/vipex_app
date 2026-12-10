@@ -37,6 +37,8 @@ import { inventoryRoutes } from './features/inventory/routes';
 import { shiftsRoutes } from './features/shifts/routes';
 import { reportingRoutes } from './features/reporting/routes';
 import { parcelAnalyticsRoutes } from './features/reporting/parcel-analytics';
+import { personalAnalyticsRoutes } from './features/reporting/personal-analytics';
+import { reportCatalogRoutes } from './features/reporting/report-catalog';
 import { auditRoutes } from './features/audit/routes';
 import { hrRoutes } from './features/hr/routes';
 import { payrollRoutes } from './features/payroll/routes';
@@ -153,7 +155,13 @@ export const app = new Elysia()
       .group('/management-daily-brief', (r) => r.use(managementDailyBriefRoutes))
       .group('/ai-chat', (r) => r.use(aiChatRoutes))
       .group('/it-support', (r) => r.use(itSupportRoutes))
-      .group('/reports', (r) => r.use(reportingRoutes).use(parcelAnalyticsRoutes))
+      .group('/reports', (r) =>
+        r
+          .use(reportingRoutes)
+          .use(parcelAnalyticsRoutes)
+          .use(personalAnalyticsRoutes)
+          .use(reportCatalogRoutes),
+      )
       .group('/audit', (r) => r.use(auditRoutes))
       .group('/hr', (r) => r.use(hrRoutes))
       .group('/payroll', (r) => r.use(payrollRoutes))

@@ -1,12 +1,10 @@
-import { CallSenderBadge } from '../call-sender-badge';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,10 +18,16 @@ import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details'
 
 const money = (amountPsw: number | null | undefined) =>
   `GHS ${((amountPsw ?? 0) / 100).toFixed(2)}`;
+const toBePaid = (row: ParcelSearchRow) =>
+  money(row.outstandingPrincipalPsw ?? row.plannedToBePaidPsw);
+const statusLabel = (row: ParcelSearchRow) =>
+  row.status === ParcelStatus.ADDRESS_COLLECTED ? 'Address Collected' : 'Returned by Rider';
 
+/**
+ * Columns: Booking (code, pickup office, storage fee), Customer, Parcel, Delivery (status,
+ * address), Amounts (to be paid, delivery fee), Action. Selection is the shared table's column.
+ */
 export function useHomeDeliveryDispatchColumns(input: {
-  selectedIds: string[];
-  setSelectedIds: Dispatch<SetStateAction<string[]>>;
   isReturningToPickup: boolean;
   isPrinting: boolean;
   onReturnToPickup: (parcel: ParcelSearchRow) => void;
@@ -31,31 +35,9 @@ export function useHomeDeliveryDispatchColumns(input: {
   /** Present only when the Digital Receipts module is enabled. */
   onSendReceipt?: (parcel: ParcelSearchRow) => void;
 }) {
-  const {
-    selectedIds,
-    setSelectedIds,
-    isReturningToPickup,
-    isPrinting,
-    onReturnToPickup,
-    onPrint,
-    onSendReceipt,
-  } = input;
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  const { isReturningToPickup, isPrinting, onReturnToPickup, onPrint, onSendReceipt } = input;
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
-      {
-        id: 'select',
-        header: 'Select',
-        cell: ({ row }) => (
-          <Checkbox
-            checked={selectedIds.includes(row.original.id)}
-            onCheckedChange={(next) =>
-              setSelectedIds((prev) =>
-                next ? [...prev, row.original.id] : prev.filter((id) => id !== row.original.id),
-              )
-            }
-          />
-        ),
-      },
       {
         id: 'booking',
         header: 'Booking',
@@ -70,48 +52,60 @@ export function useHomeDeliveryDispatchColumns(input: {
                 )}
               </span>
             ) : null}
-            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),
       },
-      { accessorKey: 'parcelDetails', header: 'Parcel Details' },
       {
         id: 'receiver',
-        header: 'Receiver',
-        accessorFn: (row) =>
-          `${row.receiverName ?? '-'}${row.receiverPhone ? ` (${row.receiverPhone})` : ''}`,
+        header: 'Customer',
+        accessorFn: (row) => row.receiverName ?? '',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} showSender={false} />,
+      },
+      {
+        accessorKey: 'parcelDetails',
+        header: 'Parcel',
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
         id: 'statusLabel',
-        header: 'Status',
-        accessorFn: (row) =>
-          row.status === ParcelStatus.ADDRESS_COLLECTED ? 'Address Collected' : 'Returned by Rider',
-      },
-      {
-        id: 'addressCollection',
-        header: 'Address',
-        cell: ({ row }) =>
-          row.original.dropoffAddress ? (
-            <div className="space-y-1">
-              <Badge variant="secondary">Collected</Badge>
-              <p className="max-w-xs text-xs text-muted-foreground">
-                {row.original.dropoffAddress}
-              </p>
-            </div>
-          ) : (
-            <Badge variant="outline">Pending</Badge>
-          ),
+        // The parcel list endpoint does not sort on this field.
+        enableSorting: false,
+        header: 'Delivery',
+        accessorFn: statusLabel,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Status', value: statusLabel(row.original), strong: true },
+              {
+                label: 'Address',
+                value: row.original.dropoffAddress ? (
+                  <Badge variant="secondary">Collected</Badge>
+                ) : (
+                  <Badge variant="outline">Pending</Badge>
+                ),
+              },
+              row.original.dropoffAddress
+                ? { label: 'Drop-off', value: row.original.dropoffAddress }
+                : null,
+            ]}
+          />
+        ),
       },
       {
         id: 'toBePaid',
-        header: 'To Be Paid',
-        accessorFn: (row) => money(row.outstandingPrincipalPsw ?? row.plannedToBePaidPsw),
-      },
-      {
-        id: 'deliveryFee',
-        header: 'Delivery Fee',
-        accessorFn: (row) => money(row.deliveryFeePsw),
+        // The parcel list endpoint does not sort on this field.
+        enableSorting: false,
+        header: 'Amounts',
+        accessorFn: toBePaid,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'To be paid', value: toBePaid(row.original), strong: true },
+              { label: 'Delivery fee', value: money(row.original.deliveryFeePsw) },
+            ]}
+          />
+        ),
       },
       {
         id: 'action',
@@ -129,7 +123,12 @@ export function useHomeDeliveryDispatchColumns(input: {
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="outline" className="h-8 w-8">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="h-8 w-8"
+                  aria-label="Parcel actions"
+                >
                   <EllipsisVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -152,14 +151,6 @@ export function useHomeDeliveryDispatchColumns(input: {
         ),
       },
     ],
-    [
-      selectedIds,
-      setSelectedIds,
-      isReturningToPickup,
-      isPrinting,
-      onReturnToPickup,
-      onPrint,
-      onSendReceipt,
-    ],
+    [isReturningToPickup, isPrinting, onReturnToPickup, onPrint, onSendReceipt],
   );
 }

@@ -462,6 +462,7 @@ export async function listStockLotsCtrl(
     locationType: q.filters?.locationType ?? null,
     status: q.filters?.status ?? null,
     batchNumber: q.filters?.batchNumber ?? null,
+    search: q.search ?? null,
     sort: pagination.sort ?? null,
   });
 
@@ -609,6 +610,7 @@ export async function listStockCountSessionsCtrl(
     companyId: q.filters!.companyId,
     locationId: q.filters?.locationId ?? null,
     status: q.filters?.status ?? null,
+    search: q.search ?? null,
     limit: pagination.pageSize,
     offset: pagination.offset,
   });
@@ -1316,6 +1318,7 @@ export async function listStockReservationsCtrl(
     status: q.filters?.status ?? null,
     requestId: q.filters?.requestId ?? null,
     productId: q.filters?.productId ?? null,
+    search: q.search ?? null,
     sort: pagination.sort ?? null,
   });
   return {

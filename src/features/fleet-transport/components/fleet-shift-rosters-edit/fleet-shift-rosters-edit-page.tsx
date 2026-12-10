@@ -1,10 +1,7 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -19,6 +16,7 @@ import {
   useListFleetVehicleOptionsQuery,
   useUpdateFleetShiftRosterMutation,
 } from '../../api/fleet-transport.api';
+import { FleetFormShell } from '../fleet-shared';
 
 export function FleetShiftRostersEditPage() {
   const { id = '' } = useParams();
@@ -61,70 +59,58 @@ export function FleetShiftRostersEditPage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Edit Shift Roster</CardTitle>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/rosters">Back to list</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {isLoading ? <p className="text-sm text-muted-foreground">Loading roster...</p> : null}
-            {data ? (
-              <>
-                <Select value={vehicleId} onValueChange={setVehicleId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Vehicle (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">No vehicle</SelectItem>
-                    {vehicles.map((vehicle) => (
-                      <SelectItem key={vehicle.id} value={vehicle.id}>
-                        {vehicle.plateNumber} - {vehicle.model}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">Planned</SelectItem>
-                    <SelectItem value="1">Completed</SelectItem>
-                    <SelectItem value="2">Cancelled</SelectItem>
-                  </SelectContent>
-                </Select>
-                <DateTimePicker
-                  value={shiftStartAt ? new Date(shiftStartAt) : undefined}
-                  onChange={(value) => setShiftStartAt(value ? value.toISOString() : '')}
-                  placeholder="Shift start"
-                />
-                <DateTimePicker
-                  value={shiftEndAt ? new Date(shiftEndAt) : undefined}
-                  onChange={(value) => setShiftEndAt(value ? value.toISOString() : '')}
-                  placeholder="Shift end"
-                />
-                <Input
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  placeholder="Note (optional)"
-                />
-                <div className="flex gap-2">
-                  <Button onClick={onSave} disabled={updating}>
-                    Save changes
-                  </Button>
-                  <Button variant="outline" onClick={() => navigate('/fleet-transport/rosters')}>
-                    Cancel
-                  </Button>
-                </div>
-              </>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FleetFormShell
+      title="Edit Shift Roster"
+      back={{ to: '/fleet-transport/rosters', label: 'Back to list' }}
+      submitLabel="Save changes"
+      saving={updating}
+      onSubmit={onSave}
+      submitDisabled={!data}
+      columns={1}
+    >
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading roster...</p> : null}
+      {data ? (
+        <>
+          <Select value={vehicleId} onValueChange={setVehicleId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Vehicle (optional)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">No vehicle</SelectItem>
+              {vehicles.map((vehicle) => (
+                <SelectItem key={vehicle.id} value={vehicle.id}>
+                  {vehicle.plateNumber} - {vehicle.model}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger>
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Planned</SelectItem>
+              <SelectItem value="1">Completed</SelectItem>
+              <SelectItem value="2">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+          <DateTimePicker
+            value={shiftStartAt ? new Date(shiftStartAt) : undefined}
+            onChange={(value) => setShiftStartAt(value ? value.toISOString() : '')}
+            placeholder="Shift start"
+          />
+          <DateTimePicker
+            value={shiftEndAt ? new Date(shiftEndAt) : undefined}
+            onChange={(value) => setShiftEndAt(value ? value.toISOString() : '')}
+            placeholder="Shift end"
+          />
+          <Input
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="Note (optional)"
+          />
+        </>
+      ) : null}
+    </FleetFormShell>
   );
 }

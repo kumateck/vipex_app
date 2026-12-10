@@ -1,92 +1,106 @@
 import { useMemo, useState } from 'react';
-import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
+import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
 import {
   useListFleetMaintenancePartMovementsQuery,
   useListFleetMaintenancePartsQuery,
+  type FleetMaintenancePartMovement,
 } from '../../api/fleet-transport.api';
+import { partMovementTypeLabel } from '../../utils/fleet-labels';
+import { FleetPicker } from '../fleet-shared';
 
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '-';
-  return sharedFormatDateTime(value);
-}
+const getRowId = (row: FleetMaintenancePartMovement) => row.id;
 
+const COLUMNS: VxColumnDef<FleetMaintenancePartMovement>[] = [
+  {
+    id: 'type',
+    accessorFn: (row) => partMovementTypeLabel(row.movementType),
+    header: 'Type',
+  },
+  {
+    id: 'quantity',
+    accessorKey: 'quantity',
+    header: 'Quantity',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-32"
+        lines={[
+          { label: 'Qty', value: String(row.original.quantity), strong: true },
+          { label: 'Unit cost', value: row.original.unitCostPsw.toLocaleString() },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'recorded',
+    accessorKey: 'movedAt',
+    header: 'Recorded',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-40"
+        lines={[
+          { label: 'At', value: tableDateTime(row.original.movedAt), strong: true },
+          { label: 'By', value: row.original.movedByName ?? row.original.movedBy },
+        ]}
+      />
+    ),
+  },
+  { id: 'note', header: 'Note', cell: ({ row }) => row.original.note ?? '-' },
+];
+
+/** Part stock movement history (ERP list template): pick a part, same 20 latest rows as before. */
 export function FleetMaintenanceStockMovementsPage() {
   const { data: partsRes } = useListFleetMaintenancePartsQuery({ pageSize: 100 });
-  const parts = useMemo(() => partsRes?.data ?? [], [partsRes?.data]);
   const [partId, setPartId] = useState('');
-
-  const { data: partMovementsRes, isLoading: loadingHistory } =
-    useListFleetMaintenancePartMovementsQuery({ partId, pageSize: 20 }, { skip: !partId });
+  const query = useListFleetMaintenancePartMovementsQuery(
+    { partId, pageSize: 20 },
+    { skip: !partId },
+  );
+  const partOptions = useMemo(
+    () =>
+      (partsRes?.data ?? []).map((part) => ({
+        value: part.id,
+        label: `${part.sku} - ${part.name}`,
+      })),
+    [partsRes?.data],
+  );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Stock Movement History</CardTitle>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance/parts/movements/new">Post movement</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance">Back</Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Select value={partId} onValueChange={setPartId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select part" />
-              </SelectTrigger>
-              <SelectContent>
-                {parts.map((part) => (
-                  <SelectItem key={part.id} value={part.id}>
-                    {part.sku} - {part.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {!partId ? (
-              <p className="text-sm text-muted-foreground">Select a part to view history.</p>
-            ) : null}
-            {loadingHistory ? (
-              <p className="text-sm text-muted-foreground">Loading movement history...</p>
-            ) : null}
-            {partId && !loadingHistory && (partMovementsRes?.data.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">No movement history yet.</p>
-            ) : null}
-            {partMovementsRes?.data.map((row) => (
-              <div key={row.id} className="rounded border p-3 text-sm">
-                <p className="font-medium">
-                  {row.movementType === 0
-                    ? 'Stock In'
-                    : row.movementType === 1
-                      ? 'Stock Out'
-                      : 'Adjustment'}
-                </p>
-                <p className="text-muted-foreground">
-                  Qty: {row.quantity} | Unit cost: {row.unitCostPsw.toLocaleString()} | At:{' '}
-                  {formatDateTime(row.movedAt)}
-                </p>
-                <p className="text-muted-foreground">By: {row.movedByName ?? row.movedBy ?? '-'}</p>
-                {row.note ? <p>{row.note}</p> : null}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Stock movement history"
+      description="Stock in, stock out and adjustments for one maintenance part."
+      back={{ to: '/fleet-transport/maintenance', label: 'Maintenance dashboard' }}
+      actions={
+        <Button asChild>
+          <Link to="/fleet-transport/maintenance/parts/movements/new">Post movement</Link>
+        </Button>
+      }
+    >
+      <ClientDataTable
+        label="Part stock movements"
+        tableId="fleet-part-movements"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        rows={partId ? query.data?.data : undefined}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        error={query.error ? 'Movement history could not be loaded.' : null}
+        onRetry={query.refetch}
+        emptyTitle={partId ? 'No movement history yet' : 'Select a part to view history'}
+        toolbar={
+          <FilterBar>
+            <FleetPicker
+              label="Part"
+              placeholder="Select part"
+              value={partId}
+              onChange={setPartId}
+              options={partOptions}
+            />
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

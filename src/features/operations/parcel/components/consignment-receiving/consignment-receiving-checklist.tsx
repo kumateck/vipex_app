@@ -50,7 +50,7 @@ export function ConsignmentReceivingChecklist({
                 </div>
                 <div className="flex items-center gap-2 text-right">
                   {item.arrivedAt ? (
-                    <div className="flex items-center gap-1.5 text-emerald-600">
+                    <div className="flex items-center gap-1.5 text-status-success">
                       <CheckCircle2 className="h-4 w-4" />
                       <div className="leading-tight">
                         <p className="text-xs">Arrived {formatConsignmentTime(item.arrivedAt)}</p>

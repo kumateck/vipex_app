@@ -1,37 +1,40 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AnalyticsDonutChartCard } from '../../components/chart-card';
 import { MetricCard } from '../../components/metric-card';
+import { ModuleNotice, NO_PARCEL_REPORT } from '../../components/module-notice';
 import { AnalyticsSection } from '../../components/section';
-import type { OperationalAnalyticsData } from '../../api/mock-data';
+import type { AnalyticsSource, ParcelAnalyticsData } from '../../types/analytics-data.types';
 
-export function OperationalAnalyticsModule({ data }: { data: OperationalAnalyticsData }) {
+function hours(value: number | null) {
+  return value === null ? '-' : `${value.toFixed(1)} h`;
+}
+
+export function OperationalAnalyticsModule({
+  source,
+}: {
+  source: AnalyticsSource<ParcelAnalyticsData>;
+}) {
+  const data = source.data;
   return (
     <AnalyticsSection
       title="Operational Analytics"
-      description="Parcel pipeline efficiency, delays, and processing performance."
+      description="Parcel pipeline, ageing and time to receipt."
     >
-      <div className="grid gap-3 md:grid-cols-3">
-        <MetricCard label="Delayed Parcels" value={data.delayedCount} />
-        <MetricCard label="Avg Processing Time" value={`${data.avgProcessingMinutes} min`} />
-        <MetricCard
-          label="Statuses Tracked"
-          value={data.statusBreakdown.length ? data.statusBreakdown.length : 0}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Parcel Status Breakdown</CardTitle>
-          <CardDescription>Current parcel pipeline status distribution.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      {!source.allowed ? <ModuleNotice>{NO_PARCEL_REPORT}</ModuleNotice> : null}
+      {source.allowed && data ? (
+        <>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <MetricCard label="In Transit" value={data.inTransit} />
+            <MetricCard label="Uncollected 7+ Days" value={data.uncollected7Days} />
+            <MetricCard label="Avg Booking to Receipt" value={hours(data.averageReceiptHours)} />
+            <MetricCard label="Avg Parcel Age" value={`${data.averageAgeDays.toFixed(1)} days`} />
+          </div>
           <AnalyticsDonutChartCard
-            title="Status Distribution"
-            description="Processed, in-transit, delivered, and failed parcels."
+            title="Parcel Status Breakdown"
+            description="Current status of the parcels booked in the period."
             data={data.statusBreakdown}
           />
-        </CardContent>
-      </Card>
+        </>
+      ) : null}
     </AnalyticsSection>
   );
 }

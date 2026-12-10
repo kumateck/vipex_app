@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { mobileSpacing } from '@mobile/theme/layout';
 
 export function RiderBoardLoadError({
@@ -10,15 +9,14 @@ export function RiderBoardLoadError({
   message: string;
   onRetry: () => void;
 }) {
-  const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={{ gap: mobileSpacing.sm }}>
-        <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
+        <AppText accessibilityRole="alert" variant="subhead">
           {message}
-        </Text>
-        <AppButton title="Retry" variant="tinted" onPress={onRetry} />
+        </AppText>
+        <Button title="Retry" variant="secondary" onPress={onRetry} />
       </View>
-    </AppCard>
+    </Card>
   );
 }

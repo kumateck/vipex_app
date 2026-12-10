@@ -1,4 +1,5 @@
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,7 +12,6 @@ import {
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppInput, AppLabel } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
@@ -63,10 +63,12 @@ export function CallOutcomeDialog(props: Props) {
         >
           <View style={styles.header}>
             <View style={styles.heading}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>Call Outcome</Text>
-              <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+              <AppText variant="title1" style={styles.title}>
+                Call Outcome
+              </AppText>
+              <AppText variant="body" tone="muted" style={styles.subtitle}>
                 Booking: {props.parcel?.bookingCode ?? ''}
-              </Text>
+              </AppText>
               <PickupOfficeText
                 location={props.parcel?.pickupLocationName}
                 office={props.parcel?.receivingOfficeName}
@@ -85,7 +87,7 @@ export function CallOutcomeDialog(props: Props) {
           </View>
 
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <AppButton
+            <Button
               title={props.parcel?.receiverPhone ? 'Call receiver' : 'Receiver phone unavailable'}
               variant="secondary"
               disabled={!props.parcel?.receiverPhone || props.saving}
@@ -93,7 +95,9 @@ export function CallOutcomeDialog(props: Props) {
             />
 
             <View style={styles.section}>
-              <AppLabel>Outcome</AppLabel>
+              <AppText variant="footnote" weight="600" tone="muted">
+                Outcome
+              </AppText>
               {OUTCOMES.map((item) => {
                 const selected = item.value === props.outcome;
                 return (
@@ -134,15 +138,15 @@ export function CallOutcomeDialog(props: Props) {
                 />
                 {props.useSecondReceiver ? (
                   <View style={styles.fields}>
-                    <AppLabel>Second receiver name</AppLabel>
-                    <AppInput
+                    <TextField
+                      label="Second receiver name"
                       value={props.secondReceiverName}
                       onChangeText={props.onSecondReceiverNameChange}
                       placeholder="Full name"
                       editable={!props.saving}
                     />
-                    <AppLabel>Second receiver telephone</AppLabel>
-                    <AppInput
+                    <TextField
+                      label="Second receiver telephone"
                       value={props.secondReceiverPhone}
                       onChangeText={props.onSecondReceiverPhoneChange}
                       placeholder="10-digit telephone"
@@ -156,9 +160,9 @@ export function CallOutcomeDialog(props: Props) {
             ) : null}
 
             <View style={[styles.panel, { borderColor: theme.colors.border }]}>
-              <Text style={[styles.panelTitle, { color: theme.colors.text }]}>
+              <AppText variant="headline" style={styles.panelTitle}>
                 Send Notification
-              </Text>
+              </AppText>
               <ToggleRow
                 label="Send SMS"
                 value={props.sendSms}
@@ -176,7 +180,7 @@ export function CallOutcomeDialog(props: Props) {
 
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 disabled={props.saving}
@@ -184,7 +188,7 @@ export function CallOutcomeDialog(props: Props) {
               />
             </View>
             <View style={styles.action}>
-              <AppButton title="Save Outcome" loading={props.saving} onPress={props.onSave} />
+              <Button title="Save Outcome" loading={props.saving} onPress={props.onSave} />
             </View>
           </View>
         </View>
@@ -199,10 +203,11 @@ function ToggleRow(props: {
   disabled: boolean;
   onChange: (value: boolean) => void;
 }) {
-  const { theme } = useAppearance();
   return (
     <View style={styles.toggleRow}>
-      <Text style={[styles.toggleLabel, { color: theme.colors.text }]}>{props.label}</Text>
+      <AppText variant="body" style={styles.toggleLabel}>
+        {props.label}
+      </AppText>
       <Switch value={props.value} disabled={props.disabled} onValueChange={props.onChange} />
     </View>
   );

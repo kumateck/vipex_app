@@ -85,8 +85,8 @@ export function CommunicationEventsCalendarTab({
                         key={event.messageId}
                         className={`truncate rounded px-2 py-0.5 text-[11px] ${
                           event.inferredType === 'meeting'
-                            ? 'bg-orange-500/20 text-orange-300'
-                            : 'bg-violet-500/20 text-violet-300'
+                            ? 'bg-status-warning-surface text-status-warning'
+                            : 'bg-status-accent-surface text-status-accent'
                         }`}
                       >
                         {event.title}

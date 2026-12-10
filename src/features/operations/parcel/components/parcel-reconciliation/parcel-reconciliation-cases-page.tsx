@@ -1,17 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ListPage } from '@/shared/layout';
 import { useSearchParams } from 'react-router-dom';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useAuthStore } from '@/stores/auth-store';
-import {
-  type ParcelReconciliationCaseRow,
-  useListParcelReconciliationCasesQuery,
-} from '../../api/parcel.api';
+import type { ParcelReconciliationCaseRow } from '../../api/parcel.api';
 import { ApproveReconciliationCaseDialog } from './approve-reconciliation-case-dialog';
-import { EMPTY_META } from './constants';
 import { CreateReconciliationCaseDialog } from './create-reconciliation-case-dialog';
 import { ExecuteReconciliationCaseDialog } from './execute-reconciliation-case-dialog';
 import { ParcelReconciliationTable } from './parcel-reconciliation-table';
-import type { ParcelReconciliationQuery } from './types';
+import { useReconciliationCaseList } from './use-reconciliation-case-list';
 
 export function ParcelReconciliationCasesPage() {
   const [searchParams] = useSearchParams();
@@ -30,39 +28,23 @@ export function ParcelReconciliationCasesPage() {
     PermissionKeys.CanExecuteParcelReconciliation,
   );
 
-  const serverFilters = useMemo(
-    () => ({ companyId: companyId ?? undefined, branchId: branchId ?? undefined }),
-    [branchId, companyId],
-  );
-
-  const [query, setQuery] = useState<ParcelReconciliationQuery>({
-    page: 1,
-    pageSize: 20,
-    search: initialSearch || undefined,
-    filters: serverFilters,
-  });
-
-  const { data, isLoading, refetch } = useListParcelReconciliationCasesQuery(query, {
-    skip: !companyId,
-  });
+  const list = useReconciliationCaseList({ companyId, branchId, initialSearch });
+  const refetch = list.listQuery.refetch;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [approvingCase, setApprovingCase] = useState<ParcelReconciliationCaseRow | null>(null);
   const [executingCase, setExecutingCase] = useState<ParcelReconciliationCaseRow | null>(null);
 
   return (
-    <div className="w-full space-y-4 p-4">
+    <ListPage
+      title="Parcel Reconciliation Cases"
+      description="Investigate by booking or telephone, then request, independently approve, and apply corrections to the transaction's original shift."
+      actions={canRequest ? <Button onClick={() => setCreateOpen(true)}>New Case</Button> : null}
+    >
       <ParcelReconciliationTable
-        initialSearch={initialSearch}
-        data={data?.data ?? []}
-        meta={data?.meta ?? EMPTY_META}
-        loading={isLoading}
-        canRequest={canRequest}
+        list={list}
         canApprove={canApprove}
         canExecute={canExecute}
-        serverFilters={serverFilters}
-        onRequestChange={setQuery}
-        onCreateCase={() => setCreateOpen(true)}
         onApproveCase={setApprovingCase}
         onExecuteCase={setExecutingCase}
       />
@@ -88,6 +70,6 @@ export function ParcelReconciliationCasesPage() {
         onClose={() => setExecutingCase(null)}
         onExecuted={refetch}
       />
-    </div>
+    </ListPage>
   );
 }

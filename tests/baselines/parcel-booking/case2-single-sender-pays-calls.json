@@ -1,0 +1,26 @@
+[
+  {
+    "at": "2026-11-12T22:23:45.700Z",
+    "method": "POST",
+    "url": "/v1/shipments/bookings/create-with-parcels",
+    "status": 201,
+    "body": "{\"senderId\":\"a75fjje80tbt6opaygsmm74h\",\"status\":0,\"parcels\":[{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - small box\",\"parcelContent\":\"small box\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":30,\"chargeAgentUserId\":\"i200cfpq50owqocrwf0lctfq\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":0,\"paymentResponsibility\":0}]}",
+    "response": "{\"bookingId\":\"jyn5mog0vjdp0ioqq88w3w0p\",\"parcels\":[{\"id\":\"f6iiudfoc1252wjhp0uq8nhu\",\"trackingCode\":\"N9217921WAY\",\"bookingCode\":\"KN4367831T\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null}],\"payments\":[]}"
+  },
+  {
+    "at": "2026-11-12T22:24:14.062Z",
+    "method": "POST",
+    "url": "/v1/payments/collect-sender-and-process",
+    "status": 200,
+    "body": "{\"parcelId\":\"f6iiudfoc1252wjhp0uq8nhu\",\"amountCedis\":30,\"method\":0,\"momoTransactionId\":null}",
+    "response": "{\"parcelId\":\"f6iiudfoc1252wjhp0uq8nhu\",\"status\":1,\"statusChanged\":true,\"payment\":{\"id\":\"j4gnj709czb1p4m4yxb8ntp0\",\"amounts\":{\"grossPsw\":3000,\"netPsw\":2499,\"vatPsw\":375,\"getfundPsw\":63,\"nhilPsw\":63,\"covidPsw\":0,\"taxTotalPsw\":501,\"grossCedis\":30,\"netCedis\":24.99,\"vatCedis\":3.75,\"getfundCedis\":0.63,\"nhilCedis\":0.63,\"covidCedis\":0,\"taxTotalCedis\":5.01,\"taxComponentKeys\":[\"VAT\",\"GETFUND\",\"NHIL\"]}},\"message\":\"Sender payment flow completed.\"}"
+  },
+  {
+    "at": "2026-11-12T22:24:16.661Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN4367831T\",\"trackingCode\":\"N9217921WAY\",\"copies\":1}",
+    "response": "{\"id\":\"j3j4t46sdtzks0yj1y5k4ae2\"}"
+  }
+]

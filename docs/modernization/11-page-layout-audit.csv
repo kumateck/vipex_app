@@ -1,0 +1,436 @@
+route,area,type,priority,score,in_navigation,lines,files,useState,fields,issues
+/accounting/setup,Finance & accounting,settings,27,9,yes,3742,21,27,40,"C3 Very large page tree (3742 lines in 21 files); C4 State-heavy UI (27 useState); F1 Form state in useState, no form library (40 fields); F3 Long form without a fixed action bar"
+/parcels/create,Parcel operations & cashier,form,24,8,yes,5408,73,35,20,C3 Very large page tree (5408 lines in 73 files); C4 State-heavy UI (35 useState); F2 No schema validation (zodResolver); F3 Long form without a fixed action bar
+/parcels/edit/[id],Parcel operations & cashier,form,24,8,no,5408,73,35,20,C3 Very large page tree (5408 lines in 73 files); C4 State-heavy UI (35 useState); F2 No schema validation (zodResolver); F3 Long form without a fixed action bar
+/inventory/audit/journal,Supply chain,list,22,11,yes,61,2,0,0,"C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state; L3 No search or filters"
+/reconciliation/bank-settlements/approvals,Parcel operations & cashier,list,21,7,yes,161,2,3,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/reconciliation/sessions/approvals,Parcel operations & cashier,list,21,7,yes,153,2,2,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/payroll/inputs,HR & payroll,list,18,9,yes,774,9,17,6,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state; L3 No search or filters"
+/customer-wallet-credit/accounts,Finance & accounting,list,18,6,yes,230,3,5,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state"
+/parcels/processed,Parcel operations & cashier,list,18,6,yes,5630,76,42,19,C3 Very large page tree (5630 lines in 76 files); C4 State-heavy UI (42 useState); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/sender-payments,Parcel operations & cashier,list,18,6,yes,5613,79,36,13,C3 Very large page tree (5613 lines in 79 files); C4 State-heavy UI (36 useState); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/return-to-source,Parcel operations & cashier,list,18,6,yes,2902,49,30,9,"C3 Very large page tree (2902 lines in 49 files); C4 State-heavy UI (30 useState); L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/inventory/stock-lots/expiry-alerts,Supply chain,list,18,9,yes,142,3,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state; L3 No search or filters"
+/inventory/replenishment-proposals,Supply chain,list,18,9,yes,63,2,0,0,"C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L3 No search or filters"
+/inventory/tasks,Supply chain,list,18,9,yes,91,3,0,0,"C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L3 No search or filters"
+/inventory/approval-requests,Supply chain,list,18,9,yes,116,3,2,0,"C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L3 No search or filters"
+/procurement/demands/approvals,Supply chain,list,16,8,yes,165,2,3,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state; L3 No search or filters"
+/inventory/stock-count-sessions,Supply chain,list,16,8,yes,126,3,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state; L3 No search or filters"
+/inventory/stock-requests/issue,Supply chain,list,16,8,yes,277,4,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state; L3 No search or filters"
+/inventory/stock-requests/receive,Supply chain,list,16,8,yes,277,4,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state; L3 No search or filters"
+/self-service/[branchId],Parcel operations & cashier,detail,15,5,no,2141,25,10,8,C3 Very large page tree (2141 lines in 25 files); D2 Long detail page without tabs; D3 No status badge in the header
+/customer-wallet-credit/approvals,Finance & accounting,list,15,5,yes,156,2,3,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/parcels/self-service/[id],Parcel operations & cashier,detail,15,5,no,2604,39,17,13,C3 Very large page tree (2604 lines in 39 files); D2 Long detail page without tabs; D3 No status badge in the header
+/payroll/compensation,HR & payroll,list,14,7,yes,789,8,20,15,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/payroll/groups,HR & payroll,list,14,7,yes,151,3,5,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L3 No search or filters"
+/hr/employees/new,HR & payroll,form,14,7,no,767,3,4,21,"F1 Form state in useState, no form library (21 fields); F3 Long form without a fixed action bar; F4 Long form without sections"
+/hr/employees/edit/[id],HR & payroll,form,14,7,no,767,3,4,21,"F1 Form state in useState, no form library (21 fields); F3 Long form without a fixed action bar; F4 Long form without sections"
+/hr/leave/types,HR & payroll,list,14,7,yes,194,4,8,5,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/hr/departments,HR & payroll,list,14,7,yes,148,3,5,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L3 No search or filters"
+/procurement/purchase-requests/approvals,Supply chain,list,14,7,yes,198,3,4,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/inventory,Supply chain,list,14,7,yes,358,6,2,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/inventory/replenishment-proposals/view/[id],Supply chain,detail,14,7,no,88,3,0,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D3 No status badge in the header
+/inventory/tasks/view/[id],Supply chain,detail,14,7,no,96,3,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D3 No status badge in the header
+/reports,Reports,list,12.0,8,no,3487,14,18,38,"C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/communication/chat/[threadId],Other,detail,12,12,no,2457,18,35,10,C1 No page title; C3 Very large page tree (2457 lines in 18 files); C4 State-heavy UI (35 useState); C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D2 Long detail page without tabs
+/procurement/goods-receipts,Supply chain,list,12,6,yes,95,2,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/procurement/supplier-quotes,Supply chain,list,12,6,yes,129,2,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/procurement/demands/consolidations,Supply chain,list,12,6,yes,97,2,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/procurement/purchase-orders,Supply chain,list,12,6,yes,105,2,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/parcels/receiver-cashier,Parcel operations & cashier,list,12,4,yes,7041,101,72,25,C3 Very large page tree (7041 lines in 101 files); C4 State-heavy UI (72 useState)
+/parcels/in-transit/incoming,Parcel operations & cashier,list,12,4,yes,6391,93,47,17,C3 Very large page tree (6391 lines in 93 files); C4 State-heavy UI (47 useState)
+/parcels/in-transit/outgoing,Parcel operations & cashier,list,12,4,yes,6391,93,47,17,C3 Very large page tree (6391 lines in 93 files); C4 State-heavy UI (47 useState)
+/parcels/home-delivery/returned,Parcel operations & cashier,list,12,4,yes,747,12,13,6,"L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state"
+/parcels/waiting-pickup,Parcel operations & cashier,list,12,4,yes,2476,36,34,18,C3 Very large page tree (2476 lines in 36 files); C4 State-heavy UI (34 useState)
+/parcels/rider/history,Parcel operations & cashier,list,12,4,yes,66,2,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/parcels/internal-transfers/history,Parcel operations & cashier,list,12,4,yes,731,11,4,1,C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/parcels/discrepancies,Parcel operations & cashier,list,12,4,yes,446,8,6,1,C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/reconciliation/bank-settlements,Parcel operations & cashier,list,12,4,yes,239,3,5,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/reconciliation/sessions,Parcel operations & cashier,list,12,4,yes,239,3,5,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/accounting/tax-data,Finance & accounting,list,12,4,yes,1000,16,14,6,"L1 Hand-built table with its own paging: no shared sorting, column control or selection; L2 No empty state"
+/inventory/reports/enterprise-kpis,Supply chain,dashboard,12,6,yes,65,2,2,0,C1 No page title; C6 No loading feedback; C7 No in-page error state: a failed load shows a toast while the page looks empty
+/inventory/stock-lots,Supply chain,list,12,6,yes,195,3,3,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/inventory/categories,Supply chain,list,12,6,yes,167,5,2,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-levels,Supply chain,list,12,6,yes,349,7,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-requests,Supply chain,list,12,6,yes,305,5,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-maintenance,Supply chain,list,12,6,yes,240,5,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/locations,Supply chain,list,12,6,yes,235,5,2,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-reservations,Supply chain,list,12,6,yes,242,4,2,0,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection; L3 No search or filters"
+/inventory/stock-movements,Supply chain,list,12,6,yes,321,7,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-transfers,Supply chain,list,12,6,yes,394,7,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/products,Supply chain,list,12,6,yes,219,5,2,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/inventory/stock-adjustments,Supply chain,list,12,6,yes,225,5,3,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/customers/[id],Customers,detail,12,4,no,2106,24,28,9,C3 Very large page tree (2106 lines in 24 files); C4 State-heavy UI (28 useState)
+/communication/calls/[id],Other,detail,11,11,no,2008,14,28,2,C3 Very large page tree (2008 lines in 14 files); C4 State-heavy UI (28 useState); C5 Fixed pixel sizes / inline styles (11); C6 No loading feedback; C7 No in-page error state: a failed load shows a toast while the page looks empty; D2 Long detail page without tabs
+/notification-hub/campaigns/approvals,Admin & platform,list,10.5,7,yes,145,2,3,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/dashboard,Dashboards & insights,dashboard,10.5,7,yes,611,8,0,0,C1 No page title; C2 Page file is not a thin wrapper (AGENTS rule 4); C6 No loading feedback; C7 No in-page error state: a failed load shows a toast while the page looks empty
+/payroll/cycles,HR & payroll,list,10,5,yes,533,5,6,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/hr/leave/history,HR & payroll,list,10,5,yes,269,5,7,4,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/hr/leave/requests,HR & payroll,list,10,5,yes,521,6,9,5,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/hr/job-titles,HR & payroll,list,10,5,yes,190,3,7,4,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/hr/attendance,HR & payroll,list,10,5,yes,197,2,5,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/inventory/stock-requests/issue/[id],Supply chain,detail,10,5,no,879,12,5,2,C7 No in-page error state: a failed load shows a toast while the page looks empty; D2 Long detail page without tabs; D3 No status badge in the header
+/inventory/stock-requests/acknowledge/[requestId]/[lineId],Supply chain,detail,10,5,no,1311,16,0,6,C7 No in-page error state: a failed load shows a toast while the page looks empty; D2 Long detail page without tabs; D3 No status badge in the header
+/inventory/stock-requests/fulfill/[requestId]/[lineId],Supply chain,detail,10,5,no,870,12,0,3,C7 No in-page error state: a failed load shows a toast while the page looks empty; D2 Long detail page without tabs; D3 No status badge in the header
+/inventory/stock-transfers/receive/[id],Supply chain,detail,10,5,no,1078,14,0,6,C7 No in-page error state: a failed load shows a toast while the page looks empty; D2 Long detail page without tabs; D3 No status badge in the header
+/reports/leave/requests,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/payroll/journal-posting,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/payroll/overtime,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/payroll/earnings,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/payroll/register-employee,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/payroll/deductions,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/hr/master-list,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/transfers/pending,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/transfers/acknowledged,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/consignments/receiving,Reports,report,9.0,6,no,136,2,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; R1 No export or print; R3 No filters
+/reports/cash/daily-confirmation,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/expenses/by-category,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/parcels/delivered,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/parcels/register,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/branch/profit-summary,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/cashier/shifts,Reports,report,9.0,6,yes,2085,30,10,10,C3 Very large page tree (2085 lines in 30 files); C5 Fixed pixel sizes / inline styles (18); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/cashier/revenue,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/customers/aging,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/customers/statement,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/customers/credit-summary,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/reports/attendance/daily,Reports,report,9.0,6,yes,3487,14,18,38,C3 Very large page tree (3487 lines in 14 files); C5 Fixed pixel sizes / inline styles (19); C7 No in-page error state: a failed load shows a toast while the page looks empty; R2 Raw HTML table (no paging/sorting)
+/customer-wallet-credit/payments/new,Finance & accounting,form,9,3,yes,303,6,8,6,"F1 Form state in useState, no form library (6 fields)"
+/customer-wallet-credit/payments/edit/[id],Finance & accounting,form,9,3,no,303,6,8,6,"F1 Form state in useState, no form library (6 fields)"
+/reconciliation/bank-settlements/new,Parcel operations & cashier,form,9,3,yes,166,2,8,7,"F1 Form state in useState, no form library (7 fields)"
+/reconciliation/bank-settlements/edit/[id],Parcel operations & cashier,form,9,3,no,166,2,8,7,"F1 Form state in useState, no form library (7 fields)"
+/reconciliation/sessions/new,Parcel operations & cashier,form,9,3,yes,152,2,6,5,"F1 Form state in useState, no form library (5 fields)"
+/reconciliation/sessions/edit/[id],Parcel operations & cashier,form,9,3,no,152,2,6,5,"F1 Form state in useState, no form library (5 fields)"
+/accounting/journal-entries,Finance & accounting,form,9,3,yes,714,6,8,11,"F1 Form state in useState, no form library (11 fields)"
+/branches,Admin & platform,list,9.0,6,yes,199,5,2,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/locations,Admin & platform,list,9.0,6,yes,189,5,2,0,C1 No page title; C7 No in-page error state: a failed load shows a toast while the page looks empty; L3 No search or filters
+/customers/new,Customers,form,9,3,no,370,6,2,9,"F1 Form state in useState, no form library (9 fields)"
+/customers/edit/[id],Customers,form,9,3,no,370,6,2,9,"F1 Form state in useState, no form library (9 fields)"
+/hr/employees,HR & payroll,list,8,4,yes,833,10,14,6,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/procurement/supplier-quotes/new,Supply chain,form,8,4,no,129,2,6,5,"F1 Form state in useState, no form library (5 fields); F5 Single-column layout, no responsive grid"
+/procurement/fleet-policies/new,Supply chain,form,8,4,no,277,6,12,10,"F1 Form state in useState, no form library (10 fields); F5 Single-column layout, no responsive grid"
+/procurement/fleet-policies/edit/[id],Supply chain,form,8,4,no,277,6,12,10,"F1 Form state in useState, no form library (10 fields); F5 Single-column layout, no responsive grid"
+/procurement/demands,Supply chain,list,8,4,yes,305,2,8,4,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/procurement/purchase-requests,Supply chain,list,8,4,yes,261,3,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/procurement/suppliers,Supply chain,list,8,4,yes,208,3,4,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/inventory/stock-lots/new,Supply chain,form,8,4,no,412,6,8,7,"F1 Form state in useState, no form library (7 fields); F5 Single-column layout, no responsive grid"
+/inventory/stock-allocation-policy/edit,Supply chain,form,8,4,no,136,3,6,5,"F1 Form state in useState, no form library (5 fields); F5 Single-column layout, no responsive grid"
+/reports/audit/deleted,Reports,report,7.5,5,yes,168,1,4,2,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty; R1 No export or print
+/it-support/tickets,Admin & platform,list,7.5,5,yes,714,4,9,11,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/fleet-transport/vehicles/new,Fleet,form,7,7,no,519,6,34,32,"C4 State-heavy UI (34 useState); F1 Form state in useState, no form library (32 fields); F3 Long form without a fixed action bar"
+/fleet-transport/vehicles/edit/[id],Fleet,form,7,7,no,519,6,34,32,"C4 State-heavy UI (34 useState); F1 Form state in useState, no form library (32 fields); F3 Long form without a fixed action bar"
+/fleet-transport/fuel-logs/approvals,Fleet,list,7,7,yes,199,3,4,2,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control; L2 No empty state"
+/reports/leave/calendar,Reports,report,6.0,4,no,734,8,12,9,C7 No in-page error state: a failed load shows a toast while the page looks empty; R1 No export or print
+/payroll/payslips/[id],HR & payroll,detail,6,3,no,540,7,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/procurement/demands/new,Supply chain,form,6,3,no,165,2,10,9,"F1 Form state in useState, no form library (9 fields)"
+/procurement/suppliers/new,Supply chain,form,6,3,no,270,6,12,10,"F1 Form state in useState, no form library (10 fields)"
+/procurement/suppliers/edit/[id],Supply chain,form,6,3,no,270,6,12,10,"F1 Form state in useState, no form library (10 fields)"
+/notification-hub/campaigns,Admin & platform,list,6.0,4,yes,240,2,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/notification-hub/templates,Admin & platform,list,6.0,4,yes,209,2,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/notification-hub/providers,Admin & platform,list,6.0,4,yes,229,2,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/notification-hub/dispatches,Admin & platform,list,6.0,4,yes,414,8,7,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/cashiers,Parcel operations & cashier,list,6,2,no,438,6,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/storage-clearances,Parcel operations & cashier,list,6,2,yes,870,16,11,5,"L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/parcels/storage-clearances/approvals,Parcel operations & cashier,list,6,2,yes,870,16,11,5,"L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/parcels/storage-clearances/execution,Parcel operations & cashier,list,6,2,yes,870,16,11,5,"L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/parcels/home-delivery/address,Parcel operations & cashier,list,6,2,yes,738,15,10,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/home-delivery/dispatch,Parcel operations & cashier,list,6,2,yes,1911,35,11,2,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/home-delivery/rider-assigned,Parcel operations & cashier,list,6,2,yes,1640,33,7,2,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/status,Parcel operations & cashier,list,6,2,yes,1983,30,32,13,C4 State-heavy UI (32 useState)
+/parcels/self-service,Parcel operations & cashier,list,6,2,yes,406,9,6,3,L3 No search or filters
+/parcels/consignments/history,Parcel operations & cashier,list,6,2,yes,840,15,6,2,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/reconciliation-cases,Parcel operations & cashier,list,6,2,yes,1557,20,25,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/shelf-pickup-reassignment,Parcel operations & cashier,list,6,2,yes,406,10,7,2,"L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/parcels/rider/current,Parcel operations & cashier,list,6,2,yes,979,11,20,14,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/internal-transfers,Parcel operations & cashier,list,6,2,yes,817,12,12,10,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/internal-transfers/acknowledge,Parcel operations & cashier,list,6,2,yes,693,11,3,1,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/parcels/uncollected,Parcel operations & cashier,list,6,2,yes,321,6,3,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/cashier/sessions/open,Parcel operations & cashier,list,6,2,yes,438,6,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/cashier/sessions/active,Parcel operations & cashier,list,6,2,yes,438,6,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/cashier/sessions/history,Parcel operations & cashier,list,6,2,yes,438,6,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/cashier/sessions/close,Parcel operations & cashier,list,6,2,yes,438,6,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/daily-cash,Finance & accounting,list,6,2,yes,1400,12,14,9,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/daily-cash/approvals,Finance & accounting,list,6,2,yes,1400,12,14,9,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/daily-cash/drafts,Finance & accounting,list,6,2,yes,1400,12,14,9,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/daily-cash/recorded,Finance & accounting,list,6,2,yes,1400,12,14,9,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/tax,Finance & accounting,list,6,2,yes,1210,12,11,10,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses/posting,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses/approvals,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses/history,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses/drafts,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/accounting/expenses/payments,Finance & accounting,list,6,2,yes,1232,10,12,11,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/inventory/stock-count-sessions/view/[id],Supply chain,detail,6,3,no,251,4,3,2,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-lots/view/[id],Supply chain,detail,6,3,no,138,3,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-lots/traceability/[id],Supply chain,detail,6,3,no,121,3,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-requests/view/[id],Supply chain,detail,6,3,no,429,9,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-requests/receive/[id],Supply chain,detail,6,3,no,413,8,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-maintenance/view/[id],Supply chain,detail,6,3,no,505,6,0,3,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/stock-reservations/view/[id],Supply chain,detail,6,3,no,184,3,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/inventory/reorder-suggestions,Supply chain,list,6,3,yes,557,8,12,10,"L1 Hand-built table without paging, sorting or column control"
+/inventory/stock-consumption,Supply chain,list,6,3,yes,585,8,6,5,"L1 Hand-built table without paging, sorting or column control"
+/fleet-transport/trips/crew/[id],Fleet,detail,5,5,no,118,2,2,1,C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D3 No status badge in the header
+/fleet-transport/trips/start/[id],Fleet,detail,5,5,no,102,2,3,2,C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D3 No status badge in the header
+/fleet-transport/trips/close/[id],Fleet,detail,5,5,no,102,2,3,2,C7 No in-page error state: a failed load shows a toast while the page looks empty; D1 No back navigation; D3 No status badge in the header
+/communication/events,Other,form,5,5,yes,1572,12,24,12,"F1 Form state in useState, no form library (12 fields); F3 Long form without a fixed action bar"
+/communication/calls,Other,list,5,5,yes,612,4,7,5,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table without paging, sorting or column control"
+/reports/audit/suspicious,Reports,report,4.5,3,yes,328,7,5,3,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/audit/user,Reports,report,4.5,3,yes,294,7,5,3,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/audit/roles,Reports,report,4.5,3,yes,282,7,4,2,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/audit/module,Reports,report,4.5,3,yes,314,7,5,3,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/audit/entity,Reports,report,4.5,3,yes,324,7,6,4,C2 Page file is not a thin wrapper (AGENTS rule 4); C7 No in-page error state: a failed load shows a toast while the page looks empty
+/it-support/tickets/new,Admin & platform,form,4.5,3,yes,282,3,8,6,"F1 Form state in useState, no form library (6 fields)"
+/notification-hub/campaigns/new,Admin & platform,form,4.5,3,yes,188,2,9,8,"F1 Form state in useState, no form library (8 fields)"
+/notification-hub/campaigns/edit/[id],Admin & platform,form,4.5,3,no,188,2,9,8,"F1 Form state in useState, no form library (8 fields)"
+/notification-hub/templates/new,Admin & platform,form,4.5,3,yes,538,7,14,10,"F1 Form state in useState, no form library (10 fields)"
+/notification-hub/templates/edit/[id],Admin & platform,form,4.5,3,no,538,7,14,10,"F1 Form state in useState, no form library (10 fields)"
+/notification-hub/providers/new,Admin & platform,form,4.5,3,yes,552,7,13,9,"F1 Form state in useState, no form library (9 fields)"
+/notification-hub/providers/edit/[id],Admin & platform,form,4.5,3,no,552,7,13,9,"F1 Form state in useState, no form library (9 fields)"
+/settings/whatsapp,Admin & platform,settings,4.5,3,yes,569,12,10,6,"F1 Form state in useState, no form library (6 fields)"
+/settings/sms,Admin & platform,settings,4.5,3,yes,1237,19,9,11,"F1 Form state in useState, no form library (11 fields)"
+/fleet-transport/trips,Fleet,list,4,4,yes,286,3,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/fleet-transport/maintenance/downtime/workflows/[id]/edit,Fleet,form,4,4,no,130,2,6,7,"F1 Form state in useState, no form library (7 fields); F5 Single-column layout, no responsive grid"
+/fleet-transport/vehicles,Fleet,list,4,4,yes,265,3,4,1,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/fleet-transport/drivers/training/new,Fleet,form,4,4,no,124,2,7,6,"F1 Form state in useState, no form library (6 fields); F5 Single-column layout, no responsive grid"
+/fleet-transport/fuel-logs,Fleet,list,4,4,yes,247,3,6,3,"C7 No in-page error state: a failed load shows a toast while the page looks empty; L1 Hand-built table with its own paging: no shared sorting, column control or selection"
+/profile,Other,form,4,4,no,277,4,4,7,"F1 Form state in useState, no form library (7 fields); F5 Single-column layout, no responsive grid"
+/inventory/approval-policies,Supply chain,settings,4,2,yes,64,2,0,0,C1 No page title
+/inventory/approval-policies/new,Supply chain,form,4,2,no,88,3,5,0,C1 No page title
+/inventory/stock-lots/analytics,Supply chain,dashboard,4,2,yes,211,4,3,0,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/inventory/valuation,Supply chain,other,4,2,yes,105,2,3,1,C1 No page title
+/inventory/audit/corrections/new,Supply chain,form,4,2,no,87,3,5,0,C1 No page title
+/inventory/replenishment-proposals/new,Supply chain,form,4,2,no,84,2,5,0,C1 No page title
+/inventory/tasks/new,Supply chain,form,4,2,no,101,3,7,0,C1 No page title
+/warehouses,Supply chain,list,4,2,yes,447,4,4,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/,Other,other,3,3,no,615,8,0,0,C1 No page title; C2 Page file is not a thin wrapper (AGENTS rule 4)
+/reports/financial/balance-sheet,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/journal-listing,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/cash-flow,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/general-ledger,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/profit-loss,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/income-statement,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/account-activity,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/account-statement,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/financial/trial-balance,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/reports/branch/monthly-summary,Reports,report,3.0,2,yes,1635,15,9,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/analytics,Dashboards & insights,dashboard,3.0,2,no,1091,19,8,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/fleet-transport/routes/plans/new,Fleet,form,3,3,no,242,2,9,10,"F1 Form state in useState, no form library (10 fields)"
+/fleet-transport/trips/view/[id],Fleet,detail,3,3,no,532,2,13,13,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/fleet-transport/trips/new,Fleet,form,3,3,no,191,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/fleet-transport/maintenance/parts/new,Fleet,form,3,3,no,122,2,9,8,"F1 Form state in useState, no form library (8 fields)"
+/fleet-transport/maintenance/parts/movements/new,Fleet,form,3,3,no,133,2,6,5,"F1 Form state in useState, no form library (5 fields)"
+/fleet-transport/maintenance/plans/new,Fleet,form,3,3,no,122,2,6,5,"F1 Form state in useState, no form library (5 fields)"
+/fleet-transport/vehicles/view/[id],Fleet,detail,3,3,no,223,2,0,0,C7 No in-page error state: a failed load shows a toast while the page looks empty; D3 No status badge in the header
+/fleet-transport/vehicles/view/[id]/documents/new,Fleet,form,3,3,no,123,2,8,7,"F1 Form state in useState, no form library (7 fields)"
+/fleet-transport/compliance/ops/incidents/new,Fleet,form,3,3,yes,174,2,10,9,"F1 Form state in useState, no form library (9 fields)"
+/fleet-transport/compliance/ops/policy-acks/new,Fleet,form,3,3,yes,117,2,6,5,"F1 Form state in useState, no form library (5 fields)"
+/fleet-transport/compliance/escalation-policy,Fleet,settings,3,3,yes,126,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/fleet-transport/dispatch/check-out,Fleet,form,3,3,yes,197,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/fleet-transport/dispatch/check-in,Fleet,form,3,3,yes,197,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/fleet-transport/drivers/compliance/new,Fleet,form,3,3,no,150,2,9,8,"F1 Form state in useState, no form library (8 fields)"
+/fleet-transport/rosters/new,Fleet,form,3,3,no,279,6,13,11,"F1 Form state in useState, no form library (11 fields)"
+/fleet-transport/rosters/edit/[id],Fleet,form,3,3,no,279,6,13,11,"F1 Form state in useState, no form library (11 fields)"
+/fleet-transport/fuel-logs/new,Fleet,form,3,3,no,154,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/fleet-transport/fuel-logs/edit/[id],Fleet,form,3,3,no,154,2,7,6,"F1 Form state in useState, no form library (6 fields)"
+/it-support/tickets/[id],Admin & platform,detail,3.0,2,no,274,2,2,1,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/communication/chat/create,Other,form,3,3,no,342,3,10,7,"F1 Form state in useState, no form library (7 fields)"
+/users,Admin & platform,list,3.0,2,yes,1136,14,11,13,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/users/invites,Admin & platform,list,3.0,2,yes,1142,15,11,13,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/users/active,Admin & platform,list,3.0,2,yes,1142,15,11,13,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/users/inactive,Admin & platform,list,3.0,2,yes,1179,15,13,14,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/auditor,Dashboards & insights,dashboard,3.0,2,no,819,12,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/accountant,Dashboards & insights,dashboard,3.0,2,no,903,12,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/ceo,Dashboards & insights,dashboard,3.0,2,no,1006,14,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/hr-manager,Dashboards & insights,dashboard,3.0,2,no,900,12,7,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/admin,Dashboards & insights,dashboard,3.0,2,no,915,13,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/it,Dashboards & insights,dashboard,3.0,2,no,782,12,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/secretary,Dashboards & insights,dashboard,3.0,2,no,800,12,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/dashboard/cashier,Dashboards & insights,dashboard,3.0,2,no,797,12,6,3,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/roles,Admin & platform,list,3.0,2,yes,508,7,9,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/settings/cards,Admin & platform,settings,3.0,2,yes,478,6,5,1,C1 No page title
+/help,Other,other,2,2,yes,318,6,2,1,C1 No page title
+/fleet-transport/maintenance/kpis,Fleet,dashboard,2,2,yes,122,2,3,2,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/fleet-transport/compliance/kpis,Fleet,dashboard,2,2,yes,206,3,2,1,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/fleet-transport/fuel-analytics,Fleet,dashboard,2,2,yes,179,2,7,6,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/fleet-transport/fuel-analytics/fraud-signals,Fleet,dashboard,2,2,yes,273,3,9,8,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/fleet-transport/decision-support/executive-scorecard,Fleet,dashboard,2,2,yes,162,2,5,4,C7 No in-page error state: a failed load shows a toast while the page looks empty
+/inventory/stock-levels/[productId]/[locationId],Supply chain,detail,2,1,no,335,7,0,0,D3 No status badge in the header
+/inventory/stock-maintenance/new,Supply chain,form,2,1,no,486,5,0,5,"F5 Single-column layout, no responsive grid"
+/inventory/locations/new,Supply chain,form,2,1,no,505,9,0,5,"F5 Single-column layout, no responsive grid"
+/inventory/locations/edit/[id],Supply chain,form,2,1,no,505,9,0,5,"F5 Single-column layout, no responsive grid"
+/inventory/stock-movements/new,Supply chain,form,2,1,no,810,8,0,8,"F5 Single-column layout, no responsive grid"
+/inventory/stock-movements/edit/[id],Supply chain,form,2,1,no,810,8,0,8,"F5 Single-column layout, no responsive grid"
+/inventory/products/new,Supply chain,form,2,1,no,731,11,0,9,"F5 Single-column layout, no responsive grid"
+/inventory/products/edit/[id],Supply chain,form,2,1,no,731,11,0,9,"F5 Single-column layout, no responsive grid"
+/inventory/stock-adjustments/new,Supply chain,form,2,1,no,780,8,0,6,"F5 Single-column layout, no responsive grid"
+/inventory/stock-adjustments/edit/[id],Supply chain,form,2,1,no,780,8,0,6,"F5 Single-column layout, no responsive grid"
+/reports/parcels/analytics,Reports,report,1.5,1,yes,942,15,12,4,R2 Raw HTML table (no paging/sorting)
+/reports/parcels/daily-audit,Reports,report,1.5,1,no,1708,27,8,6,C5 Fixed pixel sizes / inline styles (21)
+/users/new,Admin & platform,form,1.5,1,no,1077,12,2,9,"F5 Single-column layout, no responsive grid"
+/users/edit/[id],Admin & platform,form,1.5,1,no,1077,12,2,9,"F5 Single-column layout, no responsive grid"
+/settings/change-password,Admin & platform,settings,1.5,1,no,174,2,6,0,C2 Page file is not a thin wrapper (AGENTS rule 4)
+/branches/new,Admin & platform,form,1.5,1,no,472,10,0,6,"F5 Single-column layout, no responsive grid"
+/branches/edit/[id],Admin & platform,form,1.5,1,no,472,10,0,6,"F5 Single-column layout, no responsive grid"
+/forgot,Other,auth,1,1,no,84,1,2,1,C2 Page file is not a thin wrapper (AGENTS rule 4)
+/set-password,Other,auth,1,1,no,260,2,7,1,C2 Page file is not a thin wrapper (AGENTS rule 4)
+/reset,Other,auth,1,1,no,217,2,7,1,C2 Page file is not a thin wrapper (AGENTS rule 4)
+/login,Other,auth,0,0,no,280,4,5,1,
+/reset-password,Other,auth,0,0,no,219,3,7,1,
+/reports/leave/by-employee,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/leave/status,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/momo-schedule,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/cycle-summary,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/gross-to-net,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/comparison,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/cash-schedule,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/register-branch,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/register-department,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/bank-schedule,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/payroll/payslip,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/by-department,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/contact-list,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/profile-sheet,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/terminated,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/by-status,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/new-hires,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/hierarchy,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/by-job-title,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/hr/confirmed,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/stock-levels,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/movement,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/transfers,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/adjustments,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/by-location,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/low-stock,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/inventory/products,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/transfers/internal,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/consignments/summary,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/consignments/manifest,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/consignments/dispatch,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cash/variance,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cash/shortage,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cash/overage,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/expenses/unpaid,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/expenses/approved,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/expenses/requests,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/expenses/paid,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/aging,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/in-transit-in,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/tracking,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/failed,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/bookings,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/in-transit-out,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/parcels/uncollected,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/branch/revenue,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/branch/payroll-cost,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/branch/expense,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cashier/summary,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cashier/closed-shifts,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cashier/payment-mix,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cashier/open-shifts,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/cashier/variance,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/customers/master-list,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/customers/transactions,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/customers/inactive,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/customers/payments,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/customers/top,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/attendance/late,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/attendance/monthly,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/attendance/worked-hours,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/attendance/checkin-checkout,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/reports/attendance/absence,Reports,report,0,0,no,31,2,0,0,"P0 Placeholder ""coming soon"" page"
+/fleet-transport,Fleet,other,0,0,yes,258,2,0,0,
+/fleet-transport/routes/plans,Fleet,other,0,0,yes,52,2,0,0,
+/fleet-transport/maintenance,Fleet,other,0,0,yes,122,2,0,0,
+/fleet-transport/maintenance/procurement-linkage,Fleet,other,0,0,no,116,2,3,2,
+/fleet-transport/maintenance/parts/movements,Fleet,other,0,0,no,97,2,2,1,
+/fleet-transport/maintenance/reliability/trends,Fleet,other,0,0,yes,175,2,2,1,
+/fleet-transport/maintenance/procurement/traceability,Fleet,other,0,0,yes,117,2,3,2,
+/fleet-transport/maintenance/procurement/reorder,Fleet,other,0,0,yes,108,2,5,3,
+/fleet-transport/maintenance/downtime,Fleet,other,0,0,no,96,2,0,0,
+/fleet-transport/maintenance/downtime/new,Fleet,form,0,0,no,99,2,4,3,
+/fleet-transport/maintenance/downtime/workflows,Fleet,other,0,0,yes,106,2,0,0,
+/fleet-transport/maintenance/work-orders,Fleet,other,0,0,no,110,2,0,0,
+/fleet-transport/maintenance/work-orders/part-movements,Fleet,other,0,0,yes,113,2,3,2,
+/fleet-transport/maintenance/work-orders/new,Fleet,form,0,0,no,108,2,5,4,
+/fleet-transport/vehicles/view/[id]/documents,Fleet,other,0,0,no,80,2,0,0,
+/fleet-transport/compliance,Fleet,other,0,0,yes,297,3,5,4,
+/fleet-transport/compliance/ops,Fleet,other,0,0,yes,327,2,5,3,
+/fleet-transport/dispatch/live-status,Fleet,other,0,0,yes,197,2,3,2,
+/fleet-transport/dispatch/exception-queue,Fleet,other,0,0,yes,102,2,3,2,
+/fleet-transport/dispatch/ops-performance,Fleet,other,0,0,yes,98,2,2,1,
+/fleet-transport/dispatch/board,Fleet,other,0,0,yes,236,2,2,1,
+/fleet-transport/dispatch/route-assignments,Fleet,other,0,0,yes,199,2,4,3,
+/fleet-transport/dispatch/load-matching,Fleet,other,0,0,yes,253,2,4,3,
+/fleet-transport/dispatch/load-matching/new,Fleet,form,0,0,no,102,2,4,3,
+/fleet-transport/dispatch/load-matching/audit,Fleet,other,0,0,yes,91,2,3,1,
+/fleet-transport/decision-support,Fleet,other,0,0,yes,327,3,5,4,
+/fleet-transport/decision-support/unit-economics,Fleet,other,0,0,yes,231,3,5,4,
+/fleet-transport/drivers/incidents/history,Fleet,other,0,0,no,84,2,2,1,
+/fleet-transport/drivers/compliance,Fleet,other,0,0,yes,246,2,3,2,
+/fleet-transport/drivers/training,Fleet,other,0,0,no,91,2,2,1,
+/fleet-transport/drivers/rosters/history,Fleet,other,0,0,no,85,2,2,1,
+/fleet-transport/rosters,Fleet,other,0,0,yes,98,2,0,0,
+/communication/chat,Other,other,0,0,yes,1606,15,13,2,
+/sla-claims,Other,other,0,0,yes,89,2,0,0,
+/customer-messages,Customers,other,0,0,yes,393,6,8,2,
+/hr/leave,HR & payroll,redirect,0,0,no,6,1,0,0,
+/customer-wallet-credit,Finance & accounting,other,0,0,no,72,2,0,0,
+/users/devices,Admin & platform,redirect,0,0,no,6,1,0,0,
+/users/create,Admin & platform,redirect,0,0,yes,6,1,0,0,
+/users/password-management,Admin & platform,other,0.0,0,yes,279,6,6,1,
+/bi-executive-dashboard,Dashboards & insights,dashboard,0.0,0,yes,89,2,0,0,
+/procurement,Supply chain,other,0,0,no,166,3,0,0,
+/procurement/goods-receipts/new,Supply chain,form,0,0,no,125,2,4,3,
+/procurement/fleet-policies,Supply chain,settings,0,0,no,68,2,0,0,
+/procurement/demands/fleet-low-stock,Supply chain,other,0,0,yes,96,2,4,2,
+/procurement/demands/inventory-low-stock,Supply chain,other,0,0,yes,70,2,4,3,
+/procurement/demands/consolidations/new,Supply chain,form,0,0,no,87,2,5,4,
+/procurement/purchase-requests/new,Supply chain,form,0,0,no,122,2,5,4,
+/procurement/purchase-requests/edit/[id],Supply chain,form,0,0,no,122,2,5,4,
+/procurement/purchase-orders/new,Supply chain,form,0,0,no,73,2,3,2,
+/dispatch-optimization,Other,other,0,0,yes,89,2,0,0,
+/notification-hub,Admin & platform,other,0.0,0,no,45,2,0,0,
+/ai-chat,Dashboards & insights,other,0.0,0,yes,476,7,5,0,
+/permissions,Admin & platform,other,0.0,0,yes,1184,13,6,4,
+/document-compliance,Other,other,0,0,yes,89,2,0,0,
+/partner-agent-portal,Other,other,0,0,yes,89,2,0,0,
+/settings/company,Admin & platform,settings,0.0,0,yes,170,6,0,0,
+/settings/devices,Admin & platform,settings,0.0,0,yes,361,9,5,1,
+/settings/whatsapp/spend,Admin & platform,settings,0.0,0,yes,871,18,9,4,
+/settings/modules,Admin & platform,settings,0.0,0,yes,85,2,0,0,
+/settings/parcel-ageing,Admin & platform,settings,0.0,0,yes,253,5,3,3,
+/settings/maintenance,Admin & platform,settings,0.0,0,no,505,9,7,2,
+/settings/printer-routing,Admin & platform,settings,0.0,0,yes,460,8,4,2,
+/settings/app-updates,Admin & platform,settings,0.0,0,yes,320,5,3,0,
+/settings/appearance,Admin & platform,settings,0.0,0,yes,1761,13,4,2,
+/parcels,Parcel operations & cashier,list,0,0,yes,1768,29,24,8,
+/parcels/storage-clearances/new,Parcel operations & cashier,form,0,0,yes,436,11,7,4,
+/parcels/financial-repair,Parcel operations & cashier,redirect,0,0,yes,4,1,0,0,
+/parcels/shelf-picker-update,Parcel operations & cashier,list,0,0,yes,1505,23,20,8,
+/parcels/delivery-cashier,Parcel operations & cashier,list,0,0,yes,1764,32,22,9,
+/parcels/call-center-assignment,Parcel operations & cashier,list,0,0,yes,1349,22,21,8,
+/parcels/pickup-queue,Parcel operations & cashier,list,0,0,yes,721,12,7,3,
+/parcels/pickup-queue/receiver,Parcel operations & cashier,other,0,0,yes,425,8,2,1,
+/parcels/pickup-queue/sender,Parcel operations & cashier,other,0,0,yes,425,8,2,1,
+/parcels/receive,Parcel operations & cashier,list,0,0,yes,1044,13,12,2,
+/parcels/consignments/[id]/receive,Parcel operations & cashier,other,0,0,no,622,8,8,3,
+/parcels/charge-approvals,Parcel operations & cashier,other,0,0,yes,263,4,6,2,
+/parcels/customer-corrections,Parcel operations & cashier,redirect,0,0,yes,2,1,0,0,
+/parcels/delivery-reversal,Parcel operations & cashier,redirect,0,0,yes,4,1,0,0,
+/reconciliation,Parcel operations & cashier,other,0,0,no,91,2,0,0,
+/accounting/reports,Finance & accounting,other,0,0,yes,436,3,2,3,
+/accounting/journal-approvals,Finance & accounting,other,0,0,yes,449,3,2,3,
+/branches/[id]/qr-print,Admin & platform,other,0.0,0,no,528,4,0,0,
+/inventory/stock-count-sessions/new,Supply chain,form,0,0,no,146,3,4,2,
+/inventory/categories/new,Supply chain,form,0,0,no,312,9,0,2,
+/inventory/categories/edit/[id],Supply chain,form,0,0,no,312,9,0,2,
+/inventory/monitoring,Supply chain,other,0,0,yes,93,3,0,0,
+/inventory/stock-requests/new,Supply chain,form,0,0,no,1078,10,0,9,
+/inventory/stock-reservations/exceptions,Supply chain,other,0,0,yes,51,2,0,0,
+/inventory/stock-transfers/new,Supply chain,form,0,0,no,779,11,0,2,
+/inventory/stock-transfers/edit/[id],Supply chain,form,0,0,no,779,11,0,2,
+/inventory/stock-allocation-policy,Supply chain,settings,0,0,yes,67,2,0,0,
+/locations/new,Admin & platform,form,0.0,0,no,427,10,0,4,
+/locations/edit/[id],Admin & platform,form,0.0,0,no,427,10,0,4,
+/customers,Customers,other,0,0,yes,241,5,5,1,
+/customers/create,Customers,redirect,0,0,no,6,1,0,0,

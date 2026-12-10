@@ -9,6 +9,6 @@ export const PAYMENT_METHOD_OPTIONS: PaymentMethodOption[] = [
 ];
 
 export const PAYMENT_TYPE_LEGEND: PaymentTypeLegendItem[] = [
-  { label: 'Receiver Pay', dotClassName: 'bg-amber-500' },
-  { label: 'Partial Pay', dotClassName: 'bg-sky-500' },
+  { label: 'Receiver Pay', dotClassName: 'bg-status-warning-solid' },
+  { label: 'Partial Pay', dotClassName: 'bg-status-info-solid' },
 ];

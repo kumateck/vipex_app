@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 import type { BatchSignatureParcel } from '@/shared/shipments/batch-signature-request';
 import { CustomerSignaturePad, ParcelInstructions } from '@mobile/components/courier';
-import { AppButton } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { isReceiverCashierSignature } from '@/shared/shipments/receiver-cashier-signature';
@@ -51,10 +51,10 @@ export function ReceiverSignatureDialog({
             office={pickup.receivingOfficeName}
             style={{ color: theme.colors.textMuted }}
           />
-          <Text style={{ color: theme.colors.textMuted }}>
+          <AppText variant="subhead" tone="muted">
             {collector}, sign to acknowledge receipt of{' '}
             {parcels ? `all ${parcels.length} listed parcels` : 'this parcel'}.
-          </Text>
+          </AppText>
           {parcels ? (
             <FlatList
               style={{ maxHeight: 140 }}
@@ -65,9 +65,9 @@ export function ReceiverSignatureDialog({
           ) : null}
           <CustomerSignaturePad disabled={busy} onChange={setDrawing} />
           {drawing && !usable ? (
-            <Text style={{ color: theme.colors.danger }}>
+            <AppText variant="subhead" tone="danger">
               Clear the pad and draw your signature again.
-            </Text>
+            </AppText>
           ) : null}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
@@ -75,8 +75,8 @@ export function ReceiverSignatureDialog({
             </Text>
           ) : null}
           <View style={styles.actions}>
-            <AppButton title="Cancel" variant="secondary" disabled={busy} onPress={onClose} />
-            <AppButton
+            <Button title="Cancel" variant="secondary" disabled={busy} onPress={onClose} />
+            <Button
               title={busy ? 'Saving…' : 'Save signature'}
               disabled={!usable || busy}
               onPress={() => onSave(drawing)}
@@ -93,12 +93,11 @@ function renderBatchSignatureParcel({ item }: { item: BatchSignatureParcel }) {
 }
 
 function BatchSignatureParcelRow({ parcel }: { parcel: BatchSignatureParcel }) {
-  const { theme } = useAppearance();
   return (
     <View>
-      <Text style={{ color: theme.colors.text }}>
+      <AppText variant="subhead">
         {parcel.bookingCode} · {parcel.trackingCode}
-      </Text>
+      </AppText>
       <ParcelInstructions callSender={parcel.callSender} />
     </View>
   );

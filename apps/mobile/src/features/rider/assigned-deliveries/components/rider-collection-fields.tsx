@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppText, TextField } from '@mobile/components/ui/v2';
+import { StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppInput, AppLabel } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -18,21 +18,23 @@ export const RiderCollectionFields = memo(function RiderCollectionFields(props: 
   return (
     <View style={styles.wrap}>
       <View>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Amount collected</Text>
-        <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" style={styles.title}>
+          Amount collected
+        </AppText>
+        <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
           Cash currently held by the rider.
-        </Text>
+        </AppText>
       </View>
       <View style={[styles.note, { backgroundColor: `${theme.colors.primary}12` }]}>
         <Ionicons name="information-circle-outline" size={18} color={theme.colors.primary} />
-        <Text style={[styles.noteText, { color: theme.colors.textMuted }]}>
+        <AppText variant="caption1" tone="muted" style={styles.noteText}>
           The delivery cashier will create the official payment when you return to the office.
-        </Text>
+        </AppText>
       </View>
       <View style={styles.amounts}>
         <View style={styles.field}>
-          <AppLabel>To-be-paid collected (GHS)</AppLabel>
-          <AppInput
+          <TextField
+            label="To-be-paid collected (GHS)"
             value={props.principal}
             onChangeText={props.onPrincipalChange}
             inputMode="decimal"
@@ -41,8 +43,8 @@ export const RiderCollectionFields = memo(function RiderCollectionFields(props: 
           />
         </View>
         <View style={styles.field}>
-          <AppLabel>Delivery fee collected (GHS)</AppLabel>
-          <AppInput
+          <TextField
+            label="Delivery fee collected (GHS)"
             value={props.deliveryFee}
             onChangeText={props.onDeliveryFeeChange}
             inputMode="decimal"

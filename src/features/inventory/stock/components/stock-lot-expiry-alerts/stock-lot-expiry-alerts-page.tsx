@@ -1,135 +1,152 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { useAuthStore } from '@/stores/auth-store';
-import {
-  useGetStockLotExpiryAlertsQuery,
-  useRunStockLotExpirySweepMutation,
-} from '@/features/inventory/api';
+  ClientDataTable,
+  StackedCell,
+  tableDate,
+  useClientSearch,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage, StatusBadge, SummaryStrip } from '@/shared/layout';
+import { DAYS_AHEAD, useStockLotExpiryAlerts } from '../../hooks/use-stock-lot-expiry-alerts';
+import type { StockLotExpiryAlertRow } from '../../types/inventory-stock.types';
+import { STOCK_LOT_STATUS, statusOf } from '../../utils/inventory-status-labels';
 
+const getRowId = (row: StockLotExpiryAlertRow) => row.id;
+const NONE: StockLotExpiryAlertRow[] = [];
+const qty = (value: string) => <span className="tabular-nums">{value}</span>;
+
+const COLUMNS: VxColumnDef<StockLotExpiryAlertRow>[] = [
+  { accessorKey: 'batchNumber', header: 'Batch' },
+  {
+    // Item group: sorts by product, as the old Product column did.
+    accessorKey: 'productId',
+    header: 'Item',
+    cell: ({ row }) => (
+      <StackedCell
+        lines={[
+          { label: 'Product', value: row.original.productId, strong: true },
+          { label: 'Location', value: row.original.locationId },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'expiry',
+    accessorFn: (row) => row.expiryDate ?? '',
+    header: 'Expiry',
+    cell: ({ row }) => <span className="tabular-nums">{tableDate(row.original.expiryDate)}</span>,
+  },
+  {
+    // Quantity group: sorts by on-hand quantity, as the old On hand column did.
+    id: 'onHand',
+    accessorFn: (row) => Number(row.quantityOnHand),
+    header: 'Quantity',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-32"
+        lines={[
+          { label: 'On hand', value: qty(row.original.quantityOnHand), strong: true },
+          { label: 'Reserved', value: qty(row.original.reservedQuantity) },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'status',
+    accessorFn: (row) => statusOf(STOCK_LOT_STATUS, row.status).label,
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = statusOf(STOCK_LOT_STATUS, row.original.status);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+];
+
+/** Stock lot expiry alerts (ERP list template). Window, totals and the sweep are unchanged. */
 export function StockLotExpiryAlertsPage() {
-  const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const [daysAhead, setDaysAhead] = useState(30);
-  const [runSweep, { isLoading: sweeping }] = useRunStockLotExpirySweepMutation();
-
-  const query = useMemo(
-    () => ({
-      companyId: companyId ?? '',
-      daysAhead,
-    }),
-    [companyId, daysAhead],
+  const page = useStockLotExpiryAlerts();
+  const data = page.query.data;
+  const toText = useCallback(
+    (row: StockLotExpiryAlertRow) => `${row.batchNumber} ${row.productId} ${row.locationId}`,
+    [],
   );
-  const { data, isLoading, refetch } = useGetStockLotExpiryAlertsQuery(query, { skip: !companyId });
-
-  const onSweep = async () => {
-    if (!companyId) return;
-    try {
-      const result = await runSweep({ companyId }).unwrap();
-      toast.success(`Expired ${result.expiredCount} lots`);
-      await refetch();
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Sweep failed');
-    }
-  };
+  const all = useMemo(() => data?.rows ?? NONE, [data?.rows]);
+  const search = useClientSearch(all, toText);
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Stock Lot Expiry Alerts</CardTitle>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link to="/inventory/stock-lots">Stock Lots</Link>
-              </Button>
-              <Button onClick={onSweep} disabled={sweeping || !companyId}>
-                Sweep Expired
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
+    <ListPage
+      title="Stock lot expiry alerts"
+      description="Lots that expire within the look-ahead window, and lots already expired."
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link to="/inventory/stock-lots">Stock lots</Link>
+          </Button>
+          <Button onClick={() => void page.sweep()} disabled={!page.canSweep}>
+            Sweep expired
+          </Button>
+        </>
+      }
+      aboveTable={
+        <SummaryStrip
+          items={[
+            {
+              label: 'Near-expiry lots',
+              value: data?.totals.nearExpiryCount ?? 0,
+              tone: 'warning',
+            },
+            { label: 'Expired lots', value: data?.totals.expiredCount ?? 0, tone: 'danger' },
+            { label: 'At-risk quantity', value: data?.totals.atRiskQuantity ?? '0' },
+          ]}
+        />
+      }
+    >
+      <ClientDataTable
+        label="Stock lot expiry alerts"
+        tableId="inventory-stock-lot-expiry"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        rows={search.rows}
+        loading={page.query.isLoading}
+        refreshing={page.query.isFetching && !page.query.isLoading}
+        error={page.query.error ? 'Expiry alerts could not be loaded.' : null}
+        onRetry={page.query.refetch}
+        columnToggle
+        emptyTitle={search.searching ? 'No lots match this search' : 'No near-expiry lots'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: search.search,
+              onChange: search.setSearch,
+              placeholder: 'Search batch, product, location',
+            }}
+            active={search.searching}
+            onReset={() => search.setSearch('')}
+          >
             <div className="flex items-center gap-2">
-              <label className="text-sm" htmlFor="daysAhead">
+              <Label
+                htmlFor="expiry-days-ahead"
+                className="text-muted-foreground text-xs whitespace-nowrap"
+              >
                 Days ahead
-              </label>
-              <input
-                id="daysAhead"
-                className="border rounded px-2 py-1 text-sm w-24"
+              </Label>
+              <Input
+                id="expiry-days-ahead"
                 type="number"
-                min={1}
-                max={180}
-                value={daysAhead}
-                onChange={(event) =>
-                  setDaysAhead(Math.max(1, Math.min(180, Number(event.target.value) || 30)))
-                }
+                min={DAYS_AHEAD.min}
+                max={DAYS_AHEAD.max}
+                value={page.daysAhead}
+                onChange={(event) => page.setDaysAhead(Number(event.target.value))}
+                className="w-20 tabular-nums"
               />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-              <div className="border rounded p-3">
-                Near expiry lots: <strong>{data?.totals.nearExpiryCount ?? 0}</strong>
-              </div>
-              <div className="border rounded p-3">
-                Expired lots: <strong>{data?.totals.expiredCount ?? 0}</strong>
-              </div>
-              <div className="border rounded p-3">
-                At-risk qty: <strong>{data?.totals.atRiskQuantity ?? '0'}</strong>
-              </div>
-            </div>
-
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Batch</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Expiry</TableHead>
-                  <TableHead>On hand</TableHead>
-                  <TableHead>Reserved</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={7}>Loading alerts...</TableCell>
-                  </TableRow>
-                ) : data?.rows.length ? (
-                  data.rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.batchNumber}</TableCell>
-                      <TableCell>{row.productId}</TableCell>
-                      <TableCell>{row.locationId}</TableCell>
-                      <TableCell>
-                        {row.expiryDate ? new Date(row.expiryDate).toLocaleDateString() : 'N/A'}
-                      </TableCell>
-                      <TableCell>{row.quantityOnHand}</TableCell>
-                      <TableCell>{row.reservedQuantity}</TableCell>
-                      <TableCell>{row.status}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7}>No near-expiry lots.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

@@ -436,6 +436,77 @@ Key endpoints:
 - `GET /accounting/reports/cash-flow`
 - `GET /accounting/reports/monthly-branch-summary`
 
+## Table layout
+
+Every accounting table uses the shared client table (`AccountingClientTable` in
+`src/features/accounting/components/accounting-table/`, built on `ClientDataTable`). It keeps the
+behaviour of the old tables: a search box that matches the same column values, 10 rows per page
+with 10/20/50 page sizes, and header sorting in the browser. Related fields are grouped into one
+labelled cell (`StackedCell`). Each group keeps the sort id of its first field.
+
+| Screen                                     | Columns                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily cash (drafts, approvals, recorded)   | Date · Location (Branch, Location) · Cashier · Counted (Cash, MTN, Telecel, Airtel) · Expected (Cash, MTN, Telecel, Airtel) · Variance · Status · Action      |
+| Expenses (all stages)                      | Recorded · Expense (Category, Purpose, Reference when set) · Amount · Payment (Funding, Bank) · Status · Action                                               |
+| Tax filing periods                         | Period (Name, From, To) · Status · Notes · Action                                                                                                             |
+| Tax journal items                          | Posting Date · Source (Branch, Source) · Amounts (Tax base, Tax total) · Components (VAT, GETFund, NHIL, COVID) · Filing (Period, Reviewed) · Status · Action |
+| Setup: chart of accounts                   | Account (Code, Name, Label) · Classification (Class, Parent, Posting) · Status · Action                                                                       |
+| Setup: bank accounts                       | Account (Name, Account no.) · Bank (Bank, Branch) · Ledger · Status · Action                                                                                  |
+| Setup: expense categories                  | Category (Code, Name) · Ledger · Status · Action                                                                                                              |
+| Setup: approval policies                   | Policy (Code, Name) · Limit · Rules (Funding, Approval, Auto authorize) · Status · Action                                                                     |
+| Setup: tax components                      | Component (Key, Profile) · Rate (Fraction, Basis, Order) · Period (From, To) · Status · Action                                                                |
+| Setup: tax profiles                        | Profile · Dates (Created, Updated) · Status · Action                                                                                                          |
+| Trial balance                              | Account (Code, Name) · Amounts (Debit, Credit)                                                                                                                |
+| Income statement, P&L, balance sheet lines | Account (Code, Name) · Amount                                                                                                                                 |
+| Account statement                          | Date · Memo · Location (Branch, Location) · Amounts (Debit, Credit, Balance)                                                                                  |
+| Monthly branch summary                     | Account (Code, Description) · one column per branch · Total                                                                                                   |
+
+Requests, permissions, row actions and dialogs are unchanged. Tables on mixed pages (forms and
+KPIs beside a table) sit under a titled section instead of a nested card.
+
+QA:
+
+1. Each screen above shows the listed groups; empty values show `-`.
+2. Searching for a value that appears only in a second line (a location, a purpose, a bank name)
+   still finds the row.
+3. Sorting the Account column orders by code; the Location column orders by branch.
+4. Row actions (Confirm, Post, Submit, Approve, Reject, Pay, Ready, Filed, Exclude, Review, Close,
+   Edit) behave as before.
+5. Page size switches between 10, 20 and 50.
+
+## Page behaviour (ERP layout, 2026-12-08)
+
+Web and desktop only; requests, payloads, permissions and toasts are unchanged.
+
+- **All accounting pages** (setup, daily cash, expenses, tax, journal entries, tax data) open with
+  the shared page header (title, description, actions). Daily cash, expenses and tax show an
+  in-page error with **Retry** when their list fails to load, instead of an empty table.
+- **Setup (`/accounting/setup`)**: each tab is a form section with a fixed action bar (Clear,
+  Delete when allowed, Save). The account delete rule is the note on the bar. The change history
+  and the table now sit **below** the form instead of beside it. Yes/no choices are selects
+  (Active/Inactive, Yes/No); empty number fields still save as 0. The tax component profile still
+  falls back to the effective profile.
+- **Journal entries (`/accounting/journal-entries`)**: sections Entry (branch, location, date,
+  memo), Lines (Add Line in the section header, one row per line with a remove button) and
+  Approval policy. The action bar shows the debit and credit totals, **Reset** and **Post Entry**;
+  Post Entry stays disabled until the entry balances. The entry date is still sent as `yyyy-MM-dd`.
+- **Tax data (`/accounting/tax-data`)**: the records table is the shared table with grouped
+  columns Action · Parcel (Invoice, Tracking, Booked) · Route · Sender · Receiver · Goods
+  (Content, Details, Value) · tax amounts · Payments, 50 rows per page (20/50/100/500). The API
+  returns `hasMore` without a total, so Previous/Next server paging is kept. The counts picker
+  table is unchanged.
+
+QA:
+
+1. Setup: create, edit, clear and delete (where allowed) a record on each of the six tabs; the
+   table below the form refreshes and the history panel shows the change.
+2. Daily cash / expenses / tax: with the API stopped, the page shows "This page could not be
+   loaded" with Retry; Retry reloads once the API is back.
+3. Journal entries: Post Entry is disabled until debits equal credits; Reset clears the memo and
+   lines but keeps branch, location and date; a posted entry shows the same toast as before.
+4. Tax data: load records, sort and page the table, open a row action; Next/Previous still fetch
+   the next server page.
+
 ## Current Limitations
 
 - Daily cash confirmation defaults are derived from recorded payments and session summaries, but accountant batches are not auto-created from session closure yet.

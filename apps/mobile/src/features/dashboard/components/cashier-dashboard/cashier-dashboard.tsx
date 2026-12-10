@@ -1,13 +1,12 @@
 import { useState } from 'react';
+import { Button, Screen } from '@mobile/components/ui/v2';
 import { StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { AppScreen } from '@mobile/components/screen';
 import { router } from '@mobile/navigation/router-compat';
 import { reportDateFromSession } from '@mobile/features/reporting/cashier-sales-report';
 import { mobileSpacing } from '@mobile/theme/layout';
 import { CloseCashierSessionDialog, OpenCashierSessionDialog } from '../../dialogs';
 import { SessionDelegatesDialog } from '../../dialogs';
-import { AppButton } from '@mobile/components/ui';
 import { CashierType } from '@mobile/constants/payment';
 import { useCashierDashboard, useCashierSessionActions, useDashboardMotion } from '../../hooks';
 import { expectedClosingBalancePsw, isActiveSession } from '../../utils';
@@ -57,8 +56,8 @@ export function CashierDashboard() {
       : undefined;
 
   return (
-    <AppScreen
-      style={styles.screen}
+    <Screen
+      contentStyle={styles.screen}
       refreshing={dashboard.refreshing}
       onRefresh={dashboard.refresh}
     >
@@ -88,7 +87,7 @@ export function CashierDashboard() {
             {hasActiveSession &&
             (dashboard.cashierType === CashierType.SENDING ||
               dashboard.cashierType === CashierType.FULL) ? (
-              <AppButton
+              <Button
                 title="Manage to-be-paid delegates"
                 variant="secondary"
                 onPress={() => setDelegatesVisible(true)}
@@ -144,7 +143,7 @@ export function CashierDashboard() {
         sessionId={session?.id ?? ''}
         onClose={() => setDelegatesVisible(false)}
       />
-    </AppScreen>
+    </Screen>
   );
 }
 

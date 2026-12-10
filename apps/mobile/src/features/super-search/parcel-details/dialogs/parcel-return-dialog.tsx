@@ -1,5 +1,5 @@
 import { Modal, ScrollView, Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
+import { Button, Card, TextField } from '@mobile/components/ui/v2';
 import type { useParcelReturn } from '../hooks/use-parcel-return';
 
 export function ParcelReturnDialog({ state }: { state: ReturnType<typeof useParcelReturn> }) {
@@ -10,18 +10,18 @@ export function ParcelReturnDialog({ state }: { state: ReturnType<typeof useParc
       onRequestClose={() => state.setEditing(false)}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
-        <AppCard>
+        <Card>
           <Text accessibilityRole="header">Return parcel to source</Text>
-          <AppLabel>Return reason</AppLabel>
-          <AppInput
+          <TextField
+            label="Return reason"
             accessibilityLabel="Return reason"
             value={state.reason}
             onChangeText={state.setReason}
             multiline
             maxLength={500}
           />
-          <AppLabel>Additional return charge (GHS)</AppLabel>
-          <AppInput
+          <TextField
+            label="Additional return charge (GHS)"
             accessibilityLabel="Additional return charge"
             value={state.charge}
             onChangeText={state.setCharge}
@@ -29,19 +29,19 @@ export function ParcelReturnDialog({ state }: { state: ReturnType<typeof useParc
             placeholder="0.00"
             maxLength={15}
           />
-          <AppButton
+          <Button
             title="Record return"
             loading={state.busy}
             disabled={state.busy || state.reason.trim().length < 5}
             onPress={() => void state.submit()}
           />
-          <AppButton
+          <Button
             title="Cancel"
-            variant="plain"
+            variant="ghost"
             disabled={state.busy}
             onPress={() => state.setEditing(false)}
           />
-        </AppCard>
+        </Card>
       </ScrollView>
     </Modal>
   );

@@ -1,18 +1,21 @@
-import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StatusBadge } from '@/shared/layout';
 import type { ParcelSearchRow } from '../api/parcel.api';
 import type { ParcelStatusTableProps } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CallSenderBadge } from '../components/call-sender-badge';
+import {
+  ParcelContentCell,
+  ParcelCustomerCell,
+  ParcelRouteCell,
+} from '../components/parcel-party-route-cells';
 import { ParcelStorageFeeBadge } from '../components/parcel-storage-fee-badge';
 import { STATUS_LABELS } from '../components/parcel-status/constants';
 import {
   canChangeCallOutcome,
   formatCurrency,
-  formatPhones,
   formatReceivedAt,
 } from '../components/parcel-status/utils';
 import { ParcelStatusRowActions } from '../components/parcel-status/parcel-status-row-actions';
@@ -41,7 +44,7 @@ export function useParcelStatusColumns({
   onReturnToPickup,
   onResendNotification,
 }: Props) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'select',
@@ -102,73 +105,41 @@ export function useParcelStatusColumns({
         id: 'parcel',
         header: 'Parcel',
         accessorFn: (row) => `${row.parcelDetails} ${row.parcelContent}`,
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.parcelDetails || '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.parcelContent || '-'}</p>
-          </div>
-        ),
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
-        id: 'receiver',
-        header: 'Receiver',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <p className="font-medium">{row.original.receiverName ?? '-'}</p>
-              <CallSenderBadge
-                callSender={row.original.callSender}
-                className="h-5 px-1.5 text-[10px]"
-              />
-            </div>
-            {row.original.relatedStaffNameSnapshot ? (
-              <p className="text-xs">Receiving staff: {row.original.relatedStaffNameSnapshot}</p>
-            ) : null}
-            <p className="text-muted-foreground text-xs">
-              {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}
-            </p>
-          </div>
-        ),
+        id: 'customer',
+        header: 'Customer',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
       },
       {
-        id: 'source',
-        header: 'Source',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.sourceLocationName ?? '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.sourceName ?? '-'}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'destination',
-        header: 'Destination',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">
-              {pickupOfficeLabel(
-                row.original.pickupLocationName,
-                row.original.receivingOfficeName,
-              ) || '-'}
-            </p>
-            <p className="text-muted-foreground text-xs">{row.original.destinationName ?? '-'}</p>
-          </div>
-        ),
+        id: 'route',
+        header: 'Route',
+        cell: ({ row }) => <ParcelRouteCell parcel={row.original} />,
       },
       {
         id: 'receiverPayment',
-        header: 'Receiver Pays',
-        cell: ({ row }) =>
-          row.original.plannedToBePaidPsw > 0 ? (
-            <div className="space-y-1">
-              <Badge variant="secondary">Yes</Badge>
-              <p className="text-xs text-muted-foreground">
-                {formatCurrency(row.original.plannedToBePaidPsw)}
-              </p>
-            </div>
-          ) : (
-            <Badge variant="outline">No</Badge>
-          ),
+        header: 'Payment',
+        cell: ({ row }) => {
+          const due = row.original.plannedToBePaidPsw > 0;
+          return (
+            <StackedCell
+              lines={[
+                {
+                  label: 'Receiver pays',
+                  value: due ? (
+                    <Badge variant="secondary">Yes</Badge>
+                  ) : (
+                    <Badge variant="outline">No</Badge>
+                  ),
+                },
+                due
+                  ? { label: 'Amount', value: formatCurrency(row.original.plannedToBePaidPsw) }
+                  : null,
+              ]}
+            />
+          );
+        },
       },
       {
         id: 'status',
@@ -177,19 +148,22 @@ export function useParcelStatusColumns({
         cell: ({ row }) => {
           const contacted = Boolean(row.original.callCenterCalledAt);
           return (
-            <div className="space-y-1">
-              <Badge
-                variant="outline"
-                className={
-                  contacted ? 'border-green-600 text-green-600' : 'border-amber-500 text-amber-600'
-                }
-              >
-                {contacted ? 'Contacted' : 'Not Contacted'}
-              </Badge>
-              <p className="text-xs text-muted-foreground">
-                {STATUS_LABELS[row.original.status] ?? String(row.original.status)}
-              </p>
-            </div>
+            <StackedCell
+              lines={[
+                {
+                  label: 'Call',
+                  value: (
+                    <StatusBadge tone={contacted ? 'success' : 'warning'}>
+                      {contacted ? 'Contacted' : 'Not Contacted'}
+                    </StatusBadge>
+                  ),
+                },
+                {
+                  label: 'Parcel',
+                  value: STATUS_LABELS[row.original.status] ?? String(row.original.status),
+                },
+              ]}
+            />
           );
         },
       },

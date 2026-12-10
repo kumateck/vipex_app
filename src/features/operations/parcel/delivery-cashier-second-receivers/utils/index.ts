@@ -1,5 +1,1 @@
-export {
-  formatHandoverPhones,
-  formatHandoverDate,
-  formatHandoverMoney,
-} from './handover-formatters';
+export { formatHandoverMoney } from './handover-formatters';

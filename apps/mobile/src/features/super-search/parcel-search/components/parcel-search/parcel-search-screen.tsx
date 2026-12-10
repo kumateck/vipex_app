@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
+import { EmptyState, Screen } from '@mobile/components/ui/v2';
 import Animated from 'react-native-reanimated';
-import { AppScreen } from '@mobile/components/screen';
-import { MobileNoAccess } from '@mobile/components/ui';
 import { canViewParcelSearch } from '@mobile/lib/permissions';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { mobileSpacing } from '@mobile/theme/layout';
@@ -20,15 +19,19 @@ export function ParcelSearchScreen() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to search parcel records." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to search parcel records."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen
-      style={styles.screen}
+    <Screen
+      contentStyle={styles.screen}
       refreshing={search.searchBusy}
       onRefresh={() => void search.runSearch()}
       keyboardShouldPersistTaps="handled"
@@ -53,7 +56,7 @@ export function ParcelSearchScreen() {
           onOpen={search.openParcel}
         />
       </Animated.View>
-    </AppScreen>
+    </Screen>
   );
 }
 

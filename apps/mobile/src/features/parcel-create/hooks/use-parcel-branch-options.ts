@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { listBranchOptions } from '@mobile/lib/api';
+import { listBranchOptions } from '@mobile/features/parcel-create/services/booking-api';
 import { notifyError } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
 import type { BranchOption } from '@mobile/types/booking';

@@ -108,6 +108,8 @@ export function useDailyCashierSales() {
     data: loadedReport,
     isFetching,
     isUninitialized,
+    error,
+    refetch,
   } = useGetDailyCashierSalesReportQuery(appliedFilters ?? draftFilters, {
     skip: !companyId || !appliedFilters,
   });
@@ -253,6 +255,10 @@ export function useDailyCashierSales() {
     routeSummary,
     isFetching,
     isUninitialized,
+    error,
+    retry: () => {
+      void refetch();
+    },
     filters,
     printRef,
     hasPendingFilterChanges,

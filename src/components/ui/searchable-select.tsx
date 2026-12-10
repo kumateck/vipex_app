@@ -67,7 +67,7 @@ export function SearchableSelect({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            'border-input data-[placeholder]:text-muted-foreground justify-between h-9 w-full rounded-md px-3 py-2 text-sm shadow-xs',
+            'border-input data-[placeholder]:text-muted-foreground justify-between h-field w-full rounded-md px-3 py-2 text-sm shadow-xs',
             triggerClassName,
           )}
         >

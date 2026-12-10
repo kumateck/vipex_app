@@ -1,4 +1,5 @@
-import { mobileApiGet, mobileApiPost, searchParcels } from '@mobile/lib/api';
+import { mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { searchParcels } from '@mobile/features/parcels/services/parcels-api';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import type { DiscrepancyType, OpenParcelDiscrepancy } from '../types';
 

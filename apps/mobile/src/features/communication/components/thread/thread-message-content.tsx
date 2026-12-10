@@ -1,3 +1,4 @@
+import { MessageAttachments, messageAttachments } from '@mobile/features/communication/attachments';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -27,9 +28,12 @@ type ThreadMessageLike = {
 export function ThreadMessageContent({
   message,
   scale,
+  textColor,
 }: {
   message: ThreadMessageLike;
   scale: number;
+  /** Text colour for plain text on this bubble (own bubbles use the accent's text colour). */
+  textColor?: string;
 }) {
   const { theme } = useAppearance();
   const metadata = asRecord(message.metadataJson);
@@ -55,6 +59,11 @@ export function ThreadMessageContent({
     messageType.includes('location') ||
     (!isCall && hasLatLng) ||
     (!isCall && Boolean(metadata.locationName));
+
+  const attachments = isCall ? [] : messageAttachments(message);
+  if (attachments.length) {
+    return <MessageAttachments attachments={attachments} />;
+  }
 
   if (isCall) {
     const callTypeRaw =
@@ -149,11 +158,11 @@ export function ThreadMessageContent({
     );
   }
 
-  return <Text style={[styles.bodyText, { color: theme.colors.text }]}>{body}</Text>;
+  return <Text style={[styles.bodyText, { color: textColor ?? theme.colors.text }]}>{body}</Text>;
 }
 
 const styles = StyleSheet.create({
-  bodyText: { ...mobileTextStyles.footnote },
+  bodyText: { ...mobileTextStyles.body },
   card: {
     borderRadius: mobileRadius.md,
     paddingVertical: mobileSpacing.sm,

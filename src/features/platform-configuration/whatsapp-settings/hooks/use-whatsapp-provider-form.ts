@@ -1,8 +1,19 @@
-import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
+import { useEntityForm } from '@/shared/forms';
 import { useSaveWhatsAppProviderMutation } from '../services';
 import type { WhatsAppProviderFormValues, WhatsAppProviderSettings } from '../types';
 import { getWhatsAppSettingsErrorMessage } from '../utils';
+
+const providerFormSchema = z.object({
+  phoneNumberId: z.string(),
+  wabaId: z.string(),
+  apiVersion: z.string(),
+  accessToken: z.string(),
+  appSecret: z.string(),
+  webhookVerifyToken: z.string(),
+  isActive: z.boolean(),
+});
 
 function toFormValues(provider?: WhatsAppProviderSettings): WhatsAppProviderFormValues {
   return {
@@ -17,34 +28,28 @@ function toFormValues(provider?: WhatsAppProviderSettings): WhatsAppProviderForm
   };
 }
 
+/** WhatsApp provider form; same check, payload and toasts as before. Secrets clear after save. */
 export function useWhatsAppProviderForm(provider?: WhatsAppProviderSettings) {
-  const [values, setValues] = useState(() => toFormValues(provider));
-  const [save, { isLoading: isSaving }] = useSaveWhatsAppProviderMutation();
+  const form = useEntityForm({ schema: providerFormSchema, defaultValues: toFormValues(provider) });
+  const [save] = useSaveWhatsAppProviderMutation();
 
-  const setField = useCallback(
-    <K extends keyof WhatsAppProviderFormValues>(key: K, value: WhatsAppProviderFormValues[K]) =>
-      setValues((current) => ({ ...current, [key]: value })),
-    [],
-  );
-
-  const submit = useCallback(async () => {
+  const submit = async (values: WhatsAppProviderFormValues) => {
     if (!values.phoneNumberId.trim()) {
       toast.error('Phone number ID is required');
       return;
     }
     try {
       await save(values).unwrap();
-      setValues((current) => ({
-        ...current,
-        accessToken: '',
-        appSecret: '',
-        webhookVerifyToken: '',
-      }));
+      form.reset({ ...values, accessToken: '', appSecret: '', webhookVerifyToken: '' });
       toast.success('WhatsApp provider saved');
     } catch (error) {
       toast.error(getWhatsAppSettingsErrorMessage(error, 'Failed to save WhatsApp provider'));
     }
-  }, [save, values]);
+  };
 
-  return { values, setField, submit, isSaving };
+  return {
+    form,
+    isSaving: form.formState.isSubmitting,
+    onSubmit: (event?: React.BaseSyntheticEvent) => void form.handleSubmit(submit)(event),
+  };
 }

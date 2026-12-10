@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageHeader, PageShell } from '@/shared/layout';
 import {
   Select,
   SelectContent,
@@ -37,8 +37,9 @@ export function InventoryValuationPage() {
   const [syncPostings, { isLoading: isSyncing }] = useSyncInventoryFinancialPostingsMutation();
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
+    <PageShell>
+      <PageHeader title="Inventory valuation" />
+      <div className="space-y-4">
         <div className="grid gap-2 max-w-sm">
           <p className="text-sm font-medium">Location (optional)</p>
           <Select value={locationId} onValueChange={setLocationId}>
@@ -95,6 +96,6 @@ export function InventoryValuationPage() {
           </div>
         </div>
       </div>
-    </ScrollableWrapper>
+    </PageShell>
   );
 }

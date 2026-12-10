@@ -20,6 +20,8 @@ export * from './shifts';
 export * from './audit';
 export * from './consignments-enhanced';
 export * from './communication';
+export * from './communication-meetings';
+export * from './communication-moderation';
 export * from './procurement';
 export * from './fleet-transport';
 export * from './reconciliation';

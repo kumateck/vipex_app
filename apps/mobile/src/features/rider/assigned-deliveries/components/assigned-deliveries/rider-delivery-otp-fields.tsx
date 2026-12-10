@@ -1,6 +1,5 @@
-import { Keyboard, Text, View } from 'react-native';
-import { AppButton, AppInput } from '@mobile/components/ui';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { Keyboard, View } from 'react-native';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import { mobileSpacing } from '@mobile/theme/layout';
 import type { useRiderDeliveryOtp } from '../../hooks/use-rider-delivery-otp';
 
@@ -13,13 +12,10 @@ export function RiderDeliveryOtpFields({
   disabled: boolean;
   telephone?: string | null;
 }) {
-  const { theme } = useAppearance();
   const codeTime = `${Math.floor(otp.remaining / 60)}:${String(otp.remaining % 60).padStart(2, '0')}`;
   if (otp.token) {
     return (
-      <Text style={{ color: theme.colors.text }}>
-        Receiver verified. Confirm handover within {codeTime}.
-      </Text>
+      <AppText variant="subhead">Receiver verified. Confirm handover within {codeTime}.</AppText>
     );
   }
 
@@ -31,16 +27,16 @@ export function RiderDeliveryOtpFields({
   return (
     <View style={{ gap: mobileSpacing.sm }}>
       {otp.error ? (
-        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+        <AppText accessibilityRole="alert" variant="subhead" tone="danger">
           {otp.error}
-        </Text>
+        </AppText>
       ) : null}
       {otp.sent ? (
         <>
-          <Text style={{ color: theme.colors.text }}>
+          <AppText variant="subhead">
             {telephone ? `Code sent to ${telephone}. ` : 'Code sent. '}Expires in {codeTime}.
-          </Text>
-          <AppInput
+          </AppText>
+          <TextField
             accessibilityLabel="Receiver OTP"
             placeholder="Six-digit code"
             keyboardType="number-pad"
@@ -50,7 +46,7 @@ export function RiderDeliveryOtpFields({
             editable={!otp.busy && !disabled}
             onSubmitEditing={verify}
           />
-          <AppButton
+          <Button
             title="Verify OTP"
             loading={otp.action === 'verify'}
             disabled={disabled || otp.busy || otp.code.length !== 6}
@@ -58,11 +54,9 @@ export function RiderDeliveryOtpFields({
           />
         </>
       ) : otp.hasSent ? (
-        <Text style={{ color: theme.colors.text }}>
-          The code or verification expired. Send a new code.
-        </Text>
+        <AppText variant="subhead">The code or verification expired. Send a new code.</AppText>
       ) : null}
-      <AppButton
+      <Button
         title={
           otp.resendIn > 0
             ? `Resend in ${otp.resendIn}s`

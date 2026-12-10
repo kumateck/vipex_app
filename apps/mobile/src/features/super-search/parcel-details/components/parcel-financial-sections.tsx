@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@/components/ui/mobile';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelFullDetails } from '@mobile/types/parcels';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -17,8 +17,12 @@ function DetailRow({ label, value, first }: { label: string; value: string; firs
         },
       ]}
     >
-      <Text style={[styles.detailLabel, { color: theme.colors.textSubtle }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.colors.text }]}>{value}</Text>
+      <AppText variant="subhead" tone="subtle" style={styles.detailLabel}>
+        {label}
+      </AppText>
+      <AppText variant="subhead" style={styles.detailValue}>
+        {value}
+      </AppText>
     </View>
   );
 }
@@ -29,8 +33,10 @@ export function ParcelFinancialSections({ details }: { details: ParcelFullDetail
   return (
     <>
       {details.payments.length ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Payments</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Payments
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow first label="Count" value={String(details.payments.length)} />
             <DetailRow
@@ -65,23 +71,25 @@ export function ParcelFinancialSections({ details }: { details: ParcelFullDetail
                       },
                     ]}
                   >
-                    <Text style={[styles.detailLabel, { color: theme.colors.textSubtle }]}>
+                    <AppText variant="subhead" tone="subtle" style={styles.detailLabel}>
                       Voided
-                    </Text>
-                    <Text style={[styles.detailValue, { color: theme.colors.danger }]}>
+                    </AppText>
+                    <AppText variant="subhead" tone="danger" style={styles.detailValue}>
                       {`${formatDate(payment.voidedAt)} by ${personName(details.userNames, payment.voidedBy)} (${payment.voidReason ?? 'No reason'})`}
-                    </Text>
+                    </AppText>
                   </View>
                 ) : null}
               </View>
             </View>
           ))}
-        </AppCard>
+        </Card>
       ) : null}
 
       {details.storageWaivers?.length ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Storage Waivers</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Storage Waivers
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow first label="Count" value={String(details.storageWaivers.length)} />
           </View>
@@ -98,12 +106,14 @@ export function ParcelFinancialSections({ details }: { details: ParcelFullDetail
               </View>
             </View>
           ))}
-        </AppCard>
+        </Card>
       ) : null}
 
       {details.storageSettlement ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Storage Settlement</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Storage Settlement
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow
               first
@@ -117,7 +127,7 @@ export function ParcelFinancialSections({ details }: { details: ParcelFullDetail
               value={formatCedis(details.storageSettlement.outstandingPsw)}
             />
           </View>
-        </AppCard>
+        </Card>
       ) : null}
     </>
   );

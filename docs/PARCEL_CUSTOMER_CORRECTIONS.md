@@ -2,7 +2,11 @@
 
 The web/desktop page `/parcels/customer-corrections` is under Operations → Pickup & Collection →
 Parcel Customer Corrections. Enter an exact booking code, select a parcel if several share that
-code, then choose Sender, Main receiver or an existing Second receiver.
+code, then choose Sender, Main receiver or an existing Second receiver. The page uses the
+shared form page: a **Find parcel** section, a **Correction** section, and **Save correction** in
+the fixed action bar at the bottom (it submits the correction form, so browser validation and the
+disabled rules apply as before). See `docs/PARCEL_OPERATIONS.md` → "Page templates: forms and
+queue boards".
 
 ## Access and scope
 
@@ -117,6 +121,9 @@ QA scenarios cover the following.
    preview and confirm only one commits.
 7. Force audit failure or use the old trigger and verify complete rollback of profile, parcel
    and OTP changes. Review history and reprint corrected labels.
+8. Layout: **Save correction** shows in the fixed action bar only once a parcel with an editable
+   customer is selected, stays disabled until the form is valid, and an invalid telephone shows
+   the browser's validation message when pressed.
 
 Automated coverage is in `tests/server/parcel-customer-correction*.spec.ts`. Persistence tests
 require `PARCEL_CUSTOMER_CORRECTION_TEST=1` and an empty local database named

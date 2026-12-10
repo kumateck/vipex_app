@@ -1,11 +1,10 @@
 import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { mobileApiGet } from '@mobile/lib/api';
 import {
   createPickupQueue,
-  getParcelDetails,
   listPickupQueueCards,
-  mobileApiGet,
-  searchParcels,
-} from '@mobile/lib/api';
+} from '@mobile/features/operations/queue-management/services/pickup-queue-api';
+import { getParcelDetails, searchParcels } from '@mobile/features/parcels/services/parcels-api';
 import { buildQueueParcelLookup } from './queue-management-queries';
 
 export function loadPickupQueueLocations(token: string, branchId: string) {

@@ -1,65 +1,76 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useListDepartmentsQuery } from '../../api/hr.api';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import { useListDepartmentsQuery, type Department } from '../../api/hr.api';
+import { ActiveBadge, orDash } from '../../utils/hr-table-cells';
 import { AddDepartmentDialog } from './add-department-dialog';
 
+const getRowId = (row: Department) => row.id;
+
+/** Departments (ERP list template): server search on name and paging over active departments. */
 export function DepartmentsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { data, isLoading } = useListDepartmentsQuery();
+  const table = useServerTable();
+  const result = useListDepartmentsQuery(table.request);
 
-  const rows = data?.data ?? [];
+  const columns = useMemo<VxColumnDef<Department>[]>(
+    () => [
+      {
+        // Department group: sorts by name, as the old Name column did.
+        accessorKey: 'name',
+        header: 'Department',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.name, strong: true },
+              { label: 'Code', value: orDash(row.original.code) },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
+      },
+    ],
+    [],
+  );
 
+  const searching = table.search.trim() !== '';
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Departments</CardTitle>
-            <Button onClick={() => setIsDialogOpen(true)}>Add department</Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>Loading departments...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.code ?? '-'}</TableCell>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.isActive ? 'Active' : 'Inactive'}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={3}>No departments found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+    <ListPage
+      title="Departments"
+      description="Organisational units that employees and job titles belong to."
+      actions={<Button onClick={() => setIsDialogOpen(true)}>Add department</Button>}
+    >
+      <ServerDataTable
+        label="Departments"
+        tableId="hr-departments"
+        columns={columns}
+        getRowId={getRowId}
+        emptyTitle={searching ? 'No departments match this search' : 'No departments yet'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              placeholder: 'Search departments',
+            }}
+            active={searching}
+            onReset={() => table.setSearch('')}
+          />
+        }
+        {...serverListProps(table, result, 'Departments could not be loaded.')}
+      />
       <AddDepartmentDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
-    </ScrollableWrapper>
+    </ListPage>
   );
 }

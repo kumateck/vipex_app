@@ -1,6 +1,13 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { ENV } from '@mobile/lib/env';
-import { getApiDebugInfo, runApiDiagnostics, type ApiProbeResult } from '@mobile/lib/api';
+import { getApiDebugInfo } from '@mobile/lib/api-base-url';
+import { runApiDiagnostics, type ApiProbeResult } from '@mobile/lib/api-diagnostics';
+import {
+  COMMUNICATION_SOCKET_PATH,
+  hasToken,
+  socketBaseUrl,
+  withQuery,
+} from '@mobile/lib/socket-url';
 
 type HttpProbeResult = {
   url: string;
@@ -38,7 +45,6 @@ type NetworkDiagnosticsOptions = {
   livekitAccessToken?: string | null;
 };
 
-const COMMUNICATION_SOCKET_PATH = '/v1/communication/ws';
 const LIVEKIT_REMOTE_HOST = 'wss://rtc.vipexparcel.com/rtc/v1';
 const MINIO_REMOTE_HEALTH = 'https://api.storage.kumateck.com/minio/health/live';
 
@@ -74,17 +80,7 @@ function toWsBaseFromHttp(raw: string) {
 }
 
 function normalizeWs(raw: string) {
-  try {
-    const parsed = new URL(raw.trim());
-    parsed.protocol = parsed.protocol === 'https:' || parsed.protocol === 'wss:' ? 'wss:' : 'ws:';
-    if (!parsed.pathname || parsed.pathname === '/') {
-      parsed.pathname = COMMUNICATION_SOCKET_PATH;
-    }
-    parsed.hash = '';
-    return parsed.toString();
-  } catch {
-    return null;
-  }
+  return socketBaseUrl(raw);
 }
 
 function isRemoteHost(hostname: string) {
@@ -110,29 +106,14 @@ function withWsToken(
   url: string,
   opts: { communicationToken?: string | null; livekitAccessToken?: string | null },
 ) {
-  try {
-    const parsed = new URL(url);
-    if (
-      (parsed.pathname.includes('/communication/ws') || parsed.searchParams.has('token')) &&
-      !parsed.searchParams.has('token') &&
-      !parsed.searchParams.has('access_token') &&
-      opts.communicationToken?.trim()
-    ) {
-      parsed.searchParams.set('token', opts.communicationToken.trim());
-      return parsed.toString();
-    }
-    if (
-      !parsed.searchParams.has('access_token') &&
-      !parsed.searchParams.has('token') &&
-      opts.livekitAccessToken?.trim()
-    ) {
-      parsed.searchParams.set('access_token', opts.livekitAccessToken.trim());
-      return parsed.toString();
-    }
-    return parsed.toString();
-  } catch {
-    return url;
+  if (hasToken(url)) return url;
+  if (url.includes('/communication/ws') && opts.communicationToken?.trim()) {
+    return withQuery(url, { token: opts.communicationToken.trim() });
   }
+  if (opts.livekitAccessToken?.trim()) {
+    return withQuery(url, { access_token: opts.livekitAccessToken.trim() });
+  }
+  return url;
 }
 
 async function probeHttpUrl(url: string): Promise<HttpProbeResult> {

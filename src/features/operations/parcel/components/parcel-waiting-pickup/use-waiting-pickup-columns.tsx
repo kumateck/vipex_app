@@ -1,6 +1,6 @@
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,9 +22,9 @@ function formatCurrency(amountPsw: number) {
 function paymentDotClass(row: Pick<ParcelSearchRow, 'chargePsw' | 'plannedToBePaidPsw'>) {
   const charge = Number(row.chargePsw ?? 0);
   const receiverDue = Math.max(Number(row.plannedToBePaidPsw ?? 0), 0);
-  if (receiverDue <= 0) return 'bg-emerald-500';
-  if (receiverDue >= charge) return 'bg-amber-500';
-  return 'bg-sky-500';
+  if (receiverDue <= 0) return 'bg-status-success-solid';
+  if (receiverDue >= charge) return 'bg-status-warning-solid';
+  return 'bg-status-info-solid';
 }
 
 type WaitingPickupColumnsInput = {
@@ -46,8 +46,8 @@ export function useWaitingPickupColumns({
   onEdit,
   onRequestDelivery,
 }: WaitingPickupColumnsInput) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(() => {
-    const columns: ColumnDef<ParcelSearchRow>[] = [
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(() => {
+    const columns: VxColumnDef<ParcelSearchRow>[] = [
       {
         id: 'rowNumber',
         header: 'No.',
@@ -72,7 +72,9 @@ export function useWaitingPickupColumns({
       {
         id: 'customer',
         header: 'Customer',
-        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
+        cell: ({ row }) => (
+          <ParcelCustomerCell parcel={row.original} showHomeDelivery showStorageFee />
+        ),
       },
       {
         id: 'route',

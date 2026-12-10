@@ -1,4 +1,4 @@
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageError, PageHeader, PageShell } from '@/shared/layout';
 import { type AuthUser } from '@/stores/auth-store';
 import { ReasonDialog } from '../../accounting-shared';
 import { useAccountingTaxData } from '../hooks/use-accounting-tax-data';
@@ -27,60 +27,55 @@ export function AccountingTaxContent({ user }: { user: AuthUser }) {
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Tax Filing Review</h1>
-        <p className="text-sm text-muted-foreground">
-          Tax amounts stay recorded in the system, while filing remains a controlled review workflow
-          with visible exclusions and filing status.
-        </p>
+    <PageShell>
+      <PageHeader
+        title="Tax Filing Review"
+        description="Tax amounts stay recorded in the system, while filing remains a controlled review workflow with visible exclusions and filing status."
+      />
+      {data.loadError ? <PageError error={data.loadError} onRetry={data.retryLoad} /> : null}
+      <div className="space-y-layout">
+        <TaxMainStats
+          readyCount={data.readyCount}
+          taxItems={data.taxItems}
+          totalTaxPsw={data.totalTaxPsw}
+        />
+
+        <TaxFilingPeriodCard
+          filingPeriods={data.filingPeriods}
+          isMutating={data.isMutating}
+          periodDateFrom={data.periodDateFrom}
+          periodDateTo={data.periodDateTo}
+          periodName={data.periodName}
+          periodNotes={data.periodNotes}
+          selectedPeriodId={data.selectedPeriodId}
+          setPeriodDateFrom={data.setPeriodDateFrom}
+          setPeriodDateTo={data.setPeriodDateTo}
+          setPeriodName={data.setPeriodName}
+          setPeriodNotes={data.setPeriodNotes}
+          setSelectedPeriodId={data.setSelectedPeriodId}
+          handleCreatePeriod={data.handleCreatePeriod}
+        />
+
+        <TaxFilingPeriodsTableCard
+          columns={columns.periodColumns}
+          isLoading={data.isLoadingPeriods}
+          periods={data.filingPeriods}
+        />
+
+        <TaxJournalItemsCard
+          branchId={data.branchId}
+          branchOptions={data.branchOptions}
+          filingPeriods={data.filingPeriods}
+          filingStatus={data.filingStatus}
+          isLoadingItems={data.isLoadingItems}
+          itemColumns={columns.itemColumns}
+          selectedPeriodId={data.selectedPeriodId}
+          setBranchId={data.setBranchId}
+          setFilingStatus={data.setFilingStatus}
+          setSelectedPeriodId={data.setSelectedPeriodId}
+          taxItems={data.taxItems}
+        />
       </div>
-
-      <ScrollableWrapper>
-        <div className="space-y-6">
-          <TaxMainStats
-            readyCount={data.readyCount}
-            taxItems={data.taxItems}
-            totalTaxPsw={data.totalTaxPsw}
-          />
-
-          <TaxFilingPeriodCard
-            filingPeriods={data.filingPeriods}
-            isMutating={data.isMutating}
-            periodDateFrom={data.periodDateFrom}
-            periodDateTo={data.periodDateTo}
-            periodName={data.periodName}
-            periodNotes={data.periodNotes}
-            selectedPeriodId={data.selectedPeriodId}
-            setPeriodDateFrom={data.setPeriodDateFrom}
-            setPeriodDateTo={data.setPeriodDateTo}
-            setPeriodName={data.setPeriodName}
-            setPeriodNotes={data.setPeriodNotes}
-            setSelectedPeriodId={data.setSelectedPeriodId}
-            handleCreatePeriod={data.handleCreatePeriod}
-          />
-
-          <TaxFilingPeriodsTableCard
-            columns={columns.periodColumns}
-            isLoading={data.isLoadingPeriods}
-            periods={data.filingPeriods}
-          />
-
-          <TaxJournalItemsCard
-            branchId={data.branchId}
-            branchOptions={data.branchOptions}
-            filingPeriods={data.filingPeriods}
-            filingStatus={data.filingStatus}
-            isLoadingItems={data.isLoadingItems}
-            itemColumns={columns.itemColumns}
-            selectedPeriodId={data.selectedPeriodId}
-            setBranchId={data.setBranchId}
-            setFilingStatus={data.setFilingStatus}
-            setSelectedPeriodId={data.setSelectedPeriodId}
-            taxItems={data.taxItems}
-          />
-        </div>
-      </ScrollableWrapper>
 
       <ReasonDialog
         open={Boolean(data.excludingRow)}
@@ -110,6 +105,6 @@ export function AccountingTaxContent({ user }: { user: AuthUser }) {
           data.setExcludingRow(null);
         }}
       />
-    </div>
+    </PageShell>
   );
 }

@@ -70,9 +70,9 @@ export function useParcelStatus() {
     await arrivedQuery.refetch();
   }
 
-  const handleTableRequestChange = (request: { page?: number; pageSize?: number }) => {
-    setPage(request.page ?? 1);
-    setPageSize(request.pageSize ?? 20);
+  const handlePageSizeChange = (size: number) => {
+    setPage(1);
+    setPageSize(size);
   };
 
   const single = useParcelCallOutcome(refreshQueues);
@@ -159,7 +159,13 @@ export function useParcelStatus() {
       onSelectAll: selectAll,
       onBatchCallOutcome: () => bulk.open(rows.filter((row) => selectedParcelIds.has(row.id))),
       meta: arrivedQuery.data?.meta,
-      onRequestChange: handleTableRequestChange,
+      page,
+      pageSize,
+      onPageChange: setPage,
+      onPageSizeChange: handlePageSizeChange,
+      refreshing: arrivedQuery.isFetching && !arrivedQuery.isLoading,
+      error: arrivedQuery.error ? 'Parcels could not be loaded.' : null,
+      onRetry: () => void arrivedQuery.refetch(),
       paymentType,
       onPaymentTypeChange: (value: typeof paymentType) => {
         setPage(1);

@@ -1,183 +1,100 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { useMemo } from 'react';
+import { FormProvider } from 'react-hook-form';
+import { FormActions, FormFields, type FormFieldConfig } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
-import { Textarea } from '@/components/ui/textarea';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  useCreateNotificationCampaignMutation,
-  useListNotificationTemplateOptionsQuery,
-} from '../../api/notification-hub.api';
+  NO_TEMPLATE,
+  useNotificationCampaignCreate,
+  type CampaignFormValues,
+} from '../../hooks/use-notification-campaign-create';
+import { CHANNEL_OPTIONS } from '../../utils/notification-status';
+
+const AUDIENCE_OPTIONS = [
+  { value: 'customers_all', label: 'All Customers' },
+  { value: 'users_all', label: 'All Users' },
+  { value: 'employees_all', label: 'All Employees' },
+  { value: 'employees_birthday_today', label: 'Employees Birthday (Today)' },
+];
+
+const MESSAGE_FIELDS: FormFieldConfig<CampaignFormValues>[] = [
+  {
+    name: 'subjectOverride',
+    label: 'Subject Override (email)',
+    type: 'text',
+    span: 'full',
+    placeholder: 'Leave blank to use template subject',
+  },
+  {
+    name: 'bodyOverride',
+    label: 'Body Override',
+    type: 'textarea',
+    rows: 7,
+    span: 'full',
+    placeholder: 'Leave blank to use template body',
+  },
+  {
+    name: 'scheduledAt',
+    label: 'Schedule At (optional)',
+    type: 'datetime',
+    placeholder: 'Select schedule date and time',
+  },
+];
 
 export function NotificationCampaignsCreatePage() {
-  const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [eventCode, setEventCode] = useState('');
-  const [channel, setChannel] = useState('sms');
-  const [templateId, setTemplateId] = useState('__none__');
-  const [subjectOverride, setSubjectOverride] = useState('');
-  const [bodyOverride, setBodyOverride] = useState('');
-  const [audienceType, setAudienceType] = useState('customers_all');
-  const [scheduledAt, setScheduledAt] = useState<Date | undefined>(undefined);
-  const [createCampaign, { isLoading }] = useCreateNotificationCampaignMutation();
-  const { data: templateOptions = [] } = useListNotificationTemplateOptionsQuery({ channel });
+  const page = useNotificationCampaignCreate();
+  const saving = page.form.formState.isSubmitting;
 
-  const onSubmit = async () => {
-    if (!name.trim()) {
-      toast.error('Campaign name is required');
-      return;
-    }
-
-    if (templateId === '__none__' && !bodyOverride.trim()) {
-      toast.error('Provide a template or body override');
-      return;
-    }
-
-    try {
-      await createCampaign({
-        name: name.trim(),
-        eventCode: eventCode.trim() || null,
-        channel,
-        templateId: templateId === '__none__' ? null : templateId,
-        subjectOverride: subjectOverride.trim() || null,
-        bodyOverride: bodyOverride.trim() || null,
-        audienceType,
-        scheduledAt: scheduledAt ? scheduledAt.toISOString() : null,
-      }).unwrap();
-      toast.success('Campaign created');
-      navigate('/notification-hub/campaigns');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to create campaign');
-    }
-  };
+  const campaignFields = useMemo<FormFieldConfig<CampaignFormValues>[]>(
+    () => [
+      { name: 'name', label: 'Campaign Name', type: 'text', required: true },
+      {
+        name: 'eventCode',
+        label: 'Event Code (optional)',
+        type: 'text',
+        placeholder: 'holiday, birthday, celebration',
+      },
+      { name: 'channel', label: 'Channel', type: 'select', options: CHANNEL_OPTIONS },
+      { name: 'audienceType', label: 'Audience', type: 'select', options: AUDIENCE_OPTIONS },
+      {
+        name: 'templateId',
+        label: 'Template (optional)',
+        type: 'select',
+        span: 'full',
+        options: [
+          { value: NO_TEMPLATE, label: 'No template' },
+          ...page.templateOptions.map((template) => ({
+            value: template.id,
+            label: `${template.name} (${template.code})`,
+          })),
+        ],
+      },
+    ],
+    [page.templateOptions],
+  );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Notification Campaign</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <FieldGroup className="grid gap-4 md:grid-cols-2">
-              <Field>
-                <FieldLabel>Campaign Name</FieldLabel>
-                <Input value={name} onChange={(event) => setName(event.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel>Event Code (optional)</FieldLabel>
-                <Input
-                  value={eventCode}
-                  onChange={(event) => setEventCode(event.target.value)}
-                  placeholder="holiday, birthday, celebration"
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel>Channel</FieldLabel>
-                <Select
-                  value={channel}
-                  onValueChange={(value) => {
-                    setChannel(value);
-                    setTemplateId('__none__');
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select channel" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sms">SMS</SelectItem>
-                    <SelectItem value="email">Email</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel>Audience</FieldLabel>
-                <Select value={audienceType} onValueChange={setAudienceType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select audience" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="customers_all">All Customers</SelectItem>
-                    <SelectItem value="users_all">All Users</SelectItem>
-                    <SelectItem value="employees_all">All Employees</SelectItem>
-                    <SelectItem value="employees_birthday_today">
-                      Employees Birthday (Today)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field className="md:col-span-2">
-                <FieldLabel>Template (optional)</FieldLabel>
-                <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select template" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">No template</SelectItem>
-                    {templateOptions.map((template) => (
-                      <SelectItem key={template.id} value={template.id}>
-                        {template.name} ({template.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field className="md:col-span-2">
-                <FieldLabel>Subject Override (email)</FieldLabel>
-                <Input
-                  value={subjectOverride}
-                  onChange={(event) => setSubjectOverride(event.target.value)}
-                  placeholder="Leave blank to use template subject"
-                />
-              </Field>
-
-              <Field className="md:col-span-2">
-                <FieldLabel>Body Override</FieldLabel>
-                <Textarea
-                  rows={7}
-                  value={bodyOverride}
-                  onChange={(event) => setBodyOverride(event.target.value)}
-                  placeholder="Leave blank to use template body"
-                />
-              </Field>
-
-              <Field className="md:col-span-2">
-                <FieldLabel>Schedule At (optional)</FieldLabel>
-                <DateTimePicker
-                  value={scheduledAt}
-                  onChange={setScheduledAt}
-                  placeholder="Select schedule date and time"
-                />
-              </Field>
-            </FieldGroup>
-
-            <div className="flex gap-2">
-              <Button onClick={onSubmit} disabled={isLoading}>
-                Save campaign
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/notification-hub/campaigns')}>
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormProvider {...page.form}>
+      <FormPage
+        title="Create Notification Campaign"
+        description="Choose the channel and audience, then a template or your own message."
+        back={{ to: '/notification-hub/campaigns', label: 'Campaigns' }}
+        onSubmit={page.onSubmit}
+        footerActions={
+          <FormActions
+            mode="create"
+            isSubmitting={saving}
+            onCancel={page.backToList}
+            submitLabel="Save campaign"
+          />
+        }
+      >
+        <FormSection title="Campaign" columns={1}>
+          <FormFields fields={campaignFields} disabled={saving} />
+        </FormSection>
+        <FormSection title="Message" columns={1}>
+          <FormFields fields={MESSAGE_FIELDS} disabled={saving} />
+        </FormSection>
+      </FormPage>
+    </FormProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { resolveSecondReceiver, mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { resolveSecondReceiver } from '@mobile/features/customers/services/customers-api';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import type { ContactOutcome, SaveCallOutcomeInput } from '../types';

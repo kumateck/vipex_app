@@ -1,5 +1,5 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   type CommunicationMessage,
@@ -10,7 +10,7 @@ import {
   useToggleCommunicationMessageFlagMutation,
   useToggleCommunicationMessageReactionMutation,
 } from '../../../api/communication.api';
-import { asRecord } from '../utils/communication-chat-thread-detail-media';
+import { requireMicrophone, useCallWorkspaceStore } from '../../../call-workspace';
 
 type UseChatThreadActionsParams = {
   normalizedThreadId: string;
@@ -30,6 +30,7 @@ export function useChatThreadActions({
   const [meetingReminderMinutes, setMeetingReminderMinutes] = useState('15');
   const [isCallDialogOpen, setIsCallDialogOpen] = useState(false);
   const [createCallType, setCreateCallType] = useState<'audio' | 'video'>('audio');
+  const startingCall = useRef(false);
 
   const [createMessage] = useCreateCommunicationMessageMutation();
   const [deleteMessage] = useDeleteCommunicationMessageMutation();
@@ -67,51 +68,37 @@ export function useChatThreadActions({
     }
   };
 
-  const onQuickReact = async (message: CommunicationMessage, emoji: string) => {
+  /** Same emoji again removes your reaction; another emoji replaces it. */
+  const onQuickReact = async (message: CommunicationMessage, emoji: string, enabled = true) => {
     if (!normalizedThreadId) return;
     try {
       await toggleMessageReaction({
         id: message.id,
         threadId: normalizedThreadId,
         emoji,
-        enabled: true,
+        enabled,
       }).unwrap();
       refetchMessages();
     } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to add reaction.');
+      toast.error(getApplicationErrorMessage(error, '') || 'Failed to update reaction.');
     }
   };
 
-  const onForwardMessage = async (message: CommunicationMessage) => {
-    if (!normalizedThreadId) return;
-    try {
-      await createMessage({
-        threadId: normalizedThreadId,
-        body: message.body,
-        messageType: message.messageType,
-        metadataJson: {
-          ...(asRecord(message.metadataJson) ?? {}),
-          forwardedFrom: {
-            messageId: message.id,
-            senderUserId: message.senderUserId,
-            createdAt: message.createdAt,
-          },
-        },
-      }).unwrap();
-      toast.success('Message forwarded');
-      refetchMessages();
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to forward message.');
+  const onCreateCallBubble = async (callType = createCallType) => {
+    if (!normalizedThreadId || !selectedThread || startingCall.current) return;
+    if (useCallWorkspaceStore.getState().active) {
+      toast.error('Leave your current call before starting another.');
+      return;
     }
-  };
-
-  const onCreateCallBubble = async () => {
-    if (!normalizedThreadId || !selectedThread) return;
+    startingCall.current = true;
     try {
+      await requireMicrophone();
       const call = await createCall({
         threadId: normalizedThreadId,
-        callType: createCallType,
+        callType,
       }).unwrap();
+      useCallWorkspaceStore.getState().open({ callId: call.id, autoJoin: true });
+      setIsCallDialogOpen(false);
       await createMessage({
         threadId: normalizedThreadId,
         messageType: 'call',
@@ -124,11 +111,12 @@ export function useChatThreadActions({
           startedAt: call.startedAt ?? call.createdAt,
         },
       }).unwrap();
-      setIsCallDialogOpen(false);
-      toast.success('Call bubble created');
+      toast.success('Call started');
       refetchMessages();
     } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to create call bubble.');
+      toast.error(getApplicationErrorMessage(error, '') || 'Failed to start call.');
+    } finally {
+      startingCall.current = false;
     }
   };
 
@@ -183,7 +171,6 @@ export function useChatThreadActions({
     onDeleteMessage,
     onToggleFlag,
     onQuickReact,
-    onForwardMessage,
     onCreateCallBubble,
     onCreateMeetingBubble,
     isCreatingCall,

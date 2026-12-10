@@ -1,5 +1,13 @@
 # Cashier Payments and Shifts
 
+## Session list load errors (2026-11-13)
+
+The cashier session pages (open, active, history, close) show the shared in-page error with **Retry** when the session list fails to load. Before, they only showed a toast over an empty table. Opening and closing a session are unchanged.
+
+## Session list on the shared table (2026-12-06)
+
+The session pages (all, open, active, history, close) use the shared list page and server table. Each page now has a title. The Session Date picker and the search box sit in the table toolbar; search applies shortly after typing (it used to wait about 3 s). Columns: Cashier, Status, **Period** (Started, Ended; sorts by start time as before) and **Amounts** (Opening, Closing, Current). The date range, branch scope, active-only filter, the per-view status filter on the loaded page, and the open and close flows are unchanged. The close confirmation is its own dialog file. Test: change the date, search, sort by Period, end an active session, and check a load error shows Retry.
+
 ## Purpose
 
 Cashier functions connect an account user to a business cashier type, branch, active shift, collections, and reports. An account role and a cashier assignment are related but are not the same concept.
@@ -32,7 +40,12 @@ The available type list is permission-controlled. A user who can view a cashier 
 1. An eligible cashier opens a session at the permitted branch and cashier type.
 2. Collections are attributed to that session.
 3. Current totals and transaction summaries update as payments are processed.
-4. The cashier closes the session with the required reconciliation information.
+4. The cashier closes the session with the required reconciliation information. Closing stores the
+   counted closing balance, the **expected closing balance** (opening balance + the cashier's
+   non-voided cash payments at the session's branch from the session start to the close, across
+   sending, to-be-paid and delivery) and the **variance** (counted − expected; negative is a
+   shortage). Without a counted balance no variance is stored. Daily Cash and the Cashier Variance
+   report read these values (since 2026-12-10).
 5. Reopening a same-day session requires the specific reopen permission.
 
 A user cannot open a session for an unrelated cashier or branch unless explicitly authorized. Controlled payment flows should require an active compatible session.

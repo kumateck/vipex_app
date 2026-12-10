@@ -16,6 +16,7 @@ export const CommunicationThreadsRoutes = new Elysia({ name: 'threads' })
         companyId: (user as AuthUser | null)?.companyId ?? '',
         userId: (user as AuthUser | null)?.sub ?? '',
         threadType: query.threadType ?? null,
+        includeConference: query.include === 'conference',
       }),
     {
       query: CommunicationThreadsListQuerySchema,
@@ -30,6 +31,13 @@ export const CommunicationThreadsRoutes = new Elysia({ name: 'threads' })
         userId: (user as AuthUser | null)?.sub ?? '',
         threadType: body.threadType as 'direct' | 'group' | 'channel',
         title: body.title ?? null,
+        description: body.description,
+        photo: body.photo,
+        actorScope: {
+          branchId: (user as AuthUser | null)?.branchId,
+          locationId: (user as AuthUser | null)?.locationId,
+          branchType: (user as AuthUser | null)?.branchType,
+        },
         participantUserIds: body.participantUserIds,
         branchId: body.branchId ?? null,
         locationId: body.locationId ?? null,

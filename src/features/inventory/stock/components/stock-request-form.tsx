@@ -1,11 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom';
 import { BranchType, StockRequestType } from '@/db/schemas/enums';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
   Select,
@@ -14,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select-searchable';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/stores/auth-store';
 import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
@@ -30,6 +26,8 @@ import {
   toLocationOption,
 } from './stock-request-form/stock-request-form-helpers';
 import { StockRequestLinesTable } from './stock-request-form/stock-request-lines-table';
+import { FormSection } from '@/shared/layout';
+import { InventoryFormPage } from '../../shared';
 
 interface StockRequestFormProps {
   onSubmit: (data: CreateStockRequestFormValues) => Promise<void>;
@@ -37,7 +35,6 @@ interface StockRequestFormProps {
 }
 
 export function StockRequestForm({ onSubmit, isSubmitting }: StockRequestFormProps) {
-  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id ?? null;
   const userBranchId = user?.branch?.id ?? null;
@@ -173,139 +170,122 @@ export function StockRequestForm({ onSubmit, isSubmitting }: StockRequestFormPro
   };
 
   return (
-    <div className="w-full p-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Create stock request</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(submit)} className="space-y-4">
-            <FieldGroup>
-              <div className="grid gap-4 lg:grid-cols-3">
-                <Field>
-                  <FieldLabel htmlFor="requestType">Request type</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="requestType"
-                    render={({ field }) => (
-                      <Select
-                        value={String(field.value ?? StockRequestType.INTER_BRANCH)}
-                        onValueChange={(value) => field.onChange(Number(value))}
-                      >
-                        <SelectTrigger id="requestType">
-                          <SelectValue placeholder="Select request type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={String(StockRequestType.INTER_BRANCH)}>
-                            Inter branch
-                          </SelectItem>
-                          <SelectItem value={String(StockRequestType.INTRA_BRANCH)}>
-                            Intra branch
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="requesterLocationId">Requester location</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="requesterLocationId"
-                    render={({ field }) => (
-                      <SearchableSelect
-                        options={requesterLocationOptions}
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                        placeholder={
-                          isLoadingLocations ? 'Loading locations...' : 'Select location'
-                        }
-                        disabled={isLoadingLocations}
-                        isLoading={isLoadingLocations}
-                      />
-                    )}
-                  />
-                  {errors.requesterLocationId?.message ? (
-                    <p className="text-sm text-destructive">{errors.requesterLocationId.message}</p>
-                  ) : null}
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="requestedToLocationId">Requested to location</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="requestedToLocationId"
-                    render={({ field }) => (
-                      <SearchableSelect
-                        options={requestedToLocationOptions}
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                        placeholder={isLoadingLocations ? 'Loading locations...' : 'Select source'}
-                        disabled={isLoadingLocations}
-                        isLoading={isLoadingLocations}
-                      />
-                    )}
-                  />
-                </Field>
-              </div>
-
-              <StockRequestLinesTable
-                control={control}
-                errors={errors}
-                fields={fields}
-                lineValues={lineValues}
-                products={products}
-                productById={productById}
-                isLoadingProducts={isLoadingProducts}
-                append={append}
-                remove={remove}
-              />
-
-              <Field>
-                <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
-                <Textarea id="notes" placeholder="Optional request notes" {...register('notes')} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="submit">Request mode</FieldLabel>
-                <Controller
-                  control={control}
-                  name="submit"
-                  render={({ field }) => (
-                    <Select
-                      value={field.value === false ? 'draft' : 'submit'}
-                      onValueChange={(value) => field.onChange(value === 'submit')}
-                    >
-                      <SelectTrigger id="submit">
-                        <SelectValue placeholder="Select mode" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="submit">Submit now</SelectItem>
-                        <SelectItem value="draft">Save as draft</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-
-              <div className="flex gap-2 pt-2">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? <Spinner /> : null}
-                  {isSubmitting ? 'Saving...' : 'Create stock request'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate('/inventory/stock-requests')}
+    <InventoryFormPage
+      title="Create stock request"
+      back={{ to: '/inventory/stock-requests', label: 'Back to stock requests' }}
+      onSubmit={handleSubmit(submit)}
+      submitLabel="Create stock request"
+      submittingLabel="Saving..."
+      isSubmitting={isSubmitting}
+      width="wide"
+    >
+      <FormSection title="Request" columns={1}>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Field>
+            <FieldLabel htmlFor="requestType">Request type</FieldLabel>
+            <Controller
+              control={control}
+              name="requestType"
+              render={({ field }) => (
+                <Select
+                  value={String(field.value ?? StockRequestType.INTER_BRANCH)}
+                  onValueChange={(value) => field.onChange(Number(value))}
                 >
-                  Cancel
-                </Button>
-              </div>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+                  <SelectTrigger id="requestType">
+                    <SelectValue placeholder="Select request type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={String(StockRequestType.INTER_BRANCH)}>
+                      Inter branch
+                    </SelectItem>
+                    <SelectItem value={String(StockRequestType.INTRA_BRANCH)}>
+                      Intra branch
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="requesterLocationId">Requester location</FieldLabel>
+            <Controller
+              control={control}
+              name="requesterLocationId"
+              render={({ field }) => (
+                <SearchableSelect
+                  options={requesterLocationOptions}
+                  value={field.value ?? ''}
+                  onValueChange={field.onChange}
+                  placeholder={isLoadingLocations ? 'Loading locations...' : 'Select location'}
+                  disabled={isLoadingLocations}
+                  isLoading={isLoadingLocations}
+                />
+              )}
+            />
+            {errors.requesterLocationId?.message ? (
+              <p className="text-sm text-destructive">{errors.requesterLocationId.message}</p>
+            ) : null}
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="requestedToLocationId">Requested to location</FieldLabel>
+            <Controller
+              control={control}
+              name="requestedToLocationId"
+              render={({ field }) => (
+                <SearchableSelect
+                  options={requestedToLocationOptions}
+                  value={field.value ?? ''}
+                  onValueChange={field.onChange}
+                  placeholder={isLoadingLocations ? 'Loading locations...' : 'Select source'}
+                  disabled={isLoadingLocations}
+                  isLoading={isLoadingLocations}
+                />
+              )}
+            />
+          </Field>
+        </div>
+
+        <StockRequestLinesTable
+          control={control}
+          errors={errors}
+          fields={fields}
+          lineValues={lineValues}
+          products={products}
+          productById={productById}
+          isLoadingProducts={isLoadingProducts}
+          append={append}
+          remove={remove}
+        />
+
+        <Field>
+          <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
+          <Textarea id="notes" placeholder="Optional request notes" {...register('notes')} />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="submit">Request mode</FieldLabel>
+          <Controller
+            control={control}
+            name="submit"
+            render={({ field }) => (
+              <Select
+                value={field.value === false ? 'draft' : 'submit'}
+                onValueChange={(value) => field.onChange(value === 'submit')}
+              >
+                <SelectTrigger id="submit">
+                  <SelectValue placeholder="Select mode" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="submit">Submit now</SelectItem>
+                  <SelectItem value="draft">Save as draft</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+      </FormSection>
+    </InventoryFormPage>
   );
 }

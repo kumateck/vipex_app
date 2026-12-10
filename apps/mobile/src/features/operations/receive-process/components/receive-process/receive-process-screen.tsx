@@ -1,19 +1,11 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { Button, Card, EmptyState, Screen, StatusBadge, TextField } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ReceivingOfficeField } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { hapticTap } from '@mobile/lib/haptics';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppLabel,
-  AppStatusChip,
-  MobileNoAccess,
-} from '@/components/ui/mobile';
 import { mobileShadow } from '@mobile/theme/layout';
 import { useReceiveProcess } from '../../hooks';
 import { formatCedis, formatDate, limitPhoneDigits, PHONE_DIGITS } from '../../utils';
@@ -48,20 +40,24 @@ export function ReceiveProcessScreen() {
   } = useReceiveProcess();
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to process incoming parcels." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to process incoming parcels."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen>
+    <Screen>
       <Text style={[styles.title, { color: theme.colors.text }]}>Process Incoming Parcel</Text>
       <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
         Review parcel information, correct incoming data, then confirm arrival.
       </Text>
       {initialLoading ? (
-        <AppCard>
+        <Card>
           <View style={[styles.skeletonLineLong, { backgroundColor: theme.colors.cardMuted }]} />
           <View style={[styles.skeletonLineMedium, { backgroundColor: theme.colors.cardMuted }]} />
           <View style={[styles.skeletonLineLong, { backgroundColor: theme.colors.cardMuted }]} />
@@ -73,16 +69,16 @@ export function ReceiveProcessScreen() {
               Loading parcel details...
             </Text>
           </View>
-        </AppCard>
+        </Card>
       ) : null}
       {!initialLoading && !parcel ? (
         <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>Parcel not found.</Text>
       ) : null}
       {parcel ? (
-        <AppCard>
+        <Card>
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Parcel Overview</Text>
-            <AppStatusChip label={parcel.status} />
+            <StatusBadge label={String(parcel.status)} />
           </View>
           <ParcelInstructions
             callSender={parcel.callSender}
@@ -126,26 +122,26 @@ export function ReceiveProcessScreen() {
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
             Edit Incoming Fields
           </Text>
-          <AppLabel>Parcel Details</AppLabel>
-          <AppInput
+          <TextField
+            label="Parcel Details"
             value={editParcelDetails}
             onChangeText={setEditParcelDetails}
             placeholder="Parcel details"
           />
-          <AppLabel>Parcel Content</AppLabel>
-          <AppInput
+          <TextField
+            label="Parcel Content"
             value={editParcelContent}
             onChangeText={setEditParcelContent}
             placeholder="Parcel content"
           />
-          <AppLabel>Receiver Fullname</AppLabel>
-          <AppInput
+          <TextField
+            label="Receiver Fullname"
             value={editReceiverName}
             onChangeText={setEditReceiverName}
             placeholder="Receiver fullname"
           />
-          <AppLabel>Receiver Telephone</AppLabel>
-          <AppInput
+          <TextField
+            label="Receiver Telephone"
             value={editReceiverPhone}
             onChangeText={(value) => setEditReceiverPhone(limitPhoneDigits(value))}
             placeholder="Receiver telephone"
@@ -164,7 +160,7 @@ export function ReceiveProcessScreen() {
               You have view-only access. Editing and arrival confirmation are disabled.
             </Text>
           ) : null}
-        </AppCard>
+        </Card>
       ) : null}
 
       {parcel ? (
@@ -179,7 +175,7 @@ export function ReceiveProcessScreen() {
             },
           ]}
         >
-          <AppButton
+          <Button
             title="Back To Incoming List"
             onPress={() => {
               router.push('/(app)/receive');
@@ -187,12 +183,12 @@ export function ReceiveProcessScreen() {
             }}
             variant="secondary"
           />
-          <AppButton
+          <Button
             title={saveBusy ? 'Saving...' : 'Save Incoming Edits'}
             onPress={() => void saveIncomingEdits()}
             disabled={busy || saveBusy || arriveBusy || !canEdit}
           />
-          <AppButton
+          <Button
             title={arriveBusy ? 'Updating...' : 'Confirm Arrived'}
             onPress={() => void markArrived()}
             disabled={
@@ -209,6 +205,6 @@ export function ReceiveProcessScreen() {
           />
         </View>
       ) : null}
-    </AppScreen>
+    </Screen>
   );
 }

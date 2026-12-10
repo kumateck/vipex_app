@@ -1,2 +1,4 @@
 export { getDeliveryCashierCollections } from './delivery-cashier-collections';
 export type * from './parcel-analytics';
+export type * from './personal-analytics';
+export { personalPaymentMethodLabel } from './personal-analytics';
