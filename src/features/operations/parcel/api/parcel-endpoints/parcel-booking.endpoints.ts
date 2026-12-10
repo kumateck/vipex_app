@@ -61,14 +61,15 @@ export const parcelApiPart1 = api.injectEndpoints({
         page: number;
         pageSize: number;
         search?: string;
+        status?: number;
         paymentType?: 'paid' | 'to_be_paid' | 'partial';
         includeSavedOutcomes?: boolean;
         sessionScope: ReadonlyArray<string | null | undefined>;
       }
     >({
-      query: ({ page, pageSize, search, paymentType, includeSavedOutcomes }) => ({
+      query: ({ page, pageSize, search, status, paymentType, includeSavedOutcomes }) => ({
         url: '/shipments/parcels/call-center/assigned',
-        params: { page, pageSize, search, paymentType, includeSavedOutcomes },
+        params: { page, pageSize, search, status, paymentType, includeSavedOutcomes },
       }),
       providesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),
