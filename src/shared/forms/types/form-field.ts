@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FieldPath, FieldValues } from 'react-hook-form';
 
 /** `create` and `edit` render editable fields; `view` renders every field read-only. */
@@ -91,6 +92,29 @@ export interface DateRangeFieldConfig<TValues extends FieldValues> extends Field
   placeholder?: string;
 }
 
+/** What a `custom` field's `render` receives: the controlled value plus the resolved state. */
+export interface CustomFieldRenderProps {
+  /** Put on the control so the label points at it. */
+  id: string;
+  name: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  onBlur: () => void;
+  error?: string;
+  invalid: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+}
+
+/**
+ * Escape hatch for a control the builder has no type for (for example a search-as-you-type
+ * product picker). The builder still owns the label, required mark, help text and error.
+ */
+export interface CustomFieldConfig<TValues extends FieldValues> extends FieldBase<TValues> {
+  type: 'custom';
+  render: (props: CustomFieldRenderProps) => ReactNode;
+}
+
 export type FormFieldConfig<TValues extends FieldValues> =
   | TextFieldConfig<TValues>
   | NumberFieldConfig<TValues>
@@ -99,7 +123,8 @@ export type FormFieldConfig<TValues extends FieldValues> =
   | CheckboxFieldConfig<TValues>
   | DateFieldConfig<TValues>
   | DateTimeFieldConfig<TValues>
-  | DateRangeFieldConfig<TValues>;
+  | DateRangeFieldConfig<TValues>
+  | CustomFieldConfig<TValues>;
 
 /** What every field renderer receives once mode and conditions are resolved. */
 export interface ResolvedFieldProps<TConfig> {
