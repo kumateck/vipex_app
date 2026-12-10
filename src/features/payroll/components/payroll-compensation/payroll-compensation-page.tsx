@@ -17,16 +17,17 @@ export function PayrollCompensationPage() {
       title="Payroll compensation"
       description="Earning and deduction types, and the base pay and items assigned to each employee."
     >
-      <Tabs defaultValue="types" className="space-y-layout">
+      <Tabs defaultValue="earnings" className="space-y-layout">
         <TabsList>
-          <TabsTrigger value="types">Earnings & deductions</TabsTrigger>
+          <TabsTrigger value="earnings">Earning types</TabsTrigger>
+          <TabsTrigger value="deductions">Deduction types</TabsTrigger>
           <TabsTrigger value="employee">Employee compensation</TabsTrigger>
         </TabsList>
-        <TabsContent value="types">
-          <div className="grid gap-layout lg:grid-cols-2">
-            <EarningTypesTable onAdd={() => setEarningOpen(true)} />
-            <DeductionTypesTable onAdd={() => setDeductionOpen(true)} />
-          </div>
+        <TabsContent value="earnings">
+          <EarningTypesTable onAdd={() => setEarningOpen(true)} />
+        </TabsContent>
+        <TabsContent value="deductions">
+          <DeductionTypesTable onAdd={() => setDeductionOpen(true)} />
         </TabsContent>
         <TabsContent value="employee">
           <CompensationAssignmentsTable onAssign={() => setCompensationOpen(true)} />

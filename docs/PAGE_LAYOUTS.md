@@ -33,6 +33,25 @@ Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` 
   receipts, storage clearance and call device names. Error pages still show a request ID for
   support on purpose.
 
+### Several tables on one page
+
+A page with more than one table or section uses tabs (`SectionTabs` from `@/shared/layout`, or
+the page's own `Tabs`), never tables stacked one above the other. One section shows at a time;
+a tab can show a count badge so waiting work is not missed. Current state (2026-12-10):
+
+- Home Delivery Address Collection: Awaiting collection, Collected, Rider changes (count).
+- Inventory dashboard: Low stock and Open maintenance / missing (counts). Reorder suggestions:
+  Suggested replenishments and Reorder policy rules. Stock lot analytics: Aging buckets and FEFO
+  compliance.
+- Payroll compensation: Earning types, Deduction types, Employee compensation.
+- WhatsApp spend: By event and Daily.
+- Fleet: home (fleet and driver compliance alerts), dispatch board, load matching, unit
+  economics, executive scorecard, compliance operations and compliance KPI trends.
+
+Not tabbed on purpose: financial statements (income statement, balance sheet sections read top
+to bottom), alternative views that already show one table at a time, and the trip detail Live
+tab (already a tab, with forms next to its tables).
+
 ### Breadcrumbs
 
 Nested pages only, that is pages below a menu page (view, edit, create or a record page such
@@ -193,6 +212,7 @@ Web and desktop. The native mobile app is not affected.
 - `src/shared/layout/components/filter-dialog.test.tsx`: Filters button, count of filters in use, controls kept out of the page, `FilterBar` `filtersInDialog`.
 - `src/features/operations/parcel/components/parcel-payment-tabs/parcel-payment-tabs.test.tsx`: All, Paid, To Be Paid order and All selected when no payment filter is set.
 - `src/features/inventory/stock/utils/inventory-task-labels.test.ts`.
+- `src/shared/layout/components/section-tabs.test.tsx`: one tab per section, only the first shown, count badge above zero only.
 - `src/shared/navigation/breadcrumbs/build-breadcrumbs.test.ts`: menu page, record page without the id, action words, closest menu page, paths outside the menu, the self-service completion page.
 - `src/server/features/reporting/personal-analytics/` (`scope.test.ts`: self-only scope, query ids ignored, range limits; `service.test.ts`: totals and method labels; `routes.test.ts`: 401 without a session, 403 without `CanViewPersonalAnalytics`, the service always called with the session's user and company) and `src/features/analytics/utils/personal-analytics.test.ts`.
 - `src/features/analytics/utils/analytics-dates.test.ts` (preset and custom ranges, badge label) and `analytics-data.test.ts` (parcel, shift revenue and branch profitability mapping, top-five ranking, received from the destination run).
@@ -222,3 +242,5 @@ Web and desktop. The native mobile app is not affected.
 18. Filters: on In Transit (Receiving Branch) the toolbar shows only search, Filters and Columns. Open Filters, enter a consignment number and press Enter: the dialog closes, the list reloads with that number and the button shows 1. Reopen it: the number is still there; Clear Filters empties the list filter. On Previous Consignments, Retrieve with no date shows "Select a date or date range" and keeps the dialog open.
 19. Breadcrumbs: open a self-service booking from the queue; the top bar shows Operations › Booking & Shipping › Self-Service Bookings › Details, and Self-Service Bookings returns to the queue. Open an inventory stock request, a purchase order and an edit page: each ends with Details, Edit or New, and no id appears. The queue itself shows no breadcrumbs. At phone width only "‹ Self-Service Bookings" shows on the booking page. Repeat in the workspace layout.
 20. No ids: the self-service queue (web and mobile), stock count sessions, expiry alerts, replenishment proposal lines, supplier quotes, purchase orders and goods receipts show names or numbers, or "—" when the linked record is missing; no cuid or uuid text appears.
+21. Several tables: on each page listed under "Several tables on one page", only one table shows; switching tabs shows the others with the same data, filters and actions as before. The inventory dashboard and Home Delivery tabs show counts.
+22. Date ranges: the leave calendar (Day Range) and the communication events calendar use one range picker; picking a start and end filters as before; clearing it clears both dates.

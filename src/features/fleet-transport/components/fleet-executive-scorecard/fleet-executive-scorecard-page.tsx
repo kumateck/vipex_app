@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
+import { FilterBar, ListPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import { useGetFleetExecutiveScorecardQuery } from '../../api/fleet-transport.api';
-import { FleetTableHeading } from '../fleet-shared';
 import {
   DRIVER_RISK_COLUMNS,
   KPI_COLUMNS,
@@ -72,36 +71,56 @@ export function FleetExecutiveScorecardPage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="KPIs vs targets"
-        toolbar={<FleetTableHeading title="KPIs vs targets" />}
-        tableId="fleet-scorecard-kpis"
-        columns={KPI_COLUMNS}
-        getRowId={kpiId}
-        rows={data?.kpis}
-        loading={query.isLoading}
-        refreshing={query.isFetching && !query.isLoading}
-        emptyTitle="No KPI records"
-      />
-      <ClientDataTable
-        label="Top driver risks"
-        toolbar={<FleetTableHeading title="Top driver risks" />}
-        tableId="fleet-scorecard-driver-risks"
-        columns={DRIVER_RISK_COLUMNS}
-        getRowId={driverId}
-        rows={data?.topDriverRisks}
-        loading={query.isLoading}
-        emptyTitle="No driver risk rows"
-      />
-      <ClientDataTable
-        label="Top route cost risks"
-        toolbar={<FleetTableHeading title="Top route cost risks" />}
-        tableId="fleet-scorecard-route-risks"
-        columns={ROUTE_RISK_COLUMNS}
-        getRowId={routeId}
-        rows={data?.topRouteCostRisks}
-        loading={query.isLoading}
-        emptyTitle="No route cost risk rows"
+      <SectionTabs
+        label="Scorecard sections"
+        tabs={[
+          {
+            value: 'kpis-vs-targets',
+            label: 'KPIs vs targets',
+            content: (
+              <ClientDataTable
+                label="KPIs vs targets"
+                tableId="fleet-scorecard-kpis"
+                columns={KPI_COLUMNS}
+                getRowId={kpiId}
+                rows={data?.kpis}
+                loading={query.isLoading}
+                refreshing={query.isFetching && !query.isLoading}
+                emptyTitle="No KPI records"
+              />
+            ),
+          },
+          {
+            value: 'top-driver-risks',
+            label: 'Top driver risks',
+            content: (
+              <ClientDataTable
+                label="Top driver risks"
+                tableId="fleet-scorecard-driver-risks"
+                columns={DRIVER_RISK_COLUMNS}
+                getRowId={driverId}
+                rows={data?.topDriverRisks}
+                loading={query.isLoading}
+                emptyTitle="No driver risk rows"
+              />
+            ),
+          },
+          {
+            value: 'top-route-cost-risks',
+            label: 'Top route cost risks',
+            content: (
+              <ClientDataTable
+                label="Top route cost risks"
+                tableId="fleet-scorecard-route-risks"
+                columns={ROUTE_RISK_COLUMNS}
+                getRowId={routeId}
+                rows={data?.topRouteCostRisks}
+                loading={query.isLoading}
+                emptyTitle="No route cost risk rows"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

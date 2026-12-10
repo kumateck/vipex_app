@@ -1,3 +1,4 @@
+import { SectionTabs } from '@/shared/layout';
 import { useCallback, useState } from 'react';
 import { getErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { BillingRatesDialog } from '../../dialogs';
@@ -71,8 +72,27 @@ export function WhatsAppSpendPage() {
               currency={currency}
             />
           ) : null}
-          <SpendByEventTable rows={report.byEvent} totals={report.totals} currency={currency} />
-          <SpendDailyTable rows={report.daily} currency={currency} />
+          <SectionTabs
+            label="Spend breakdown"
+            tabs={[
+              {
+                value: 'by-event',
+                label: 'By event',
+                content: (
+                  <SpendByEventTable
+                    rows={report.byEvent}
+                    totals={report.totals}
+                    currency={currency}
+                  />
+                ),
+              },
+              {
+                value: 'daily',
+                label: 'Daily',
+                content: <SpendDailyTable rows={report.daily} currency={currency} />,
+              },
+            ]}
+          />
         </>
       ) : null}
 
