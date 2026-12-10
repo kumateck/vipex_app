@@ -1,3 +1,4 @@
+import { columnAlignClass } from '../lib/column-align';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -51,7 +52,7 @@ export function DataTableHead<TData extends VxRow>({
               <TableHead
                 key={header.id}
                 colSpan={header.colSpan}
-                className={cn('whitespace-normal', cell)}
+                className={cn('whitespace-normal', cell, columnAlignClass(header.column.columnDef))}
                 style={width ? { width } : undefined}
                 aria-sort={sortable ? (direction ? ARIA_SORT[direction] : 'none') : undefined}
               >

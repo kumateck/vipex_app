@@ -6,6 +6,7 @@ export const formatDays = (value: number) => `${value.toFixed(1)} days`;
 
 export function csvCell(value: string | number) {
   const text = String(value);
-  const safe = /^[=+@\-\t\r]/.test(text) ? `'${text}` : text;
+  // Numbers (including negatives) are data, not formulas; only text gets the apostrophe guard.
+  const safe = typeof value === 'string' && /^[=+@\-\t\r]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
