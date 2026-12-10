@@ -10,8 +10,10 @@ import {
   claimSelfServiceDraftCtrl,
   completeSelfServiceDraftCtrl,
   getSelfServiceDraftCtrl,
+  listExpiredSelfServiceDraftsCtrl,
   listSelfServiceDraftsCtrl,
   releaseSelfServiceDraftCtrl,
+  reopenExpiredSelfServiceDraftCtrl,
 } from './agent.controller';
 
 export const selfServiceAgentRoutes = new Elysia({ name: 'self-service-agent' })
@@ -43,6 +45,28 @@ export const selfServiceAgentRoutes = new Elysia({ name: 'self-service-agent' })
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadSelfServiceBookings)],
     detail: { tags: ['Self-Service'], summary: 'List self-service drafts for my branch' },
   })
+  .get('/drafts/expired', async ({ user }) => listExpiredSelfServiceDraftsCtrl(user!), {
+    beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadSelfServiceBookings)],
+    detail: {
+      tags: ['Self-Service'],
+      summary: 'List self-service drafts at my branch that expired in the last 7 days',
+    },
+  })
+  .post(
+    '/drafts/:id/reopen',
+    async ({ params, user }) => reopenExpiredSelfServiceDraftCtrl(params.id, user!),
+    {
+      params: t.Object({ id: UUID }),
+      beforeHandle: [
+        requireAuth(),
+        requirePermissions(PermissionKeys.CanCompleteSelfServiceBookings),
+      ],
+      detail: {
+        tags: ['Self-Service'],
+        summary: 'Reopen an expired self-service draft into my claim',
+      },
+    },
+  )
   .get('/drafts/:id', async ({ params, user }) => getSelfServiceDraftCtrl(params.id, user!), {
     params: t.Object({ id: UUID }),
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadSelfServiceBookings)],

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
+import { Screen } from '@mobile/components/ui/v2';
 import { mobileSpacing } from '@mobile/theme/layout';
 import { useLogin, useLoginEntranceMotion } from '../../hooks';
 import { LoginBackground } from './login-background';
@@ -12,7 +12,7 @@ export function LoginScreen() {
   const { Animated, footerStyle, formStyle, heroStyle } = useLoginEntranceMotion();
 
   return (
-    <AppScreen style={styles.screen}>
+    <Screen contentStyle={styles.screen}>
       <LoginBackground />
       <View style={styles.content}>
         <Animated.View style={heroStyle}>
@@ -38,7 +38,7 @@ export function LoginScreen() {
           <LoginFooter />
         </Animated.View>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }
 

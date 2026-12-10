@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { AppText, Button, Card, SelectField } from '@mobile/components/ui/v2';
 import { Text } from 'react-native';
-import { AppButton, AppCard, AppSelectField } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ReceiverDelegationMode } from '@/shared/shipments/receiver-cashier-delegation';
 import type { useReceiverDelegation } from '../../hooks/use-receiver-delegation';
@@ -23,8 +23,8 @@ export function ReceiverDelegationPanel({
   const { data, error, busy } = delegation;
   if (!delegation.visible) return null;
   return (
-    <AppCard>
-      <AppButton
+    <Card>
+      <Button
         title={open ? 'Close receiver delegation' : 'Receiver delegation'}
         variant="secondary"
         onPress={() => {
@@ -35,61 +35,61 @@ export function ReceiverDelegationPanel({
       {open ? (
         <>
           {error ? (
-            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            <AppText accessibilityRole="alert" variant="subhead" tone="danger">
               {error}
-            </Text>
+            </AppText>
           ) : null}
           {data?.sessionId ? (
             <>
-              <AppSelectField
+              <SelectField
                 label="Cashier"
                 placeholder="Choose a receiver cashier"
                 value={delegateId}
                 options={data.eligible.map(({ id, fullname }) => ({ value: id, label: fullname }))}
-                onValueChange={setDelegateId}
+                onChange={setDelegateId}
               />
-              <AppSelectField
+              <SelectField
                 label="Delegation mode"
                 value={mode}
                 options={modes}
-                onValueChange={(value) => setMode(value === 'cover' ? 'cover' : 'assist')}
+                onChange={(value) => setMode(value === 'cover' ? 'cover' : 'assist')}
               />
-              <AppButton
+              <Button
                 title="Assign delegate"
                 disabled={!delegateId || busy}
                 onPress={() => void delegation.assign(delegateId, mode)}
               />
               {data.assigned.map((person) => (
-                <AppButton
+                <Button
                   key={person.id}
                   title={`End ${person.mode} delegation for ${person.delegateName}`}
-                  variant="plain"
+                  variant="ghost"
                   disabled={busy}
                   onPress={() => void delegation.revoke(person.id)}
                 />
               ))}
             </>
           ) : (
-            <Text style={{ color: theme.colors.textMuted }}>
+            <AppText variant="subhead" tone="muted">
               Open a cashier session to assign a delegate.
-            </Text>
+            </AppText>
           )}
           {data?.workingFor.map((item) => (
             <Text key={item.id} style={{ color: theme.colors.text }}>
               Working for {item.ownerName} · {item.mode}
             </Text>
           ))}
-          <AppButton
+          <Button
             title={report ? 'Hide delegation report' : 'View delegation report'}
-            variant="plain"
+            variant="ghost"
             onPress={() => setReport(!report)}
           />
           {report && data ? (
             <>
               {data.work.length === 0 ? (
-                <Text style={{ color: theme.colors.textMuted }}>
+                <AppText variant="subhead" tone="muted">
                   No delegated parcel work recorded.
-                </Text>
+                </AppText>
               ) : null}
               {data.work.map((item) => (
                 <Text
@@ -109,6 +109,6 @@ export function ReceiverDelegationPanel({
           ) : null}
         </>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }

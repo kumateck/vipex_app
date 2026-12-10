@@ -14,7 +14,8 @@ import { getInventoryLocationErrorMessage } from '../utils/inventory-location-er
 export function useCreateInventoryLocationAction() {
   const navigate = useNavigate();
   const submitLockRef = useRef(false);
-  const [createInventoryLocation, { isLoading: isSubmitting }] = useCreateInventoryLocationMutation();
+  const [createInventoryLocation, { isLoading: isSubmitting }] =
+    useCreateInventoryLocationMutation();
 
   const onSubmit = async (values: CreateInventoryLocationFormValues) => {
     if (submitLockRef.current) return;
@@ -36,7 +37,8 @@ export function useCreateInventoryLocationAction() {
 export function useUpdateInventoryLocationAction(id: string) {
   const navigate = useNavigate();
   const submitLockRef = useRef(false);
-  const [updateInventoryLocation, { isLoading: isSubmitting }] = useUpdateInventoryLocationMutation();
+  const [updateInventoryLocation, { isLoading: isSubmitting }] =
+    useUpdateInventoryLocationMutation();
 
   const onSubmit = async (values: EditInventoryLocationFormValues) => {
     if (submitLockRef.current) return;

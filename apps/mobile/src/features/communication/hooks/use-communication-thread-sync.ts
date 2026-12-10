@@ -3,7 +3,7 @@ import {
   listCommunicationMessages,
   listMobileUserOptions,
   markCommunicationThreadRead,
-} from '@mobile/lib/api';
+} from '@mobile/features/communication/services';
 import {
   loadPendingThreadQueue,
   loadThreadMessageCache,

@@ -1,126 +1,130 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
 import {
-  useAcceptProcurementSupplierQuoteMutation,
-  useListProcurementSupplierQuotesQuery,
-} from '../../api/procurement.api';
+  ALL,
+  FilterBar,
+  FilterSelect,
+  ListPage,
+  StatusBadge,
+  statusOptions,
+} from '@/shared/layout';
+import { useListProcurementSupplierQuotesQuery } from '../../api/procurement.api';
+import { useAcceptSupplierQuote } from '../../hooks/use-accept-supplier-quote';
+import {
+  QUOTE_ACCEPTABLE_STATUS,
+  SUPPLIER_QUOTE_STATUS,
+  statusOf,
+} from '../../utils/procurement-status-labels';
 
-function quoteStatusLabel(status: number) {
-  if (status === 0) return 'Draft';
-  if (status === 1) return 'Submitted';
-  if (status === 2) return 'Accepted';
-  if (status === 3) return 'Rejected';
-  return 'Unknown';
+type QuoteRow = NonNullable<
+  ReturnType<typeof useListProcurementSupplierQuotesQuery>['data']
+>['data'][number];
+
+const getRowId = (row: QuoteRow) => row.id;
+
+function useQuoteColumns(accepting: boolean, onAccept: (id: string) => void) {
+  return useMemo<VxColumnDef<QuoteRow>[]>(
+    () => [
+      { accessorKey: 'quoteNo', header: 'Quote no.' },
+      {
+        // Source group (demand, supplier): sorts by demand, as the old Demand column did.
+        accessorKey: 'demandId',
+        header: 'Source',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Demand', value: row.original.demandId, strong: true },
+              { label: 'Supplier', value: row.original.supplierId },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'totalCost',
+        header: 'Total cost',
+        // Same value and formatting as the previous list (totalCostPsw, locale number).
+        cell: ({ row }) => (
+          <span className="tabular-nums">{row.original.totalCostPsw.toLocaleString()}</span>
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const status = statusOf(SUPPLIER_QUOTE_STATUS, row.original.status);
+          return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+        },
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={accepting || row.original.status !== QUOTE_ACCEPTABLE_STATUS}
+            onClick={() => onAccept(row.original.id)}
+          >
+            Accept
+          </Button>
+        ),
+      },
+    ],
+    [accepting, onAccept],
+  );
 }
 
+/** Supplier quotes (ERP list template). Server paging and Accept as before, plus a status filter. */
 export function ProcurementSupplierQuotesListPage() {
-  const [page, setPage] = useState(1);
-  const query = useMemo(() => ({ page, pageSize: 20 }), [page]);
-  const { data, isLoading } = useListProcurementSupplierQuotesQuery(query);
-  const [acceptQuote, { isLoading: accepting }] = useAcceptProcurementSupplierQuoteMutation();
-  const rows = data?.data ?? [];
-  const meta = data?.meta;
-
-  const onAccept = async (id: string) => {
-    try {
-      await acceptQuote({ id }).unwrap();
-      toast.success('Quote accepted');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to accept quote');
-    }
-  };
+  const [status, setStatus] = useState(ALL);
+  const filters = useMemo(
+    () => (status === ALL ? undefined : { status: Number(status) }),
+    [status],
+  );
+  const table = useServerTable({ filters });
+  const result = useListProcurementSupplierQuotesQuery(table.request);
+  const { accept, accepting } = useAcceptSupplierQuote();
+  const columns = useQuoteColumns(accepting, (id) => void accept(id));
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Supplier Quotes</CardTitle>
-            <Button asChild>
-              <Link to="/procurement/supplier-quotes/new">Create quote</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Quote No</TableHead>
-                  <TableHead>Demand</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Total Cost</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>Loading quotes...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.quoteNo}</TableCell>
-                      <TableCell>{row.demandId}</TableCell>
-                      <TableCell>{row.supplierId}</TableCell>
-                      <TableCell>{row.totalCostPsw.toLocaleString()}</TableCell>
-                      <TableCell>{quoteStatusLabel(row.status)}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          disabled={accepting || row.status !== 1}
-                          onClick={() => onAccept(row.id)}
-                        >
-                          Accept
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6}>No quotes found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? 1} of {meta?.totalPages ?? 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) <= 1}
-                  onClick={() => setPage((prev) => prev - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) >= (meta?.totalPages ?? 1)}
-                  onClick={() => setPage((prev) => prev + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Supplier quotes"
+      description="Prices offered by suppliers against demands. Accept a submitted quote to order it."
+      actions={
+        <Button asChild>
+          <Link to="/procurement/supplier-quotes/new">Create quote</Link>
+        </Button>
+      }
+    >
+      <ServerDataTable
+        label="Supplier quotes"
+        tableId="procurement-supplier-quotes"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={status === ALL ? 'No quotes yet' : 'No quotes with this status'}
+        toolbar={
+          <FilterBar active={status !== ALL} onReset={() => setStatus(ALL)}>
+            <FilterSelect
+              label="Status"
+              allLabel="All statuses"
+              value={status}
+              onChange={setStatus}
+              options={statusOptions(SUPPLIER_QUOTE_STATUS)}
+            />
+          </FilterBar>
+        }
+        {...serverListProps(table, result, 'Quotes could not be loaded.')}
+      />
+    </ListPage>
   );
 }

@@ -1,21 +1,22 @@
+import { ListPage } from '@/shared/layout';
 import { ParcelReceiptActions } from '../parcel-receipt-actions';
 import { ParcelSessionGuard } from '../parcel-session-guard';
 import { CollectSenderPaymentDialog } from './collect-sender-payment-dialog';
 import { DeleteSenderParcelDialog } from './delete-sender-parcel-dialog';
 import { RequestReconciliationCaseDialog } from './request-reconciliation-case-dialog';
+import { SenderPaymentsHeaderActions } from './sender-payments-header-actions';
 import { SenderPaymentsTable } from './sender-payments-table';
 import { useSenderPaymentsWorkflow } from './use-sender-payments-workflow';
 
 export function ParcelSenderPaymentsPage() {
   const {
-    setQuery,
-    companyId,
-    branchId,
+    table,
     canDeleteParcel,
     canRequestReconciliation,
     data,
     isLoading,
     isRefreshing,
+    error,
     refresh,
     selectedParcel,
     closeCollectPayment,
@@ -67,19 +68,19 @@ export function ParcelSenderPaymentsPage() {
   } = useSenderPaymentsWorkflow();
 
   return (
-    <div className="w-full space-y-4 p-4">
+    <ListPage
+      title="Sender Cashier Payments"
+      description="Parcels created at your branch and ready for sender payment collection."
+      actions={
+        <SenderPaymentsHeaderActions isRefreshing={isRefreshing} onRefresh={() => void refresh()} />
+      }
+    >
       <ParcelSessionGuard>
         <SenderPaymentsTable
-          data={data?.data ?? []}
-          meta={data?.meta}
-          loading={isLoading}
-          isRefreshing={isRefreshing}
-          companyId={companyId}
-          branchId={branchId}
+          table={table}
+          listQuery={{ data, isLoading, isFetching: isRefreshing, error, refetch: refresh }}
           canDeleteParcel={canDeleteParcel}
           canRequestReconciliation={canRequestReconciliation}
-          onRequestChange={setQuery}
-          onRefresh={() => void refresh()}
           onOpenCollectPayment={openCollectPayment}
           onOpenDeleteParcel={openDeleteParcel}
           onOpenReconciliationCase={openReconciliationCase}
@@ -145,6 +146,6 @@ export function ParcelSenderPaymentsPage() {
           />
         ) : null}
       </ParcelSessionGuard>
-    </div>
+    </ListPage>
   );
 }

@@ -36,7 +36,9 @@ export function CustomerCreditsTab({ creditSummary, creditTransactions }: Custom
             <div key={row.id} className="rounded-md border p-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium">{row.signedAmountPsw >= 0 ? 'Charge' : 'Payment'}</p>
-                <p className={row.signedAmountPsw >= 0 ? 'text-destructive' : 'text-green-600'}>
+                <p
+                  className={row.signedAmountPsw >= 0 ? 'text-destructive' : 'text-status-success'}
+                >
                   {row.signedAmountPsw >= 0 ? '+' : '-'}
                   {formatMoney(Math.abs(row.signedAmountPsw))}
                 </p>

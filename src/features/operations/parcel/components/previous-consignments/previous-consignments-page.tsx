@@ -1,108 +1,81 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { DataTable } from '@/components/datatable';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { formatDate } from '@/lib/dates';
+import { ClientDataTable, useClientSearch } from '@/shared/datatable';
+import { FilterBar, FilterDialog, ListPage } from '@/shared/layout';
 import type { PreviousConsignmentRow } from '../../api/parcel.api';
 import { ConsignmentPrintController } from '../parcel-processed-consignment';
 import { PreviousConsignmentsFilters } from './components/previous-consignments-filters';
+import { usePreviousConsignmentColumns } from './hooks/use-previous-consignment-columns';
 import { usePreviousConsignments } from './hooks/use-previous-consignments';
+
+const NONE: PreviousConsignmentRow[] = [];
+const getRowId = (row: PreviousConsignmentRow) => row.id;
+const toText = (row: PreviousConsignmentRow) => row.code;
 
 export function PreviousConsignmentsPage() {
   const state = usePreviousConsignments();
-  const rows = state.history.data ?? [];
-  const columns = useMemo<ColumnDef<PreviousConsignmentRow>[]>(
-    () => [
-      {
-        accessorKey: 'code',
-        header: 'Consignment',
-        cell: ({ row }) => <span className="font-medium">{row.original.code}</span>,
-      },
-      {
-        id: 'route',
-        header: 'Route',
-        cell: ({ row }) => `${row.original.sourceName} → ${row.original.destinationName}`,
-      },
-      {
-        accessorKey: 'consignmentDate',
-        header: 'Consignment Date',
-        cell: ({ row }) => formatDate(row.original.consignmentDate),
-      },
-      {
-        accessorKey: 'itemCount',
-        header: 'Parcels',
-      },
-      {
-        id: 'availability',
-        header: 'Print Status',
-        cell: () => <Badge variant="outline">Available to reprint</Badge>,
-      },
-      {
-        id: 'actions',
-        header: 'Action',
-        enableSorting: false,
-        cell: ({ row }) => (
-          <Button
-            size="sm"
-            onClick={() => void state.printConsignment(row.original.id)}
-            disabled={state.printingId !== null}
-          >
-            {state.printingId === row.original.id ? 'Preparing…' : 'Reprint'}
-          </Button>
-        ),
-      },
-    ],
-    [state.printConsignment, state.printingId],
-  );
+  const all = useMemo(() => state.history.data ?? NONE, [state.history.data]);
+  const search = useClientSearch(all, toText);
+  const columns = usePreviousConsignmentColumns(state.printingId, state.printConsignment);
+  const { history } = state;
 
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Previous Consignments</CardTitle>
-            <CardDescription>
-              Retrieve saved consignments by a specific date or inclusive date range, then print the
-              manifest again.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <PreviousConsignmentsFilters
-              branches={state.branches}
-              isHeadOffice={state.isHeadOffice}
-              isLoading={state.history.isFetching}
-              range={state.range}
-              sourceId={state.sourceId}
-              onRangeChange={state.setRange}
-              onSearch={state.search}
-              onSourceChange={state.setSourceId}
-            />
-            <DataTable
-              mode="client"
-              data={rows}
-              columns={columns}
-              loading={state.history.isFetching}
-              showSearch={Boolean(state.appliedQuery)}
-              searchColumn="code"
-              searchPlaceholder="Search consignment number"
-              emptyMessage={
-                state.appliedQuery
-                  ? 'No consignments found for the selected date range.'
-                  : 'Select a date or date range to retrieve previous consignments.'
-              }
-              enableVirtualization={false}
-            />
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+    <ListPage
+      title="Previous Consignments"
+      description="Retrieve saved consignments by a specific date or inclusive date range, then print the manifest again."
+    >
+      <ClientDataTable
+        label="Previous consignments"
+        tableId="previous-consignments"
+        columns={columns}
+        getRowId={getRowId}
+        rows={search.rows}
+        initialPageSize={10}
+        loading={history.isFetching && !history.data}
+        refreshing={history.isFetching && Boolean(history.data)}
+        error={history.error ? 'Previous consignments could not be loaded.' : null}
+        onRetry={() => void history.refetch()}
+        emptyTitle={
+          state.appliedQuery
+            ? 'No consignments found for the selected date range.'
+            : 'Open Filters and choose a date or date range to retrieve previous consignments.'
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: search.search,
+              onChange: search.setSearch,
+              placeholder: 'Search consignment number',
+            }}
+            active={search.searching}
+            onReset={() => search.setSearch('')}
+          >
+            <FilterDialog
+              description="Choose the consignment date or date range, then retrieve the consignments."
+              activeCount={state.appliedQuery ? 1 + (state.appliedQuery.sourceId ? 1 : 0) : 0}
+            >
+              {({ close }) => (
+                <PreviousConsignmentsFilters
+                  branches={state.branches}
+                  isHeadOffice={state.isHeadOffice}
+                  isLoading={history.isFetching}
+                  range={state.range}
+                  sourceId={state.sourceId}
+                  onRangeChange={state.setRange}
+                  onSearch={() => {
+                    if (state.search()) close();
+                  }}
+                  onSourceChange={state.setSourceId}
+                />
+              )}
+            </FilterDialog>
+          </FilterBar>
+        }
+      />
       <ConsignmentPrintController
         duplicate
         payload={state.printPayload}
         onPrinted={() => state.setPrintPayload(null)}
       />
-    </div>
+    </ListPage>
   );
 }

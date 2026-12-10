@@ -58,7 +58,7 @@ export function DashboardScopeFilterBar({ onApply }: { onApply: (scope: Dashboar
   );
 
   return (
-    <div className="rounded-md border p-3 space-y-3">
+    <div className="space-y-3">
       <div className={`grid gap-3 ${isHeadOffice ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
         <div className="space-y-2">
           <Label>Date Range</Label>

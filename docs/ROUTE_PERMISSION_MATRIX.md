@@ -12,7 +12,9 @@ grants within company and branch scope. The mobile Assignment and Shelf Picker n
 `CanReadCallCenterAssignment` and `CanReadShelfPickerUpdate`. See
 [Parcel handover notes](PARCEL_HANDOVER_NOTES.md).
 `GET /v1/shipments/parcels/receiver-cashier-queue` requires `CanCreateReceiverPayments` and uses
-the authenticated company and destination branch.
+the authenticated company and destination branch. Parcel arrival is sufficient for office pickup
+eligibility, subject to the existing balance and handover rules. A call-center permission or a
+recorded outcome is unnecessary. See [Office pickup before a call outcome](PARCEL_OPERATIONS.md#office-pickup-before-a-call-outcome).
 
 ## Sender return workflow
 
@@ -20,7 +22,8 @@ The web and desktop Returns to Source queue requires `CanReadParcelReceivingModu
 `CanReadParcels`. The `incoming`, `received` and `history` views of
 `GET /v1/shipments/parcels/sender-returns` use those same grants. The
 `POST /v1/shipments/parcels/:id/receive-at-source` action also requires
-`CanReadParcelIncoming` or `CanReadParcelScan`.
+`CanReadParcelIncoming` or `CanReadParcelScan`. Adding a positive return charge during arrival
+also requires `CanUpdateParcels`.
 
 The `pickup` view and its `POST /v1/shipments/parcels/:id/deliver-to-sender` action require
 `CanCompleteOfficePickup`. The `cashier` view and confirmation require
@@ -45,6 +48,21 @@ Issuing and holding tickets still require `CanCreatePickupQueue` at the destinat
 The pickup-queue WebSocket channel uses the authenticated company and branch. Only the
 assigned picker receives the assignment event. Live queue access is independent of the
 internal communication module.
+
+## Communication call guest links
+
+`GET|POST|DELETE /v1/communication/calls/:id/guest-link` need the `communication_calls_livekit` module and
+membership of the call's group conversation; there is no separate permission. Any member can create or stop the
+link. Guests who open it use the unauthenticated public meeting join route and join without a lobby. See
+[Calls](COMMUNICATION_SUITE_SPEC.md#calls).
+
+## Communication moderation
+
+`/communication/moderation` (Reported messages) requires `CanModerateCommunicationMessages` and the
+`communication_internal` module; so do `GET /v1/communication/moderation/reports` and the
+dismiss and remove-message actions. Reporting a message (`POST /v1/communication/moderation/reports`)
+needs only the module and membership of the conversation. No role is granted the permission
+automatically. See [Reports and moderation](COMMUNICATION_SUITE_SPEC.md#reports-and-moderation).
 
 ## Other operations
 
@@ -197,6 +215,8 @@ permission and completed-return-only constraint. See
 Self-service **View / Edit** permits inspection with `CanReadSelfServiceBookings`;
 `PATCH /self-service/drafts/:id/customers` (legacy contacts-only) and the full web/mobile edit
 `PATCH /self-service/drafts/:id` require `CanCompleteSelfServiceBookings`.
+`GET /self-service/drafts/expired` requires `CanReadSelfServiceBookings`;
+`POST /self-service/drafts/:id/reopen` requires `CanCompleteSelfServiceBookings` (own branch only).
 Saved matching customer profile changes additionally require `CanUpdateCustomers`.
 Edits are company/branch scoped and reject another officer's claim or a stale draft.
 No page override changes. Location capability controls retain the existing location
@@ -244,6 +264,10 @@ Parcel analytics at `/reports/parcels/analytics` uses the parcel reports prefix 
 (`CanViewReportParcelsStatusSummary`). Both summary and drill-down APIs enforce that
 permission plus authenticated company/branch scope. See
 [Report permissions](permissions/ROUTE_PERMISSION_REPORTS.md#parcel-analytics).
+
+The Personal module on `/analytics` reads `GET /v1/reports/personal-analytics`, which requires
+`CanViewPersonalAnalytics` and only ever returns the signed-in user's own work. See
+[Report permissions](permissions/ROUTE_PERMISSION_REPORTS.md#personal-analytics).
 
 Parcel Tax Data Generation (`/accounting/tax-data`) resolves to `CanReadAccounting`
 through the accounting read prefix and accounting module gate. API confirmation
@@ -307,3 +331,14 @@ through charge correction or payment permissions. See [current rules](CUSTOMER_C
 Receiver cashier delegation and its report require `CanCreateReceiverPayments`. Assignment is
 limited to active Receiver or Full cashiers. Delegated handover confirmation is desktop-only, and
 the server verifies the delegation mode and original cashier's session.
+
+## Report catalog
+
+Each `/reports/<area>/<report>` catalog route and its endpoint `GET /v1/reports/catalog/<key>`
+require the same `CanViewReport…` permission (the route's entry in `RoutePermissionOverrides`);
+a test checks that every route and endpoint pair agree. HR, attendance and leave reports also
+need the `hr` module, payroll reports and Payroll Cost by Branch the `payroll` module, and the
+cash, expense, branch revenue and branch expense reports the `accounting` module. Head office may
+choose a branch; other users see only their own branch. `/reports/attendance/checkin-checkout`
+redirects to `/reports/attendance/daily` (`CanViewReportAttendanceDaily`). The full list is in
+[Report Catalog](REPORT_CATALOG.md).

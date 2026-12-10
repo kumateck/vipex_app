@@ -9,7 +9,8 @@ import { getInventoryCategoryErrorMessage } from '../utils/inventory-category-er
 
 export function useCreateInventoryCategoryAction() {
   const navigate = useNavigate();
-  const [createInventoryCategory, { isLoading: isSubmitting }] = useCreateInventoryCategoryMutation();
+  const [createInventoryCategory, { isLoading: isSubmitting }] =
+    useCreateInventoryCategoryMutation();
 
   const onSubmit = async (values: InventoryCategoryFormValues) => {
     try {
@@ -26,7 +27,8 @@ export function useCreateInventoryCategoryAction() {
 
 export function useUpdateInventoryCategoryAction(id: string) {
   const navigate = useNavigate();
-  const [updateInventoryCategory, { isLoading: isSubmitting }] = useUpdateInventoryCategoryMutation();
+  const [updateInventoryCategory, { isLoading: isSubmitting }] =
+    useUpdateInventoryCategoryMutation();
 
   const onSubmit = async (values: InventoryCategoryFormValues) => {
     try {

@@ -1,14 +1,17 @@
+import { StackedCell } from '@/shared/datatable';
 import type { ParcelSearchRow } from '../../../api/parcel.api';
 import { ParcelStorageFeeBadge } from '../../../components/parcel-storage-fee-badge';
-import { HandoverField } from './handover-field';
 
+/** Reference group: booking, tracking and consignment codes, with the storage fee badge. */
 export function HandoverReferenceCell({ parcel }: { parcel: ParcelSearchRow }) {
   return (
-    <div className="w-40 max-w-full space-y-1 text-xs">
-      <HandoverField label="Booking">{parcel.bookingCode}</HandoverField>
-      <HandoverField label="Tracking">{parcel.trackingCode}</HandoverField>
-      <HandoverField label="Consignment">{parcel.consignmentCode}</HandoverField>
-      <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
-    </div>
+    <StackedCell
+      lines={[
+        { label: 'Booking', value: parcel.bookingCode, strong: true },
+        { label: 'Tracking', value: parcel.trackingCode },
+        { label: 'Consignment', value: parcel.consignmentCode },
+      ]}
+      footer={<ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />}
+    />
   );
 }

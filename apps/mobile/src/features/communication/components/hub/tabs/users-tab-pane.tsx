@@ -1,5 +1,5 @@
 import { Text, View, useWindowDimensions } from 'react-native';
-import { AppButton, AppCard } from '@/components/ui/mobile';
+import { Button, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import type { UserChatEntry } from '@mobile/features/communication/types/hub';
@@ -31,7 +31,7 @@ export function UsersTabPane({
       <SectionTitle title="People You Can Reach" />
       {userEntries.length ? (
         userEntries.map((entry) => (
-          <AppCard key={entry.id}>
+          <Card key={entry.id}>
             <View style={hubStyles.userRow}>
               <View style={[hubStyles.avatarWrap, { width: avatarSize, height: avatarSize }]}>
                 <View
@@ -104,23 +104,23 @@ export function UsersTabPane({
                 </Text>
               </View>
               {entry.thread ? (
-                <AppButton title="Open" onPress={() => onOpenThread(entry.thread!.id)} />
+                <Button title="Open" onPress={() => onOpenThread(entry.thread!.id)} />
               ) : entry.requiresRequest ? (
-                <AppButton
+                <Button
                   title={selectedRequestTargetId === entry.id ? 'Selected' : 'Request'}
                   onPress={() => onSelectForRequest(entry.id)}
                   disabled={!entry.canRequest}
                   variant="secondary"
                 />
               ) : (
-                <AppButton
+                <Button
                   title={startingUserId === entry.id ? 'Starting...' : 'Chat'}
                   onPress={() => onStartChat(entry)}
                   disabled={startingUserId === entry.id}
                 />
               )}
             </View>
-          </AppCard>
+          </Card>
         ))
       ) : (
         <EmptyText value="No users available." />

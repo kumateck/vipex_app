@@ -1,5 +1,8 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { useMemo } from 'react';
+import { useFieldArray, useWatch } from 'react-hook-form';
+import { useEntityForm } from '@/shared/forms';
 import { toast } from 'sonner';
 import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
 import { useListLocationOptionsQuery } from '@/features/locations/api/locations.api';
@@ -11,7 +14,8 @@ import {
 } from '../../../api';
 import {
   createEmptyManualLine,
-  type ManualLineForm,
+  manualEntryTotals,
+  manualJournalEntrySchema,
   parseCedisToPesewas,
 } from '../types/manual-journal-entry.types';
 
@@ -25,14 +29,19 @@ export function useManualJournalEntryForm({
   canApprove: boolean;
 }) {
   const companyId = user.company?.id ?? '';
-  const [branchId, setBranchId] = useState(user.branch?.id ?? '');
-  const [locationId, setLocationId] = useState(user.location?.id ?? '');
-  const [memo, setMemo] = useState('');
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
-  const [lines, setLines] = useState<ManualLineForm[]>([
-    createEmptyManualLine(),
-    createEmptyManualLine(),
-  ]);
+  const form = useEntityForm({
+    schema: manualJournalEntrySchema,
+    defaultValues: {
+      branchId: user.branch?.id ?? '',
+      locationId: user.location?.id ?? '',
+      entryDate: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00`),
+      memo: '',
+      lines: [createEmptyManualLine(), createEmptyManualLine()],
+    },
+  });
+  const lineArray = useFieldArray({ control: form.control, name: 'lines' });
+  const branchId = useWatch({ control: form.control, name: 'branchId' });
+  const watchedLines = useWatch({ control: form.control, name: 'lines' });
 
   const { data: branches = [] } = useListBranchOptionsQuery(companyId ? { companyId } : undefined, {
     skip: !companyId,
@@ -56,42 +65,24 @@ export function useManualJournalEntryForm({
     [accounts],
   );
 
-  const totals = useMemo(() => {
-    const debitPsw = lines.reduce((sum, line) => {
-      if (line.entryType !== 'debit') return sum;
-      return sum + Number(parseCedisToPesewas(line.amountCedis) ?? 0);
-    }, 0);
-    const creditPsw = lines.reduce((sum, line) => {
-      if (line.entryType !== 'credit') return sum;
-      return sum + Number(parseCedisToPesewas(line.amountCedis) ?? 0);
-    }, 0);
-
-    return {
-      debitPsw,
-      creditPsw,
-      balanced: debitPsw === creditPsw && debitPsw > 0,
-    };
-  }, [lines]);
+  const totals = useMemo(() => manualEntryTotals(watchedLines ?? []), [watchedLines]);
 
   const canSubmit = canCreate || canApprove;
 
-  function updateLine(index: number, patch: Partial<ManualLineForm>) {
-    setLines((current) =>
-      current.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
-    );
-  }
-
   function removeLine(index: number) {
-    setLines((current) => current.filter((_, lineIndex) => lineIndex !== index));
+    lineArray.remove(index);
   }
 
   function addLine() {
-    setLines((current) => [...current, createEmptyManualLine()]);
+    lineArray.append(createEmptyManualLine());
   }
 
   function resetForm() {
-    setMemo('');
-    setLines([createEmptyManualLine(), createEmptyManualLine()]);
+    form.reset({
+      ...form.getValues(),
+      memo: '',
+      lines: [createEmptyManualLine(), createEmptyManualLine()],
+    });
   }
 
   async function handleSubmit() {
@@ -105,6 +96,7 @@ export function useManualJournalEntryForm({
       return;
     }
 
+    const { locationId, memo, entryDate, lines } = form.getValues();
     const normalizedLines = lines
       .map((line) => {
         const amountPsw = parseCedisToPesewas(line.amountCedis) ?? 0;
@@ -134,7 +126,7 @@ export function useManualJournalEntryForm({
         branchId: branchId || null,
         locationId: locationId || null,
         memo: memo.trim() || null,
-        entryDate,
+        entryDate: entryDate ? format(entryDate, 'yyyy-MM-dd') : '',
         lines: normalizedLines,
       }).unwrap();
 
@@ -150,26 +142,18 @@ export function useManualJournalEntryForm({
   }
 
   return {
-    branchId,
     branches,
     canSubmit,
-    entryDate,
+    form,
     handleSubmit,
     isLoading,
-    lines,
-    locationId,
+    lineFields: lineArray.fields,
     locations,
-    memo,
     policy,
     postableAccounts,
     totals,
     addLine,
     removeLine,
     resetForm,
-    setBranchId,
-    setEntryDate,
-    setLocationId,
-    setMemo,
-    updateLine,
   };
 }

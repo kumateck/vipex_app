@@ -1,5 +1,5 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
+import { ReportsPage } from '@/features/reporting';
 
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Cash Shortage" />;
+export default function ReportsRoutePage() {
+  return <ReportsPage initialReport="cash-shortage" standalone />;
 }

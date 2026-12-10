@@ -1,42 +1,43 @@
-import { DataTable } from '@/components/datatable';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import type { DailyCashConfirmationRow } from '../../../api';
+import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
 import type { DailyCashPageView } from '../types/accounting-daily-cash.types';
 
+const getRowId = (row: DailyCashConfirmationRow) => row.id;
+
+const TITLES: Record<DailyCashPageView, string> = {
+  recorded: 'Recorded Confirmations',
+  approvals: 'Approval Queue',
+  drafts: 'Draft Confirmations',
+  main: 'Draft Confirmations',
+};
+
 export function DailyCashTableCard(props: {
-  columns: ColumnDef<DailyCashConfirmationRow>[];
+  columns: VxColumnDef<DailyCashConfirmationRow>[];
   isFetching: boolean;
   rows: DailyCashConfirmationRow[];
   view: DailyCashPageView;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {props.view === 'recorded'
-            ? 'Recorded Confirmations'
-            : props.view === 'approvals'
-              ? 'Approval Queue'
-              : 'Draft Confirmations'}
-        </CardTitle>
-        <CardDescription>
-          {props.view === 'recorded'
-            ? 'Confirmed rows can be posted into the ledger; posted rows remain as audit records.'
-            : 'Draft rows can be confirmed before they become eligible for posting.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          mode="client"
-          data={props.rows}
-          columns={props.columns}
-          loading={props.isFetching}
-          searchPlaceholder="Search daily cash confirmations"
-          showSearch
-          pageSizeOptions={[10, 20, 50]}
-        />
-      </CardContent>
-    </Card>
+    <AccountingTableSection
+      title={TITLES[props.view]}
+      description={
+        props.view === 'recorded'
+          ? 'Confirmed rows can be posted into the ledger; posted rows remain as audit records.'
+          : 'Draft rows can be confirmed before they become eligible for posting.'
+      }
+    >
+      <AccountingClientTable
+        label={TITLES[props.view]}
+        tableId={`daily-cash-${props.view}`}
+        columns={props.columns}
+        getRowId={getRowId}
+        rows={props.rows}
+        loading={props.isFetching && props.rows.length === 0}
+        refreshing={props.isFetching && props.rows.length > 0}
+        searchPlaceholder="Search daily cash confirmations"
+        emptyTitle="No daily cash confirmations"
+      />
+    </AccountingTableSection>
   );
 }

@@ -1,8 +1,5 @@
-import { DataTable } from '@/components/datatable';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ListPage } from '@/shared/layout';
 import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { ParcelReceiptActions } from '../parcel-receipt-actions';
 import { PaymentStatusLegend } from '../parcel-processed-consignment/payment-status-legend';
@@ -11,14 +8,12 @@ import { ConfirmBulkArrivalDialog } from './confirm-bulk-arrival-dialog';
 import { EditIncomingTransitParcelDialog } from './edit-incoming-transit-parcel-dialog';
 import { LogDiscrepancyDialog } from './log-discrepancy-dialog';
 import { ParcelDetailsDialog } from '@/features/operations/parcel-details';
-import { IncomingTransitFilters } from './incoming-transit-filters';
 import { useParcelTransitWorkflow, type InTransitView } from './use-parcel-transit-workflow';
-import { useParcelTransitColumns } from './use-parcel-transit-columns';
-import { EMPTY_META } from './parcel-transit.utils';
+import { ParcelInTransitTable } from './parcel-in-transit-table';
 
+/** In transit, sending or receiving branch (ERP list template). */
 export function ParcelInTransit({ view }: { view: InTransitView }) {
   const workflow = useParcelTransitWorkflow(view);
-  const columns = useParcelTransitColumns(workflow);
   const {
     title,
     description,
@@ -28,22 +23,6 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     setMissingTrackingCode,
     setMissingBookingCode,
     setDiscrepancyNotes,
-    branchOptions,
-    setIncomingFilters,
-    senderPaid,
-    changePaymentTab,
-    handleSearchSubmit,
-    searchInput,
-    setSearchInput,
-    companyId,
-    branchId,
-    setQuery,
-    serverFilters,
-    query,
-    rows,
-    data,
-    isLoading,
-    handleRequestChange,
     selectedParcelId,
     setSelectedParcelId,
     arrivalConfirmationParcel,
@@ -70,103 +49,40 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
     editReceiverPhone,
     setEditReceiverPhone,
   } = edit;
-  const parcelTable = (
-    <DataTable
-      mode="server"
-      data={rows}
-      columns={columns}
-      meta={data?.meta ?? { ...EMPTY_META, page: query.page ?? 1, pageSize: query.pageSize ?? 20 }}
-      loading={isLoading}
-      showSearch={false}
-      serverFilters={serverFilters}
-      onRequestChange={handleRequestChange}
-      enableVirtualization={false}
-    />
-  );
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-              </div>
-              <PaymentStatusLegend />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {view === 'incoming' ? (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  onClick={() => batchArrival.setIsConfirmationOpen(true)}
-                  disabled={batchArrival.selectedCount === 0 || batchArrival.isLoading}
-                >
-                  Mark Arrived ({batchArrival.selectedCount})
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setDiscrepancyParcel(null);
-                    setDiscrepancyDialogOpen(true);
-                    setMissingTrackingCode('');
-                    setMissingBookingCode('');
-                    setDiscrepancyNotes('');
-                  }}
-                >
-                  Log Missing Physical Parcel
-                </Button>
-              </div>
-            ) : null}
-            {view === 'incoming' ? (
-              <IncomingTransitFilters
-                branches={branchOptions}
-                onApply={(filters) => {
-                  batchArrival.clearSelection();
-                  setIncomingFilters(filters);
-                }}
-              />
-            ) : null}
-            <form className="flex items-center gap-2" onSubmit={handleSearchSubmit}>
-              <Input
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search by tracking, booking, sender or receiver"
-                className="h-11 text-base"
-              />
-              <Button type="submit" className="h-11 px-6" disabled={!companyId || !branchId}>
-                Search
-              </Button>
+    <ListPage
+      title={title}
+      description={description}
+      actions={
+        <>
+          <PaymentStatusLegend />
+          {view === 'incoming' ? (
+            <>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 px-6"
                 onClick={() => {
-                  batchArrival.clearSelection();
-                  setSearchInput('');
-                  setQuery((prev) => ({
-                    ...prev,
-                    page: 1,
-                    search: undefined,
-                  }));
+                  setDiscrepancyParcel(null);
+                  setDiscrepancyDialogOpen(true);
+                  setMissingTrackingCode('');
+                  setMissingBookingCode('');
+                  setDiscrepancyNotes('');
                 }}
               >
-                Clear
+                Log Missing Physical Parcel
               </Button>
-            </form>
-            {view === 'incoming' ? (
-              <ParcelPaymentTabs senderPaid={senderPaid} onChange={changePaymentTab}>
-                {parcelTable}
-              </ParcelPaymentTabs>
-            ) : (
-              parcelTable
-            )}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+            </>
+          ) : null}
+        </>
+      }
+    >
+      {view === 'incoming' ? (
+        <ParcelPaymentTabs senderPaid={workflow.senderPaid} onChange={workflow.changePaymentTab}>
+          <ParcelInTransitTable workflow={workflow} />
+        </ParcelPaymentTabs>
+      ) : (
+        <ParcelInTransitTable workflow={workflow} />
+      )}
 
       <ParcelDetailsDialog parcelId={selectedParcelId} onClose={() => setSelectedParcelId(null)} />
 
@@ -238,6 +154,6 @@ export function ParcelInTransit({ view }: { view: InTransitView }) {
           onAutoPrintComplete={outgoingPrint.clear}
         />
       ) : null}
-    </div>
+    </ListPage>
   );
 }

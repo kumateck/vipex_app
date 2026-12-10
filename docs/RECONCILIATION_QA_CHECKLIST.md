@@ -34,6 +34,18 @@
 3. In settlement approvals, click `Approve` and confirm status updates.
 4. Create another settlement and reject with reason; confirm rejection is saved.
 
+## Pages on the ERP layout (2026-11-13)
+
+1. Sessions and Bank settlements: combine search with the status and branch filters, then Reset. Paging appears after 20 rows. Stop the backend and see the error with Retry.
+2. Session approvals:
+   - **Approve** on a Draft session shows the confirmation with counted and expected cash; Cancel does nothing.
+   - **Finalize** on a Confirmed session confirms first, then posts. Check the posting in accounting.
+3. Bank settlement approvals: **Approve** confirms first. **Reject** with an empty reason shows "required"; with a reason, the settlement shows as Rejected with that reason.
+4. Create session: save empty and see the branch and date errors. Enter -1 for expected cash and see the error. A blank counted cash saves as 0, as before.
+5. Create bank settlement: amounts are in pesewas (500000 = GH₵ 5,000.00). With a blank settlement number, the server generates one.
+6. Leave either create form mid-entry and see "Leave without saving?".
+7. Sessions, bank settlements and both approval lists: the Amounts cell shows each figure with its label; the variance is the same figure the server returns (unchanged from before).
+
 ## Module Gate
 
 1. Disable `reconciliation` in company modules.

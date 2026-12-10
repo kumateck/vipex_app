@@ -1,71 +1,34 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { ClientDataTable } from '@/shared/datatable';
 import type { CashierSalesRouteSummary } from './daily-cashier-sales-route-summary';
-import { formatMoneyPsw } from './daily-cashier-sales-utils';
+import { useCashierRouteColumns } from './use-daily-cashier-sales-columns';
+
+const getRowId = (row: CashierSalesRouteSummary) =>
+  `${row.sourceBranchId}:${row.destinationBranchId}`;
 
 export function DailyCashierSalesRouteSummaryTable({
   routes,
 }: {
   routes: CashierSalesRouteSummary[];
 }) {
+  const columns = useCashierRouteColumns();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sales by Route</CardTitle>
-        <CardDescription>
+    <section className="space-y-2" aria-label="Sales by Route">
+      <div>
+        <h2 className="text-sm font-semibold">Sales by Route</h2>
+        <p className="text-muted-foreground text-xs">
           Payments grouped by parcel source and destination. Cash and non-cash amounts are included
           in the total (non-cash includes credit); unpaid To Be Paid balances are excluded.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Source → Destination</TableHead>
-              <TableHead className="text-right">Payments</TableHead>
-              <TableHead className="text-right">Sender</TableHead>
-              <TableHead className="text-right">Receiver</TableHead>
-              <TableHead className="text-right">Delivery</TableHead>
-              <TableHead className="text-right">Cash</TableHead>
-              <TableHead className="text-right">Non-cash</TableHead>
-              <TableHead className="text-right font-semibold">Total</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {routes.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground">
-                  No collected payments for these filters.
-                </TableCell>
-              </TableRow>
-            ) : (
-              routes.map((route) => (
-                <TableRow key={`${route.sourceBranchId}:${route.destinationBranchId}`}>
-                  <TableCell className="font-medium">
-                    {route.sourceBranchName} → {route.destinationBranchName}
-                  </TableCell>
-                  <TableCell className="text-right">{route.transactions}</TableCell>
-                  <TableCell className="text-right">{formatMoneyPsw(route.senderPsw)}</TableCell>
-                  <TableCell className="text-right">{formatMoneyPsw(route.receiverPsw)}</TableCell>
-                  <TableCell className="text-right">{formatMoneyPsw(route.deliveryPsw)}</TableCell>
-                  <TableCell className="text-right">{formatMoneyPsw(route.cashPsw)}</TableCell>
-                  <TableCell className="text-right">{formatMoneyPsw(route.nonCashPsw)}</TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatMoneyPsw(route.grossPsw)}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+        </p>
+      </div>
+      <ClientDataTable
+        label="Sales by Route"
+        tableId="daily-cashier-sales-routes"
+        columns={columns}
+        getRowId={getRowId}
+        rows={routes}
+        initialPageSize={10}
+        emptyTitle="No collected payments for these filters."
+      />
+    </section>
   );
 }

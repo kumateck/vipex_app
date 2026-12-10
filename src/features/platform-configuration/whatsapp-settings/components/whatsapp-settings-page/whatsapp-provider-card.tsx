@@ -1,12 +1,15 @@
 import { MessageCircle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useMemo } from 'react';
+import { FormProvider } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
+import { FormFields, type FormFieldConfig } from '@/shared/forms';
+import { StatusBadge } from '@/shared/layout';
 import { useWhatsAppProviderForm } from '../../hooks';
-import type { WhatsAppSettings } from '../../types';
-import { WhatsAppProviderField, secretPlaceholder } from './whatsapp-provider-fields';
+import type { WhatsAppProviderFormValues, WhatsAppSettings } from '../../types';
+import { secretPlaceholder } from '../../utils';
+
+type Field = FormFieldConfig<WhatsAppProviderFormValues>;
 
 export function WhatsAppProviderCard({
   settings,
@@ -16,94 +19,76 @@ export function WhatsAppProviderCard({
   canManage: boolean;
 }) {
   const { provider, availability, webhookUrl } = settings;
-  const form = useWhatsAppProviderForm(provider);
-  const disabled = !canManage || form.isSaving;
+  const { form, isSaving, onSubmit } = useWhatsAppProviderForm(provider);
+
+  const fields = useMemo<Field[]>(() => {
+    const secret = (
+      name: Field['name'],
+      label: string,
+      placeholder: string,
+      description?: string,
+    ) =>
+      ({
+        name,
+        label,
+        type: 'password',
+        autoComplete: 'new-password',
+        placeholder,
+        description,
+      }) as Field;
+    return [
+      { name: 'phoneNumberId', label: 'Phone number ID', type: 'text', required: true },
+      { name: 'wabaId', label: 'WhatsApp Business Account ID', type: 'text' },
+      secret(
+        'accessToken',
+        'Permanent access token',
+        secretPlaceholder(provider.hasAccessToken, provider.accessTokenSource),
+      ),
+      { name: 'apiVersion', label: 'Graph API version', type: 'text', placeholder: 'v24.0' },
+      secret(
+        'appSecret',
+        'App secret',
+        secretPlaceholder(provider.hasAppSecret),
+        'Used to verify delivery-status webhooks.',
+      ),
+      secret(
+        'webhookVerifyToken',
+        'Webhook verify token',
+        secretPlaceholder(provider.hasWebhookVerifyToken),
+        `Webhook URL: ${webhookUrl}`,
+      ),
+      { name: 'isActive', label: 'Use WhatsApp for this company', type: 'checkbox', span: 'full' },
+    ];
+  }, [provider, webhookUrl]);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <MessageCircle className="h-5 w-5" />
+          <MessageCircle aria-hidden="true" className="size-5" />
           WhatsApp Cloud API
-          <Badge variant={availability.configured ? 'default' : 'outline'}>
+          <StatusBadge tone={availability.configured ? 'success' : 'neutral'}>
             {availability.configured ? 'Ready' : 'Not configured'}
-          </Badge>
+          </StatusBadge>
         </CardTitle>
         <CardDescription>
           Credentials from Meta WhatsApp Manager. Secrets are write-only: they are never shown again
           after saving.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <WhatsAppProviderField
-            id="wa-phone-number-id"
-            label="Phone number ID"
-            value={form.values.phoneNumberId}
-            onChange={(value) => form.setField('phoneNumberId', value)}
-            disabled={disabled}
-          />
-          <WhatsAppProviderField
-            id="wa-waba-id"
-            label="WhatsApp Business Account ID"
-            value={form.values.wabaId}
-            onChange={(value) => form.setField('wabaId', value)}
-            disabled={disabled}
-          />
-          <WhatsAppProviderField
-            id="wa-access-token"
-            label="Permanent access token"
-            secret
-            value={form.values.accessToken}
-            placeholder={secretPlaceholder(provider.hasAccessToken, provider.accessTokenSource)}
-            onChange={(value) => form.setField('accessToken', value)}
-            disabled={disabled}
-          />
-          <WhatsAppProviderField
-            id="wa-api-version"
-            label="Graph API version"
-            value={form.values.apiVersion}
-            placeholder="v24.0"
-            onChange={(value) => form.setField('apiVersion', value)}
-            disabled={disabled}
-          />
-          <WhatsAppProviderField
-            id="wa-app-secret"
-            label="App secret"
-            secret
-            value={form.values.appSecret}
-            placeholder={secretPlaceholder(provider.hasAppSecret)}
-            hint="Used to verify delivery-status webhooks."
-            onChange={(value) => form.setField('appSecret', value)}
-            disabled={disabled}
-          />
-          <WhatsAppProviderField
-            id="wa-verify-token"
-            label="Webhook verify token"
-            secret
-            value={form.values.webhookVerifyToken}
-            placeholder={secretPlaceholder(provider.hasWebhookVerifyToken)}
-            hint={`Webhook URL: ${webhookUrl}`}
-            onChange={(value) => form.setField('webhookVerifyToken', value)}
-            disabled={disabled}
-          />
-        </div>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="wa-active"
-              checked={form.values.isActive}
-              disabled={disabled}
-              onCheckedChange={(checked) => form.setField('isActive', checked === true)}
-            />
-            <Label htmlFor="wa-active">Use WhatsApp for this company</Label>
-          </div>
-          {canManage ? (
-            <Button onClick={form.submit} disabled={form.isSaving}>
-              {form.isSaving ? 'Saving...' : 'Save provider'}
-            </Button>
-          ) : null}
-        </div>
+      <CardContent>
+        <FormProvider {...form}>
+          <form noValidate className="space-y-4" onSubmit={onSubmit}>
+            <FormFields fields={fields} disabled={!canManage || isSaving} />
+            {canManage ? (
+              <div className="flex justify-end">
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save provider'}
+                </Button>
+              </div>
+            ) : null}
+          </form>
+        </FormProvider>
       </CardContent>
     </Card>
   );

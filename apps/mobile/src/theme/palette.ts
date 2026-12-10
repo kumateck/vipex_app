@@ -1,0 +1,76 @@
+/**
+ * VIPEX v2 colours for native screens, converted from the web defaults (neutral base, amber
+ * accent; `src/shared/theme/tokens.css`, `src/features/appearance/shadcn-themes.ts`).
+ * Keep the two palettes in step with the web when the defaults change.
+ */
+export const lightPalette = {
+  // Legacy keys used by screens that are not rebuilt yet.
+  bg: '#F4F4F4',
+  bgElevated: '#FFFFFF',
+  card: '#FFFFFF',
+  cardMuted: '#F5F5F5',
+  border: '#E5E5E5',
+  separator: '#E5E5E5',
+  text: '#0A0A0A',
+  textMuted: '#525252',
+  textSubtle: '#6B6B6B',
+  primary: '#BB4D00',
+  primaryText: '#FFFBEB',
+  secondary: '#0065B4',
+  secondaryText: '#FFFFFF',
+  danger: '#C2181D',
+  warning: '#A15000',
+  success: '#05773B',
+  inputBg: '#FFFFFF',
+  inputText: '#0A0A0A',
+  inputPlaceholder: '#6B6B6B',
+  indicatorOnline: '#05773B',
+  indicatorMuted: '#A3A3A3',
+  // v2 roles.
+  selected: 'rgba(187,77,0,0.12)',
+  pressed: 'rgba(10,10,10,0.06)',
+  focus: '#525252',
+  info: '#0065B4',
+  accent: '#703DC6',
+  successSurface: '#D7F9DE',
+  warningSurface: '#FFF0C5',
+  dangerSurface: '#FFE5E3',
+  infoSurface: '#DBF1FF',
+  overlay: 'rgba(0,0,0,0.45)',
+} as const;
+
+export const darkPalette = {
+  bg: '#111111',
+  bgElevated: '#171717',
+  card: '#171717',
+  cardMuted: '#262626',
+  border: 'rgba(255,255,255,0.10)',
+  separator: 'rgba(255,255,255,0.10)',
+  text: '#FAFAFA',
+  textMuted: '#D4D4D4',
+  textSubtle: '#A1A1A1',
+  primary: '#E17100',
+  primaryText: '#1C0F00',
+  secondary: '#6AB3FD',
+  secondaryText: '#0A0A0A',
+  danger: '#FF6467',
+  warning: '#EDB345',
+  success: '#58C97D',
+  inputBg: '#171717',
+  inputText: '#FAFAFA',
+  inputPlaceholder: '#A1A1A1',
+  indicatorOnline: '#58C97D',
+  indicatorMuted: '#525252',
+  selected: 'rgba(225,113,0,0.18)',
+  pressed: 'rgba(250,250,250,0.08)',
+  focus: '#D4D4D4',
+  info: '#6AB3FD',
+  accent: '#B59BFD',
+  successSurface: '#12361E',
+  warningSurface: '#442E09',
+  dangerSurface: '#4F1A18',
+  infoSurface: '#142F4B',
+  overlay: 'rgba(0,0,0,0.6)',
+} as const;
+
+export type ThemeColors = { [K in keyof typeof lightPalette]: string };

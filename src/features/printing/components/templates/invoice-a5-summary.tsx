@@ -5,9 +5,11 @@ import type { ComponentProps } from 'react';
 export function InvoiceTermsNotice({
   underNotice,
   roll = false,
+  isChargeExempt,
 }: {
   underNotice: boolean;
   roll?: boolean;
+  isChargeExempt?: boolean;
 }) {
   return (
     <div
@@ -31,7 +33,9 @@ export function InvoiceTermsNotice({
       >
         TERMS AND CONDITIONS APPLY
       </div>
-      {underNotice ? <InvoiceA5Terms underNotice compact={roll} /> : null}
+      {underNotice ? (
+        <InvoiceA5Terms underNotice compact={roll} isChargeExempt={isChargeExempt} />
+      ) : null}
     </div>
   );
 }

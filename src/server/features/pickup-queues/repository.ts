@@ -1,16 +1,10 @@
 import { receivingOfficeJoin } from '../shipments/parcel-receiving-office/projection';
-import { and, asc, desc, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
 import { handoverNoteProjection } from '../shipments/handover-note/projection';
-import {
-  customers,
-  locations,
-  parcels,
-  ParcelStatus,
-  pickupQueues,
-  receivingOffices,
-} from '@/db/schemas';
+import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
+import { customers, locations, parcels, pickupQueues, receivingOffices } from '@/db/schemas';
 
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
@@ -18,6 +12,7 @@ export async function lockPickupQueueParcelRepo(parcelId: string, executor: DbEx
   const [parcel] = await executor
     .select({
       status: parcels.status,
+      confirmedAt: parcels.confirmedAt,
       pickupLocationId: parcels.pickupLocationId,
       destinationId: parcels.destinationId,
       hasPendingReceiverHandover: sql<boolean>`${parcels.pendingReceiverHandover} is not null`,
@@ -104,14 +99,16 @@ export async function createPickupQueueRepo(
 }
 
 export async function endOpenPickupQueuesRepo(
-  input: { parcelId: string; endedBy?: string | null },
+  input: ({ parcelId: string } | { parcelIds: string[] }) & { endedBy?: string | null },
   executor: DbExecutor = db,
 ) {
+  const parcelIds = 'parcelIds' in input ? input.parcelIds : [input.parcelId];
+  if (!parcelIds.length) return;
   const endedAt = new Date();
   await executor
     .update(pickupQueues)
     .set({ endedAt, endedBy: input.endedBy ?? null, updatedAt: endedAt })
-    .where(and(eq(pickupQueues.parcelId, input.parcelId), isNull(pickupQueues.endedAt)));
+    .where(and(inArray(pickupQueues.parcelId, parcelIds), isNull(pickupQueues.endedAt)));
 }
 
 export async function listActivePickupQueuesForBranchRepo(
@@ -169,7 +166,8 @@ export async function listActivePickupQueuesForBranchRepo(
       and(
         eq(pickupQueues.branchId, input.branchId),
         isNull(pickupQueues.endedAt),
-        eq(parcels.status, ParcelStatus.AWAITING_PICKUP),
+        inArray(parcels.status, OFFICE_PICKUP_STATUSES),
+        isNull(parcels.confirmedAt),
         eq(parcels.isDeleted, false),
         isNull(parcels.pendingReceiverHandover),
         sql`(${pickupQueues.locationId} is null or ${parcels.pickupLocationId} is null

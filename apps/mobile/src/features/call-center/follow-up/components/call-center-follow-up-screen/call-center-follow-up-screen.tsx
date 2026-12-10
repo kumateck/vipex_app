@@ -1,17 +1,17 @@
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
 import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppPageHeader,
-  AppSkeletonCard,
-  MobileNoAccess,
-} from '@mobile/components/ui/mobile';
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  SkeletonCard,
+  TextField,
+} from '@mobile/components/ui/v2';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import {
   canCollectDoorstepAddress,
   canRecordCallCenterContact,
@@ -27,7 +27,6 @@ import { CallCenterQueueSwitch } from './call-center-queue-switch';
 
 export function CallCenterFollowUpScreen() {
   const { session } = useAuth();
-  const { theme } = useAppearance();
   const permissions = session.user?.permissions ?? [];
   const canRead = canViewCallCenterFollowUp(permissions);
   const canRecordCall = canRecordCallCenterContact(permissions);
@@ -38,14 +37,18 @@ export function CallCenterFollowUpScreen() {
 
   if (!canRead)
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access call-center parcel follow-up." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access call-center parcel follow-up."
+        />
+      </Screen>
     );
 
   return (
-    <AppScreen>
-      <AppPageHeader
+    <Screen>
+      <PageHeader
         title="Call Center Follow-up"
         subtitle="Work parcels assigned to you and record the receiver's confirmed outcome."
       />
@@ -89,45 +92,41 @@ export function CallCenterFollowUpScreen() {
         <>
           <View style={styles.searchRow}>
             <View style={styles.searchInput}>
-              <AppInput
+              <TextField
                 value={addresses.search}
                 onChangeText={addresses.setSearch}
                 placeholder="Booking, tracking or receiver"
               />
             </View>
-            <AppButton
-              title="Search"
-              loading={addresses.loading}
-              onPress={addresses.submitSearch}
-            />
+            <Button title="Search" loading={addresses.loading} onPress={addresses.submitSearch} />
           </View>
           {addresses.loading ? (
-            <AppSkeletonCard />
+            <SkeletonCard />
           ) : addresses.parcels.length ? (
             addresses.parcels.map((parcel) => (
               <Pressable key={parcel.id} onPress={() => addresses.setSelected(parcel)}>
-                <AppCard>
-                  <Text style={[styles.title, { color: theme.colors.text }]}>
+                <Card>
+                  <AppText variant="headline" style={styles.title}>
                     {parcel.bookingCode}
-                  </Text>
+                  </AppText>
                   <ParcelHandoverNoteAction
                     parcelId={parcel.id}
                     hasHandoverNote={parcel.hasHandoverNote}
                     handoverNoteCritical={parcel.handoverNoteCritical}
                   />
-                  <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+                  <AppText variant="subhead" tone="muted" style={styles.text}>
                     {parcel.receiverName ?? '-'} · {parcel.receiverPhone ?? '-'}
-                  </Text>
-                  <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+                  </AppText>
+                  <AppText variant="subhead" tone="subtle" style={styles.text}>
                     {parcel.parcelDetails}
-                  </Text>
-                </AppCard>
+                  </AppText>
+                </Card>
               </Pressable>
             ))
           ) : (
-            <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+            <AppText variant="subhead" tone="subtle" style={styles.text}>
               No home-delivery requests need address follow-up.
-            </Text>
+            </AppText>
           )}
         </>
       )}
@@ -162,7 +161,7 @@ export function CallCenterFollowUpScreen() {
         onClose={assigned.closeOutcome}
         onSave={() => void assigned.saveOutcome()}
       />
-    </AppScreen>
+    </Screen>
   );
 }
 

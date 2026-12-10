@@ -1,50 +1,44 @@
-import { useCallback, useMemo, useState } from 'react';
-import { DataTable } from '@/components/datatable';
-import type { PaginationMeta } from '@/server/types/pagination.types';
+import { useMemo } from 'react';
+import { ServerDataTable, serverListProps, useServerTable } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { useListInventoryCategoriesQuery } from '../api/inventory-categories.api';
+import type { InventoryCategory } from '../types/inventory-category.types';
 import { createInventoryCategoryColumns } from './inventory-category-columns';
-import type { InventoryCategoryListQuery } from '../types/inventory-category.types';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: InventoryCategory) => row.id;
 
+/** Inventory categories: server search, paging and sorting with the company filter, as before. */
 export function InventoryCategoriesTable() {
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const serverFilters = useMemo(() => ({ companyId }), [companyId]);
-  const [query, setQuery] = useState<InventoryCategoryListQuery>({
-    page: 1,
-    pageSize: 20,
-    filters: serverFilters,
-  });
-
-  const { data, isLoading } = useListInventoryCategoriesQuery(query, {
-    skip: !companyId,
-  });
-
+  const filters = useMemo(() => ({ companyId }), [companyId]);
+  const table = useServerTable({ filters });
+  const result = useListInventoryCategoriesQuery(table.request, { skip: !companyId });
   const columns = useMemo(() => createInventoryCategoryColumns(), []);
-
-  const handleRequestChange = useCallback((request: InventoryCategoryListQuery) => {
-    setQuery(request);
-  }, []);
+  const searching = table.search.trim() !== '';
 
   return (
-    <DataTable
-      mode="server"
-      data={data?.data ?? []}
+    <ServerDataTable
+      label="Inventory categories"
+      tableId="inventory-categories"
       columns={columns}
-      meta={data?.meta ?? EMPTY_META}
-      loading={isLoading}
-      serverFilters={serverFilters}
-      onRequestChange={handleRequestChange}
-      searchPlaceholder="Search categories..."
-      enableVirtualization={false}
+      getRowId={getRowId}
+      sorting={table.sorting}
+      onSortingChange={table.onSortingChange}
+      columnToggle
+      emptyTitle={searching ? 'No categories match this search' : 'No categories yet'}
+      toolbar={
+        <FilterBar
+          search={{
+            value: table.search,
+            onChange: table.setSearch,
+            placeholder: 'Search categories',
+          }}
+          active={searching}
+          onReset={() => table.setSearch('')}
+        />
+      }
+      {...serverListProps(table, result, 'Inventory categories could not be loaded.')}
     />
   );
 }

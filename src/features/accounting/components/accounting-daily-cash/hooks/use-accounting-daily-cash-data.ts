@@ -90,6 +90,7 @@ export function useAccountingDailyCashData({
   const {
     data: confirmations = [],
     isFetching,
+    error: confirmationsError,
     refetch,
   } = useListDailyCashConfirmationsQuery(
     { companyId, branchId: effectiveBranchId || undefined },
@@ -229,6 +230,8 @@ export function useAccountingDailyCashData({
         ? confirmations.filter((row) => row.status !== CashConfirmationStatus.DRAFT)
         : [];
   return {
+    confirmationsError,
+    refetchConfirmations: refetch,
     branchId,
     branchNameById,
     branchOptions,

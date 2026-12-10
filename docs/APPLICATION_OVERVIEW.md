@@ -106,7 +106,7 @@ Database schemas are split by domain under `src/db/schemas`. Changes are applied
 
 - Current product behavior: module documents linked from [Documentation Hub](README.md)
 - API route composition: `src/server/app.ts`
-- UI navigation: `src/components/sidebar/navigation.tsx`
+- UI navigation: `src/shared/navigation/` (data, split by domain) and `src/features/shell` (layouts); see `NAVIGATION_SHELL.md`
 - permissions and path access: `src/shared/permissions`
 - company module catalog: `src/shared/company-modules`
 - schemas: `src/db/schemas`

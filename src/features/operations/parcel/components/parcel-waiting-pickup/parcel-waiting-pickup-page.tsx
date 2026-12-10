@@ -2,28 +2,17 @@ import { ParcelBatchHandover } from '@/features/operations/parcel-batch-handover
 import { useState } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
-import { DataTable } from '@/components/datatable';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { ParcelStatus } from '@/db/schemas/enums';
-import type { PaginationMeta } from '@/server/types/pagination.types';
+import { ServerDataTable, serverListProps } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
 import { PickupVerificationDialog } from './pickup-verification-dialog';
 import { useWaitingPickupColumns } from './use-waiting-pickup-columns';
 import { useWaitingPickupWorkflow } from './use-waiting-pickup-workflow';
-import { getQueueFilterBySearch, type CardMode, type HandoverTarget } from './waiting-pickup-types';
+import type { CardMode, HandoverTarget } from './waiting-pickup-types';
+import type { ParcelSearchRow } from '../../api/parcel.api';
 import { EditIncomingTransitParcelDialog } from '../parcel-in-transit/edit-incoming-transit-parcel-dialog';
 import { SenderReturnsPanel } from '../../sender-returns';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: ParcelSearchRow) => row.id;
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return '-';
@@ -31,108 +20,85 @@ function formatDateTime(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? '-' : sharedFormatDateTime(value);
 }
 
+/** Waiting for pickup (ERP list template). Verification, handover and edit dialogs are unchanged. */
 export function ParcelWaitingPickupPage() {
   const [view, setView] = useState('pickup');
   const workflow = useWaitingPickupWorkflow();
   const { context, table, dialog, edit } = workflow;
+  const { table: state } = table;
   const columns = useWaitingPickupColumns({
-    page: table.query.page ?? 1,
-    pageSize: table.query.pageSize ?? 20,
+    page: state.page,
+    pageSize: state.pageSize,
     isPickupQueueEnabled: context.isPickupQueueEnabled,
     isSaving: table.isSaving,
     onOpen: table.openParcelDialog,
     onEdit: table.openEditDialog,
     onRequestDelivery: table.handleRequestDelivery,
   });
+  const searching = Boolean(table.request.search);
+  const listProps = serverListProps(
+    state,
+    table.listQuery,
+    'Parcels waiting for pickup could not be loaded.',
+  );
 
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Waiting for Pickup</CardTitle>
-            <CardDescription>
-              {view === 'returns'
-                ? 'Hand parcels with no amount due back to their original senders.'
-                : context.isPickupQueueEnabled
-                  ? 'Sender-paid parcels awaiting office pickup and identity verification.'
-                  : 'Search for a sender-paid parcel to process pickup at this branch.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Tabs value={view} onValueChange={setView}>
-              <TabsList aria-label="Pickup lists">
-                <TabsTrigger value="pickup">Parcel Pickup</TabsTrigger>
-                <TabsTrigger value="returns">Sender Returns</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {view === 'returns' ? (
-              <SenderReturnsPanel view="pickup" />
-            ) : (
-              <>
-                {context.branchId ? (
-                  <ParcelBatchHandover key={context.branchId} workflow="office-pickup" />
-                ) : null}
-                <form
-                  className="flex items-center gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    table.handleSearchSubmit();
-                  }}
-                >
-                  <Input
-                    value={table.searchInput}
-                    onChange={(event) => table.setSearchInput(event.target.value)}
-                    placeholder="Search by tracking, booking, telephone, or receiver name"
-                  />
-                  <Button type="submit">Search</Button>
-                </form>
-
-                <DataTable
-                  mode="server"
-                  data={table.rows}
-                  columns={columns}
-                  meta={table.listQuery.data?.meta ?? EMPTY_META}
-                  loading={table.listQuery.isLoading}
-                  showSearch={false}
-                  serverFilters={{
-                    companyId: context.companyId,
-                    destinationId: context.branchId,
-                    status: ParcelStatus.AWAITING_PICKUP,
-                    senderPaid: true,
-                    hasPickupQueue: getQueueFilterBySearch(
-                      context.isPickupQueueEnabled,
-                      table.query.search,
-                    ),
-                  }}
-                  onRequestChange={(next) =>
-                    table.setQuery((previous) => ({
-                      ...previous,
-                      ...next,
-                      search: previous.search,
-                      sort:
-                        context.isPickupQueueEnabled && !previous.search?.trim()
-                          ? [{ field: 'pickupQueueNumber', direction: 'asc' }]
-                          : next.sort,
-                      filters: {
-                        companyId: context.companyId,
-                        destinationId: context.branchId,
-                        status: ParcelStatus.AWAITING_PICKUP,
-                        senderPaid: true,
-                        hasPickupQueue: getQueueFilterBySearch(
-                          context.isPickupQueueEnabled,
-                          previous.search,
-                        ),
-                      },
-                    }))
-                  }
-                  enableVirtualization={false}
-                />
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+    <ListPage
+      title="Waiting for pickup"
+      description={
+        view === 'returns'
+          ? 'Hand parcels with no amount due back to their original senders.'
+          : context.isPickupQueueEnabled
+            ? 'Sender-paid parcels awaiting office pickup and identity verification, in queue order.'
+            : 'Search for a sender-paid parcel to process pickup at this branch.'
+      }
+    >
+      <Tabs value={view} onValueChange={setView}>
+        <TabsList aria-label="Pickup lists">
+          <TabsTrigger value="pickup">Parcel Pickup</TabsTrigger>
+          <TabsTrigger value="returns">Sender Returns</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {view === 'returns' ? (
+        <SenderReturnsPanel view="pickup" />
+      ) : (
+        <>
+          {context.branchId ? (
+            <ParcelBatchHandover key={context.branchId} workflow="office-pickup" />
+          ) : null}
+          <ServerDataTable
+            label="Parcels waiting for pickup"
+            tableId="parcel-waiting-pickup"
+            columns={columns}
+            getRowId={getRowId}
+            columnToggle
+            onRowOpen={table.openParcelDialog}
+            sorting={table.queueOrder ? undefined : state.sorting}
+            onSortingChange={table.queueOrder ? undefined : state.onSortingChange}
+            emptyTitle={
+              table.awaitingSearch
+                ? 'Search for a parcel to start a pickup'
+                : searching
+                  ? 'No waiting parcels match this search'
+                  : 'No parcels are waiting for pickup'
+            }
+            toolbar={
+              <FilterBar
+                search={{
+                  value: state.search,
+                  onChange: state.setSearch,
+                  placeholder: 'Search by tracking, booking, telephone, or receiver name',
+                  onSubmit: state.submitSearch,
+                }}
+                active={searching}
+                onReset={() => state.setSearch('')}
+              />
+            }
+            {...listProps}
+            loading={table.awaitingSearch ? false : listProps.loading}
+          />
+        </>
+      )}
 
       <PickupVerificationDialog
         key={dialog.selectedParcel?.id ?? 'closed'}
@@ -197,6 +163,6 @@ export function ParcelWaitingPickupPage() {
         isSaving={edit.isSaving}
         onSave={edit.handleSaveEdit}
       />
-    </div>
+    </ListPage>
   );
 }

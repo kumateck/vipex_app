@@ -26,6 +26,7 @@ export type CommunicationCallsCreateLivekitTokenInput = {
   companyId: string;
   userId: string;
   id: string;
+  answerKey?: string;
   requestOrigin?: string | null;
 };
 
@@ -60,6 +61,10 @@ export type CommunicationCallsItem = {
   status: string;
   livekitRoomName: string | null;
   startedAt: string | null;
+  answeredAt: string | null;
+  /** Set when the callee declined a direct offer (migration 0110). */
+  declinedAt: string | null;
+  declinedByUserId: string | null;
   endedAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;

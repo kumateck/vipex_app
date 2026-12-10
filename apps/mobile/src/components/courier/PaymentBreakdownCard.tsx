@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
-import { mobileTypography } from '@mobile/theme/layout';
+import { mobileSpacing } from '@mobile/theme/layout';
 
 type PaymentBreakdownCardProps = {
   deliveryFeePsw: number;
@@ -11,6 +11,19 @@ type PaymentBreakdownCardProps = {
 
 function formatPsw(amountPsw: number) {
   return `GH₵ ${(amountPsw / 100).toFixed(2)}`;
+}
+
+function Row({ label, value, border }: { label: string; value: string; border: string }) {
+  return (
+    <View style={[styles.row, { borderBottomColor: border }]}>
+      <AppText variant="subhead" weight="600" tone="muted">
+        {label}
+      </AppText>
+      <AppText variant="subhead" weight="700">
+        {value}
+      </AppText>
+    </View>
+  );
 }
 
 export function PaymentBreakdownCard({
@@ -23,40 +36,29 @@ export function PaymentBreakdownCard({
   const total = deliveryFeePsw + collectTransit;
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Payment Breakdown</Text>
-      <View style={[styles.row, { borderBottomColor: theme.colors.separator }]}>
-        <Text style={[styles.label, { color: theme.colors.textMuted }]}>Delivery Fee</Text>
-        <Text style={[styles.value, { color: theme.colors.text }]}>
-          {formatPsw(deliveryFeePsw)}
-        </Text>
-      </View>
-      <View style={[styles.row, { borderBottomColor: theme.colors.separator }]}>
-        <Text style={[styles.label, { color: theme.colors.textMuted }]}>Transit Fee</Text>
-        <Text style={[styles.value, { color: theme.colors.text }]}>
-          {formatPsw(collectTransit)}
-        </Text>
-      </View>
+    <Card>
+      <AppText variant="headline">Payment Breakdown</AppText>
+      <Row label="Delivery Fee" value={formatPsw(deliveryFeePsw)} border={theme.colors.separator} />
+      <Row label="Transit Fee" value={formatPsw(collectTransit)} border={theme.colors.separator} />
       <View style={[styles.row, styles.total]}>
-        <Text style={[styles.totalLabel, { color: theme.colors.text }]}>Total To Collect</Text>
-        <Text style={[styles.totalValue, { color: theme.colors.primary }]}>{formatPsw(total)}</Text>
+        <AppText variant="subhead" weight="700">
+          Total To Collect
+        </AppText>
+        <AppText variant="title3" weight="700" tone="primary">
+          {formatPsw(total)}
+        </AppText>
       </View>
-    </AppCard>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: mobileTypography.sectionTitle, fontWeight: '700' },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: mobileSpacing.sm,
   },
-  label: { fontSize: mobileTypography.body, fontWeight: '600' },
-  value: { fontSize: mobileTypography.body, fontWeight: '700' },
-  total: { paddingTop: 4 },
-  totalLabel: { fontSize: mobileTypography.body, fontWeight: '800' },
-  totalValue: { fontSize: mobileTypography.sectionTitle, fontWeight: '800' },
+  total: { paddingTop: 4, borderBottomWidth: 0 },
 });

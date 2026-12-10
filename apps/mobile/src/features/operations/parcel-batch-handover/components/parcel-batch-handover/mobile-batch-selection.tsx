@@ -1,12 +1,4 @@
-import { Text } from 'react-native';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppLabel,
-  AppSelectField,
-} from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button, Card, SelectField, TextField } from '@mobile/components/ui/v2';
 import { MAX_BATCH_PARCELS } from '@/shared/shipments/parcel-batch-handover';
 import { formatBatchAmount } from '@/features/operations/parcel-batch-handover/utils';
 import type { useMobileBatchHandover } from '../../hooks';
@@ -20,12 +12,11 @@ export function MobileBatchSelection({
   flow: ReturnType<typeof useMobileBatchHandover>;
   whatsappAvailable: boolean;
 }) {
-  const { theme } = useAppearance();
   return (
     <>
-      <AppCard>
-        <AppLabel>Receiver telephone</AppLabel>
-        <AppInput
+      <Card>
+        <TextField
+          label="Receiver telephone"
           accessibilityLabel="Receiver telephone"
           keyboardType="phone-pad"
           maxLength={40}
@@ -35,32 +26,32 @@ export function MobileBatchSelection({
           returnKeyType="search"
           onSubmitEditing={() => void flow.search()}
         />
-        <AppButton
+        <Button
           title="Find parcels"
           disabled={!flow.draft.trim() || flow.busy}
           onPress={() => void flow.search()}
         />
-      </AppCard>
+      </Card>
       <MobileBatchSearchResults flow={flow} />
       {flow.page?.rows.length ? (
-        <AppCard>
-          <Text style={{ color: theme.colors.text }}>
+        <Card>
+          <AppText variant="subhead">
             {flow.selected.length} selected · Choose 2–{MAX_BATCH_PARCELS} parcels
             {flow.totalPsw > 0 ? ` · Amount due ${formatBatchAmount(flow.totalPsw)}` : ''}
-          </Text>
+          </AppText>
           {flow.needsAssociate ? (
-            <AppSelectField
+            <SelectField
               label="Parcel associate for unassigned parcels"
               value={flow.associateId}
               options={flow.page.staff.map(({ id, name }) => ({ value: id, label: name }))}
-              onValueChange={flow.setAssociateId}
+              onChange={flow.setAssociateId}
               disabled={flow.busy}
             />
           ) : null}
           {flow.needsAssociate && !flow.page.staff.length ? (
-            <Text style={{ color: theme.colors.danger }}>
+            <AppText variant="subhead" tone="danger">
               No active staff available for this selection.
-            </Text>
+            </AppText>
           ) : null}
           {flow.selected.length >= 2 ? (
             <MobileBatchChannel
@@ -70,12 +61,12 @@ export function MobileBatchSelection({
               onChange={flow.setChannel}
             />
           ) : null}
-          <AppButton
+          <Button
             title="Send one OTP"
             disabled={flow.busy || !flow.readyToSend}
             onPress={() => void flow.sendOtp()}
           />
-        </AppCard>
+        </Card>
       ) : null}
     </>
   );

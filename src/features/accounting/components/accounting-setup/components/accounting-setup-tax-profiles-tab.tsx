@@ -1,19 +1,25 @@
-import { DataTable } from '@/components/datatable';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
+import type { FormFieldConfig } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
+import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
 import { useAccountingSetupTaxProfilesTab } from '../hooks/use-accounting-setup-tax-profiles-tab';
 import type { SetupAccess } from '../types/accounting-setup.types';
+import { ACTIVE_OPTIONS, type TaxProfileFormValues } from '../utils/setup-form-values';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
+import { SetupFormCard } from './setup-form-card';
+
+const getRowId = (row: { id: string }) => row.id;
+
+const FIELDS: FormFieldConfig<TaxProfileFormValues>[] = [
+  {
+    name: 'name',
+    label: 'Name',
+    type: 'text',
+    placeholder: 'Ghana VAT Standard',
+    required: true,
+    span: 2,
+  },
+  { name: 'active', label: 'Status', type: 'select', options: ACTIVE_OPTIONS },
+];
 
 export function AccountingSetupTaxProfilesTab({
   companyId,
@@ -35,107 +41,59 @@ export function AccountingSetupTaxProfilesTab({
     onSelectProfile,
     onAfterDelete,
   });
+  const editing = Boolean(tab.editingTaxProfileId);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {tab.editingTaxProfileId ? 'Edit Tax Profile' : 'New Tax Profile'}
-            </CardTitle>
-            <CardDescription>
-              Maintain the tax profiles that the Ghana tax engine can reference for posting and
-              filing review.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
-              <div className="space-y-2">
-                <Label htmlFor="tax-profile-name">Name</Label>
-                <Input
-                  id="tax-profile-name"
-                  value={tab.taxProfileForm.name}
-                  onChange={(event) =>
-                    tab.setTaxProfileForm((current) => ({ ...current, name: event.target.value }))
-                  }
-                  placeholder="Ghana VAT Standard"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select
-                  value={String(tab.taxProfileForm.active)}
-                  onValueChange={(value) =>
-                    tab.setTaxProfileForm((current) => ({ ...current, active: value === 'true' }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="true">Active</SelectItem>
-                    <SelectItem value="false">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+    <div className="space-y-layout">
+      <SetupFormCard
+        form={tab.form}
+        title={editing ? 'Edit Tax Profile' : 'New Tax Profile'}
+        description="Maintain the tax profiles that the Ghana tax engine can reference for posting and filing review."
+        fields={FIELDS}
+        saveLabel={editing ? 'Update Tax Profile' : 'Create Tax Profile'}
+        saving={tab.isCreatingTaxProfile || tab.isUpdatingTaxProfile}
+        saveDisabled={
+          tab.isCreatingTaxProfile ||
+          tab.isUpdatingTaxProfile ||
+          (editing ? !tab.access.canUpdate : !tab.access.canCreate)
+        }
+        onSave={() => void tab.handleSaveTaxProfile()}
+        deleteAction={
+          editing && tab.access.canDelete
+            ? {
+                label: 'Delete Tax Profile',
+                disabled: tab.isDeletingTaxProfile,
+                onClick: () => void tab.handleDeleteTaxProfile(),
+              }
+            : null
+        }
+        onClear={tab.resetTaxProfileForm}
+      />
 
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => void tab.handleSaveTaxProfile()}
-                disabled={
-                  tab.isCreatingTaxProfile ||
-                  tab.isUpdatingTaxProfile ||
-                  (tab.editingTaxProfileId ? !tab.access.canUpdate : !tab.access.canCreate)
-                }
-              >
-                {tab.editingTaxProfileId ? 'Update Tax Profile' : 'Create Tax Profile'}
-              </Button>
-              {tab.editingTaxProfileId && tab.access.canDelete ? (
-                <Button
-                  variant="destructive"
-                  onClick={() => void tab.handleDeleteTaxProfile()}
-                  disabled={tab.isDeletingTaxProfile}
-                >
-                  Delete Tax Profile
-                </Button>
-              ) : null}
-              <Button variant="outline" onClick={tab.resetTaxProfileForm}>
-                Clear
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {tab.editingTaxProfileId ? (
+        <AccountingSetupHistoryCard
+          entityType="tax_profile"
+          entityId={tab.editingTaxProfileId}
+          entityLabel="Tax Profile"
+        />
+      ) : null}
 
-        {tab.editingTaxProfileId ? (
-          <AccountingSetupHistoryCard
-            entityType="tax_profile"
-            entityId={tab.editingTaxProfileId}
-            entityLabel="Tax Profile"
-          />
-        ) : null}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Tax Profiles</CardTitle>
-          <CardDescription>
-            Profile names can be maintained here while the tax calculation engine remains unchanged.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            mode="client"
-            data={tab.taxProfiles}
-            columns={tab.columns}
-            loading={tab.isFetching}
-            showSearch
-            searchPlaceholder="Search tax profiles"
-            pageSizeOptions={[10, 20, 50]}
-          />
-        </CardContent>
-      </Card>
+      <AccountingTableSection
+        title="Tax Profiles"
+        description="Profile names can be maintained here while the tax calculation engine remains unchanged."
+      >
+        <AccountingClientTable
+          label="Tax profiles"
+          tableId="tax-profiles"
+          columns={tab.columns}
+          getRowId={getRowId}
+          rows={tab.taxProfiles}
+          loading={tab.isFetching && tab.taxProfiles.length === 0}
+          refreshing={tab.isFetching && tab.taxProfiles.length > 0}
+          searchPlaceholder="Search tax profiles"
+          emptyTitle="No tax profiles yet"
+        />
+      </AccountingTableSection>
     </div>
   );
 }

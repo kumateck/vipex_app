@@ -2,13 +2,12 @@ import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiEr
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
   Select,
   SelectContent,
@@ -68,95 +67,94 @@ export function ProcurementDemandsCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Procurement Demand</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <FieldGroup className="grid gap-4 md:grid-cols-2">
-              <Field>
-                <FieldLabel>Source Module</FieldLabel>
-                <Select value={sourceModule} onValueChange={setSourceModule}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select source module" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="general">General</SelectItem>
-                    <SelectItem value="fleet_transport">Fleet Transport</SelectItem>
-                    <SelectItem value="inventory">Inventory</SelectItem>
-                    <SelectItem value="operations">Operations</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Urgency</FieldLabel>
-                <Select value={urgency} onValueChange={setUrgency}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select urgency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">Low</SelectItem>
-                    <SelectItem value="1">Normal</SelectItem>
-                    <SelectItem value="2">High</SelectItem>
-                    <SelectItem value="3">Critical</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Item Code</FieldLabel>
-                <Input value={itemCode} onChange={(e) => setItemCode(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel>Item Name</FieldLabel>
-                <Input value={itemName} onChange={(e) => setItemName(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel>Unit</FieldLabel>
-                <Input value={unit} onChange={(e) => setUnit(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel>Quantity</FieldLabel>
-                <Input
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Estimated Unit Cost (PSW)</FieldLabel>
-                <Input
-                  type="number"
-                  min={0}
-                  value={estimatedUnitCostPsw}
-                  onChange={(e) => setEstimatedUnitCostPsw(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Needed By</FieldLabel>
-                <DateTimePicker
-                  value={neededByDate}
-                  onChange={(value) => setNeededBy(value ? value.toISOString() : '')}
-                />
-              </Field>
-              <Field className="md:col-span-2">
-                <FieldLabel>Note</FieldLabel>
-                <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} />
-              </Field>
-            </FieldGroup>
-            <div className="flex gap-2">
-              <Button onClick={onSubmit} disabled={isLoading}>
-                Save demand
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/procurement/demands')}>
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Create Procurement Demand"
+      back={{ to: '/procurement/demands', label: 'Back to demands' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/demands')}
+          submitLabel="Save demand"
+        />
+      }
+    >
+      <FormSection title="Demand" columns={2}>
+        <Field>
+          <FieldLabel>Source Module</FieldLabel>
+          <Select value={sourceModule} onValueChange={setSourceModule}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select source module" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="general">General</SelectItem>
+              <SelectItem value="fleet_transport">Fleet Transport</SelectItem>
+              <SelectItem value="inventory">Inventory</SelectItem>
+              <SelectItem value="operations">Operations</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel>Urgency</FieldLabel>
+          <Select value={urgency} onValueChange={setUrgency}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select urgency" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Low</SelectItem>
+              <SelectItem value="1">Normal</SelectItem>
+              <SelectItem value="2">High</SelectItem>
+              <SelectItem value="3">Critical</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel>Item Code</FieldLabel>
+          <Input value={itemCode} onChange={(e) => setItemCode(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel>Item Name</FieldLabel>
+          <Input value={itemName} onChange={(e) => setItemName(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel>Unit</FieldLabel>
+          <Input value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel>Quantity</FieldLabel>
+          <Input
+            type="number"
+            min={1}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>Estimated Unit Cost (PSW)</FieldLabel>
+          <Input
+            type="number"
+            min={0}
+            value={estimatedUnitCostPsw}
+            onChange={(e) => setEstimatedUnitCostPsw(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>Needed By</FieldLabel>
+          <DateTimePicker
+            value={neededByDate}
+            onChange={(value) => setNeededBy(value ? value.toISOString() : '')}
+          />
+        </Field>
+        <Field className="md:col-span-2">
+          <FieldLabel>Note</FieldLabel>
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} />
+        </Field>
+      </FormSection>
+    </FormPage>
   );
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { updateCustomer } from '@mobile/lib/api';
+import { updateCustomer } from '@mobile/features/customers/services/customers-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import type { UseCustomerLookupResult } from '../use-customer-lookup';

@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppSkeletonCard } from '@mobile/components/ui';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, SkeletonCard } from '@mobile/components/ui/v2';
 import { QueueCard } from '@mobile/components/courier';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { PickupQueueCard } from '@mobile/types/parcels';
@@ -29,29 +29,31 @@ export function QueueBoardSection(props: Props) {
     <View style={styles.section}>
       <View style={styles.heading}>
         <View style={styles.headingText}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>{props.title}</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+          <AppText variant="title3" style={styles.title}>
+            {props.title}
+          </AppText>
+          <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
             {props.subtitle}
-          </Text>
+          </AppText>
         </View>
         <View style={[styles.count, { backgroundColor: theme.colors.cardMuted }]}>
-          <Text style={[styles.countText, { color: theme.colors.text }]}>
+          <AppText variant="footnote" style={styles.countText}>
             {props.loaded ? waiting : '—'}
-          </Text>
+          </AppText>
         </View>
       </View>
       {props.error ? (
         <View style={styles.list}>
-          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          <AppText accessibilityRole="alert" variant="subhead" tone="danger">
             {props.error}
-          </Text>
-          <AppButton title="Retry" variant="secondary" onPress={props.onSaved} />
+          </AppText>
+          <Button title="Retry" variant="secondary" onPress={props.onSaved} />
         </View>
       ) : null}
       {props.loading && !props.loaded ? (
         <View style={styles.list}>
-          <AppSkeletonCard lines={4} />
-          <AppSkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
         </View>
       ) : !props.loaded ? null : props.cards.length === 0 ? (
         <QueueEmptyState icon="checkmark-circle-outline" message={props.emptyMessage} />
@@ -65,9 +67,9 @@ export function QueueBoardSection(props: Props) {
                 onShare={() => props.onShare(card)}
               >
                 {nextIds.has(card.id) ? (
-                  <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>
+                  <AppText variant="subhead" tone="primary" weight="700">
                     Next to call
-                  </Text>
+                  </AppText>
                 ) : null}
                 <QueueParcelActions
                   parcelId={card.parcelId}

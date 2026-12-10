@@ -1,7 +1,6 @@
 import { canViewDashboard, resolveMobileDashboardKind } from '@mobile/lib/permissions';
+import { EmptyState, Screen } from '@mobile/components/ui/v2';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { AppScreen } from '@mobile/components/screen';
-import { MobileNoAccess } from '@mobile/components/ui';
 import { CashierDashboard } from '../cashier-dashboard';
 import { RiderDashboard } from '../rider-dashboard';
 import { StandardDashboard } from '../standard-dashboard';
@@ -13,9 +12,13 @@ export function DashboardScreen() {
 
   if (!canViewDashboard(user?.permissions)) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to view the dashboard." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to view the dashboard."
+        />
+      </Screen>
     );
   }
 

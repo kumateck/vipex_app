@@ -1,3 +1,1 @@
-import { AnalyticsPage } from '@/features/analytics/pages/analytics-page';
-
-export default AnalyticsPage;
+export { AnalyticsPage as default } from '@/features/analytics/pages/analytics-page';

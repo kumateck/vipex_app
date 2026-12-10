@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { branches, BranchType, customers, parcels, ParcelStatus } from '@/db/schemas';
+import { branches, BranchType, customers, parcels } from '@/db/schemas';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import {
   isOtpExceptionReason,
   OTP_AUTHORIZATION_MINUTES,
@@ -24,9 +25,7 @@ function eligible(
   parcel: Pick<typeof parcels.$inferSelect, 'status' | 'confirmedAt' | 'pendingReceiverHandover'>,
 ) {
   return (
-    parcel.status === ParcelStatus.AWAITING_PICKUP &&
-    !parcel.confirmedAt &&
-    !parcel.pendingReceiverHandover
+    isOfficePickupStatus(parcel.status) && !parcel.confirmedAt && !parcel.pendingReceiverHandover
   );
 }
 

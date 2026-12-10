@@ -13,6 +13,7 @@ import {
   useSearchParcelsQuery,
 } from '../../../api/parcel.api';
 
+/** Home delivery requests at this branch: list (search on Enter / Search only), address dialog, change requests. */
 export function useHomeDeliveryAddress() {
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id ?? null;
@@ -90,6 +91,7 @@ export function useHomeDeliveryAddress() {
     deliveryFee,
     setDeliveryFee,
     isSaving,
+    query,
     listQuery,
     changeReview,
     onReturnToPickup,

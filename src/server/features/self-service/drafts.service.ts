@@ -29,6 +29,7 @@ import {
 } from './drafts.repository';
 import { validateSelfServiceDestinationSvc } from './destination.service';
 import { resolveCompletedCallSender } from './draft-completion-call-sender';
+import { claimedDraftExpiry } from './draft-expiry';
 
 export async function listSelfServiceDraftsSvc(agentUser: AuthUser) {
   if (!agentUser.companyId || !agentUser.branchId) throw Forbidden('Branch context is required');
@@ -59,11 +60,12 @@ export async function getSelfServiceDraftSvc(id: string, agentUser: AuthUser) {
 }
 
 export async function claimSelfServiceDraftSvc(id: string, agentUser: AuthUser) {
-  await getOwnedDraft(id, agentUser);
+  const draft = await getOwnedDraft(id, agentUser);
   const claimed = await claimSelfServiceDraftRepo({
     id,
     companyId: agentUser.companyId!,
     claimedBy: agentUser.sub,
+    expiresAt: claimedDraftExpiry(draft.expiresAt),
   });
   if (!claimed) throw Conflict('This draft was already claimed or completed by someone else');
   return withDraftCustomerTypes(claimed);

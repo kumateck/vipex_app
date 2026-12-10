@@ -75,7 +75,7 @@ export function ReceiverOtpSection({ dialog }: ReceiverOtpSectionProps) {
           </p>
         </div>
         {dialog.otpVerified ? (
-          <Badge variant="outline" className="border-green-600 text-green-600">
+          <Badge variant="outline" className="border-status-success text-status-success">
             Verified
           </Badge>
         ) : null}

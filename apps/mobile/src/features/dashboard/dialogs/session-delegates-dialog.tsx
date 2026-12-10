@@ -1,5 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppSelectField } from '@mobile/components/ui';
+import { AppText, Button, SelectField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing } from '@mobile/theme/layout';
 import { useSessionDelegates } from '../hooks/use-session-delegates';
@@ -25,35 +25,35 @@ export function SessionDelegatesDialog({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.colors.bgElevated }]}>
           <Text style={[styles.title, { color: theme.colors.text }]}>To-be-paid delegates</Text>
-          <Text style={{ color: theme.colors.textSubtle }}>
+          <AppText variant="subhead" tone="subtle">
             Staff can complete receiver-paid parcels in your session until removed or your session
             closes.
-          </Text>
-          <AppSelectField
+          </AppText>
+          <SelectField
             label="Add staff member"
             value={delegates.selectedId}
             options={options}
-            onValueChange={delegates.setSelectedId}
+            onChange={delegates.setSelectedId}
             placeholder="Choose staff"
           />
-          <AppButton
+          <Button
             title="Add delegate"
             onPress={() => void delegates.add()}
             disabled={!delegates.selectedId || delegates.busy}
           />
-          {delegates.error ? (
-            <Text style={{ color: theme.colors.text }}>{delegates.error}</Text>
-          ) : null}
+          {delegates.error ? <AppText variant="subhead">{delegates.error}</AppText> : null}
           <ScrollView style={styles.list}>
             {delegates.data.assigned.length === 0 ? (
-              <Text style={{ color: theme.colors.textMuted }}>No delegates assigned.</Text>
+              <AppText variant="subhead" tone="muted">
+                No delegates assigned.
+              </AppText>
             ) : null}
             {delegates.data.assigned.map((person) => (
               <View key={person.userId} style={styles.person}>
                 <Text style={[styles.personName, { color: theme.colors.text }]}>
                   {person.fullname}
                 </Text>
-                <AppButton
+                <Button
                   title="Remove"
                   variant="secondary"
                   disabled={delegates.busy}
@@ -62,7 +62,7 @@ export function SessionDelegatesDialog({
               </View>
             ))}
           </ScrollView>
-          <AppButton title="Done" variant="secondary" onPress={onClose} />
+          <Button title="Done" variant="secondary" onPress={onClose} />
         </View>
       </View>
     </Modal>

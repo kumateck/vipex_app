@@ -1,5 +1,5 @@
-import { AppButton, AppCard, AppLabel } from '@mobile/components/ui/mobile';
 import type { usePickupOtpApproval } from '../../hooks/use-pickup-otp-approval';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 
 export function PickupOtpExceptionSection({
   approval,
@@ -9,21 +9,23 @@ export function PickupOtpExceptionSection({
   disabled: boolean;
 }) {
   return (
-    <AppCard>
+    <Card>
       {approval.approval ? (
-        <AppLabel>
+        <AppText variant="footnote" weight="600" tone="muted">
           Admin approved handover without OTP until{' '}
           {new Date(approval.approval.expiresAt).toLocaleTimeString()}.
-        </AppLabel>
+        </AppText>
       ) : approval.checked ? (
-        <AppLabel>No active admin approval for this collector.</AppLabel>
+        <AppText variant="footnote" weight="600" tone="muted">
+          No active admin approval for this collector.
+        </AppText>
       ) : null}
-      <AppButton
+      <Button
         title={approval.checking ? 'Checking…' : 'Check admin approval'}
         variant="secondary"
         disabled={disabled || approval.checking}
         onPress={() => void approval.check()}
       />
-    </AppCard>
+    </Card>
   );
 }

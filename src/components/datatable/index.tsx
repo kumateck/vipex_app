@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { VxRow } from '@/shared/datatable';
 import type { DataTableProps, TableSize } from './types';
 import { useDataTable } from './useDataTable';
 import {
@@ -13,7 +14,7 @@ import {
 import { Table as UiTable } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
-export function DataTable<TData, TValue, TFilters = Record<string, unknown>>(
+export function DataTable<TData extends VxRow, TValue, TFilters = Record<string, unknown>>(
   props: DataTableProps<TData, TValue, TFilters>,
 ) {
   const {

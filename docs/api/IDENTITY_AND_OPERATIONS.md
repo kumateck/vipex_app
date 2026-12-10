@@ -322,7 +322,9 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   uncalled parcels in the same statuses as `/call-center`, assigned to the authenticated user
   at their company, destination branch, and assigned location (or all branch locations when
   the user has no location). The response includes the latest call attempt. Callers can provide
-  pagination, search, a payment type, and `includeSavedOutcomes=true` for closed calls.
+  pagination, search, a payment type, an optional numeric `status` from the callable statuses,
+  and `includeSavedOutcomes=true` for closed calls. The status filter is applied before pagination
+  and unsupported numeric statuses return 400.
   Missing company/branch context returns 403. The general parcel search with
   `assignedToCurrentUser=true` enforces the same identity/location hierarchy, including when
   listing saved outcomes, and overrides supplied company/destination/location filters.
@@ -336,8 +338,15 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   invalid officers 400, missing context 403, and invalid bodies 422. Bulk changes are atomic.
   Successful assignment retains existing status mapping and clears the call timestamp.
 - `GET /shipments/parcels/call-center/address-collection`: require `CanMarkDoorstepCalled` and
-  return only Home Delivery Requested parcels for the authenticated company and destination branch.
-  Missing company or branch identity returns an empty paginated response.
+  scope results to the authenticated company and destination branch. By default, return the Home
+  Delivery Requested queue used by mobile. Pass `view=collected` for saved doorstep addresses sorted
+  by `addressCollectedAt` descending. The timestamp comes from `deliveries.receiver_called_confirmed_at`
+  and is returned as an ISO timestamp. Only active doorstep delivery rows with a saved collection
+  timestamp qualify, including those whose parcel has progressed past address collection. Optional
+  `collectedDate=YYYY-MM-DD` selects collected mode and limits results to the Accra calendar day
+  from midnight inclusive to the next midnight exclusive. `search`, `page`, and `pageSize` work in
+  both views. Invalid calendar dates return 400 and malformed query parameters return 422. Missing
+  company or branch identity returns an empty paginated response.
 - `GET /shipments/parcels/:id/details`: return parcel relations and storage settlement. Remaining
   principal is based on charge minus non-voided principal payments. For legacy rows with no
   `receivedAt`, the response and storage settlement use the earliest audited arrival transition.
@@ -449,10 +458,11 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   Clients pass the latest `expectedAttemptId` to prevent concurrent overwrite. See the
   [call-center endpoint contract](../API.md#call-center-contact-and-notifications).
 - `POST /shipments/parcels/:id/shelf-picker/request-delivery`: requires
-  `CanUpdateParcelShelfPicker` and an Awaiting Pickup parcel in the caller's company and
-  destination branch. Atomically sets Home Delivery Requested and ends an active pickup queue
-  ticket. Returns the parcel ID and status. Missing or out-of-scope parcels return 404; stale
-  statuses or concurrent changes return 409.
+  `CanUpdateParcelShelfPicker` and a parcel eligible for office pickup in the caller's company and
+  destination branch. Accepts Arrived at Destination, Customer Contacted, and Awaiting Pickup.
+  Atomically sets Home Delivery Requested and ends open pickup tickets. Returns the parcel ID
+  and status. Missing or out-of-scope parcels return 404. Ineligible statuses, pending handovers,
+  or concurrent changes return 409.
 - `GET /shipments/parcels/call-center/receiver-lookup/:telephone`: exact ten-digit lookup for an
   active customer in the authenticated company, matching either telephone field. Returns ID,
   name, and telephones or `null`. Requires `CanReadCallCenterParcelStatus`.

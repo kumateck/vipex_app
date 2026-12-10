@@ -66,8 +66,8 @@ export function UserPasswordManagementForm() {
         />
       </div>
 
-      <div className="flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-        <LogOut className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex gap-3 rounded-xl border border-status-warning/30 bg-status-warning-surface p-4">
+        <LogOut className="mt-0.5 size-5 shrink-0 text-status-warning" />
         <div className="text-sm">
           <p className="font-medium">The user will be signed out everywhere</p>
           <p className="text-muted-foreground mt-1">

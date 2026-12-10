@@ -1,6 +1,5 @@
 import { Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { useCompanyModuleSettings } from '../../hooks';
 import { ModuleAccessCard } from './module-access-card';
 
@@ -22,16 +21,18 @@ export function CompanySettingsPage() {
         </Badge>
       </div>
 
-      <ScrollableWrapper>
-        <div className="space-y-6">
-          <ModuleAccessCard
-            modules={moduleSettings.modules}
-            isFetching={moduleSettings.isFetching}
-            isSaving={moduleSettings.isSaving}
-            onToggle={moduleSettings.handleToggle}
-          />
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="space-y-6">
+            <ModuleAccessCard
+              modules={moduleSettings.modules}
+              isFetching={moduleSettings.isFetching}
+              isSaving={moduleSettings.isSaving}
+              onToggle={moduleSettings.handleToggle}
+            />
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
     </div>
   );
 }

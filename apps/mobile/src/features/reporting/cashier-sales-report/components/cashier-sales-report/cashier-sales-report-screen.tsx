@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
+import { EmptyState, Screen } from '@mobile/components/ui/v2';
 import { StyleSheet } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
-import { MobileNoAccess } from '@mobile/components/ui';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
 import { useCashierSalesReport } from '../../hooks';
 import { CashierReportHeader } from './cashier-report-header';
@@ -23,14 +22,18 @@ function CashierSalesReportContent({ initialDate }: { initialDate?: string }) {
 
   if (!sales.canView) {
     return (
-      <AppScreen scrollable={false} style={styles.screen}>
-        <MobileNoAccess message="Your role does not have permission to view cashier shift reports." />
-      </AppScreen>
+      <Screen scrollable={false} contentStyle={styles.screen}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="Your role does not have permission to view cashier shift reports."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen scrollable={false} style={styles.screen}>
+    <Screen scrollable={false} contentStyle={styles.screen}>
       <CashierReportResultsList
         header={<CashierReportHeader sales={sales} />}
         items={items}
@@ -43,7 +46,7 @@ function CashierSalesReportContent({ initialDate }: { initialDate?: string }) {
         }
         onRefresh={sales.refresh}
       />
-    </AppScreen>
+    </Screen>
   );
 }
 

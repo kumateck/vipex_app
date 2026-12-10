@@ -3,21 +3,25 @@ import { PermissionGuard } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { StockMovementsTable } from '../components/stock-movements-table';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ListPage } from '@/shared/layout';
 
+/** Stock movements (ERP list template). Table, actions and permissions unchanged. */
 export function StockMovementsListPage() {
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <div className="flex justify-end">
+    <ListPage
+      title="Stock movements"
+      description="Stock movements posted to inventory."
+      actions={
+        <>
           <PermissionGuard permissionKey={PermissionKeys.CanCreateStockMovement}>
             <Button asChild>
               <Link to="/inventory/stock-movements/new">New stock movement</Link>
             </Button>
           </PermissionGuard>
-        </div>
-        <StockMovementsTable />
-      </div>
-    </ScrollableWrapper>
+        </>
+      }
+    >
+      <StockMovementsTable />
+    </ListPage>
   );
 }

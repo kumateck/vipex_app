@@ -1,84 +1,82 @@
-import { Link } from 'react-router-dom';
+import { useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
-  useListInventoryTasksQuery,
-  useUpdateInventoryTaskStatusMutation,
-} from '@/features/inventory/api';
-import { useAuthStore } from '@/stores/auth-store';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ClientDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import { ALL_STATUSES, useInventoryTasksList } from '../../hooks/use-inventory-tasks-list';
+import type { InventoryTask } from '../../types/inventory-stock.types';
+import { INVENTORY_TASK_STATUS } from '../../utils/inventory-task-labels';
+import { useInventoryTaskColumns } from './use-inventory-task-columns';
 
+const getRowId = (task: InventoryTask) => task.id;
+
+/** Reference implementation of the ERP list template (docs/PAGE_LAYOUTS.md). */
 export function InventoryTasksPage() {
-  const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const { data = [], isLoading } = useListInventoryTasksQuery(
-    { companyId: companyId ?? '' },
-    { skip: !companyId },
+  const list = useInventoryTasksList();
+  const navigate = useNavigate();
+  const columns = useInventoryTaskColumns({
+    isUpdating: list.isUpdating,
+    onStart: list.start,
+    onComplete: list.complete,
+  });
+  const openTask = useCallback(
+    (task: InventoryTask) => navigate(`/inventory/tasks/view/${task.id}`),
+    [navigate],
   );
-  const [updateStatus, { isLoading: isUpdating }] = useUpdateInventoryTaskStatusMutation();
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <div className="flex justify-end">
-          <Button asChild>
-            <Link to="/inventory/tasks/new">New Task</Link>
-          </Button>
-        </div>
-        <div className="rounded border overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-2">Task</th>
-                <th className="text-left p-2">Type</th>
-                <th className="text-left p-2">Status</th>
-                <th className="text-left p-2">Planned</th>
-                <th className="text-left p-2">Processed</th>
-                <th className="text-left p-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((row) => (
-                <tr key={row.id} className="border-b">
-                  <td className="p-2">{row.id}</td>
-                  <td className="p-2">{row.taskType}</td>
-                  <td className="p-2">{row.status}</td>
-                  <td className="p-2">{row.plannedQuantity}</td>
-                  <td className="p-2">{row.processedQuantity}</td>
-                  <td className="p-2">
-                    <div className="flex gap-2">
-                      <Button asChild size="sm" variant="outline">
-                        <Link to={`/inventory/tasks/view/${row.id}`}>View</Link>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isUpdating}
-                        onClick={() => void updateStatus({ id: row.id, status: 1 })}
-                      >
-                        Start
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isUpdating}
-                        onClick={() => void updateStatus({ id: row.id, status: 2 })}
-                      >
-                        Complete
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!isLoading && !data.length ? (
-                <tr>
-                  <td className="p-3 text-muted-foreground" colSpan={6}>
-                    No inventory tasks found.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Inventory tasks"
+      description="Pick, pack, dispatch and cycle-count work for your warehouses."
+      actions={
+        <Button asChild>
+          <Link to="/inventory/tasks/new">New task</Link>
+        </Button>
+      }
+    >
+      <ClientDataTable
+        label="Inventory tasks"
+        tableId="inventory-tasks"
+        columns={columns}
+        getRowId={getRowId}
+        rows={list.rows}
+        loading={list.loading}
+        refreshing={list.refreshing}
+        error={list.error ? 'Inventory tasks could not be loaded.' : null}
+        onRetry={list.retry}
+        onRowOpen={openTask}
+        columnToggle
+        emptyTitle={list.filtered ? 'No tasks match these filters' : 'No inventory tasks yet'}
+        emptyDescription={list.filtered ? undefined : 'Create a task to plan warehouse work.'}
+        toolbar={
+          <FilterBar
+            search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search tasks' }}
+            active={list.filtered}
+            onReset={list.resetFilters}
+          >
+            <Select value={list.status} onValueChange={list.setStatus}>
+              <SelectTrigger aria-label="Status" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_STATUSES}>All statuses</SelectItem>
+                {Object.entries(INVENTORY_TASK_STATUS).map(([value, status]) => (
+                  <SelectItem key={value} value={value}>
+                    {status.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

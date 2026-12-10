@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { AppButton, AppInput, AppLabel } from '@mobile/components/ui/mobile';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { useParcelInformationEditor } from '../hooks';
@@ -35,9 +35,11 @@ export function ParcelInformationEditorDialog({
             Edit parcel details
           </Text>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fields}>
-            <Text style={{ color: theme.colors.textMuted }}>Booking {editor.bookingCode}</Text>
-            <AppLabel>Parcel details</AppLabel>
-            <AppInput
+            <AppText variant="subhead" tone="muted">
+              Booking {editor.bookingCode}
+            </AppText>
+            <TextField
+              label="Parcel details"
               accessibilityLabel="Parcel details"
               value={editor.parcelDetails}
               onChangeText={editor.setParcelDetails}
@@ -45,21 +47,21 @@ export function ParcelInformationEditorDialog({
               editable={!editor.saving}
               multiline
             />
-            <AppLabel>Receiver name</AppLabel>
-            <AppInput
+            <TextField
+              label="Receiver name"
               accessibilityLabel="Receiver name"
               value={editor.receiverName}
               onChangeText={editor.setReceiverName}
               maxLength={255}
               editable={editor.canEditReceiver && !editor.saving}
             />
-            <Text style={{ color: theme.colors.textMuted }}>
+            <AppText variant="subhead" tone="muted">
               {!editor.receiverAvailable
                 ? 'Receiver details could not be loaded. Reload the parcel to edit the receiver.'
                 : !editor.canEditReceiver
                   ? 'Update Customers permission is required to edit the receiver name.'
                   : 'The receiver name updates on this parcel and the linked customer. Other parcels keep their recorded names.'}
-            </Text>
+            </AppText>
             {editor.error ? (
               <Text
                 accessibilityRole="alert"
@@ -70,13 +72,13 @@ export function ParcelInformationEditorDialog({
               </Text>
             ) : null}
           </ScrollView>
-          <AppButton
+          <Button
             title="Save changes"
             onPress={() => void editor.save()}
             loading={editor.saving}
             disabled={editor.saving || !editor.canEdit}
           />
-          <AppButton
+          <Button
             title="Cancel"
             variant="secondary"
             onPress={editor.close}

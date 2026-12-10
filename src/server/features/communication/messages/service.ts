@@ -9,8 +9,6 @@ import type {
   CommunicationMessagesListInput,
   CommunicationMessagesUnreadCountItem,
   CommunicationMessagesUnreadCountsInput,
-  CommunicationMessagesToggleFlagInput,
-  CommunicationMessagesToggleReactionInput,
   CommunicationMessagesUpdateInput,
 } from './dto';
 import {
@@ -21,12 +19,13 @@ import {
   listCommunicationMessagesRepo,
   markCommunicationThreadReadRepo,
   softDeleteCommunicationMessageRepo,
-  toggleCommunicationMessageFlagRepo,
-  toggleCommunicationMessageReactionRepo,
   updateCommunicationMessageRepo,
 } from './repository';
 import { emitCommunicationMessageCreated } from '../realtime';
+import { emitCommunicationMessageUpdated, emitCommunicationThreadRead } from './message-realtime';
 import { isThreadParticipantAccessRepo } from '../access/repository';
+import { getThreadTypeRepo } from './message-actions.repository';
+import { withoutDirectMentions } from './message-metadata';
 
 const EDIT_DELETE_WINDOW_MS = 5 * 60 * 1000;
 
@@ -77,7 +76,15 @@ export async function markCommunicationThreadReadSvc(
     companyId: input.companyId,
   });
   if (!isParticipant) throw Forbidden('You do not have access to this thread');
-  return markCommunicationThreadReadRepo(input);
+  const { lastReadMessageAt = null, ...result } = await markCommunicationThreadReadRepo(input);
+  if (lastReadMessageAt) {
+    emitCommunicationThreadRead(input.companyId, {
+      threadId: input.threadId,
+      userId: input.userId,
+      lastReadMessageAt,
+    });
+  }
+  return result;
 }
 
 export async function listCommunicationMeetingsSvc(
@@ -99,9 +106,13 @@ export async function createCommunicationMessagesSvc(
   if (!input.body && !input.metadataJson) {
     throw BadRequest('Message body or metadata is required');
   }
-  const created = await createCommunicationMessagesRepo(input);
-  emitCommunicationMessageCreated(input.companyId, created);
-  return created;
+  const threadType = await getThreadTypeRepo(input);
+  const created = await createCommunicationMessagesRepo({
+    ...input,
+    metadataJson: withoutDirectMentions(input.metadataJson, threadType),
+  });
+  if (created.inserted) emitCommunicationMessageCreated(input.companyId, created.message);
+  return created.message;
 }
 
 function ensureWithinEditableWindow(createdAt: string | null) {
@@ -146,7 +157,15 @@ export async function updateCommunicationMessageSvc(
     ensureWithinEditableWindow(existing.createdAt);
   }
 
-  return updateCommunicationMessageRepo(input);
+  const threadType = hasMetadataUpdate
+    ? await getThreadTypeRepo({ companyId: input.companyId, threadId: existing.threadId })
+    : null;
+  const updated = await updateCommunicationMessageRepo({
+    ...input,
+    metadataJson: withoutDirectMentions(input.metadataJson, threadType),
+  });
+  emitCommunicationMessageUpdated(input.companyId, updated);
+  return updated;
 }
 
 export async function deleteCommunicationMessageSvc(
@@ -167,39 +186,12 @@ export async function deleteCommunicationMessageSvc(
     throw Forbidden('Only the sender can delete this message');
   }
   ensureWithinEditableWindow(existing.createdAt);
-  return softDeleteCommunicationMessageRepo(input);
+  const deleted = await softDeleteCommunicationMessageRepo(input);
+  emitCommunicationMessageUpdated(input.companyId, deleted);
+  return deleted;
 }
 
-export async function toggleCommunicationMessageFlagSvc(
-  input: CommunicationMessagesToggleFlagInput,
-): Promise<CommunicationMessagesItem> {
-  const existing = await getCommunicationMessageByIdRepo({
-    id: input.id,
-    companyId: input.companyId,
-  });
-  if (!existing) throw BadRequest('Message not found');
-  const isParticipant = await isThreadParticipantAccessRepo({
-    threadId: existing.threadId,
-    userId: input.userId,
-    companyId: input.companyId,
-  });
-  if (!isParticipant) throw Forbidden('You do not have access to this thread');
-  return toggleCommunicationMessageFlagRepo(input);
-}
-
-export async function toggleCommunicationMessageReactionSvc(
-  input: CommunicationMessagesToggleReactionInput,
-): Promise<CommunicationMessagesItem> {
-  const existing = await getCommunicationMessageByIdRepo({
-    id: input.id,
-    companyId: input.companyId,
-  });
-  if (!existing) throw BadRequest('Message not found');
-  const isParticipant = await isThreadParticipantAccessRepo({
-    threadId: existing.threadId,
-    userId: input.userId,
-    companyId: input.companyId,
-  });
-  if (!isParticipant) throw Forbidden('You do not have access to this thread');
-  return toggleCommunicationMessageReactionRepo(input);
-}
+export {
+  toggleCommunicationMessageFlagSvc,
+  toggleCommunicationMessageReactionSvc,
+} from './message-actions.service';

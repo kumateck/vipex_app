@@ -1,5 +1,10 @@
 import { t } from 'elysia';
 
+export const GroupPhotoSchema = t.String({
+  maxLength: 65536,
+  pattern: '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$',
+});
+
 export const CommunicationGroupsIdParamSchema = t.Object({
   id: t.String({ minLength: 1 }),
 });

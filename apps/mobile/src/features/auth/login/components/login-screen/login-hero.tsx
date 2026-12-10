@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import vipexLogo from '../../../../../../assets/icon.png';
@@ -26,12 +27,16 @@ export function LoginHero() {
       <View style={styles.copy}>
         <View style={[styles.eyebrow, { backgroundColor: `${theme.colors.primary}14` }]}>
           <View style={[styles.eyebrowDot, { backgroundColor: theme.colors.primary }]} />
-          <Text style={[styles.eyebrowText, { color: theme.colors.primary }]}>VIPEX MOBILE</Text>
+          <AppText variant="caption2" tone="primary" style={styles.eyebrowText}>
+            VIPEX MOBILE
+          </AppText>
         </View>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Welcome back</Text>
-        <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+        <AppText variant="largeTitle" style={styles.title}>
+          Welcome back
+        </AppText>
+        <AppText variant="body" tone="muted" style={styles.subtitle}>
           Your parcel operations, all in one place.
-        </Text>
+        </AppText>
       </View>
     </View>
   );

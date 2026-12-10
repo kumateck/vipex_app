@@ -1,218 +1,128 @@
-import { format } from 'date-fns';
+import { useMemo } from 'react';
+import { FormProvider } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
-import { Textarea } from '@/components/ui/textarea';
+import { Spinner } from '@/components/ui/spinner';
+import { FormFields, type FormFieldConfig } from '@/shared/forms';
+import { FormActionBar, FormSection, PageHeader, PageShell } from '@/shared/layout';
 import { formatMoney } from '../../accounting-shared';
 import { useManualJournalEntryForm } from '../hooks/use-manual-journal-entry-form';
+import type { ManualJournalEntryValues } from '../types/manual-journal-entry.types';
+import { ManualJournalLine } from './manual-journal-line';
+import { ManualJournalPolicyNote } from './manual-journal-policy-note';
 
 export function ManualJournalEntryForm(props: {
   canApprove: boolean;
   canCreate: boolean;
   user: Parameters<typeof useManualJournalEntryForm>[0]['user'];
 }) {
-  const form = useManualJournalEntryForm({
+  const entry = useManualJournalEntryForm({
     user: props.user,
     canCreate: props.canCreate,
     canApprove: props.canApprove,
   });
 
+  const headerFields = useMemo<FormFieldConfig<ManualJournalEntryValues>[]>(
+    () => [
+      {
+        name: 'branchId',
+        label: 'Branch',
+        type: 'select',
+        placeholder: 'Select branch',
+        options: entry.branches.map((branch) => ({ value: branch.id, label: branch.name })),
+      },
+      {
+        name: 'locationId',
+        label: 'Location',
+        type: 'select',
+        placeholder: 'Select location',
+        options: entry.locations.map((location) => ({ value: location.id, label: location.name })),
+      },
+      { name: 'entryDate', label: 'Entry Date', type: 'date', placeholder: 'Select entry date' },
+      {
+        name: 'memo',
+        label: 'Memo',
+        type: 'textarea',
+        placeholder: 'Manual correction for branch settlement...',
+        span: 'full',
+      },
+    ],
+    [entry.branches, entry.locations],
+  );
+
+  const accountOptions = useMemo(
+    () =>
+      entry.postableAccounts.map((account) => ({
+        value: account.id,
+        label: `${account.code} - ${account.name}`,
+      })),
+    [entry.postableAccounts],
+  );
+
+  const totalsNote = `Debit: ${formatMoney(entry.totals.debitPsw)} | Credit: ${formatMoney(
+    entry.totals.creditPsw,
+  )} | ${entry.totals.balanced ? 'Balanced' : 'Unbalanced'}`;
+
   return (
-    <ScrollableWrapper>
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Manual Journal Entries</CardTitle>
-            <CardDescription>
-              Entries below threshold auto-authorize. Entries above threshold require an approver.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="space-y-2">
-                <Label>Branch</Label>
-                <Select value={form.branchId || undefined} onValueChange={form.setBranchId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select branch" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {form.branches.map((branch) => (
-                      <SelectItem key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+    <PageShell width="wide" className="pb-0">
+      <PageHeader
+        title="Manual Journal Entries"
+        description="Entries below threshold auto-authorize. Entries above threshold require an approver."
+      />
+      <FormProvider {...entry.form}>
+        <form
+          noValidate
+          className="space-y-layout"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void entry.handleSubmit();
+          }}
+        >
+          <FormSection title="Entry" columns={1}>
+            <FormFields fields={headerFields} columns={3} disabled={entry.isLoading} />
+          </FormSection>
 
-              <div className="space-y-2">
-                <Label>Location</Label>
-                <Select value={form.locationId || undefined} onValueChange={form.setLocationId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {form.locations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Entry Date</Label>
-                <DatePicker
-                  date={form.entryDate ? new Date(`${form.entryDate}T00:00:00`) : undefined}
-                  onDateChange={(date) => form.setEntryDate(date ? format(date, 'yyyy-MM-dd') : '')}
-                  placeholder="Select entry date"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Memo</Label>
-              <Textarea
-                value={form.memo}
-                onChange={(event) => form.setMemo(event.target.value)}
-                placeholder="Manual correction for branch settlement..."
-              />
-            </div>
-
-            <div className="space-y-3">
-              {form.lines.map((line, index) => (
-                <div key={index} className="grid gap-3 rounded-md border p-3 md:grid-cols-12">
-                  <div className="md:col-span-4">
-                    <Label className="mb-2 block">Account</Label>
-                    <Select
-                      value={line.accountId || undefined}
-                      onValueChange={(value) => form.updateLine(index, { accountId: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select account" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {form.postableAccounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.code} - {account.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <Label className="mb-2 block">Type</Label>
-                    <Select
-                      value={line.entryType}
-                      onValueChange={(value) =>
-                        form.updateLine(index, { entryType: value as 'debit' | 'credit' })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="debit">Debit</SelectItem>
-                        <SelectItem value="credit">Credit</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <Label className="mb-2 block">Amount (GH₵)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={line.amountCedis}
-                      onChange={(event) =>
-                        form.updateLine(index, { amountCedis: event.target.value })
-                      }
-                    />
-                  </div>
-
-                  <div className="md:col-span-3">
-                    <Label className="mb-2 block">Description</Label>
-                    <Input
-                      value={line.description}
-                      onChange={(event) =>
-                        form.updateLine(index, { description: event.target.value })
-                      }
-                    />
-                  </div>
-
-                  <div className="md:col-span-1 flex items-end">
-                    <Button
-                      variant="outline"
-                      onClick={() => form.removeLine(index)}
-                      disabled={form.lines.length <= 2}
-                    >
-                      -
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={form.addLine}>
+          <FormSection
+            title="Lines"
+            description="Debits and credits must balance before the entry can be posted."
+            columns={1}
+            actions={
+              <Button type="button" variant="outline" size="sm" onClick={entry.addLine}>
                 Add Line
               </Button>
-              <span className="text-sm text-muted-foreground">
-                Debit: {formatMoney(form.totals.debitPsw)} | Credit:{' '}
-                {formatMoney(form.totals.creditPsw)} |{' '}
-                {form.totals.balanced ? 'Balanced' : 'Unbalanced'}
-              </span>
-            </div>
+            }
+          >
+            {entry.lineFields.map((field, index) => (
+              <ManualJournalLine
+                key={field.id}
+                index={index}
+                accountOptions={accountOptions}
+                canRemove={entry.lineFields.length > 2}
+                disabled={entry.isLoading}
+                onRemove={entry.removeLine}
+              />
+            ))}
+          </FormSection>
 
-            <div className="rounded-md border bg-muted/40 p-3 text-sm">
-              <p>
-                Threshold:{' '}
-                {form.policy ? formatMoney(form.policy.amountLimitPsw) : 'Not configured'}{' '}
-                {form.policy?.configured
-                  ? `(${form.policy.policyCode})`
-                  : '(no manual entry policy configured)'}
-              </p>
-              <p className="text-muted-foreground">
-                Auto authorize below threshold:{' '}
-                <strong>
-                  {form.policy?.autoAuthorizeBelowThreshold ? 'Enabled' : 'Disabled (queue all)'}
-                </strong>
-              </p>
-              <p className="text-muted-foreground">
-                Above threshold always goes for approval:{' '}
-                <strong>
-                  {props.canApprove ? 'You can approve from queue' : 'Approver required'}
-                </strong>
-              </p>
-            </div>
+          <FormSection title="Approval policy" columns={1}>
+            <ManualJournalPolicyNote policy={entry.policy} canApprove={props.canApprove} />
+          </FormSection>
 
-            <div className="flex gap-2">
-              <Button
-                onClick={() => void form.handleSubmit()}
-                disabled={form.isLoading || !form.totals.balanced}
-              >
-                {form.isLoading ? 'Posting...' : 'Post Entry'}
-              </Button>
-              <Button variant="outline" onClick={form.resetForm} disabled={form.isLoading}>
-                Reset
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+          <FormActionBar note={totalsNote}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={entry.resetForm}
+              disabled={entry.isLoading}
+            >
+              Reset
+            </Button>
+            <Button type="submit" disabled={entry.isLoading || !entry.totals.balanced}>
+              {entry.isLoading ? <Spinner aria-hidden="true" /> : null}
+              {entry.isLoading ? 'Posting...' : 'Post Entry'}
+            </Button>
+          </FormActionBar>
+        </form>
+      </FormProvider>
+    </PageShell>
   );
 }

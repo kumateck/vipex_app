@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
   useGetCashFlowReportQuery,
   useGetIncomeStatementReportQuery,
@@ -108,150 +107,154 @@ export function GeneralDashboardV1Page() {
 
   return (
     <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>General Dashboard</CardTitle>
-            <CardDescription>
-              Company-wide financial snapshot for users with dashboard access.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <DashboardScopeFilterBar onApply={setScope} />
+      <div className="max-w-full">
+        <div className="pb-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>General Dashboard</CardTitle>
+              <CardDescription>
+                Company-wide financial snapshot for users with dashboard access.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <DashboardScopeFilterBar onApply={setScope} />
 
-            {!scope ? (
-              <div className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
-                Apply scope to load dashboard analytics.
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <Badge variant="secondary">Branch: {branchId ?? 'All'}</Badge>
-                  <Badge variant="secondary">Location: {locationId ?? 'All'}</Badge>
-                  <Badge variant="secondary">
-                    Date: {from}
-                    {to !== from ? ` to ${to}` : ''}
-                  </Badge>
-                  {loading ? <Badge>Loading...</Badge> : null}
+              {!scope ? (
+                <div className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
+                  Apply scope to load dashboard analytics.
                 </div>
-
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  <DashboardKpiCard
-                    label="Revenue"
-                    value={
-                      canReadAccounting
-                        ? formatMoneyPsw(incomeStatement.data?.totals.totalIncomePsw)
-                        : '-'
-                    }
-                    loading={loading}
-                  />
-                  <DashboardKpiCard
-                    label="Net Profit"
-                    value={
-                      canReadAccounting ? formatMoneyPsw(profitLoss.data?.totals.netProfitPsw) : '-'
-                    }
-                    loading={loading}
-                  />
-                  <DashboardKpiCard
-                    label="Cash Flow Net"
-                    value={
-                      canReadAccounting
-                        ? formatMoneyPsw(cashFlow.data?.totals.netChangeInCashPsw)
-                        : '-'
-                    }
-                    loading={loading}
-                  />
-                  <DashboardKpiCard
-                    label="Branch Net Profit"
-                    value={
-                      canViewProfitability
-                        ? formatMoneyPsw(branchProfitability.data?.totals.netProfitPsw)
-                        : '-'
-                    }
-                    loading={loading}
-                  />
-                  <DashboardKpiCard
-                    label="Credit Exposure"
-                    value={
-                      canViewCredit
-                        ? formatMoneyPsw(creditExposure.data?.totals.outstandingPsw)
-                        : '-'
-                    }
-                    loading={loading}
-                  />
-                  <DashboardKpiCard
-                    label="Credit Customers"
-                    value={canViewCredit ? (creditExposure.data?.totals.customers ?? 0) : '-'}
-                    loading={loading}
-                  />
-                </div>
-
-                <DashboardExportActions
-                  filenamePrefix="general-dashboard"
-                  disabled={!scope}
-                  rows={[
-                    {
-                      metric: 'Revenue',
-                      value: canReadAccounting
-                        ? formatMoneyPsw(incomeStatement.data?.totals.totalIncomePsw)
-                        : '-',
-                    },
-                    {
-                      metric: 'Net Profit',
-                      value: canReadAccounting
-                        ? formatMoneyPsw(profitLoss.data?.totals.netProfitPsw)
-                        : '-',
-                    },
-                    {
-                      metric: 'Cash Flow Net',
-                      value: canReadAccounting
-                        ? formatMoneyPsw(cashFlow.data?.totals.netChangeInCashPsw)
-                        : '-',
-                    },
-                    {
-                      metric: 'Branch Net Profit',
-                      value: canViewProfitability
-                        ? formatMoneyPsw(branchProfitability.data?.totals.netProfitPsw)
-                        : '-',
-                    },
-                    {
-                      metric: 'Credit Exposure',
-                      value: canViewCredit
-                        ? formatMoneyPsw(creditExposure.data?.totals.outstandingPsw)
-                        : '-',
-                    },
-                    {
-                      metric: 'Credit Customers',
-                      value: canViewCredit ? (creditExposure.data?.totals.customers ?? 0) : '-',
-                    },
-                  ]}
-                />
-
-                <div className="grid gap-3 lg:grid-cols-2">
-                  <DashboardBarChartCard
-                    title="Financial Performance Chart"
-                    description="Revenue, expenses, and net profit for selected scope."
-                    seriesName="Amount (major units)"
-                    data={chartData}
-                  />
-                  <DashboardDonutChartCard
-                    title="Credit Aging Mix Chart"
-                    description="Outstanding customer credit exposure by aging bucket."
-                    data={creditMixData}
-                  />
-                </div>
-
-                {!canReadAccounting && !canViewProfitability && !canViewCredit ? (
-                  <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                    You can access the dashboard, but your role does not include detailed financial
-                    report permissions yet.
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="secondary">Branch: {branchId ?? 'All'}</Badge>
+                    <Badge variant="secondary">Location: {locationId ?? 'All'}</Badge>
+                    <Badge variant="secondary">
+                      Date: {from}
+                      {to !== from ? ` to ${to}` : ''}
+                    </Badge>
+                    {loading ? <Badge>Loading...</Badge> : null}
                   </div>
-                ) : null}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    <DashboardKpiCard
+                      label="Revenue"
+                      value={
+                        canReadAccounting
+                          ? formatMoneyPsw(incomeStatement.data?.totals.totalIncomePsw)
+                          : '-'
+                      }
+                      loading={loading}
+                    />
+                    <DashboardKpiCard
+                      label="Net Profit"
+                      value={
+                        canReadAccounting
+                          ? formatMoneyPsw(profitLoss.data?.totals.netProfitPsw)
+                          : '-'
+                      }
+                      loading={loading}
+                    />
+                    <DashboardKpiCard
+                      label="Cash Flow Net"
+                      value={
+                        canReadAccounting
+                          ? formatMoneyPsw(cashFlow.data?.totals.netChangeInCashPsw)
+                          : '-'
+                      }
+                      loading={loading}
+                    />
+                    <DashboardKpiCard
+                      label="Branch Net Profit"
+                      value={
+                        canViewProfitability
+                          ? formatMoneyPsw(branchProfitability.data?.totals.netProfitPsw)
+                          : '-'
+                      }
+                      loading={loading}
+                    />
+                    <DashboardKpiCard
+                      label="Credit Exposure"
+                      value={
+                        canViewCredit
+                          ? formatMoneyPsw(creditExposure.data?.totals.outstandingPsw)
+                          : '-'
+                      }
+                      loading={loading}
+                    />
+                    <DashboardKpiCard
+                      label="Credit Customers"
+                      value={canViewCredit ? (creditExposure.data?.totals.customers ?? 0) : '-'}
+                      loading={loading}
+                    />
+                  </div>
+
+                  <DashboardExportActions
+                    filenamePrefix="general-dashboard"
+                    disabled={!scope}
+                    rows={[
+                      {
+                        metric: 'Revenue',
+                        value: canReadAccounting
+                          ? formatMoneyPsw(incomeStatement.data?.totals.totalIncomePsw)
+                          : '-',
+                      },
+                      {
+                        metric: 'Net Profit',
+                        value: canReadAccounting
+                          ? formatMoneyPsw(profitLoss.data?.totals.netProfitPsw)
+                          : '-',
+                      },
+                      {
+                        metric: 'Cash Flow Net',
+                        value: canReadAccounting
+                          ? formatMoneyPsw(cashFlow.data?.totals.netChangeInCashPsw)
+                          : '-',
+                      },
+                      {
+                        metric: 'Branch Net Profit',
+                        value: canViewProfitability
+                          ? formatMoneyPsw(branchProfitability.data?.totals.netProfitPsw)
+                          : '-',
+                      },
+                      {
+                        metric: 'Credit Exposure',
+                        value: canViewCredit
+                          ? formatMoneyPsw(creditExposure.data?.totals.outstandingPsw)
+                          : '-',
+                      },
+                      {
+                        metric: 'Credit Customers',
+                        value: canViewCredit ? (creditExposure.data?.totals.customers ?? 0) : '-',
+                      },
+                    ]}
+                  />
+
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    <DashboardBarChartCard
+                      title="Financial Performance Chart"
+                      description="Revenue, expenses, and net profit for selected scope."
+                      seriesName="Amount (major units)"
+                      data={chartData}
+                    />
+                    <DashboardDonutChartCard
+                      title="Credit Aging Mix Chart"
+                      description="Outstanding customer credit exposure by aging bucket."
+                      data={creditMixData}
+                    />
+                  </div>
+
+                  {!canReadAccounting && !canViewProfitability && !canViewCredit ? (
+                    <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                      You can access the dashboard, but your role does not include detailed
+                      financial report permissions yet.
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

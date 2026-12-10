@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "devDependencies": {
-    "@tailwindcss/vite": "^4.1.11"
+    "@tailwindcss/vite": "^4.3.5"
   },
   "scripts": {
     "dev": "bun run --cwd ../.. routes:generate && concurrently --kill-others \"bun run --cwd ../.. routes:watch\" \"vite\"",

@@ -1,12 +1,11 @@
 import { ReceivingOfficeField } from '@mobile/features/operations/parcel-receiving-office';
+import { AppText, Button, EmptyState, Screen } from '@mobile/components/ui/v2';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from '@mobile/navigation/router-compat';
-import { AppScreen } from '@mobile/components/screen';
 import { hapticTap } from '@mobile/lib/haptics';
 import { canViewIncomingConsignments } from '@mobile/lib/permissions';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { AppButton, MobileNoAccess } from '@/components/ui/mobile';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { CloseConsignmentExceptionsDialog } from '../../dialogs';
 import { useReceiveConsignmentSession } from '../../hooks';
@@ -27,28 +26,34 @@ export function ReceiveConsignmentSession() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to receive consignments." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to receive consignments."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen>
+    <Screen>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>
+          <AppText variant="title1" style={styles.title}>
             Receive {sessionState.consignment?.code ?? ''}
-          </Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+          </AppText>
+          <AppText variant="subhead" tone="subtle" style={styles.subtitle}>
             Scan each parcel to receive it against this consignment.
-          </Text>
+          </AppText>
         </View>
         <View style={styles.tally}>
           <Text style={[styles.tallyNumber, { color: theme.colors.secondary }]}>
             {arrived}/{total}
           </Text>
-          <Text style={[styles.tallyLabel, { color: theme.colors.textSubtle }]}>arrived</Text>
+          <AppText variant="caption1" tone="subtle" style={styles.tallyLabel}>
+            arrived
+          </AppText>
         </View>
       </View>
       {isOpen && sessionState.canReceive ? (
@@ -79,7 +84,7 @@ export function ReceiveConsignmentSession() {
             },
           ]}
         >
-          <AppButton
+          <Button
             title="Back"
             onPress={() => {
               router.back();
@@ -87,7 +92,7 @@ export function ReceiveConsignmentSession() {
             }}
             variant="secondary"
           />
-          <AppButton
+          <Button
             title={sessionState.closeBusy ? 'Closing...' : 'Close Consignment'}
             onPress={() => void sessionState.closeConsignmentSession()}
             disabled={sessionState.closeBusy}
@@ -106,7 +111,7 @@ export function ReceiveConsignmentSession() {
         }}
         onConfirm={() => void sessionState.confirmCloseWithExceptions()}
       />
-    </AppScreen>
+    </Screen>
   );
 }
 

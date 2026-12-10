@@ -16,11 +16,21 @@ export function useRiderAssignedParcels() {
     companyId && branchId ? { companyId, branchId, userType: 2 } : undefined,
     { skip: !companyId || !branchId },
   );
-  const { currentData, isFetching: loadingCurrent } = useListRiderDoorstepParcelsQuery(
+  const {
+    currentData,
+    isFetching: loadingCurrent,
+    error: currentError,
+    refetch: refetchCurrent,
+  } = useListRiderDoorstepParcelsQuery(
     { riderUserId: selectedRiderUserId, mode: 'current' },
     { skip: !selectedRiderUserId || mode === 'history' },
   );
-  const { currentData: historyData, isFetching: loadingHistory } = useListRiderDoorstepParcelsQuery(
+  const {
+    currentData: historyData,
+    isFetching: loadingHistory,
+    error: historyError,
+    refetch: refetchHistory,
+  } = useListRiderDoorstepParcelsQuery(
     { riderUserId: selectedRiderUserId, mode: 'history' },
     { skip: !selectedRiderUserId || mode === 'current' },
   );
@@ -46,9 +56,17 @@ export function useRiderAssignedParcels() {
         ? Boolean(currentData)
         : Boolean(historyData);
 
+  /** Retry only the query that failed (a skipped query cannot be refetched). */
+  const retry = () => {
+    if (currentError) void refetchCurrent();
+    if (historyError) void refetchHistory();
+  };
+
   return {
     rows,
     isLoading,
+    error: currentError ?? historyError,
+    retry,
     isReady,
     riderOptions,
     selectedRiderName,

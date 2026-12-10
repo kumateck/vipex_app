@@ -1,7 +1,6 @@
 import { MobileParcelBatchHandover } from '@mobile/features/operations/parcel-batch-handover';
+import { EmptyState, PageHeader, Screen } from '@mobile/components/ui/v2';
 import { useCallback, useState } from 'react';
-import { AppScreen } from '@mobile/components/screen';
-import { AppPageHeader, MobileNoAccess } from '@mobile/components/ui/mobile';
 import { canCompleteOfficePickup } from '@mobile/lib/permissions';
 import { useAuth } from '@mobile/providers/auth-provider';
 import {
@@ -35,15 +34,19 @@ export function OfficePickupScreen() {
 
   if (!allowed) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to complete office pickups." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to complete office pickups."
+        />
+      </Screen>
     );
   }
 
   if (batchOpen && context.branchId) {
     return (
-      <AppScreen keyboardShouldPersistTaps="handled">
+      <Screen keyboardShouldPersistTaps="handled">
         <MobileParcelBatchHandover
           key={context.branchId}
           workflow="office-pickup"
@@ -51,7 +54,7 @@ export function OfficePickupScreen() {
           onConfirmed={onFinished}
           whatsappAvailable={isWhatsAppAvailable}
         />
-      </AppScreen>
+      </Screen>
     );
   }
 
@@ -60,12 +63,12 @@ export function OfficePickupScreen() {
     : 'Search for a sender-paid parcel to process pickup at this branch.';
 
   return (
-    <AppScreen
+    <Screen
       keyboardShouldPersistTaps="handled"
       refreshing={list.loading}
       onRefresh={handover.parcel ? undefined : () => void list.refresh()}
     >
-      <AppPageHeader title="Waiting for Pickup" subtitle={subtitle} />
+      <PageHeader title="Waiting for Pickup" subtitle={subtitle} />
       <OfficePickupContent
         context={context}
         list={list}
@@ -73,6 +76,6 @@ export function OfficePickupScreen() {
         isWhatsAppAvailable={isWhatsAppAvailable}
         onOpenBatch={() => setBatchOpen(true)}
       />
-    </AppScreen>
+    </Screen>
   );
 }

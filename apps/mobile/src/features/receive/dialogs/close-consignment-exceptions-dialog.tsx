@@ -1,5 +1,5 @@
-import { Modal, StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppInput, AppLabel } from '@/components/ui/mobile';
+import { Modal, StyleSheet, View } from 'react-native';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -27,15 +27,15 @@ export function CloseConsignmentExceptionsDialog({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>
+          <AppText variant="headline" style={styles.title}>
             Close with missing parcels?
-          </Text>
-          <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+          </AppText>
+          <AppText variant="subhead" tone="subtle" style={styles.helper}>
             {missingCount} parcel{missingCount === 1 ? '' : 's'} not yet arrived. Closing now will
             flag {missingCount === 1 ? 'it' : 'them'} as a discrepancy. A reason is required.
-          </Text>
-          <AppLabel>Reason</AppLabel>
-          <AppInput
+          </AppText>
+          <TextField
+            label="Reason"
             value={reason}
             onChangeText={onChangeReason}
             placeholder="e.g. Truck left before remaining boxes were unloaded"
@@ -43,8 +43,8 @@ export function CloseConsignmentExceptionsDialog({
             numberOfLines={4}
           />
           <View style={styles.actions}>
-            <AppButton title="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
-            <AppButton
+            <Button title="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
+            <Button
               title={busy ? 'Closing...' : 'Close with exceptions'}
               onPress={onConfirm}
               disabled={busy}

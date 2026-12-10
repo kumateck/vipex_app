@@ -1,7 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppSkeletonCard } from '@mobile/components/ui';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, SkeletonCard } from '@mobile/components/ui/v2';
 import { ParcelCard } from '@mobile/components/courier';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { isQueueDateToday } from '../../utils';
@@ -21,15 +20,16 @@ type QueueResultsSectionProps = {
 };
 
 export function QueueResultsSection(props: QueueResultsSectionProps) {
-  const { theme } = useAppearance();
   return (
     <View style={styles.section}>
       <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Search results</Text>
+        <AppText variant="title3" style={styles.title}>
+          Search results
+        </AppText>
         {props.hasSearch && !props.loading ? (
-          <Text style={[styles.count, { color: theme.colors.textSubtle }]}>
+          <AppText variant="footnote" tone="subtle" style={styles.count}>
             {props.rows.length}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       {!props.canSearch ? (
@@ -39,8 +39,8 @@ export function QueueResultsSection(props: QueueResultsSectionProps) {
         />
       ) : props.loading ? (
         <View style={styles.list}>
-          <AppSkeletonCard lines={4} />
-          <AppSkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
         </View>
       ) : !props.hasSearch ? (
         <QueueEmptyState
@@ -72,13 +72,13 @@ export function QueueResultsSection(props: QueueResultsSectionProps) {
                 actionLabel="View details"
               >
                 {issuedCode ? (
-                  <AppButton
+                  <Button
                     title={`View ticket ${issuedCode}`}
                     variant="secondary"
                     onPress={() => props.onOpenTicket(parcel.id)}
                   />
                 ) : canIssue ? (
-                  <AppButton
+                  <Button
                     title="Issue queue ticket"
                     loading={props.isIssuing(parcel.id)}
                     disabled={props.isIssuing(parcel.id)}

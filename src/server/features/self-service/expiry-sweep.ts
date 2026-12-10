@@ -21,7 +21,7 @@ export function startSelfServiceDraftExpirySweep() {
     const startedAt = performance.now();
     try {
       const result = await sweepExpiredSelfServiceBatch(batchSize);
-      if (result && (result.drafts || result.sessions)) {
+      if (result && (result.drafts || result.purged || result.sessions)) {
         logger.info(
           { ...result, durationMs: Math.round(performance.now() - startedAt) },
           'self-service-cleanup',

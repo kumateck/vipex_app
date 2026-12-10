@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@/components/ui/mobile';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelFullDetails, ParcelSearchRow } from '@mobile/types/parcels';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -17,8 +17,12 @@ function DetailRow({ label, value, first }: { label: string; value: string; firs
         },
       ]}
     >
-      <Text style={[styles.detailLabel, { color: theme.colors.textSubtle }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.colors.text }]}>{value}</Text>
+      <AppText variant="subhead" tone="subtle" style={styles.detailLabel}>
+        {label}
+      </AppText>
+      <AppText variant="subhead" style={styles.detailValue}>
+        {value}
+      </AppText>
     </View>
   );
 }
@@ -37,8 +41,10 @@ export function ParcelHistorySections({
   return (
     <>
       {details.consignments?.length ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Consignments</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Consignments
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow first label="Count" value={String(details.consignments.length)} />
           </View>
@@ -63,12 +69,14 @@ export function ParcelHistorySections({
               </View>
             </View>
           ))}
-        </AppCard>
+        </Card>
       ) : null}
 
       {details.dispositionActions?.length ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Disposition Actions</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Disposition Actions
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow first label="Count" value={String(details.dispositionActions.length)} />
           </View>
@@ -87,12 +95,14 @@ export function ParcelHistorySections({
               </View>
             </View>
           ))}
-        </AppCard>
+        </Card>
       ) : null}
 
       {relatedRows.length ? (
-        <AppCard>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Related Records</Text>
+        <Card>
+          <AppText variant="title3" style={styles.title}>
+            Related Records
+          </AppText>
           <View style={styles.detailList}>
             <DetailRow
               first
@@ -111,7 +121,7 @@ export function ParcelHistorySections({
               </View>
             </View>
           ))}
-        </AppCard>
+        </Card>
       ) : null}
     </>
   );

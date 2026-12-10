@@ -18,7 +18,8 @@ import {
   hasAcceptedCurrentSelfServiceTerms,
 } from '@/shared/self-service/terms';
 
-export const SELF_SERVICE_DRAFT_TTL_MS = 60 * 60 * 1000; // unclaimed/incomplete drafts are hard-deleted after this
+// A one-entry draft waits this long for staff; then the sweep marks it Expired (see draft-expiry.ts).
+export const SELF_SERVICE_DRAFT_TTL_MS = 60 * 60 * 1000;
 
 export async function getSelfServiceBranchInfoSvc(input: {
   branchId: string;

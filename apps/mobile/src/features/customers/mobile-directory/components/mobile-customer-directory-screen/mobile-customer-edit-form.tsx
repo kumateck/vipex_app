@@ -1,8 +1,7 @@
 import { customerTypeLabel } from '@/shared/customers/customer-types';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { StyleSheet } from 'react-native';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import type { MobileCustomer, MobileCustomerPatch } from '../../types';
 
@@ -15,7 +14,6 @@ type Props = {
 };
 
 export function MobileCustomerEditForm({ customer, canUpdate, saving, onBack, onSave }: Props) {
-  const { theme } = useAppearance();
   const [fullname, setFullname] = useState(customer.fullname);
   const [telephone, setTelephone] = useState(customer.telephone ?? '');
   const [telephone2, setTelephone2] = useState(customer.telephone2 ?? '');
@@ -25,43 +23,45 @@ export function MobileCustomerEditForm({ customer, canUpdate, saving, onBack, on
 
   return (
     <>
-      <AppCard>
-        <Text style={[styles.title, { color: theme.colors.text }]}>{customer.fullname}</Text>
-        <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+      <Card>
+        <AppText variant="title3" style={styles.title}>
+          {customer.fullname}
+        </AppText>
+        <AppText variant="subhead" tone="muted" style={styles.text}>
           {customerTypeLabel(customer.customerType)} customer
           {customer.creditEligible ? ' · Credit eligible' : ''}
-        </Text>
-        <AppLabel>Full name</AppLabel>
-        <AppInput
+        </AppText>
+        <TextField
+          label="Full name"
           value={fullname}
           onChangeText={setFullname}
           editable={canUpdate}
           maxLength={255}
         />
-        <AppLabel>Primary phone</AppLabel>
-        <AppInput
+        <TextField
+          label="Primary phone"
           value={telephone}
           onChangeText={setTelephone}
           editable={canUpdate}
           keyboardType="phone-pad"
         />
-        <AppLabel>Secondary phone</AppLabel>
-        <AppInput
+        <TextField
+          label="Secondary phone"
           value={telephone2}
           onChangeText={setTelephone2}
           editable={canUpdate}
           keyboardType="phone-pad"
         />
-        <AppLabel>Email</AppLabel>
-        <AppInput
+        <TextField
+          label="Email"
           value={email}
           onChangeText={setEmail}
           editable={canUpdate}
           keyboardType="email-address"
           autoCapitalize="none"
         />
-        <AppLabel>Address</AppLabel>
-        <AppInput
+        <TextField
+          label="Address"
           value={address}
           onChangeText={setAddress}
           editable={canUpdate}
@@ -69,7 +69,7 @@ export function MobileCustomerEditForm({ customer, canUpdate, saving, onBack, on
           maxLength={255}
         />
         {canUpdate ? (
-          <AppButton
+          <Button
             title="Save contact details"
             loading={saving}
             disabled={!valid}
@@ -85,12 +85,12 @@ export function MobileCustomerEditForm({ customer, canUpdate, saving, onBack, on
             }
           />
         ) : (
-          <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+          <AppText variant="subhead" tone="subtle" style={styles.text}>
             Read-only. `CanUpdateCustomers` is required to edit contact details.
-          </Text>
+          </AppText>
         )}
-      </AppCard>
-      <AppButton title="Back to customers" variant="plain" onPress={onBack} />
+      </Card>
+      <Button title="Back to customers" variant="ghost" onPress={onBack} />
     </>
   );
 }

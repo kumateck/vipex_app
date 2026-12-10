@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText, Button, PageHeader } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { router } from '@mobile/navigation/router-compat';
-import { AppButton, AppPageHeader } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSalesReportState } from '../../types';
@@ -15,10 +15,10 @@ export function CashierReportHeader({ sales }: { sales: CashierSalesReportState 
   const report = sales.report;
   return (
     <>
-      <AppPageHeader
+      <PageHeader
         title="Cashier Sales Report"
         subtitle="Payments received and outstanding To Be Paid parcels"
-        rightSlot={
+        actions={
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back to dashboard"
@@ -44,11 +44,13 @@ export function CashierReportHeader({ sales }: { sales: CashierSalesReportState 
       />
       {sales.error ? (
         <View style={[styles.error, { backgroundColor: `${theme.colors.danger}12` }]}>
-          <Text style={[styles.errorTitle, { color: theme.colors.text }]}>
+          <AppText variant="subhead" style={styles.errorTitle}>
             Couldn&apos;t load report
-          </Text>
-          <Text style={[styles.errorBody, { color: theme.colors.textMuted }]}>{sales.error}</Text>
-          <AppButton title="Retry" variant="plain" onPress={sales.refresh} />
+          </AppText>
+          <AppText variant="caption1" tone="muted" style={styles.errorBody}>
+            {sales.error}
+          </AppText>
+          <Button title="Retry" variant="ghost" onPress={sales.refresh} />
         </View>
       ) : null}
       <CashierReportSummary report={report} />
@@ -60,14 +62,14 @@ export function CashierReportHeader({ sales }: { sales: CashierSalesReportState 
         onChange={sales.setTab}
       />
       <View style={styles.sectionHeading}>
-        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+        <AppText variant="headline" style={styles.sectionTitle}>
           {sales.tab === 'payments' ? 'Payment details' : 'To Be Paid details'}
-        </Text>
-        <Text style={[styles.sectionSubtitle, { color: theme.colors.textMuted }]}>
+        </AppText>
+        <AppText variant="caption1" tone="muted" style={styles.sectionSubtitle}>
           {sales.tab === 'payments'
             ? 'Sender and receiver payments ordered by payment time.'
             : 'Outstanding amounts created during the selected session date.'}
-        </Text>
+        </AppText>
       </View>
     </>
   );

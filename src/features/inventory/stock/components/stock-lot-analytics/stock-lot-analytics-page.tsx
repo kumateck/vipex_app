@@ -1,202 +1,164 @@
-import { useMemo, useState } from 'react';
-import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useGetStockLotAnalyticsQuery } from '@/features/inventory/api';
-import { useAuthStore } from '@/stores/auth-store';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select-searchable';
+import { ClientDataTable } from '@/shared/datatable';
+import { ReportPage, SummaryStrip } from '@/shared/layout';
+import { useInventoryNameLookups } from '../../hooks/use-inventory-name-lookups';
+import {
+  FEFO_LOOKBACK_OPTIONS,
+  NEAR_EXPIRY_OPTIONS,
+  useStockLotAnalytics,
+} from '../../hooks/use-stock-lot-analytics';
+import {
+  AGING_COLUMNS,
+  fefoColumns,
+  type AgingBucket,
+  type FefoItem,
+} from './stock-lot-analytics-columns';
+
+const bucketId = (row: AgingBucket) => row.bucket;
+const fefoId = (row: FefoItem) => row.movementId;
+
+function DaysPicker({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  options: readonly number[];
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
+        <SelectTrigger className="w-32" aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((days) => (
+            <SelectItem key={days} value={String(days)}>
+              {days} days
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+}
 
 export function StockLotAnalyticsPage() {
-  const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const [daysAhead, setDaysAhead] = useState(30);
-  const [issueLookbackDays, setIssueLookbackDays] = useState(90);
-
-  const query = useMemo(
-    () => ({
-      companyId: companyId ?? '',
-      daysAhead,
-      issueLookbackDays,
-    }),
-    [companyId, daysAhead, issueLookbackDays],
+  const page = useStockLotAnalytics();
+  const names = useInventoryNameLookups();
+  const { data, isLoading, isFetching, error, refetch } = page.query;
+  const columns = useMemo(
+    () => fefoColumns(names.productName, names.locationName),
+    [names.productName, names.locationName],
   );
-
-  const { data, isLoading } = useGetStockLotAnalyticsQuery(query, { skip: !companyId });
+  const fefo = data?.fefoCompliance;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Stock Lot Analytics</CardTitle>
-            <div className="flex gap-2">
-              <Link className="underline text-sm" to="/inventory/stock-lots">
-                Back to lots
-              </Link>
-              <Link className="underline text-sm" to="/inventory/stock-lots/expiry-alerts">
-                Expiry alerts
-              </Link>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <label className="flex items-center gap-2">
-                <span>Near-expiry window</span>
-                <input
-                  className="border rounded px-2 py-1 w-24"
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={daysAhead}
-                  onChange={(event) =>
-                    setDaysAhead(Math.max(1, Math.min(180, Number(event.target.value) || 30)))
-                  }
-                />
-              </label>
-              <label className="flex items-center gap-2">
-                <span>FEFO lookback</span>
-                <input
-                  className="border rounded px-2 py-1 w-24"
-                  type="number"
-                  min={1}
-                  max={365}
-                  value={issueLookbackDays}
-                  onChange={(event) =>
-                    setIssueLookbackDays(
-                      Math.max(1, Math.min(365, Number(event.target.value) || 90)),
-                    )
-                  }
-                />
-              </label>
-            </div>
-
-            {isLoading ? (
-              <p className="text-sm">Loading analytics...</p>
-            ) : data ? (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
-                  <div className="border rounded p-3">
-                    Total lots: <strong>{data.totals.totalLots}</strong>
-                  </div>
-                  <div className="border rounded p-3">
-                    On hand: <strong>{data.totals.totalOnHand}</strong>
-                  </div>
-                  <div className="border rounded p-3">
-                    Reserved: <strong>{data.totals.totalReserved}</strong>
-                  </div>
-                  <div className="border rounded p-3">
-                    Expired lots: <strong>{data.totals.expiredLots}</strong>
-                  </div>
-                  <div className="border rounded p-3">
-                    Near expiry: <strong>{data.totals.nearExpiryLots}</strong>
-                  </div>
-                  <div className="border rounded p-3">
-                    At-risk qty: <strong>{data.totals.atRiskQuantity}</strong>
-                  </div>
-                </div>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Aging Buckets</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Bucket</TableHead>
-                          <TableHead>Lots</TableHead>
-                          <TableHead>Quantity</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.agingBuckets.map((bucket) => (
-                          <TableRow key={bucket.bucket}>
-                            <TableCell>{bucket.bucket}</TableCell>
-                            <TableCell>{bucket.lotCount}</TableCell>
-                            <TableCell>{bucket.quantity}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">FEFO Compliance</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
-                      <div className="border rounded p-3">
-                        Evaluated issues: <strong>{data.fefoCompliance.evaluatedIssues}</strong>
-                      </div>
-                      <div className="border rounded p-3">
-                        Compliant: <strong>{data.fefoCompliance.compliantIssues}</strong>
-                      </div>
-                      <div className="border rounded p-3">
-                        Non-compliant: <strong>{data.fefoCompliance.nonCompliantIssues}</strong>
-                      </div>
-                      <div className="border rounded p-3">
-                        Compliance: <strong>{data.fefoCompliance.complianceRatePct}%</strong>
-                      </div>
-                    </div>
-
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Issued At</TableHead>
-                          <TableHead>Product</TableHead>
-                          <TableHead>Location</TableHead>
-                          <TableHead>Issued Batch</TableHead>
-                          <TableHead>Issued Expiry</TableHead>
-                          <TableHead>Expected Earliest</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.fefoCompliance.items.length ? (
-                          data.fefoCompliance.items.map((item) => (
-                            <TableRow key={item.movementId}>
-                              <TableCell>
-                                {item.issuedAt ? formatDateTimeShared(item.issuedAt) : 'N/A'}
-                              </TableCell>
-                              <TableCell>{item.productId}</TableCell>
-                              <TableCell>{item.locationId}</TableCell>
-                              <TableCell>{item.issuedLotBatchNumber}</TableCell>
-                              <TableCell>
-                                {item.issuedLotExpiryDate
-                                  ? new Date(item.issuedLotExpiryDate).toLocaleDateString()
-                                  : 'N/A'}
-                              </TableCell>
-                              <TableCell>
-                                {item.expectedEarliestExpiryDate
-                                  ? new Date(item.expectedEarliestExpiryDate).toLocaleDateString()
-                                  : 'N/A'}
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={6}>No non-compliant FEFO issues found.</TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-              </>
-            ) : (
-              <p className="text-sm">No analytics data found.</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ReportPage
+      title="Stock Lot Analytics"
+      back={{ to: '/inventory/stock-lots', label: 'Back to lots' }}
+      actions={
+        <Button asChild variant="outline">
+          <Link to="/inventory/stock-lots/expiry-alerts">Expiry alerts</Link>
+        </Button>
+      }
+      filters={
+        <div className="flex flex-wrap items-center gap-4">
+          <DaysPicker
+            label="Near-expiry window"
+            value={page.daysAhead}
+            options={NEAR_EXPIRY_OPTIONS}
+            onChange={page.setDaysAhead}
+          />
+          <DaysPicker
+            label="FEFO lookback"
+            value={page.issueLookbackDays}
+            options={FEFO_LOOKBACK_OPTIONS}
+            onChange={page.setIssueLookbackDays}
+          />
+        </div>
+      }
+      hasRun
+      error={error}
+      onRetry={() => void refetch()}
+      summary={
+        data
+          ? [
+              { label: 'Total lots', value: String(data.totals.totalLots) },
+              { label: 'On hand', value: data.totals.totalOnHand },
+              { label: 'Reserved', value: data.totals.totalReserved },
+              {
+                label: 'Expired lots',
+                value: String(data.totals.expiredLots),
+                tone: data.totals.expiredLots > 0 ? 'danger' : 'neutral',
+              },
+              {
+                label: 'Near expiry',
+                value: String(data.totals.nearExpiryLots),
+                tone: data.totals.nearExpiryLots > 0 ? 'warning' : 'neutral',
+              },
+              { label: 'At-risk qty', value: data.totals.atRiskQuantity },
+            ]
+          : undefined
+      }
+    >
+      <section aria-labelledby="lot-aging" className="space-y-2">
+        <h2 id="lot-aging" className="text-sm font-semibold">
+          Aging buckets
+        </h2>
+        <ClientDataTable
+          label="Aging buckets"
+          tableId="stock-lot-aging"
+          columns={AGING_COLUMNS}
+          getRowId={bucketId}
+          rows={data?.agingBuckets ?? []}
+          loading={isLoading}
+          refreshing={isFetching && !isLoading}
+          emptyTitle="No analytics data found."
+        />
+      </section>
+      <section aria-labelledby="lot-fefo" className="space-y-2">
+        <h2 id="lot-fefo" className="text-sm font-semibold">
+          FEFO compliance
+        </h2>
+        {fefo ? (
+          <SummaryStrip
+            items={[
+              { label: 'Evaluated issues', value: String(fefo.evaluatedIssues) },
+              { label: 'Compliant', value: String(fefo.compliantIssues), tone: 'success' },
+              {
+                label: 'Non-compliant',
+                value: String(fefo.nonCompliantIssues),
+                tone: fefo.nonCompliantIssues > 0 ? 'danger' : 'neutral',
+              },
+              { label: 'Compliance', value: `${fefo.complianceRatePct}%` },
+            ]}
+          />
+        ) : null}
+        <ClientDataTable
+          label="Non-compliant FEFO issues"
+          tableId="stock-lot-fefo"
+          columns={columns}
+          getRowId={fefoId}
+          rows={fefo?.items ?? []}
+          loading={isLoading}
+          refreshing={isFetching && !isLoading}
+          emptyTitle="No non-compliant FEFO issues found."
+        />
+      </section>
+    </ReportPage>
   );
 }

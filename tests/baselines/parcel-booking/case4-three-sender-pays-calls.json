@@ -1,0 +1,58 @@
+[
+  {
+    "at": "2026-11-12T22:30:47.319Z",
+    "method": "POST",
+    "url": "/v1/shipments/bookings/create-with-parcels",
+    "status": 201,
+    "body": "{\"senderId\":\"a75fjje80tbt6opaygsmm74h\",\"status\":0,\"parcels\":[{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - paid parcel A\",\"parcelContent\":\"paid item A\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":12,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":0,\"paymentResponsibility\":0},{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - paid parcel B\",\"parcelContent\":\"paid item B\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":8,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":0,\"paymentResponsibility\":0},{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - paid parcel C\",\"parcelContent\":\"paid item C\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":5,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":0,\"paymentResponsibility\":0}]}",
+    "response": "{\"bookingId\":\"vkmkp0yxdjmcz6zdi2c9lqkm\",\"parcels\":[{\"id\":\"dlf9kwk9jcgwdlrgkxhsdxey\",\"trackingCode\":\"N4635642ULI\",\"bookingCode\":\"KN9518982M\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null},{\"id\":\"xl6d90bd62hi4ljzd25h2rie\",\"trackingCode\":\"N5194697ORR\",\"bookingCode\":\"KN6318845O\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null},{\"id\":\"lmkkbwew6s79zsup937nxz6t\",\"trackingCode\":\"N9871254YXC\",\"bookingCode\":\"KN4563284Q\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null}],\"payments\":[]}"
+  },
+  {
+    "at": "2026-11-12T22:31:14.838Z",
+    "method": "POST",
+    "url": "/v1/payments/collect-sender-and-process",
+    "status": 200,
+    "body": "{\"parcelId\":\"dlf9kwk9jcgwdlrgkxhsdxey\",\"amountCedis\":12,\"method\":0,\"momoTransactionId\":null}",
+    "response": "{\"parcelId\":\"dlf9kwk9jcgwdlrgkxhsdxey\",\"status\":1,\"statusChanged\":true,\"payment\":{\"id\":\"bv4p28lhwm5k4f5va7i1s343\",\"amounts\":{\"grossPsw\":1200,\"netPsw\":1000,\"vatPsw\":150,\"getfundPsw\":25,\"nhilPsw\":25,\"covidPsw\":0,\"taxTotalPsw\":200,\"grossCedis\":12,\"netCedis\":10,\"vatCedis\":1.5,\"getfundCedis\":0.25,\"nhilCedis\":0.25,\"covidCedis\":0,\"taxTotalCedis\":2,\"taxComponentKeys\":[\"VAT\",\"GETFUND\",\"NHIL\"]}},\"message\":\"Sender payment flow completed.\"}"
+  },
+  {
+    "at": "2026-11-12T22:31:14.849Z",
+    "method": "POST",
+    "url": "/v1/payments/collect-sender-and-process",
+    "status": 200,
+    "body": "{\"parcelId\":\"lmkkbwew6s79zsup937nxz6t\",\"amountCedis\":5,\"method\":0,\"momoTransactionId\":null}",
+    "response": "{\"parcelId\":\"lmkkbwew6s79zsup937nxz6t\",\"status\":1,\"statusChanged\":true,\"payment\":{\"id\":\"j5d8rd0xyty0ybk846f2ikva\",\"amounts\":{\"grossPsw\":500,\"netPsw\":417,\"vatPsw\":63,\"getfundPsw\":10,\"nhilPsw\":10,\"covidPsw\":0,\"taxTotalPsw\":83,\"grossCedis\":5,\"netCedis\":4.17,\"vatCedis\":0.63,\"getfundCedis\":0.1,\"nhilCedis\":0.1,\"covidCedis\":0,\"taxTotalCedis\":0.83,\"taxComponentKeys\":[\"VAT\",\"GETFUND\",\"NHIL\"]}},\"message\":\"Sender payment flow completed.\"}"
+  },
+  {
+    "at": "2026-11-12T22:31:15.637Z",
+    "method": "POST",
+    "url": "/v1/payments/collect-sender-and-process",
+    "status": 200,
+    "body": "{\"parcelId\":\"xl6d90bd62hi4ljzd25h2rie\",\"amountCedis\":8,\"method\":0,\"momoTransactionId\":null}",
+    "response": "{\"parcelId\":\"xl6d90bd62hi4ljzd25h2rie\",\"status\":1,\"statusChanged\":true,\"payment\":{\"id\":\"op5h0sxlp6ra3nnzpn6jr54f\",\"amounts\":{\"grossPsw\":800,\"netPsw\":666,\"vatPsw\":100,\"getfundPsw\":17,\"nhilPsw\":17,\"covidPsw\":0,\"taxTotalPsw\":134,\"grossCedis\":8,\"netCedis\":6.66,\"vatCedis\":1,\"getfundCedis\":0.17,\"nhilCedis\":0.17,\"covidCedis\":0,\"taxTotalCedis\":1.34,\"taxComponentKeys\":[\"VAT\",\"GETFUND\",\"NHIL\"]}},\"message\":\"Sender payment flow completed.\"}"
+  },
+  {
+    "at": "2026-11-12T22:31:17.995Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN9518982M\",\"trackingCode\":\"N4635642ULI\",\"copies\":1}",
+    "response": "{\"id\":\"i8qb794arrj7bwwhop0zjqmj\"}"
+  },
+  {
+    "at": "2026-11-12T22:31:19.237Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN6318845O\",\"trackingCode\":\"N5194697ORR\",\"copies\":1}",
+    "response": "{\"id\":\"csdao63d7wvzwnr7zk9z5rnf\"}"
+  },
+  {
+    "at": "2026-11-12T22:31:20.065Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN4563284Q\",\"trackingCode\":\"N9871254YXC\",\"copies\":1}",
+    "response": "{\"id\":\"q9hfl78ns5u0qhkvt1novwe4\"}"
+  }
+]

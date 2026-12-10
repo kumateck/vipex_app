@@ -1,12 +1,5 @@
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { StockRequestQueueTable } from './stock-request-queue-table';
+import { StockRequestQueuePage } from './stock-request-queue-page';
 
 export function StockRequestIssueQueuePage() {
-  return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <StockRequestQueueTable mode="issue" />
-      </div>
-    </ScrollableWrapper>
-  );
+  return <StockRequestQueuePage mode="issue" />;
 }

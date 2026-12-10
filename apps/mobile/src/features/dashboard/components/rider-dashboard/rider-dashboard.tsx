@@ -1,11 +1,10 @@
 import { StyleSheet, View } from 'react-native';
+import { EmptyState, Screen, ScreenHeader } from '@mobile/components/ui/v2';
 import Animated from 'react-native-reanimated';
-import { AppScreen } from '@mobile/components/screen';
-import { AppPageHeader, MobileNoAccess } from '@mobile/components/ui';
 import { mobileSpacing } from '@mobile/theme/layout';
 import { useDashboardMotion, useRiderDashboard } from '../../hooks';
 import { formatDashboardDate } from '../../utils';
-import { DashboardMenuButton } from '../dashboard-screen';
+import { DashboardHeaderActions } from '../dashboard-screen';
 import { RiderActivityCard } from './rider-activity-card';
 import { RiderAmountHero } from './rider-amount-hero';
 import { RiderDashboardError, RiderDashboardLoading } from './rider-dashboard-state';
@@ -18,26 +17,30 @@ export function RiderDashboard() {
 
   if (!dashboard.canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="Your rider role does not include access to delivery analytics." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="Your rider role does not include access to delivery analytics."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen
-      style={styles.screen}
+    <Screen
+      header={
+        <ScreenHeader
+          large
+          title="Rider Dashboard"
+          subtitle={`Today · ${formatDashboardDate()}`}
+          actions={<DashboardHeaderActions />}
+        />
+      }
+      contentStyle={styles.screen}
       refreshing={dashboard.refreshing}
       onRefresh={dashboard.refresh}
     >
-      <Animated.View style={motion.headerStyle}>
-        <AppPageHeader
-          title="Rider Dashboard"
-          subtitle={`Today · ${formatDashboardDate()}`}
-          rightSlot={<DashboardMenuButton />}
-        />
-      </Animated.View>
-
       {dashboard.error ? (
         <RiderDashboardError message={dashboard.error} onRetry={dashboard.refresh} />
       ) : null}
@@ -62,7 +65,7 @@ export function RiderDashboard() {
           </Animated.View>
         </View>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

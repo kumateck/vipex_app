@@ -22,7 +22,7 @@ export function StickerCopiesInput({ copies, onChange }: StickerCopiesInputProps
         step={1}
         value={copies}
         onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="h-9 w-20"
+        className="h-field w-20"
       />
     </div>
   );

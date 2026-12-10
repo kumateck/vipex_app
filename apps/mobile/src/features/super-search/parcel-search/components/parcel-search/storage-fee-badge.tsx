@@ -1,16 +1,15 @@
-import { StyleSheet, Text } from 'react-native';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { StyleSheet } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import { mobileTextStyles } from '@mobile/theme/layout';
 
 export function StorageFeeBadge({ storageChargePsw }: { storageChargePsw?: number | null }) {
-  const { theme } = useAppearance();
   const amountPsw = Number(storageChargePsw ?? 0);
   if (amountPsw <= 0) return null;
 
   return (
-    <Text style={[styles.badge, { color: theme.colors.warning }]}>
+    <AppText variant="caption1" tone="warning" style={styles.badge}>
       Storage fee · GHS {(amountPsw / 100).toFixed(2)}
-    </Text>
+    </AppText>
   );
 }
 

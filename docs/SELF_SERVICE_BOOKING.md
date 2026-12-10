@@ -83,16 +83,19 @@ After the sender step the customer chooses **One receiver** or **Multiple receiv
 - The multiple review lists the sender once and every receiver with destination, contents and
   value, then requires terms acceptance. Submit sends all receivers in one request.
 - The saved page for a multiple booking shows “N parcels booked”, each parcel's booking code with
-  its receiver and destination, the group code, and the submission count (“x of 5 bookings”).
+  its receiver and destination, and the submission count (“x of 5 bookings”). There is no group
+  code: each parcel is its own booking at the counter.
 
 `POST /v1/self-service/drafts/group` saves all receivers in one database transaction: one draft
 per receiver, one token consumption, one sender-quota count and one idempotency receipt. If any
 receiver is invalid (contact, contents, value or destination), nothing is saved and the token
 stays usable. Each draft stores `group_id` (uuid), `group_position` (1-based) and `group_size`.
-Staff claim, edit, price, complete, print and cancel each draft individually exactly as single
-drafts. Web and mobile staff lists show “Group XXXXXXXX · n of N” under the booking code, where
-XXXXXXXX is the first eight characters of the group id; searching the group code finds every
-draft in the group.
+The multiple-receiver form only speeds up entry for the customer. On the staff side every entry
+is an individual booking: web and mobile staff lists show each one on its own row with its own
+booking code (no group label, no group search), and staff claim, edit, price, complete, print and
+cancel each exactly as a single booking. The group columns are kept on the record only.
+Entries saved from the multiple-receiver form wait 4 hours instead of 1 (see Draft States),
+because staff complete them one after another.
 
 Migration `0106_self_service_draft_groups` adds the three nullable columns and a partial index on
 `group_id`. Existing drafts keep null values and display as single drafts. Deploy order:
@@ -291,6 +294,14 @@ already-loaded branch list on the device by the submission booking code, sender 
 dashes, so `024 811` finds `0248111128`. A search with no match shows "No self-service bookings
 match your search"; an empty branch queue keeps the original empty message.
 
+On web, the **Self-Service Bookings** queue keeps its always-dark kiosk shell and centred column
+but uses the shared client table (10 rows per page) with grouped, labelled cells: Booking (with
+the group code), **Customer** (Sender, Telephone, Receiver, Telephone), **Parcel** (Content,
+Value), Status, Submitted and Action. The search box filters the loaded list in the browser by
+booking or group code, names, phones and parcel content; "No bookings match this search" shows
+when nothing matches. View / Edit, Complete and claim rules are unchanged. Test: search by a backup
+phone and by a group code, sort by Submitted, then complete a draft.
+
 After opening (and therefore claiming) a draft, a mobile completing agent can tap **Edit booking
 details** to correct everything the customer entered: sender and receiver name, phone and backup
 phone, destination branch, pickup location, parcel contents and declared value. Destination
@@ -336,13 +347,35 @@ Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.s
 
 ## Draft States
 
-| State     | Meaning                                                      |
-| --------- | ------------------------------------------------------------ |
-| Available | Submitted and ready for an agent to claim.                   |
-| Claimed   | Reserved to an authenticated agent.                          |
-| Completed | Converted into the authoritative booking and parcel records. |
-| Cancelled | Intentionally closed without conversion.                     |
-| Expired   | No longer valid because the allowed time elapsed.            |
+| State     | Meaning                                                                  |
+| --------- | ------------------------------------------------------------------------ |
+| Available | Submitted and ready for an agent to claim.                               |
+| Claimed   | Reserved to an authenticated agent.                                      |
+| Completed | Converted into the authoritative booking and parcel records.             |
+| Cancelled | Intentionally closed without conversion.                                 |
+| Expired   | Not completed in time. Kept 7 days on the **Expired** tab, then deleted. |
+
+**Expiry (current behaviour, 2026-12-10):**
+
+- A draft from the one-receiver form waits **1 hour** for staff; each entry from the
+  multiple-receiver form waits **4 hours**.
+- Claiming (Complete on web, opening on mobile) extends that draft's expiry to **at least 2 hours
+  from the claim**. It never shortens a later expiry. Releasing keeps the extended expiry.
+- When a waiting or claimed draft passes its expiry, the background sweep (every 60 s) marks it
+  **Expired** and clears the claim. It is no longer deleted at that point. Expired drafts are
+  deleted 7 days after their expiry.
+- The web queue has **Waiting** and **Expired (last 7 days)** tabs. The Expired tab lists this
+  branch's expired drafts (newest first, up to 200) with submitted and expired times, searchable by
+  booking code, names, phones and contents. **Reopen** (requires `CanCompleteSelfServiceBookings`)
+  puts the draft straight into the officer's claim with a fresh 2-hour hold and opens the normal
+  completion page. **View** opens the details read-only. The mobile staff app lists waiting drafts
+  only; reopen expired ones on web.
+- API: `GET /v1/self-service/drafts/expired` (`CanReadSelfServiceBookings`) and
+  `POST /v1/self-service/drafts/:id/reopen` (`CanCompleteSelfServiceBookings`). Reopen returns
+  409 when the draft is not expired at the officer's branch (already reopened, completed,
+  cancelled, deleted or another branch). No migration: the `EXPIRED` status already exists.
+- Before this change, expired drafts were deleted immediately, so a multiple booking whose later
+  entries were not reached within the hour could not be found or recovered.
 
 The claim holder can tap **Unclaim draft** on mobile. The draft returns to Available and retains its
 saved details and original expiry. Unsaved charge-entry fields belong to the current form.
@@ -520,8 +553,15 @@ parcels merely because they have the same sender or contents.
 ### Multiple-receiver scenarios
 
 - Choose **Multiple receivers**, add three receivers with two destinations, submit once. Verify
-  three drafts, positions 1–3, the same group code in staff lists, a quota count of 1 and the
-  saved page listing three booking codes.
+  three drafts listed as three separate bookings (no group label) on web and mobile, a 4-hour
+  expiry on each, a quota count of 1 and the saved page listing three booking codes with no group
+  code.
+- Complete the first entry, wait past one hour: the other two are still on the Waiting tab.
+- Claim an entry with 10 minutes left: its expiry moves to 2 hours from the claim.
+- Let an entry expire: it moves to the Expired tab with its expiry time; **Reopen** opens the
+  completion page with the officer's claim; complete it as normal. A second Reopen of the same
+  draft returns 409. An officer at another branch does not see it.
+- An expired draft older than 7 days no longer appears and is deleted by the sweep.
 - Submit with 1 or 6 receivers through the API: HTTP 400, nothing saved.
 - Make one receiver's destination invalid: HTTP 400, no drafts saved, the same token still
   submits after correction.
@@ -534,7 +574,9 @@ parcels merely because they have the same sender or contents.
   sixth submission by the same sender within 15 minutes receives 429.
 - Do 16 phone lookups in one session: the 16th shows the manual-name message.
 - Automated coverage: `self-service-group-drafts.spec.ts`, `self-service-flow.test.ts`,
-  `self-service-receiver-entry.test.ts`, `group-label.test.ts`.
+  `self-service-receiver-entry.test.ts`, `draft-expiry.test.ts`, and
+  `tests/server/self-service-expiry-performance.spec.ts` (expire, list, reopen, claim extension
+  and 7-day purge; run with `SELF_SERVICE_PERFORMANCE_TEST=1` against `vipex_performance_local`).
 
 ## Exempt Customer Completion
 

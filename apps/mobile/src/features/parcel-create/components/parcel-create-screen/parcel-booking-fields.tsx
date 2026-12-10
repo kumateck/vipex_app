@@ -1,11 +1,11 @@
 import { ParcelExemptionFields } from './parcel-exemption-fields';
+import { AppText, Card, SelectField, TextField } from '@mobile/components/ui/v2';
 import { Switch, Text, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { BranchType } from '@mobile/constants/branch';
 import { PaymentResponsibility } from '@mobile/constants/payment';
 import type { BranchOption, LocationOption } from '@mobile/types/booking';
 import { mobileTextStyles } from '@mobile/theme/layout';
-import { AppCard, AppInput, AppLabel, AppSelectField } from '@mobile/components/ui/mobile';
 import type { MobilePaymentResponsibility } from '../../mobile-parcel-payment-plan';
 import { StickerPrintChoice } from './sticker-print-choice';
 import { ParcelChargeAgentField } from './parcel-charge-agent-field';
@@ -100,47 +100,47 @@ export function ParcelBookingFields({
 
   return (
     <>
-      <AppCard>
+      <Card>
         <Text style={[mobileTextStyles.headline, { color: theme.colors.text }]}>
           Destination & Location
         </Text>
-        <AppSelectField
+        <SelectField
           label="Destination Branch"
           value={destinationBranchId}
-          onValueChange={onDestinationChange}
+          onChange={onDestinationChange}
           options={destinationOptions}
           placeholder="Select destination"
           searchPlaceholder="Search branch..."
           loading={isLoadingBranches}
         />
-        <AppSelectField
+        <SelectField
           label="Pickup Location"
           value={pickupLocationId}
-          onValueChange={onPickupLocationChange}
+          onChange={onPickupLocationChange}
           options={locationSelectOptions}
           placeholder={destinationBranchId ? 'Select pickup location' : 'Select a branch first'}
           searchPlaceholder="Search location..."
           disabled={!destinationBranchId}
           loading={isLoadingLocations}
         />
-      </AppCard>
+      </Card>
 
-      <AppCard>
+      <Card>
         <Text style={[mobileTextStyles.headline, { color: theme.colors.text }]}>Parcel</Text>
-        <AppLabel>Parcel Details</AppLabel>
-        <AppInput
+        <TextField
+          label="Parcel Details"
           value={parcelDetails}
           onChangeText={onParcelDetailsChange}
           placeholder="e.g. Documents, 1 box"
         />
-        <AppLabel>Parcel Content</AppLabel>
-        <AppInput
+        <TextField
+          label="Parcel Content"
           value={parcelContent}
           onChangeText={onParcelContentChange}
           placeholder="e.g. Clothes and shoes"
         />
-        <AppLabel>Parcel Value (GHS, optional)</AppLabel>
-        <AppInput
+        <TextField
+          label="Parcel Value (GHS, optional)"
           value={parcelValue}
           onChangeText={onParcelValueChange}
           placeholder="0.00"
@@ -149,8 +149,8 @@ export function ParcelBookingFields({
         <ParcelExemptionFields exemption={exemption} />
         {exemption.exemptionType == null ? (
           <>
-            <AppLabel>Charge (GHS)</AppLabel>
-            <AppInput
+            <TextField
+              label="Charge (GHS)"
               value={charge}
               onChangeText={onChargeChange}
               placeholder="0.00"
@@ -161,7 +161,9 @@ export function ParcelBookingFields({
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <AppLabel>CS — Call Sender before deliver to Receiver</AppLabel>
+            <AppText variant="footnote" weight="600" tone="muted">
+              CS — Call Sender before deliver to Receiver
+            </AppText>
             <Text style={[mobileTextStyles.footnote, { color: theme.colors.textSubtle }]}>
               The receiver name and number remain on the parcel sticker.
             </Text>
@@ -171,7 +173,9 @@ export function ParcelBookingFields({
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <AppLabel>Home delivery</AppLabel>
+          <AppText variant="footnote" weight="600" tone="muted">
+            Home delivery
+          </AppText>
           <Switch
             accessibilityLabel="Home delivery"
             value={homeDeliveryRequested}
@@ -179,10 +183,10 @@ export function ParcelBookingFields({
           />
         </View>
         {exemption.exemptionType == null ? (
-          <AppSelectField
+          <SelectField
             label="Payment Responsibility"
             value={String(paymentResponsibility)}
-            onValueChange={(value) =>
+            onChange={(value) =>
               onPaymentResponsibilityChange(Number(value) as MobilePaymentResponsibility)
             }
             options={PAYMENT_RESPONSIBILITY_OPTIONS}
@@ -192,8 +196,8 @@ export function ParcelBookingFields({
         {exemption.exemptionType == null &&
         paymentResponsibility === PaymentResponsibility.SPLIT ? (
           <>
-            <AppLabel>Sender portion (GHS)</AppLabel>
-            <AppInput
+            <TextField
+              label="Sender portion (GHS)"
               value={senderPartialPayment}
               onChangeText={onSenderPartialPaymentChange}
               keyboardType="decimal-pad"
@@ -214,7 +218,7 @@ export function ParcelBookingFields({
             Sender payment and receipt printing are completed at Sender Cashier Payments.
           </Text>
         )}
-      </AppCard>
+      </Card>
     </>
   );
 }

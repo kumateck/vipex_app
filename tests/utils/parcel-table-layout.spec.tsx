@@ -102,8 +102,10 @@ describe('compact parcel tables and location wrapping', () => {
       expect(html.indexOf('Receiver Name')).toBeLessThan(html.indexOf('Sender Name'));
       expect(html).toContain('0240000001 / 0240000002');
       expect(html).toContain('0500000001 / 0500000002');
-      expect(html.indexOf('Accra')).toBeLessThan(html.indexOf('Circle'));
-      expect(html.indexOf('Circle')).toBeLessThan(html.indexOf('Kumasi'));
+      // Route line first ("Accra → Kumasi"), then the locations line (source location first).
+      expect(html.indexOf('Accra')).toBeLessThan(html.indexOf('Kumasi'));
+      expect(html.indexOf('Kumasi')).toBeLessThan(html.indexOf('Circle'));
+      expect(html.indexOf('Circle')).toBeLessThan(html.indexOf(parcel.pickupLocationName!));
       expect(html).toContain(parcel.pickupLocationName!);
       expect(html).toContain(parcel.parcelContent!);
       expect(html).toContain('overflow-wrap:anywhere');
@@ -112,7 +114,8 @@ describe('compact parcel tables and location wrapping', () => {
   test('shelf picker stacks parcel details/content and status/picker', () => {
     const html = renderToStaticMarkup(<ShelfTable />);
     expect(html).toContain('>Parcel<');
-    expect(html).toContain('Status / Shelf Picker');
+    expect(html).toContain('>Status<');
+    expect(html).toContain('Shelf picker:');
     expect(html).not.toContain('>Details<');
     expect(html).not.toContain('>Content<');
     expect(html.indexOf('1 POLY')).toBeLessThan(html.indexOf(parcel.parcelContent!));

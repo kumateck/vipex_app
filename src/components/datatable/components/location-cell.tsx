@@ -1,10 +1,10 @@
-import { flexRender, type Cell } from '@tanstack/react-table';
+import { flexRender, type VxCell, type VxRow } from '@/shared/datatable';
 import { TableCell } from '@/components/ui/table';
 import { isLocationColumn } from '@/lib/location-display';
 
 export { isLocationColumn } from '@/lib/location-display';
 
-export function DataTableContentCell<TData>({ cell }: { cell: Cell<TData, unknown> }) {
+export function DataTableContentCell<TData extends VxRow>({ cell }: { cell: VxCell<TData> }) {
   const wraps = isLocationColumn(cell.column.id, cell.column.columnDef.header);
   const content = flexRender(cell.column.columnDef.cell, cell.getContext());
   return (

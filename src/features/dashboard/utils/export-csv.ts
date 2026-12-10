@@ -1,30 +1,15 @@
-function escapeCsv(value: string | number) {
-  const stringValue = String(value);
-  if (
-    stringValue.includes(',') ||
-    stringValue.includes('"') ||
-    stringValue.includes('\n') ||
-    stringValue.includes('\r')
-  ) {
-    return `"${stringValue.replaceAll('"', '""')}"`;
-  }
-  return stringValue;
-}
+import { downloadCsvDocument, type CsvDocument, type CsvValue } from '@/shared/export';
 
+/**
+ * Saves one table as CSV through the shared exporter (byte order mark, CRLF, formula guard).
+ * Pass `document` for a title and metadata block above the table, and `plainNumbers` to write
+ * amounts such as "GHS 1,234.50" as numbers.
+ */
 export function downloadCsv(
   filename: string,
   headers: string[],
-  rows: Array<Array<string | number>>,
+  rows: CsvValue[][],
+  document: Omit<CsvDocument, 'sections'> = {},
 ) {
-  if (typeof window === 'undefined') return;
-  const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = window.URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  window.URL.revokeObjectURL(url);
+  downloadCsvDocument(filename, { ...document, sections: [{ headers, rows }] });
 }

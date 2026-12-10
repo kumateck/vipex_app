@@ -14,3 +14,35 @@ body {
     @apply h-full w-full;
   }
 }
+
+/* Full-height list pages (docs/PAGE_LAYOUTS.md#full-height-lists). A page marked
+   data-page-fill whose shared data table (data-table-fill) is a direct child, or sits directly in
+   the open panel of one set of tabs (for example All / Paid / To Be Paid), is as tall as the content
+   scroller: the header and anything above the table keep their height, the table takes the rest
+   and scrolls its rows under a fixed header row and paging footer. Below 768 px, or when the table
+   is nested deeper, the page keeps its natural height and the content scroller scrolls it. */
+@media (min-width: 48rem) {
+  [data-page-fill]:has(> [data-table-fill]),
+  [data-page-fill]:has(> [data-slot='tabs'] > [data-slot='tabs-content'] > [data-table-fill]) {
+    display: flex;
+    flex-direction: column;
+    height: 100cqh;
+    min-height: 22rem;
+  }
+
+  [data-page-fill]:has(> [data-table-fill]) > *,
+  [data-page-fill]:has(> [data-slot='tabs'] > [data-slot='tabs-content'] > [data-table-fill]) > *,
+  [data-page-fill] > [data-slot='tabs']:has(> [data-slot='tabs-content'] > [data-table-fill]) > * {
+    flex: none;
+  }
+
+  [data-page-fill] > [data-table-fill],
+  [data-page-fill] > [data-slot='tabs']:has(> [data-slot='tabs-content'] > [data-table-fill]),
+  [data-page-fill] > [data-slot='tabs'] > [data-slot='tabs-content']:has(> [data-table-fill]),
+  [data-page-fill] > [data-slot='tabs'] > [data-slot='tabs-content'] > [data-table-fill] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}

@@ -1,6 +1,4 @@
-import { Text } from 'react-native';
-import { AppSelectField } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, SelectField } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel, type ReceivingOfficeOption } from '@/shared/shipments/receiving-office';
 
 const AUTOMATIC = 'automatic';
@@ -22,12 +20,11 @@ export function ReceivingOfficeField({
   allowAutomatic?: boolean;
   disabled?: boolean;
 }) {
-  const { theme } = useAppearance();
   if (isError)
     return (
-      <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+      <AppText accessibilityRole="alert" variant="subhead" tone="danger">
         Could not load receiving offices.
-      </Text>
+      </AppText>
     );
   if (!isLoading && !options.length) return null;
 
@@ -37,11 +34,11 @@ export function ReceivingOfficeField({
   }));
   if (allowAutomatic) items.unshift({ value: AUTOMATIC, label: 'Use the location’s only office' });
   return (
-    <AppSelectField
+    <SelectField
       label="Receiving office"
       value={officeId || (allowAutomatic ? AUTOMATIC : '')}
       options={items}
-      onValueChange={(value) => setOfficeId(value === AUTOMATIC ? '' : value)}
+      onChange={(value) => setOfficeId(value === AUTOMATIC ? '' : value)}
       placeholder="Select receiving office"
       loading={isLoading}
       disabled={isLoading || disabled}

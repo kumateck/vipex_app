@@ -5,7 +5,6 @@ import { ParcelStickerReprint } from './parcel-sticker-reprint';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { ParcelFullDetails } from '@/features/operations/parcel/api/parcel.api';
+import { PageError } from '@/shared/layout';
 import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import { useParcelDetailsView } from '../../hooks/use-parcel-details-view';
 import { ParcelDetailsTabs } from '../parcel-details-tabs/parcel-details-tabs';
@@ -60,12 +60,11 @@ export function ParcelDetailsDialog({
         </DialogHeader>
 
         {view.isError ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
-            Parcel details could not be loaded.
-            <Button variant="outline" size="sm" onClick={() => void view.retry()}>
-              Try again
-            </Button>
-          </div>
+          <PageError
+            title="Parcel details could not be loaded"
+            error={view.error}
+            onRetry={() => void view.retry()}
+          />
         ) : null}
         {view.isLoading ? (
           <div className="py-10 text-center text-muted-foreground">Loading details...</div>

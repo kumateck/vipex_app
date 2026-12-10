@@ -1,26 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import { FormProvider, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { FormFields, useEntityForm, type FormFieldConfig } from '@/shared/forms';
+import { PROVIDER_CHANNEL_OPTIONS } from '../utils/notification-status';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
+  parseJsonText,
+  providerFormSchema,
+  toPrettyJson,
+  type NotificationProviderFormValues,
+  type ProviderFormFields,
+} from '../types/notification-forms';
 
-export type NotificationProviderFormValues = {
-  channel: string;
-  providerKey: string;
-  name: string;
-  configJson: unknown;
-  isActive: boolean;
-  isDefault: boolean;
-};
+export type { NotificationProviderFormValues } from '../types/notification-forms';
 
 type NotificationProviderFormProps = {
   mode: 'create' | 'edit';
@@ -49,15 +41,16 @@ const CONFIG_HINTS: Record<string, string> = {
   momo: 'MTN MoMo expects: { "subscriptionKey": "...", "apiUser": "...", "apiKey": "...", "targetEnvironment": "sandbox" (optional), "baseUrl": "https://..." (optional) }',
 };
 
-function toPrettyJson(value: unknown) {
-  if (value === null || value === undefined) return '{}';
-  if (typeof value === 'string') return value;
-
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return '{}';
-  }
+function toFields(initial?: Partial<NotificationProviderFormValues>): ProviderFormFields {
+  const next = { ...DEFAULT_VALUES, ...initial };
+  return {
+    channel: next.channel,
+    providerKey: next.providerKey,
+    name: next.name,
+    configText: toPrettyJson(next.configJson, '{}'),
+    isActive: next.isActive,
+    isDefault: next.isDefault,
+  };
 }
 
 export function NotificationProviderForm({
@@ -67,131 +60,94 @@ export function NotificationProviderForm({
   onSubmit,
   onCancel,
 }: NotificationProviderFormProps) {
-  const [channel, setChannel] = useState(DEFAULT_VALUES.channel);
-  const [providerKey, setProviderKey] = useState(DEFAULT_VALUES.providerKey);
-  const [name, setName] = useState(DEFAULT_VALUES.name);
-  const [configText, setConfigText] = useState(toPrettyJson(DEFAULT_VALUES.configJson));
-  const [isActive, setIsActive] = useState(DEFAULT_VALUES.isActive);
-  const [isDefault, setIsDefault] = useState(DEFAULT_VALUES.isDefault);
+  const values = useMemo(() => toFields(initialValues), [initialValues]);
+  const form = useEntityForm({ schema: providerFormSchema, defaultValues: values, values });
+  const providerKey = useWatch({ control: form.control, name: 'providerKey' });
+  const hint = CONFIG_HINTS[providerKey.trim().toLowerCase()];
 
-  useEffect(() => {
-    const next = {
-      ...DEFAULT_VALUES,
-      ...initialValues,
-    };
+  const fields = useMemo<FormFieldConfig<ProviderFormFields>[]>(
+    () => [
+      {
+        name: 'channel',
+        label: 'Channel',
+        type: 'select',
+        options: PROVIDER_CHANNEL_OPTIONS,
+        readOnlyIn: ['edit'],
+      },
+      {
+        name: 'providerKey',
+        label: 'Provider Key',
+        type: 'text',
+        required: true,
+        placeholder: 'log_only, custom_webhook, mtn, mnotify',
+        readOnlyIn: ['edit'],
+      },
+      {
+        name: 'name',
+        label: 'Provider Name',
+        type: 'text',
+        required: true,
+        span: 'full',
+        placeholder: 'Friendly provider name',
+      },
+      {
+        name: 'configText',
+        label: 'Provider Config (JSON)',
+        type: 'textarea',
+        rows: 8,
+        span: 'full',
+        placeholder: '{"url":"https://api.example.com/send","headers":{"x-api-key":"..."}}',
+        ...(hint ? { description: hint } : {}),
+      },
+      { name: 'isActive', label: 'Active', type: 'checkbox' },
+      { name: 'isDefault', label: 'Set as default', type: 'checkbox' },
+    ],
+    [hint],
+  );
 
-    setChannel(next.channel);
-    setProviderKey(next.providerKey);
-    setName(next.name);
-    setConfigText(toPrettyJson(next.configJson));
-    setIsActive(next.isActive);
-    setIsDefault(next.isDefault);
-  }, [initialValues]);
+  /** Rejects (after a toast) so the leave guard still treats the form as unsaved. */
+  const fail = (message: string): never => {
+    toast.error(message);
+    throw new Error(message);
+  };
 
-  const handleSubmit = async () => {
-    if (!name.trim()) {
-      toast.error('Provider name is required');
-      return;
-    }
-
-    if (!providerKey.trim()) {
-      toast.error('Provider key is required');
-      return;
-    }
-
-    let parsedConfig: unknown = null;
-    if (configText.trim()) {
-      try {
-        parsedConfig = JSON.parse(configText);
-      } catch {
-        toast.error('Provider config must be valid JSON');
-        return;
-      }
-    }
+  const submit = async (fields: ProviderFormFields) => {
+    if (!fields.name.trim()) fail('Provider name is required');
+    if (!fields.providerKey.trim()) fail('Provider key is required');
+    const parsedConfig = parseJsonText(fields.configText);
+    if (parsedConfig === undefined) fail('Provider config must be valid JSON');
 
     await onSubmit({
-      channel,
-      providerKey: providerKey.trim(),
-      name: name.trim(),
+      channel: fields.channel,
+      providerKey: fields.providerKey.trim(),
+      name: fields.name.trim(),
       configJson: parsedConfig,
-      isActive,
-      isDefault,
+      isActive: fields.isActive,
+      isDefault: fields.isDefault,
     });
   };
 
   return (
-    <div className="space-y-4">
-      <FieldGroup className="grid gap-4 md:grid-cols-2">
-        <Field>
-          <FieldLabel>Channel</FieldLabel>
-          <Select value={channel} onValueChange={setChannel} disabled={mode === 'edit'}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select channel" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="sms">SMS</SelectItem>
-              <SelectItem value="email">Email</SelectItem>
-              <SelectItem value="momo">MoMo (Payments)</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-
-        <Field>
-          <FieldLabel>Provider Key</FieldLabel>
-          <Input
-            value={providerKey}
-            onChange={(event) => setProviderKey(event.target.value)}
-            placeholder="log_only, custom_webhook, mtn, mnotify"
-            disabled={mode === 'edit'}
-          />
-        </Field>
-
-        <Field className="md:col-span-2">
-          <FieldLabel>Provider Name</FieldLabel>
-          <Input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Friendly provider name"
-          />
-        </Field>
-
-        <Field className="md:col-span-2">
-          <FieldLabel>Provider Config (JSON)</FieldLabel>
-          <Textarea
-            rows={8}
-            value={configText}
-            onChange={(event) => setConfigText(event.target.value)}
-            placeholder='{"url":"https://api.example.com/send","headers":{"x-api-key":"..."}}'
-          />
-          {CONFIG_HINTS[providerKey.trim().toLowerCase()] ? (
-            <FieldDescription>{CONFIG_HINTS[providerKey.trim().toLowerCase()]}</FieldDescription>
-          ) : null}
-        </Field>
-
-        <Field className="flex items-center justify-between rounded-md border p-3">
-          <FieldLabel className="mb-0">Active</FieldLabel>
-          <Checkbox
-            checked={isActive}
-            onCheckedChange={(checked) => setIsActive(checked === true)}
-          />
-        </Field>
-        <Field className="flex items-center justify-between rounded-md border p-3">
-          <FieldLabel className="mb-0">Set as default</FieldLabel>
-          <Checkbox
-            checked={isDefault}
-            onCheckedChange={(checked) => setIsDefault(checked === true)}
-          />
-        </Field>
-      </FieldGroup>
-
-      <div className="flex gap-2">
-        <Button onClick={handleSubmit} disabled={isSubmitting}>
-          {mode === 'create' ? 'Create provider' : 'Save changes'}
-        </Button>
-        <Button variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </div>
+    <FormProvider {...form}>
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={(event) =>
+          void form
+            .handleSubmit(submit)(event)
+            .catch(() => undefined)
+        }
+      >
+        <FormFields fields={fields} mode={mode} disabled={isSubmitting} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {mode === 'create' ? 'Create provider' : 'Save changes'}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
   );
 }

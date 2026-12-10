@@ -1,157 +1,108 @@
-import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ClientDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
 import { useGetFleetExecutiveScorecardQuery } from '../../api/fleet-transport.api';
+import { FleetTableHeading } from '../fleet-shared';
+import {
+  DRIVER_RISK_COLUMNS,
+  KPI_COLUMNS,
+  ROUTE_RISK_COLUMNS,
+  type DriverRiskRow,
+  type KpiRow,
+  type RouteRiskRow,
+} from './executive-scorecard-columns';
 
-function fmt(value: number | null | undefined, digits = 2) {
-  if (typeof value !== 'number') return '-';
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits });
-}
+const kpiId = (row: KpiRow) => row.key;
+const driverId = (row: DriverRiskRow) => row.driverEmployeeId;
+const routeId = (row: RouteRiskRow) => row.routePlanId ?? 'unassigned';
 
+/** Executive scorecard: KPIs against editable targets, top driver and route cost risks. */
 export function FleetExecutiveScorecardPage() {
-  const [onTimeTargetPct, setOnTimeTargetPct] = useState('92');
-  const [routeCoverageTargetPct, setRouteCoverageTargetPct] = useState('95');
-  const [checkOutCoverageTargetPct, setCheckOutCoverageTargetPct] = useState('95');
-  const [mttrTargetHours, setMttrTargetHours] = useState('48');
-
-  const query = useMemo(
-    () => ({
-      onTimeTargetPct: Number(onTimeTargetPct),
-      routeCoverageTargetPct: Number(routeCoverageTargetPct),
-      checkOutCoverageTargetPct: Number(checkOutCoverageTargetPct),
-      mttrTargetHours: Number(mttrTargetHours),
-    }),
-    [checkOutCoverageTargetPct, mttrTargetHours, onTimeTargetPct, routeCoverageTargetPct],
+  const [targets, setTargets] = useState({
+    onTimeTargetPct: '92',
+    routeCoverageTargetPct: '95',
+    checkOutCoverageTargetPct: '95',
+    mttrTargetHours: '48',
+  });
+  const query = useGetFleetExecutiveScorecardQuery({
+    onTimeTargetPct: Number(targets.onTimeTargetPct),
+    routeCoverageTargetPct: Number(targets.routeCoverageTargetPct),
+    checkOutCoverageTargetPct: Number(targets.checkOutCoverageTargetPct),
+    mttrTargetHours: Number(targets.mttrTargetHours),
+  });
+  const data = query.data;
+  const input = (key: keyof typeof targets, label: string, max: number, min = 0) => (
+    <Input
+      aria-label={label}
+      placeholder={label}
+      title={label}
+      className="w-44"
+      type="number"
+      min={min}
+      max={max}
+      value={targets[key]}
+      onChange={(event) => setTargets((current) => ({ ...current, [key]: event.target.value }))}
+    />
   );
 
-  const { data, isLoading, refetch } = useGetFleetExecutiveScorecardQuery(query);
-
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Fleet Executive Scorecard</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-5">
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={onTimeTargetPct}
-              onChange={(event) => setOnTimeTargetPct(event.target.value)}
-              placeholder="On-time target %"
-            />
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={routeCoverageTargetPct}
-              onChange={(event) => setRouteCoverageTargetPct(event.target.value)}
-              placeholder="Route coverage target %"
-            />
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={checkOutCoverageTargetPct}
-              onChange={(event) => setCheckOutCoverageTargetPct(event.target.value)}
-              placeholder="Check-out coverage target %"
-            />
-            <Input
-              type="number"
-              min={1}
-              max={720}
-              value={mttrTargetHours}
-              onChange={(event) => setMttrTargetHours(event.target.value)}
-              placeholder="MTTR target hours"
-            />
-            <Button variant="outline" onClick={() => refetch()}>
-              Refresh
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Scorecard Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {isLoading ? (
-              <p className="text-muted-foreground">Loading executive scorecard...</p>
-            ) : null}
-            <p>Overall status: {data?.summary.overallStatus ?? '-'}</p>
-            <p>
-              Targets met: {data?.summary.metTargets ?? 0}/{data?.summary.totalTargets ?? 0}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>KPIs vs Targets</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {(data?.kpis.length ?? 0) === 0 ? (
-              <p className="text-muted-foreground">No KPI records.</p>
-            ) : null}
-            {data?.kpis.map((row) => (
-              <div key={row.key} className="rounded border p-3">
-                <p className="font-medium">{row.label}</p>
-                <p className="text-muted-foreground">
-                  Actual: {fmt(row.actual)} | Target: {fmt(row.target)} | Direction:{' '}
-                  {row.direction === 'higher_is_better' ? 'Higher is better' : 'Lower is better'}
-                </p>
-                <p className={row.meetsTarget ? 'text-emerald-600' : 'text-amber-600'}>
-                  {row.meetsTarget ? 'On target' : 'Off target'}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Top Driver Risks</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {(data?.topDriverRisks.length ?? 0) === 0 ? (
-              <p className="text-muted-foreground">No driver risk rows.</p>
-            ) : null}
-            {data?.topDriverRisks.map((row) => (
-              <div key={row.driverEmployeeId} className="rounded border p-3">
-                <p className="font-medium">{row.driverEmployeeName ?? row.driverEmployeeId}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Anomalies: {row.anomalyCount} | Avg variance %:{' '}
-                  {fmt(row.averageVariancePct)} | On-time %: {fmt(row.onTimePct)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Top Route Cost Risks</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {(data?.topRouteCostRisks.length ?? 0) === 0 ? (
-              <p className="text-muted-foreground">No route cost risk rows.</p>
-            ) : null}
-            {data?.topRouteCostRisks.map((row) => (
-              <div key={row.routePlanId ?? 'unassigned'} className="rounded border p-3">
-                <p className="font-medium">{row.routePlanName ?? 'Unassigned Route'}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Cost/KM: {fmt(row.costPerKm)} | Cost/Trip:{' '}
-                  {fmt(row.costPerTrip)} | Cost/Parcel: {fmt(row.costPerParcel)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Fleet executive scorecard"
+      description="Fleet KPIs against targets, with the drivers and routes that carry most risk."
+      error={query.error}
+      onRetry={query.refetch}
+      aboveTable={
+        <div className="space-y-3">
+          <FilterBar>
+            {input('onTimeTargetPct', 'On-time target %', 100)}
+            {input('routeCoverageTargetPct', 'Route coverage target %', 100)}
+            {input('checkOutCoverageTargetPct', 'Check-out coverage target %', 100)}
+            {input('mttrTargetHours', 'MTTR target hours', 720, 1)}
+          </FilterBar>
+          <SummaryStrip
+            items={[
+              { label: 'Overall status', value: data?.summary.overallStatus ?? '-' },
+              {
+                label: 'Targets met',
+                value: `${data?.summary.metTargets ?? 0}/${data?.summary.totalTargets ?? 0}`,
+              },
+            ]}
+          />
+        </div>
+      }
+    >
+      <ClientDataTable
+        label="KPIs vs targets"
+        toolbar={<FleetTableHeading title="KPIs vs targets" />}
+        tableId="fleet-scorecard-kpis"
+        columns={KPI_COLUMNS}
+        getRowId={kpiId}
+        rows={data?.kpis}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        emptyTitle="No KPI records"
+      />
+      <ClientDataTable
+        label="Top driver risks"
+        toolbar={<FleetTableHeading title="Top driver risks" />}
+        tableId="fleet-scorecard-driver-risks"
+        columns={DRIVER_RISK_COLUMNS}
+        getRowId={driverId}
+        rows={data?.topDriverRisks}
+        loading={query.isLoading}
+        emptyTitle="No driver risk rows"
+      />
+      <ClientDataTable
+        label="Top route cost risks"
+        toolbar={<FleetTableHeading title="Top route cost risks" />}
+        tableId="fleet-scorecard-route-risks"
+        columns={ROUTE_RISK_COLUMNS}
+        getRowId={routeId}
+        rows={data?.topRouteCostRisks}
+        loading={query.isLoading}
+        emptyTitle="No route cost risk rows"
+      />
+    </ListPage>
   );
 }

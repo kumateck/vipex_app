@@ -1,67 +1,83 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useListPayrollGroupsQuery } from '../../api/payroll.api';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
+import { useListPayrollGroupsQuery, type PayrollGroup } from '../../api/payroll.api';
 import { AddPayrollGroupDialog } from './add-payroll-group-dialog';
 
+const getRowId = (row: PayrollGroup) => row.id;
+
+/** Frequency 0 is monthly; other codes show the number, as before. */
+const frequencyLabel = (code: number) => (code === 0 ? 'Monthly' : String(code));
+
+/** Payroll groups (ERP list template): server search on name and paging over active groups. */
 export function PayrollGroupsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { data, isLoading } = useListPayrollGroupsQuery();
+  const table = useServerTable();
+  const result = useListPayrollGroupsQuery(table.request);
 
-  const rows = data?.data ?? [];
+  const columns = useMemo<VxColumnDef<PayrollGroup>[]>(
+    () => [
+      {
+        // Group: sorts by name, as the old Name column did.
+        accessorKey: 'name',
+        header: 'Group',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.name, strong: true },
+              { label: 'Frequency', value: frequencyLabel(row.original.payFrequency) },
+              { label: 'Currency', value: row.original.currencyCode },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.isActive ? 'success' : 'neutral'}>
+            {row.original.isActive ? 'Active' : 'Inactive'}
+          </StatusBadge>
+        ),
+      },
+    ],
+    [],
+  );
 
+  const searching = table.search.trim() !== '';
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Payroll Groups</CardTitle>
-            <Button onClick={() => setIsDialogOpen(true)}>Add payroll group</Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Frequency</TableHead>
-                  <TableHead>Currency</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={4}>Loading payroll groups...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.payFrequency === 0 ? 'Monthly' : row.payFrequency}</TableCell>
-                      <TableCell>{row.currencyCode}</TableCell>
-                      <TableCell>{row.isActive ? 'Active' : 'Inactive'}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={4}>No payroll groups found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+    <ListPage
+      title="Payroll groups"
+      description="Groups of employees paid together, with their pay frequency and currency."
+      actions={<Button onClick={() => setIsDialogOpen(true)}>Add payroll group</Button>}
+    >
+      <ServerDataTable
+        label="Payroll groups"
+        tableId="payroll-groups"
+        columns={columns}
+        getRowId={getRowId}
+        emptyTitle={searching ? 'No payroll groups match this search' : 'No payroll groups yet'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              placeholder: 'Search payroll groups',
+            }}
+            active={searching}
+            onReset={() => table.setSearch('')}
+          />
+        }
+        {...serverListProps(table, result, 'Payroll groups could not be loaded.')}
+      />
       <AddPayrollGroupDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
-    </ScrollableWrapper>
+    </ListPage>
   );
 }

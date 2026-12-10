@@ -1,11 +1,7 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { DataTable } from '@/components/datatable';
+import { ServerDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
 import { ParcelPaymentTabs } from '../parcel-payment-tabs';
-import { ParcelStatus } from '@/db/schemas/enums';
 import { useShelfPickerUpdateWorkflow } from './use-shelf-picker-update-workflow';
 import { toast } from 'sonner';
 import { useShelfPickerUpdateColumns } from './use-shelf-picker-update-columns';
@@ -34,91 +30,72 @@ export function ParcelShelfPickerUpdatePage() {
   });
 
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>Shelf Picker Update</CardTitle>
-                <CardDescription>
-                  Update shelf picker staff assignments for parcels awaiting pickup, including both
-                  paid and to-be-paid parcels.
-                </CardDescription>
-              </div>
-              <PaymentStatusLegend />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                table.handleSearchSubmit();
+    <ListPage
+      title="Shelf Picker Update"
+      description="Assign shelf pickers to parcels eligible for office pickup."
+      actions={<PaymentStatusLegend />}
+    >
+      <ParcelPaymentTabs senderPaid={table.senderPaid} onChange={table.changePaymentTab}>
+        <ServerDataTable
+          label="Parcels eligible for office pickup"
+          tableId="parcel-shelf-picker-update"
+          columns={columns}
+          getRowId={getParcelRowId}
+          rows={table.rows}
+          page={table.page}
+          pageSize={table.pageSize}
+          totalRows={table.totalRows}
+          onPageChange={table.onPageChange}
+          onPageSizeChange={table.onPageSizeChange}
+          loading={table.isLoading}
+          refreshing={table.isRefreshing}
+          emptyTitle="No parcels eligible for office pickup"
+          toolbar={
+            <FilterBar
+              search={{
+                value: table.searchInput,
+                onChange: table.setSearchInput,
+                placeholder: 'Search by tracking, booking, telephone, or receiver name',
+                onSubmit: table.handleSearchSubmit,
               }}
-            >
-              <Input
-                value={table.searchInput}
-                onChange={(event) => table.setSearchInput(event.target.value)}
-                placeholder="Search by tracking, booking, telephone, or receiver name"
-              />
-              <Button type="submit">Search</Button>
-            </form>
-
-            <ParcelPaymentTabs senderPaid={table.senderPaid} onChange={table.changePaymentTab}>
-              <DataTable
-                mode="server"
-                data={table.rows}
-                columns={columns}
-                getRowId={getParcelRowId}
-                meta={table.meta}
-                loading={table.isLoading}
-                showSearch={false}
-                serverFilters={{
-                  companyId: context.companyId,
-                  destinationId: context.branchId,
-                  status: ParcelStatus.AWAITING_PICKUP,
-                }}
-                onRequestChange={table.onRequestChange}
-              />
-            </ParcelPaymentTabs>
-          </CardContent>
-        </Card>
-
-        <UpdateShelfPickerDialog
-          open={Boolean(dialog.selectedParcel)}
-          parcel={dialog.selectedParcel}
-          staffOptions={dialog.staffOptions}
-          selectedStaffId={dialog.selectedStaffId}
-          onStaffIdChange={dialog.setSelectedStaffId}
-          isSaving={dialog.isSaving}
-          onClose={() => dialog.setSelectedParcel(null)}
-          onUpdate={async () => {
-            try {
-              await dialog.handleUpdateShelfPicker();
-            } catch (error) {
-              toast.error(
-                getApplicationErrorMessage(error, '') || 'Failed to update shelf picker assignment',
-              );
-            }
-          }}
+            />
+          }
         />
+      </ParcelPaymentTabs>
 
-        <ParcelSecondReceiverDialog state={secondReceiver} />
+      <UpdateShelfPickerDialog
+        open={Boolean(dialog.selectedParcel)}
+        parcel={dialog.selectedParcel}
+        staffOptions={dialog.staffOptions}
+        selectedStaffId={dialog.selectedStaffId}
+        onStaffIdChange={dialog.setSelectedStaffId}
+        isSaving={dialog.isSaving}
+        onClose={() => dialog.setSelectedParcel(null)}
+        onUpdate={async () => {
+          try {
+            await dialog.handleUpdateShelfPicker();
+          } catch (error) {
+            toast.error(
+              getApplicationErrorMessage(error, '') || 'Failed to update shelf picker assignment',
+            );
+          }
+        }}
+      />
 
-        <EditIncomingTransitParcelDialog
-          open={Boolean(edit.editingParcel)}
-          onClose={() => edit.setEditingParcel(null)}
-          editParcelDetails={edit.editParcelDetails}
-          onEditParcelDetailsChange={edit.setEditParcelDetails}
-          editReceiverName={edit.editReceiverName}
-          onEditReceiverNameChange={edit.setEditReceiverName}
-          editReceiverPhone={edit.editReceiverPhone}
-          onEditReceiverPhoneChange={edit.setEditReceiverPhone}
-          isSaving={edit.isSaving}
-          onSave={edit.handleSaveEdit}
-        />
-      </ScrollableWrapper>
-    </div>
+      <ParcelSecondReceiverDialog state={secondReceiver} />
+
+      <EditIncomingTransitParcelDialog
+        open={Boolean(edit.editingParcel)}
+        onClose={() => edit.setEditingParcel(null)}
+        editParcelDetails={edit.editParcelDetails}
+        onEditParcelDetailsChange={edit.setEditParcelDetails}
+        editReceiverName={edit.editReceiverName}
+        onEditReceiverNameChange={edit.setEditReceiverName}
+        editReceiverPhone={edit.editReceiverPhone}
+        onEditReceiverPhoneChange={edit.setEditReceiverPhone}
+        isSaving={edit.isSaving}
+        onSave={edit.handleSaveEdit}
+      />
+    </ListPage>
   );
 }

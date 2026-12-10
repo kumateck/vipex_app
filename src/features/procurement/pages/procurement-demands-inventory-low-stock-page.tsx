@@ -1,13 +1,14 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import { Input } from '@/components/ui/input';
 import { useCreateProcurementDemandsFromInventoryLowStockMutation } from '../api/procurement.api';
 
 export function ProcurementDemandsInventoryLowStockPage() {
+  const navigate = useNavigate();
   const [rootLocationId, setRootLocationId] = useState('');
   const [targetMainStoreLocationId, setTargetMainStoreLocationId] = useState('');
   const [lowStockLimit, setLowStockLimit] = useState('200');
@@ -31,37 +32,43 @@ export function ProcurementDemandsInventoryLowStockPage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Inventory Low-Stock Intake</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Input
-              placeholder="Root location id (optional)"
-              value={rootLocationId}
-              onChange={(event) => setRootLocationId(event.target.value)}
-            />
-            <Input
-              placeholder="Target main store location id (optional)"
-              value={targetMainStoreLocationId}
-              onChange={(event) => setTargetMainStoreLocationId(event.target.value)}
-            />
-            <Input
-              type="number"
-              min={1}
-              max={500}
-              placeholder="Low stock scan limit"
-              value={lowStockLimit}
-              onChange={(event) => setLowStockLimit(event.target.value)}
-            />
-            <Button onClick={onSubmit} disabled={isLoading}>
-              Run intake
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Inventory Low-Stock Intake"
+      back={{ to: '/procurement/demands', label: 'Back to demands' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/demands')}
+          submitLabel="Run intake"
+        />
+      }
+    >
+      <FormSection title="Intake scope" columns={1}>
+        <Input
+          placeholder="Root location id (optional)"
+          value={rootLocationId}
+          onChange={(event) => setRootLocationId(event.target.value)}
+        />
+        <Input
+          placeholder="Target main store location id (optional)"
+          value={targetMainStoreLocationId}
+          onChange={(event) => setTargetMainStoreLocationId(event.target.value)}
+        />
+        <Input
+          type="number"
+          min={1}
+          max={500}
+          placeholder="Low stock scan limit"
+          value={lowStockLimit}
+          onChange={(event) => setLowStockLimit(event.target.value)}
+        />
+      </FormSection>
+    </FormPage>
   );
 }

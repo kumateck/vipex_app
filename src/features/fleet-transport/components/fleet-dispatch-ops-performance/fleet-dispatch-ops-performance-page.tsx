@@ -1,93 +1,84 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
 import { useGetFleetDispatchOpsPerformanceQuery } from '../../api/fleet-transport.api';
+import { fmtNumber } from '../../utils/fleet-format';
+import { FleetPicker, FleetTableHeading } from '../fleet-shared';
 
-function fmt(value: number, digits = 2) {
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits });
-}
+const WINDOW_OPTIONS = [7, 14, 30, 60, 90, 180].map((value) => ({
+  value: String(value),
+  label: `${value} days`,
+}));
+const pct = (value: number | undefined) => `${fmtNumber(value ?? 0)}%`;
 
+/** Dispatch performance for a window: coverage rates, trip, check-event and load counts. */
 export function FleetDispatchOpsPerformancePage() {
   const [windowDays, setWindowDays] = useState('30');
-  const { data, isLoading, refetch } = useGetFleetDispatchOpsPerformanceQuery({
-    windowDays: windowDays.trim() ? Number(windowDays) : 30,
-  });
+  const query = useGetFleetDispatchOpsPerformanceQuery({ windowDays: Number(windowDays) || 30 });
+  const data = query.data;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full space-y-4 p-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Dispatch Ops Performance</CardTitle>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/fleet-transport/dispatch/board">Back to dispatch board</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <Input
-              type="number"
-              min={1}
-              max={180}
-              value={windowDays}
-              onChange={(event) => setWindowDays(event.target.value)}
-              placeholder="Window days"
-            />
-            <Button variant="outline" onClick={() => refetch()}>
-              Refresh
-            </Button>
-            {isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading performance metrics...</p>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Coverage KPIs</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <p>Window: {data?.summary.windowDays ?? 0} days</p>
-            <p>Route assignment coverage: {fmt(data?.summary.routeAssignmentCoveragePct ?? 0)}%</p>
-            <p>On-time completion: {fmt(data?.summary.onTimeCompletionPct ?? 0)}%</p>
-            <p>Check-out coverage: {fmt(data?.summary.checkOutCoveragePct ?? 0)}%</p>
-            <p>Delayed updates: {data?.summary.delayedUpdates ?? 0}</p>
-            <p>Stopped updates: {data?.summary.stoppedUpdates ?? 0}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Trip and Load Stats</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <p>
-              Trips - Planned: {data?.tripStats.plannedTrips ?? 0}, In-progress:{' '}
-              {data?.tripStats.inProgressTrips ?? 0}, Completed:{' '}
-              {data?.tripStats.completedTrips ?? 0}
-            </p>
-            <p>
-              Completed on time: {data?.tripStats.onTimeCompletedTrips ?? 0} | Planned with route:{' '}
-              {data?.tripStats.plannedTripsWithRoute ?? 0}
-            </p>
-            <p>
-              Check events - In: {data?.checkEventStats.checkInEvents ?? 0}, Out:{' '}
-              {data?.checkEventStats.checkOutEvents ?? 0}
-            </p>
-            <p>
-              Trips with check-in: {data?.checkEventStats.tripsWithCheckIn ?? 0} | Trips with
-              check-out: {data?.checkEventStats.tripsWithCheckOut ?? 0}
-            </p>
-            <p>
-              Loads - Assigned: {data?.loadStats.assignedLoads ?? 0}, Loaded:{' '}
-              {data?.loadStats.loadedLoads ?? 0}, Unloaded: {data?.loadStats.unloadedLoads ?? 0},
-              Cancelled: {data?.loadStats.cancelledLoads ?? 0}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Dispatch ops performance"
+      description="Route coverage, on-time completion, check-out coverage and load handling."
+      back={{ to: '/fleet-transport/dispatch/board', label: 'Dispatch board' }}
+      error={query.error}
+      onRetry={query.refetch}
+      aboveTable={
+        <FilterBar>
+          <FleetPicker
+            label="Window"
+            placeholder="Window days"
+            className="w-40"
+            value={windowDays}
+            onChange={setWindowDays}
+            options={WINDOW_OPTIONS}
+          />
+        </FilterBar>
+      }
+    >
+      <section aria-busy={query.isLoading} className="space-y-3">
+        <FleetTableHeading title="Summary" hint={`Window: ${data?.summary.windowDays ?? 0} days`} />
+        <SummaryStrip
+          items={[
+            {
+              label: 'Route assignment coverage',
+              value: pct(data?.summary.routeAssignmentCoveragePct),
+            },
+            { label: 'On-time completion', value: pct(data?.summary.onTimeCompletionPct) },
+            { label: 'Check-out coverage', value: pct(data?.summary.checkOutCoveragePct) },
+            { label: 'Delayed updates', value: data?.summary.delayedUpdates ?? 0, tone: 'warning' },
+            { label: 'Stopped updates', value: data?.summary.stoppedUpdates ?? 0, tone: 'warning' },
+          ]}
+        />
+        <FleetTableHeading title="Trips" />
+        <SummaryStrip
+          items={[
+            { label: 'Planned', value: data?.tripStats.plannedTrips ?? 0 },
+            { label: 'In progress', value: data?.tripStats.inProgressTrips ?? 0 },
+            { label: 'Completed', value: data?.tripStats.completedTrips ?? 0 },
+            { label: 'Completed on time', value: data?.tripStats.onTimeCompletedTrips ?? 0 },
+            { label: 'Planned with route', value: data?.tripStats.plannedTripsWithRoute ?? 0 },
+          ]}
+        />
+        <FleetTableHeading title="Check events" />
+        <SummaryStrip
+          items={[
+            { label: 'Check-ins', value: data?.checkEventStats.checkInEvents ?? 0 },
+            { label: 'Check-outs', value: data?.checkEventStats.checkOutEvents ?? 0 },
+            { label: 'Trips with check-in', value: data?.checkEventStats.tripsWithCheckIn ?? 0 },
+            { label: 'Trips with check-out', value: data?.checkEventStats.tripsWithCheckOut ?? 0 },
+          ]}
+        />
+        <FleetTableHeading title="Loads" />
+        <SummaryStrip
+          items={[
+            { label: 'Assigned', value: data?.loadStats.assignedLoads ?? 0 },
+            { label: 'Loaded', value: data?.loadStats.loadedLoads ?? 0 },
+            { label: 'Unloaded', value: data?.loadStats.unloadedLoads ?? 0 },
+            { label: 'Cancelled', value: data?.loadStats.cancelledLoads ?? 0 },
+          ]}
+        />
+      </section>
+    </ListPage>
   );
 }

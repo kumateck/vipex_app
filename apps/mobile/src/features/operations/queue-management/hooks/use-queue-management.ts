@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Share } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import {
@@ -71,7 +71,8 @@ export function useQueueManagement() {
       isQueueDateToday(liveTicket.queueDate, liveTicket.queuedAt),
   );
   const canIssueSelectedQueue = Boolean(
-    selectedDetails?.parcel.status === ParcelStatus.AWAITING_PICKUP &&
+    selectedDetails &&
+      isOfficePickupStatus(selectedDetails.parcel.status) &&
       selectedDetails.parcel.pickupQueueEnabled !== false &&
       !alreadyQueued,
   );

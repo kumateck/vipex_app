@@ -1,8 +1,12 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
+import { sessionUserId } from '@mobile/lib/session-user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
-import { joinCommunicationVoiceChannel, markCommunicationChannelRead } from '@mobile/lib/api';
+import {
+  joinCommunicationVoiceChannel,
+  markCommunicationChannelRead,
+} from '@mobile/features/communication/services';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
 import type { Room } from 'livekit-client';
@@ -117,9 +121,11 @@ export function useVoiceChannel() {
   const syncVideoTracks = useCallback(
     (room: Room) => {
       setVideoTrackByUserId(buildVideoTrackByUserId(room));
-      setParticipants((prev) => mergeParticipantsFromRoom(room, prev, session.user?.sub));
+      setParticipants((prev) =>
+        mergeParticipantsFromRoom(room, prev, sessionUserId(session.user) ?? undefined),
+      );
     },
-    [session.user?.sub],
+    [session.user],
   );
 
   const connectToLiveKit = useCallback(

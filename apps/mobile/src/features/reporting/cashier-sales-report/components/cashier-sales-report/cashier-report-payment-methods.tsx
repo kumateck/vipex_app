@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSalesReport } from '../../types';
@@ -17,12 +17,16 @@ export function CashierReportPaymentMethods({ report }: { report: CashierSalesRe
   ] as const;
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Payment methods</Text>
+    <Card>
+      <AppText variant="subhead" style={styles.title}>
+        Payment methods
+      </AppText>
       <View style={styles.methods}>
         {methods.map(([label, value]) => (
           <View key={label} style={[styles.method, { backgroundColor: theme.colors.cardMuted }]}>
-            <Text style={[styles.label, { color: theme.colors.textMuted }]}>{label}</Text>
+            <AppText variant="caption2" tone="muted" style={styles.label}>
+              {label}
+            </AppText>
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -33,7 +37,7 @@ export function CashierReportPaymentMethods({ report }: { report: CashierSalesRe
           </View>
         ))}
       </View>
-    </AppCard>
+    </Card>
   );
 }
 

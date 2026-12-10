@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageHeader, PageShell } from '@/shared/layout';
 import { useCreateInventoryApprovalPolicyMutation } from '@/features/inventory/api';
 
 export function InventoryApprovalPolicyCreatePage() {
@@ -13,9 +13,13 @@ export function InventoryApprovalPolicyCreatePage() {
   const [slaHours, setSlaHours] = useState('24');
 
   return (
-    <ScrollableWrapper>
+    <PageShell width="form">
+      <PageHeader
+        title="New approval policy"
+        back={{ to: '/inventory/approval-policies', label: 'Approval policies' }}
+      />
       <form
-        className="w-full p-4 max-w-xl space-y-4"
+        className="w-full max-w-xl space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           await createPolicy({
@@ -31,7 +35,7 @@ export function InventoryApprovalPolicyCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Entity Type</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={entityType}
             onChange={(e) => setEntityType(e.target.value)}
             required
@@ -40,7 +44,7 @@ export function InventoryApprovalPolicyCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Minimum Amount</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={minAmount}
             onChange={(e) => setMinAmount(e.target.value)}
             required
@@ -49,7 +53,7 @@ export function InventoryApprovalPolicyCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Maximum Amount (optional)</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={maxAmount}
             onChange={(e) => setMaxAmount(e.target.value)}
           />
@@ -57,7 +61,7 @@ export function InventoryApprovalPolicyCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">SLA Hours</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={slaHours}
             onChange={(e) => setSlaHours(e.target.value)}
             required
@@ -76,6 +80,6 @@ export function InventoryApprovalPolicyCreatePage() {
           </Button>
         </div>
       </form>
-    </ScrollableWrapper>
+    </PageShell>
   );
 }

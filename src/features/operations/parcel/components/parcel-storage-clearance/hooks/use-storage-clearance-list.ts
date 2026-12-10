@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useServerTable } from '@/shared/datatable';
 import { useAuthStore } from '@/stores/auth-store';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useListParcelStorageClearancesQuery } from '../services';
@@ -9,10 +10,9 @@ import type {
 } from '../types';
 const APPROVAL_STATUSES = [0];
 const FINANCE_STATUSES = [1];
+/** Storage clearance requests for one mode (history, approvals, execution), paged and searchable. */
 export function useStorageClearanceList(mode: StorageClearanceMode) {
   const user = useAuthStore((state) => state.user);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [status, setStatus] = useState('all');
   const [detailRow, setDetailRow] = useState<ParcelStorageClearanceRow | null>(null);
   const [resubmitRow, setResubmitRow] = useState<ParcelStorageClearanceRow | null>(null);
@@ -35,31 +35,30 @@ export function useStorageClearanceList(mode: StorageClearanceMode) {
         : status === 'all'
           ? undefined
           : [Number(status)];
+  // Not the heavy parcel search: the list searches shortly after typing stops. A new mode or
+  // status filter returns to page 1.
+  const table = useServerTable({ resetKey: `${mode}|${statuses?.join(',') ?? ''}` });
   const result = useListParcelStorageClearancesQuery(
-    { page, pageSize: 20, search: search.trim() || undefined, filters: { statuses } },
+    {
+      page: table.page,
+      pageSize: table.pageSize,
+      search: table.request.search,
+      filters: { statuses },
+    },
     { skip: !user?.company?.id },
   );
   const canRequest =
     user?.permissions.includes(PermissionKeys.CanRequestParcelStorageClearance) ?? false;
   return {
     user,
-    search,
-    page,
+    table,
     status,
     detailRow,
     resubmitRow,
     action,
     canRequest,
     result,
-    setSearch: (value: string) => {
-      setSearch(value);
-      setPage(1);
-    },
-    setStatus: (value: string) => {
-      setStatus(value);
-      setPage(1);
-    },
-    setPage,
+    setStatus,
     showDetails: setDetailRow,
     closeDetails: () => setDetailRow(null),
     review: (row: ParcelStorageClearanceRow) => {

@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppCard, MobileNoAccess } from '@mobile/components/ui/mobile';
+import { Button, Card, EmptyState } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { OfficePickupList, useOfficePickupHandover } from '../../hooks';
 import type { PickupContext } from '../../types';
@@ -24,17 +24,21 @@ export function OfficePickupContent({
   const { theme } = useAppearance();
   if (!context.branchId) {
     return (
-      <MobileNoAccess message="Your user account needs an assigned branch to process pickups." />
+      <EmptyState
+        icon="lock-closed-outline"
+        title="Access Denied"
+        message="Your user account needs an assigned branch to process pickups."
+      />
     );
   }
   if (list.settingsError) {
     return (
-      <AppCard>
+      <Card>
         <Text style={[pickupStyles.text, { color: theme.colors.textMuted }]}>
           Unable to load pickup settings for your branch.
         </Text>
-        <AppButton title="Try again" variant="secondary" onPress={() => void list.refresh()} />
-      </AppCard>
+        <Button title="Try again" variant="secondary" onPress={() => void list.refresh()} />
+      </Card>
     );
   }
   if (handover.completed) {
@@ -53,7 +57,7 @@ export function OfficePickupContent({
   }
   return (
     <>
-      <AppButton title="Hand over multiple parcels" variant="secondary" onPress={onOpenBatch} />
+      <Button title="Hand over multiple parcels" variant="secondary" onPress={onOpenBatch} />
       <PickupParcelFinder list={list} onOpen={(parcel) => void handover.open(parcel)} />
     </>
   );

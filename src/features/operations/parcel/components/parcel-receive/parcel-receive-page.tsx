@@ -1,89 +1,50 @@
+import { ServerDataTable, serverListProps } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import type { ParcelSearchRow } from '../../api/parcel.api';
 import { ParcelReceiveScanner } from './parcel-receive-scanner';
-import { DataTable } from '@/components/datatable';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import type { PaginationMeta } from '@/server/types/pagination.types';
-import { useParcelReceiveWorkflow } from './use-parcel-receive-workflow';
 import { useParcelReceiveColumns } from './use-parcel-receive-columns';
+import { useParcelReceiveWorkflow } from './use-parcel-receive-workflow';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: ParcelSearchRow) => row.id;
 
 export function ParcelReceivePage() {
   const workflow = useParcelReceiveWorkflow();
-  const {
-    manualSearchInput,
-    setManualSearchInput,
-    manualQuery,
-    manualResults,
-    manualRows,
-    manualServerFilters,
-    isManualLoading,
-    handleManualRequestChange,
-    submitManualSearch,
-  } = workflow;
+  const { manual } = workflow;
   const manualColumns = useParcelReceiveColumns(workflow);
+  const listProps = serverListProps(manual, manual.result, 'Parcels could not be searched.');
 
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <div className="space-y-4">
-          <ParcelReceiveScanner workflow={workflow} />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Manual Receive</CardTitle>
-              <CardDescription>
-                Search by tracking code, booking code, sender/receiver name or telephone, then
-                confirm receive.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form className="flex items-center gap-2" onSubmit={submitManualSearch}>
-                <Input
-                  value={manualSearchInput}
-                  onChange={(event) => setManualSearchInput(event.target.value)}
-                  placeholder="Enter tracking, booking, sender/receiver name or phone"
-                  className="h-11 text-base"
-                />
-                <Button
-                  type="submit"
-                  className="h-11 px-6"
-                  disabled={manualSearchInput.trim().length === 0}
-                >
-                  Search
-                </Button>
-              </form>
-
-              {manualQuery.search && manualQuery.search.trim().length > 0 ? (
-                <DataTable
-                  mode="server"
-                  data={manualRows}
-                  columns={manualColumns}
-                  meta={manualResults?.meta ?? EMPTY_META}
-                  loading={isManualLoading}
-                  showSearch={false}
-                  serverFilters={manualServerFilters}
-                  onRequestChange={handleManualRequestChange}
-                  enableVirtualization={false}
-                />
-              ) : (
-                <div className="rounded-md border border-dashed p-6 text-center text-muted-foreground">
-                  Run a search to render matching incoming in-transit parcels.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </ScrollableWrapper>
-    </div>
+    <ListPage
+      title="Receive Parcels"
+      description="Scan incoming parcels, or search by tracking code, booking code, sender/receiver name or telephone, then confirm receive."
+      aboveTable={<ParcelReceiveScanner workflow={workflow} />}
+    >
+      <ServerDataTable
+        label="Manual receive"
+        tableId="parcel-receive-manual"
+        columns={manualColumns}
+        getRowId={getRowId}
+        sorting={manual.sorting}
+        onSortingChange={manual.onSortingChange}
+        emptyTitle={
+          manual.search
+            ? 'No incoming in-transit parcels match this search'
+            : 'Run a search to render matching incoming in-transit parcels.'
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: manual.searchInput,
+              onChange: manual.setSearchInput,
+              placeholder: 'Enter tracking, booking, sender/receiver name or phone',
+              label: 'Manual receive search',
+              onSubmit: manual.submit,
+            }}
+          />
+        }
+        {...listProps}
+        loading={manual.search ? listProps.loading : false}
+      />
+    </ListPage>
   );
 }

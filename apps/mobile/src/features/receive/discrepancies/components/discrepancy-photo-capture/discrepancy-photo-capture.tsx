@@ -1,9 +1,9 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { notifyError } from '@mobile/lib/notify';
@@ -68,29 +68,31 @@ export function DiscrepancyPhotoCapture({ value, onChange }: Props) {
               <Ionicons name="camera" size={26} color={theme.colors.primaryText} />
             )}
           </Pressable>
-          <AppButton title="Cancel" variant="secondary" onPress={() => setActive(false)} />
+          <Button title="Cancel" variant="secondary" onPress={() => setActive(false)} />
         </View>
       </View>
     );
   }
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Photo evidence</Text>
-      <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+    <Card>
+      <AppText variant="headline" style={styles.title}>
+        Photo evidence
+      </AppText>
+      <AppText variant="subhead" tone="muted" style={styles.text}>
         {value
           ? `Captured: ${value.fileName}`
           : 'Capture the parcel, label, damage, or receiving area as evidence.'}
-      </Text>
-      <AppButton
+      </AppText>
+      <Button
         title={value ? 'Retake photo' : 'Open camera'}
         variant="secondary"
         onPress={() => void openCamera()}
       />
       {value ? (
-        <AppButton title="Remove photo" variant="plain" onPress={() => onChange(null)} />
+        <Button title="Remove photo" variant="ghost" onPress={() => onChange(null)} />
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

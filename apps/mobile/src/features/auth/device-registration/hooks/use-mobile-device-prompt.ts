@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { registerMobileDevice } from '@mobile/lib/api';
+import { registerMobileDevice } from '@mobile/features/auth/device-registration/services/device-api';
 import { loadDeviceCredential } from '@mobile/lib/device-registration';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';

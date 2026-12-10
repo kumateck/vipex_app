@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppLabel } from '@mobile/components/ui';
+import { AppText } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -19,7 +19,9 @@ export function CallChoices<T extends string>({
   const { theme } = useAppearance();
   return (
     <View style={styles.fields}>
-      <AppLabel>{label}</AppLabel>
+      <AppText variant="footnote" weight="600" tone="muted">
+        {label}
+      </AppText>
       {(Object.keys(choices) as T[]).map((key) => {
         const checked = value === key;
         return (

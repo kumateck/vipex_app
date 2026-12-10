@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppCard, AppPageHeader } from '@mobile/components/ui/mobile';
+import { AppText, Button, Card, PageHeader } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { BatchHandoverWorkflow } from '@/shared/shipments/parcel-batch-handover';
 import { useMobileBatchHandover } from '../../hooks';
@@ -21,7 +21,7 @@ export function MobileParcelBatchHandover({
   const flow = useMobileBatchHandover(workflow, onConfirmed);
   return (
     <>
-      <AppPageHeader
+      <PageHeader
         title="Hand over multiple parcels"
         subtitle={
           workflow === 'receiver-cashier'
@@ -30,24 +30,19 @@ export function MobileParcelBatchHandover({
         }
       />
       {flow.completedCount ? (
-        <AppCard>
+        <Card>
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.success }}>
             {flow.completedCount} parcels marked as received.
           </Text>
-          <AppButton title="Done" onPress={onClose} />
-        </AppCard>
+          <Button title="Done" onPress={onClose} />
+        </Card>
       ) : (
         <>
-          <AppButton
-            title="Back to parcels"
-            variant="plain"
-            disabled={flow.busy}
-            onPress={onClose}
-          />
+          <Button title="Back to parcels" variant="ghost" disabled={flow.busy} onPress={onClose} />
           {flow.error ? (
-            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            <AppText accessibilityRole="alert" variant="subhead" tone="danger">
               {flow.error}
-            </Text>
+            </AppText>
           ) : null}
           {flow.busy ? (
             <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.textMuted }}>

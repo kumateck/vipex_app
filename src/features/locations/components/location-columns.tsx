@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -12,35 +12,34 @@ import {
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { Location } from '../types/location.types';
 
-export function createLocationColumns(): ColumnDef<Location>[] {
+export function createLocationColumns(): VxColumnDef<Location>[] {
   return [
     {
       accessorKey: 'name',
       id: 'locationName',
-      header: 'Name',
+      header: 'Location',
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Name', value: row.original.name, strong: true },
+            { label: 'Code', value: row.original.locationCode },
+            { label: 'Booking prefix', value: row.original.bookingPrefix ?? 'Pending' },
+          ]}
+        />
+      ),
     },
     {
       accessorFn: (row) => row.branch?.name ?? 'Unknown branch',
       id: 'branchName',
       header: 'Branch',
-    },
-    {
-      accessorKey: 'branchCode',
-      header: 'Branch code',
-      enableSorting: false,
-      cell: ({ row }) => row.original.branchCode ?? '—',
-    },
-    {
-      accessorKey: 'locationCode',
-      header: 'Location code',
-      enableSorting: false,
-      cell: ({ row }) => row.original.locationCode ?? '—',
-    },
-    {
-      accessorKey: 'bookingPrefix',
-      header: 'Booking prefix',
-      enableSorting: false,
-      cell: ({ row }) => row.original.bookingPrefix ?? 'Pending',
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Name', value: row.original.branch?.name ?? 'Unknown branch', strong: true },
+            { label: 'Code', value: row.original.branchCode },
+          ]}
+        />
+      ),
     },
     {
       accessorKey: 'telephone',
@@ -49,13 +48,16 @@ export function createLocationColumns(): ColumnDef<Location>[] {
     },
     {
       id: 'canSend',
-      header: 'Sending',
+      header: 'Services',
       accessorFn: (row) => (row.canSend === false ? 'No' : 'Yes'),
-    },
-    {
-      id: 'canReceive',
-      header: 'Receiving',
-      accessorFn: (row) => (row.canReceive === false ? 'No' : 'Yes'),
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Sending', value: row.original.canSend === false ? 'No' : 'Yes' },
+            { label: 'Receiving', value: row.original.canReceive === false ? 'No' : 'Yes' },
+          ]}
+        />
+      ),
     },
     {
       id: 'actions',

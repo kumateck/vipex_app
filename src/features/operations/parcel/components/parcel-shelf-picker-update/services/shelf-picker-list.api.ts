@@ -8,7 +8,8 @@ type ListArgs = {
   page: number;
   pageSize: number;
   search?: string;
-  senderPaid: boolean;
+  /** Omitted for All. */
+  senderPaid?: boolean;
 };
 
 const shelfPickerListApi = api.injectEndpoints({

@@ -1,6 +1,5 @@
-import { AppScreen } from '@mobile/components/screen';
-import { AppButton, MobileNoAccess } from '@mobile/components/ui';
 import { useQueueManagement } from '../../hooks';
+import { Button, EmptyState, Screen } from '@mobile/components/ui/v2';
 import { QueueTicketDialog } from '../../dialogs';
 import { QueueBoardSection } from './queue-board-section';
 import { QueueParcelActions } from '../queue-parcel-actions';
@@ -17,17 +16,21 @@ export function QueueManagement() {
 
   if (!access.canView) {
     return (
-      <AppScreen scrollable={false}>
+      <Screen scrollable={false}>
         <QueueHeader branchName={queue.branchName} />
-        <MobileNoAccess message="You do not have permission to access queue operations." />
-      </AppScreen>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access queue operations."
+        />
+      </Screen>
     );
   }
 
   const loadingBoards = boards.receiver.loading || boards.sender.loading;
   const onRefresh = () => void boards.refresh();
   return (
-    <AppScreen
+    <Screen
       refreshing={loadingBoards && !boards.connected}
       onRefresh={onRefresh}
       keyboardShouldPersistTaps="handled"
@@ -53,7 +56,7 @@ export function QueueManagement() {
           onClose={queue.closeDetails}
         >
           {issuedTicket ? (
-            <AppButton
+            <Button
               title={`View ticket ${issuedTicket.queueCode}`}
               variant="secondary"
               onPress={() => queue.issuance.showTicket(queue.selectedParcel!.id)}
@@ -94,6 +97,6 @@ export function QueueManagement() {
       {queue.issuance.ticket ? (
         <QueueTicketDialog ticket={queue.issuance.ticket} onClose={queue.issuance.closeTicket} />
       ) : null}
-    </AppScreen>
+    </Screen>
   );
 }

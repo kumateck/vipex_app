@@ -64,7 +64,7 @@ export function MomoRequestToPayPanel({
 
   if (confirmed) {
     return (
-      <div className="rounded-md border border-green-600 p-3 text-sm text-green-700">
+      <div className="rounded-md border border-status-success p-3 text-sm text-status-success">
         MoMo payment of GHS {amountCedis.toFixed(2)} confirmed.
       </div>
     );

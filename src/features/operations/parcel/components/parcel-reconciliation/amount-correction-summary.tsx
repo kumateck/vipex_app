@@ -7,7 +7,7 @@ type AmountCorrectionSummaryProps = {
 
 export function AmountCorrectionSummary({ reconciliationCase }: AmountCorrectionSummaryProps) {
   return (
-    <div className="space-y-3 rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
+    <div className="space-y-3 rounded-md border border-status-warning/30 bg-status-warning-surface p-3">
       <div>
         <p className="text-sm font-medium">Correction impact</p>
         <p className="text-xs text-muted-foreground">

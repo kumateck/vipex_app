@@ -1,7 +1,6 @@
-import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,17 +10,22 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ParcelSearchRow } from '../../api/parcel.api';
-import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
-import { formatPhones, getPaymentBucketLabel } from './parcel-pickup-queue-utils';
+import { getPaymentBucketLabel } from './parcel-pickup-queue-utils';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
+import {
+  ParcelContentCell,
+  ParcelCustomerCell,
+  ParcelRouteCell,
+} from '../parcel-party-route-cells';
 
 type UseParcelPickupQueueColumnsOptions = {
   onViewQueue: (parcel: ParcelSearchRow) => void;
 };
 
+/** Columns: Booking, Customer, Parcel, Route, Pickup (Queue, Payment), Action. */
 export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueueColumnsOptions) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'booking',
@@ -39,67 +43,37 @@ export function useParcelPickupQueueColumns({ onViewQueue }: UseParcelPickupQueu
         ),
       },
       {
-        id: 'receiver',
-        header: 'Receiver',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <p className="font-medium">{row.original.receiverName ?? '-'}</p>
-              <CallSenderBadge callSender={row.original.callSender} />
-            </div>
-            <p className="text-muted-foreground text-xs">
-              {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}
-            </p>
-          </div>
-        ),
+        id: 'customer',
+        header: 'Customer',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} showSecondReceiver />,
       },
       {
-        id: 'secondReceiver',
-        header: 'Second Receiver',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.secondReceiverName ?? '-'}</p>
-            <p className="text-muted-foreground text-xs">
-              {formatPhones(row.original.secondReceiverPhone, row.original.secondReceiverPhone2)}
-            </p>
-          </div>
-        ),
-      },
-      { accessorKey: 'parcelDetails', header: 'Parcel Details' },
-      {
-        id: 'source',
-        header: 'Source',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.sourceLocationName ?? '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.sourceName ?? '-'}</p>
-          </div>
-        ),
+        id: 'parcel',
+        header: 'Parcel',
+        accessorFn: (row) => `${row.parcelDetails ?? ''} ${row.parcelContent ?? ''}`,
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
-        id: 'destination',
-        header: 'Destination',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">
-              {pickupOfficeLabel(
-                row.original.pickupLocationName,
-                row.original.receivingOfficeName,
-              ) || '-'}
-            </p>
-            <p className="text-muted-foreground text-xs">{row.original.destinationName ?? '-'}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'paymentBucket',
-        header: 'Payment',
-        accessorFn: (row) => getPaymentBucketLabel(row),
+        id: 'route',
+        header: 'Route',
+        cell: ({ row }) => <ParcelRouteCell parcel={row.original} />,
       },
       {
         id: 'queue',
-        header: 'Queue',
+        header: 'Pickup',
         accessorFn: (row) => row.pickupQueueCode ?? 'Not queued',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              {
+                label: 'Queue',
+                value: row.original.pickupQueueCode ?? 'Not queued',
+                strong: true,
+              },
+              { label: 'Payment', value: getPaymentBucketLabel(row.original) },
+            ]}
+          />
+        ),
       },
       {
         id: 'action',

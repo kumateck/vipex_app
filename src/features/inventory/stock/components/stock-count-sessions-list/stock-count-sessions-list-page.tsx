@@ -1,119 +1,93 @@
-import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
-import { Link } from 'react-router-dom';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { useListStockCountSessionsQuery } from '@/features/inventory/api';
+import {
+  ServerDataTable,
+  serverListProps,
+  tableDateTime,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
-import { useMemo, useState } from 'react';
+import { STOCK_COUNT_SESSION_STATUS, statusOrUnknown } from '../../utils/inventory-status-labels';
 
-function statusLabel(status: number) {
-  if (status === 0) return 'Draft';
-  if (status === 1) return 'Submitted';
-  if (status === 2) return 'Approved';
-  if (status === 3) return 'Cancelled';
-  return 'Unknown';
-}
+type SessionRow = NonNullable<
+  ReturnType<typeof useListStockCountSessionsQuery>['data']
+>['data'][number];
 
+const getRowId = (row: SessionRow) => row.id;
+const viewUrl = (id: string) => `/inventory/stock-count-sessions/view/${id}`;
+
+const COLUMNS: VxColumnDef<SessionRow>[] = [
+  {
+    id: 'sessionNo',
+    header: 'Session no.',
+    cell: ({ row }) => (
+      <Link className="underline" to={viewUrl(row.original.id)}>
+        {row.original.sessionNo}
+      </Link>
+    ),
+  },
+  { accessorKey: 'locationId', header: 'Location' },
+  {
+    id: 'status',
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = statusOrUnknown(STOCK_COUNT_SESSION_STATUS, row.original.status);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+  {
+    id: 'createdAt',
+    header: 'Created',
+    cell: ({ row }) => (
+      <span className="tabular-nums">{tableDateTime(row.original.createdAt)}</span>
+    ),
+  },
+];
+
+/**
+ * Stock count sessions (ERP list template). Server paging as before. Search (session number, notes, location name) waits 300 ms after typing.
+ */
 export function StockCountSessionsListPage() {
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const [page, setPage] = useState(1);
-
-  const query = useMemo(
-    () => ({
-      page,
-      pageSize: 20,
-      filters: {
-        companyId: companyId ?? '',
-      },
-    }),
-    [companyId, page],
-  );
-
-  const { data, isLoading } = useListStockCountSessionsQuery(query, { skip: !companyId });
+  const navigate = useNavigate();
+  const filters = useMemo(() => ({ companyId: companyId ?? '' }), [companyId]);
+  const table = useServerTable({ filters });
+  const result = useListStockCountSessionsQuery(table.request, { skip: !companyId });
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Stock Count Sessions</CardTitle>
-            <Button asChild>
-              <Link to="/inventory/stock-count-sessions/new">Create session</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Session No</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={4}>Loading sessions...</TableCell>
-                  </TableRow>
-                ) : (data?.data ?? []).length ? (
-                  (data?.data ?? []).map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <Link
-                          className="underline"
-                          to={`/inventory/stock-count-sessions/view/${row.id}`}
-                        >
-                          {row.sessionNo}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{row.locationId}</TableCell>
-                      <TableCell>{statusLabel(row.status)}</TableCell>
-                      <TableCell>
-                        {row.createdAt ? formatDateTimeShared(row.createdAt) : 'N/A'}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={4}>No stock count sessions.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Page {data?.meta.page ?? 1} of {data?.meta.totalPages ?? 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={(data?.meta.page ?? 1) <= 1}
-                  onClick={() => setPage((value) => value - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={(data?.meta.page ?? 1) >= (data?.meta.totalPages ?? 1)}
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Stock count sessions"
+      description="Physical counts of stock at a location, from draft to approval."
+      actions={
+        <Button asChild>
+          <Link to="/inventory/stock-count-sessions/new">Create session</Link>
+        </Button>
+      }
+    >
+      <ServerDataTable
+        label="Stock count sessions"
+        tableId="inventory-stock-count-sessions"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        onRowOpen={(row) => navigate(viewUrl(row.id))}
+        emptyTitle="No stock count sessions"
+        toolbar={
+          <FilterBar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              placeholder: 'Search session no., location or notes',
+            }}
+            active={table.search.trim() !== ''}
+            onReset={() => table.setSearch('')}
+          />
+        }
+        {...serverListProps(table, result, 'Count sessions could not be loaded.')}
+      />
+    </ListPage>
   );
 }

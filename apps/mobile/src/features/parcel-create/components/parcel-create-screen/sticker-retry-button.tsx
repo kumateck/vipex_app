@@ -1,4 +1,4 @@
-import { AppButton } from '@mobile/components/ui/mobile';
+import { Button } from '@mobile/components/ui/v2';
 
 export function StickerRetryButton({
   bookingCode,
@@ -10,7 +10,7 @@ export function StickerRetryButton({
   action?: 'print' | 'log';
 }) {
   return (
-    <AppButton
+    <Button
       title={`${action === 'print' ? 'Print Sticker' : 'Retry Print Log'}: ${bookingCode}`}
       onPress={onRetry}
       variant="secondary"

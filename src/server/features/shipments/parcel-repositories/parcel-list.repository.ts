@@ -38,6 +38,7 @@ export async function listParcelsRepo(
     secondReceiverPhone: string | null;
     secondReceiverPhone2: string | null;
     dropoffAddress: string | null;
+    addressCollectedAt?: Date | null;
     riderReturnedAt: Date | null;
     deliveryFeePsw: number | null;
     riderUserId: string | null;

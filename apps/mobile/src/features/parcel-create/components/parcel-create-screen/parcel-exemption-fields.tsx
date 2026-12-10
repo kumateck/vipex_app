@@ -1,7 +1,7 @@
 import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button, SelectField } from '@mobile/components/ui/v2';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import { Text } from 'react-native';
-import { AppButton, AppLabel, AppSelectField } from '@mobile/components/ui/mobile';
 import { customerTypeLabel } from '@/shared/customers/customer-types';
 import type { useParcelChargeExemption } from '../../hooks';
 
@@ -14,16 +14,18 @@ export function ParcelExemptionFields({
   if (exemption.exemptionType == null) return null;
   return (
     <>
-      <AppLabel>{customerTypeLabel(exemption.exemptionType)} — Exempt · GHS 0.00</AppLabel>
+      <AppText variant="footnote" weight="600" tone="muted">
+        {customerTypeLabel(exemption.exemptionType)} — Exempt · GHS 0.00
+      </AppText>
       <Text style={[mobileTextStyles.subhead, { color: theme.colors.textMuted }]}>
         Exempt from every charge, including storage and delivery fees.
       </Text>
       {exemption.exemptionType === 5 ? (
         <>
-          <AppSelectField
+          <SelectField
             label="Receiving staff (required)"
             value={exemption.relatedStaffId}
-            onValueChange={exemption.setStaffId}
+            onChange={exemption.setStaffId}
             options={exemption.options}
             loading={exemption.loading}
             placeholder="Select receiving staff"
@@ -34,12 +36,12 @@ export function ParcelExemptionFields({
             parcel.
           </Text>
           {!exemption.loading && !exemption.failed && !exemption.options.length ? (
-            <AppLabel>
+            <AppText variant="footnote" weight="600" tone="muted">
               No active staff found. Select a destination branch with active staff.
-            </AppLabel>
+            </AppText>
           ) : null}
           {exemption.failed ? (
-            <AppButton title="Retry receiving staff" variant="plain" onPress={exemption.retry} />
+            <Button title="Retry receiving staff" variant="ghost" onPress={exemption.retry} />
           ) : null}
         </>
       ) : null}

@@ -1,10 +1,7 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -17,6 +14,7 @@ import {
   useAssignFleetTripLoadMatchMutation,
   useListFleetTripsQuery,
 } from '../../api/fleet-transport.api';
+import { FleetFormShell } from '../fleet-shared';
 
 export function FleetDispatchLoadMatchingCreatePage() {
   const navigate = useNavigate();
@@ -46,52 +44,36 @@ export function FleetDispatchLoadMatchingCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Assign Trip Load</CardTitle>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/fleet-transport/dispatch/load-matching">Back to load matches</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Select value={tripId} onValueChange={setTripId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select trip" />
-              </SelectTrigger>
-              <SelectContent>
-                {trips?.data.map((trip) => (
-                  <SelectItem key={trip.id} value={trip.id}>
-                    {trip.tripNo} - {trip.vehiclePlateNumber ?? trip.vehicleId}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              value={parcelId}
-              onChange={(event) => setParcelId(event.target.value)}
-              placeholder="Parcel ID"
-            />
-            <Input
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Note (optional)"
-            />
-            <div className="flex gap-2">
-              <Button onClick={onSubmit} disabled={isLoading}>
-                Assign load
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate('/fleet-transport/dispatch/load-matching')}
-              >
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FleetFormShell
+      title="Assign Trip Load"
+      back={{ to: '/fleet-transport/dispatch/load-matching', label: 'Back to load matches' }}
+      submitLabel="Assign load"
+      saving={isLoading}
+      onSubmit={onSubmit}
+      columns={1}
+    >
+      <Select value={tripId} onValueChange={setTripId}>
+        <SelectTrigger>
+          <SelectValue placeholder="Select trip" />
+        </SelectTrigger>
+        <SelectContent>
+          {trips?.data.map((trip) => (
+            <SelectItem key={trip.id} value={trip.id}>
+              {trip.tripNo} - {trip.vehiclePlateNumber ?? trip.vehicleId}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        value={parcelId}
+        onChange={(event) => setParcelId(event.target.value)}
+        placeholder="Parcel ID"
+      />
+      <Input
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder="Note (optional)"
+      />
+    </FleetFormShell>
   );
 }

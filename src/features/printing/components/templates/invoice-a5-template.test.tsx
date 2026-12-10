@@ -145,12 +145,58 @@ describe('sender-paid terms placement', () => {
   test.each([
     { payerLabel: 'Receiver Info', senderPaidCedis: 0 },
     { senderPaidCedis: 20, receiverToPayCedis: 10, amountPaidCedis: 20 },
-    { senderPaidCedis: 0, receiverToPayCedis: 30, amountPaidCedis: 0 },
   ])('leaves other browser-style receipts with footer terms', (payment) => {
     const html = renderToStaticMarkup(
       <InvoiceReceiptArtwork {...receipt} {...payment} paperFormat="xprinter-80mm-landscape" />,
     );
     expect(html).toMatch(/TERMS AND CONDITIONS<\/div><div[^>]*>• Parcels not collected/);
     expect(html.split(term)).toHaveLength(2);
+  });
+});
+
+describe('browser-style acknowledgement terms', () => {
+  const unpaid = { ...receipt, senderPaidCedis: 0, receiverToPayCedis: 80, amountPaidCedis: 0 };
+  const storageTerm = 'Parcels not collected within two weeks';
+  const privacyTerm = 'Information collected will be used only for the intended purpose';
+
+  test.each([false, true])(
+    'prints both terms beside the payment summary (duplicate: %s)',
+    (duplicate) => {
+      const html = renderToStaticMarkup(
+        <InvoiceReceiptArtwork
+          {...unpaid}
+          paperFormat="xprinter-80mm-landscape"
+          duplicate={duplicate}
+        />,
+      );
+      expect(html).toContain('data-acknowledgement-roll="true"');
+      expect(html).toMatch(
+        /grid-area:notice[^>]*>[\s\S]*TERMS AND CONDITIONS APPLY[\s\S]*Parcels not collected[\s\S]*grid-area:totals/,
+      );
+      expect(html.split(storageTerm)).toHaveLength(2);
+      expect(html.split(privacyTerm)).toHaveLength(2);
+      expect(html).toContain('PAYMENT STATUS: TO BE PAID');
+      expect(html).toContain('GHS 80.00');
+      expect(html.includes('DUPLICATE')).toBe(duplicate);
+    },
+  );
+
+  test('prints the exemption and privacy terms on the compact roll', () => {
+    const html = renderToStaticMarkup(
+      <InvoiceReceiptArtwork {...unpaid} paperFormat="xprinter-80mm-landscape" isChargeExempt />,
+    );
+    expect(html).toContain('data-compact-invoice-terms="true"');
+    expect(html).toContain(
+      'This parcel is exempt from all charges, including storage and delivery fees.',
+    );
+    expect(html).toContain(privacyTerm);
+    expect(html).not.toContain(storageTerm);
+  });
+
+  test('keeps footer terms on standard A5 acknowledgements', () => {
+    const html = renderToStaticMarkup(<InvoiceReceiptArtwork {...unpaid} paperFormat="a5" />);
+    expect(html).not.toContain('data-acknowledgement-roll');
+    expect(html.indexOf(storageTerm)).toBeGreaterThan(html.indexOf('Amount Due for payment'));
+    expect(html).toContain(privacyTerm);
   });
 });

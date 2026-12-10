@@ -1,47 +1,17 @@
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  useGetPayrollBankExportQuery,
-  useListPayslipsQuery,
-  type PayrollCycle,
-} from '../../api/payroll.api';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select-searchable';
+import { ClientDataTable } from '@/shared/datatable';
+import type { Payslip, PayrollCycle } from '../../api/payroll.api';
+import { usePayrollPayslips } from '../../hooks/use-payroll-payslips';
+import { PAYSLIP_COLUMNS } from './payslip-columns';
 
-function escapeCsv(value: string | number) {
-  const text = String(value ?? '');
-  return text.includes(',') || text.includes('"') || text.includes('\n')
-    ? `"${text.replaceAll('"', '""')}"`
-    : text;
-}
-function downloadCsv(filename: string, rows: string[][]) {
-  const blob = new Blob([rows.map((row) => row.map(escapeCsv).join(',')).join('\n')], {
-    type: 'text/csv;charset=utf-8;',
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-function money(amount: number) {
-  return new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS' }).format(
-    Number(amount ?? 0) / 100,
-  );
-}
-function paymentMethod(value?: string | null) {
-  return value
-    ? value.replaceAll('_', ' ').replace(/\b\w/g, (match) => match.toUpperCase())
-    : 'Unspecified';
-}
+const getRowId = (row: Payslip) => row.id;
 
 export function PayrollPayslipsTab({
   cycles,
@@ -52,114 +22,43 @@ export function PayrollPayslipsTab({
   selectedCycleId: string;
   onSelectCycle: (id: string) => void;
 }) {
-  const { data, isLoading } = useListPayslipsQuery(
-    { payrollCycleId: selectedCycleId, pageSize: 100 },
-    { skip: !selectedCycleId },
-  );
-  const { data: exportData } = useGetPayrollBankExportQuery(selectedCycleId, {
-    skip: !selectedCycleId,
-  });
-  const payslips = data?.data ?? [];
-  const exportRows = exportData?.rows ?? [];
-  const exportBankCsv = () => {
-    const cycle = cycles.find((item) => item.id === selectedCycleId);
-    downloadCsv(`${cycle?.name ?? 'payroll'}-bank-export.csv`, [
-      [
-        'Payslip Number',
-        'Employee Number',
-        'Employee Name',
-        'Payment Method',
-        'Bank Name',
-        'Account Name',
-        'Account Number',
-        'Mobile Money Number',
-        'Net Pay',
-        'Currency',
-      ],
-      ...exportRows.map((row) => [
-        row.payslipNumber ?? '',
-        row.employeeNumber,
-        row.employeeName,
-        paymentMethod(row.paymentMethod),
-        row.bankName ?? '',
-        row.bankAccountName ?? '',
-        row.bankAccountNumber ?? '',
-        row.mobileMoneyNumber ?? '',
-        String(Number(row.netPayPsw ?? 0) / 100),
-        row.currencyCode,
-      ]),
-    ]);
-  };
+  const state = usePayrollPayslips(cycles, selectedCycleId);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Payslips</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-2">
-          <select
-            className="rounded-md border px-3 py-2 text-sm"
-            value={selectedCycleId}
-            onChange={(e) => onSelectCycle(e.target.value)}
-          >
-            <option value="">Select payroll cycle</option>
-            {cycles.map((cycle) => (
-              <option key={cycle.id} value={cycle.id}>
-                {cycle.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            variant="outline"
-            disabled={!selectedCycleId || !exportRows.length}
-            onClick={exportBankCsv}
-          >
+    <ClientDataTable
+      label="Payslips"
+      tableId="payroll-payslips"
+      columns={PAYSLIP_COLUMNS}
+      getRowId={getRowId}
+      rows={state.payslips}
+      loading={state.loading}
+      refreshing={state.refreshing}
+      error={state.error}
+      onRetry={state.refetch}
+      emptyTitle={selectedCycleId ? 'No payslips yet' : 'No cycle selected'}
+      emptyDescription={
+        selectedCycleId
+          ? 'No payslips generated for this cycle yet.'
+          : 'Select a cycle to view generated payslips.'
+      }
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={selectedCycleId} onValueChange={onSelectCycle}>
+            <SelectTrigger className="w-64" aria-label="Payroll cycle">
+              <SelectValue placeholder="Select payroll cycle" />
+            </SelectTrigger>
+            <SelectContent>
+              {cycles.map((cycle) => (
+                <SelectItem key={cycle.id} value={cycle.id}>
+                  {cycle.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" disabled={!state.canExport} onClick={state.exportBankCsv}>
             Export bank CSV
           </Button>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Payslip No.</TableHead>
-              <TableHead>Employee</TableHead>
-              <TableHead>Net Pay</TableHead>
-              <TableHead>Issued</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {!selectedCycleId ? (
-              <TableRow>
-                <TableCell colSpan={6}>Select a cycle to view generated payslips.</TableCell>
-              </TableRow>
-            ) : isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6}>Loading payslips...</TableCell>
-              </TableRow>
-            ) : payslips.length ? (
-              payslips.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>{row.payslipNumber}</TableCell>
-                  <TableCell>{row.employeeName}</TableCell>
-                  <TableCell>{money(row.netPayPsw)}</TableCell>
-                  <TableCell>{row.issuedAt?.slice(0, 10) ?? '-'}</TableCell>
-                  <TableCell>{row.deliveryStatus ?? '-'}</TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to={`/payroll/payslips/${row.id}`}>Open</Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6}>No payslips generated for this cycle yet.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+      }
+    />
   );
 }

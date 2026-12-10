@@ -1,15 +1,8 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { EllipsisVertical } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useEntityForm } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
 import {
   type TaxComponentMutationInput,
@@ -20,15 +13,18 @@ import {
   useListTaxProfilesQuery,
   useUpdateTaxComponentMutation,
 } from '../../../api';
-import { StatusBadge } from '../../accounting-shared';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import {
   ALL_TAX_PROFILES,
   createEmptyTaxComponentForm,
-  parseDateInputValue,
-  toDateInputValue,
   todayDateValue,
 } from '../utils/accounting-setup-utils';
+import {
+  fromTaxComponentValues,
+  taxComponentFormSchema,
+  toTaxComponentValues,
+} from '../utils/setup-form-values';
+import { useTaxComponentColumns } from './use-tax-component-columns';
 
 export function useAccountingSetupTaxComponentsTab({
   companyId,
@@ -44,9 +40,11 @@ export function useAccountingSetupTaxComponentsTab({
   setSelectedTaxProfileId: (profileId: string) => void;
 }) {
   const [viewingTaxProfileId, setViewingTaxProfileId] = useState(ALL_TAX_PROFILES);
-  const [taxComponentForm, setTaxComponentForm] = useState(() =>
-    createEmptyTaxComponentForm(companyId),
-  );
+  const form = useEntityForm({
+    schema: taxComponentFormSchema,
+    defaultValues: toTaxComponentValues(createEmptyTaxComponentForm(companyId)),
+  });
+  const formProfileId = useWatch({ control: form.control, name: 'profileId' });
   const [editingTaxComponentId, setEditingTaxComponentId] = useState<string | null>(null);
 
   const { data: taxProfiles = [] } = useListTaxProfilesQuery(
@@ -55,6 +53,20 @@ export function useAccountingSetupTaxComponentsTab({
   );
 
   const effectiveTaxProfileId = selectedTaxProfileId || taxProfiles[0]?.id || '';
+
+  // The profile select used to fall back to the effective profile and to update the shared
+  // selection on change; keep both behaviours with the form value.
+  useEffect(() => {
+    if (!formProfileId && effectiveTaxProfileId) {
+      form.setValue('profileId', effectiveTaxProfileId);
+    }
+  }, [effectiveTaxProfileId, form, formProfileId]);
+
+  useEffect(() => {
+    if (formProfileId && formProfileId !== selectedTaxProfileId) {
+      setSelectedTaxProfileId(formProfileId);
+    }
+  }, [formProfileId, selectedTaxProfileId, setSelectedTaxProfileId]);
 
   const {
     data: taxComponents = [],
@@ -82,7 +94,7 @@ export function useAccountingSetupTaxComponentsTab({
 
   function resetTaxComponentForm(profileId = effectiveTaxProfileId) {
     setEditingTaxComponentId(null);
-    setTaxComponentForm(createEmptyTaxComponentForm(companyId, profileId));
+    form.reset(toTaxComponentValues(createEmptyTaxComponentForm(companyId, profileId)));
   }
 
   function handleEditTaxComponent(component: TaxComponentRow) {
@@ -93,18 +105,20 @@ export function useAccountingSetupTaxComponentsTab({
 
     setSelectedTaxProfileId(component.profileId);
     setEditingTaxComponentId(component.id);
-    setTaxComponentForm({
-      companyId,
-      profileId: component.profileId,
-      key: component.key,
-      numerator: component.numerator,
-      denominator: component.denominator,
-      inclusive: component.inclusive,
-      sortOrder: component.sortOrder,
-      startsAt: component.startsAt.slice(0, 10),
-      endsAt: component.endsAt ? component.endsAt.slice(0, 10) : null,
-      active: component.active,
-    });
+    form.reset(
+      toTaxComponentValues({
+        companyId,
+        profileId: component.profileId,
+        key: component.key,
+        numerator: component.numerator,
+        denominator: component.denominator,
+        inclusive: component.inclusive,
+        sortOrder: component.sortOrder,
+        startsAt: component.startsAt.slice(0, 10),
+        endsAt: component.endsAt ? component.endsAt.slice(0, 10) : null,
+        active: component.active,
+      }),
+    );
   }
 
   async function handleSaveTaxComponent() {
@@ -122,6 +136,7 @@ export function useAccountingSetupTaxComponentsTab({
       return;
     }
 
+    const taxComponentForm = fromTaxComponentValues(form.getValues(), companyId);
     const payload: TaxComponentMutationInput = {
       ...taxComponentForm,
       companyId,
@@ -174,67 +189,11 @@ export function useAccountingSetupTaxComponentsTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<TaxComponentRow>[]>(
-    () => [
-      {
-        id: 'profile',
-        header: 'Profile',
-        accessorFn: (row) => taxProfileNameById.get(row.profileId) ?? row.profileId,
-      },
-      { accessorKey: 'key', header: 'Key' },
-      {
-        id: 'fraction',
-        header: 'Fraction',
-        accessorFn: (row) => `${row.numerator}/${row.denominator}`,
-      },
-      {
-        id: 'inclusive',
-        header: 'Inclusive',
-        cell: ({ row }) => (
-          <StatusBadge label={row.original.inclusive ? 'Inclusive' : 'Exclusive'} tone="outline" />
-        ),
-      },
-      { accessorKey: 'sortOrder', header: 'Order' },
-      {
-        id: 'period',
-        header: 'Effective Period',
-        accessorFn: (row) =>
-          `${row.startsAt.slice(0, 10)}${row.endsAt ? ` to ${row.endsAt.slice(0, 10)}` : ''}`,
-      },
-      {
-        id: 'active',
-        header: 'Status',
-        cell: ({ row }) => (
-          <StatusBadge label={row.original.active ? 'Active' : 'Inactive'} tone="secondary" />
-        ),
-      },
-      {
-        id: 'actions',
-        header: 'Action',
-        enableSorting: false,
-        cell: ({ row }) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                disabled={!access.canUpdate}
-              >
-                <EllipsisVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleEditTaxComponent(row.original)}>
-                Edit
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ),
-      },
-    ],
-    [access.canUpdate, taxProfileNameById],
-  );
+  const columns = useTaxComponentColumns({
+    canUpdate: access.canUpdate,
+    taxProfileNameById,
+    onEdit: handleEditTaxComponent,
+  });
 
   return {
     access,
@@ -245,15 +204,13 @@ export function useAccountingSetupTaxComponentsTab({
     isDeletingTaxComponent,
     isFetching,
     isUpdatingTaxComponent,
-    parseDateInputValue,
     selectedTaxProfileId,
     setSelectedTaxProfileId,
-    setTaxComponentForm,
     setViewingTaxProfileId,
-    taxComponentForm,
+    form,
+    formProfileId,
     taxComponents,
     taxProfiles,
-    toDateInputValue,
     viewingTaxProfileId,
     resetTaxComponentForm,
     handleDeleteTaxComponent,

@@ -1,9 +1,9 @@
+import { mobileApiPost } from '@mobile/lib/api';
 import {
   listConsignmentItems,
-  mobileApiPost,
   type ConsignmentItem,
   type ReceiveConsignmentItemResult,
-} from '@mobile/lib/api';
+} from '@mobile/features/receive/services/consignments-api';
 
 export type ReceivingConsignmentItem = ConsignmentItem & {
   callSender?: boolean;

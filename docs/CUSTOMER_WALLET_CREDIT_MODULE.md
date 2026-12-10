@@ -70,6 +70,29 @@ Frontend files:
 - `src/features/customer-wallet-credit/pages/customer-wallet-payment-create-page.tsx`
 - `src/features/customer-wallet-credit/pages/customer-wallet-approvals-page.tsx`
 
+## Table layout
+
+Both lists use the shared server table (`ServerDataTable`) and list page (`ListPage`). Logic lives
+in `hooks/use-wallet-accounts-list.ts` and `hooks/use-wallet-approvals-list.ts`.
+
+- **Accounts** (`/customer-wallet-credit/accounts`): Customer (Name, Telephone, Email) · Credit
+  (Status badge, Signal) · Amounts (Outstanding, Balance) · Ageing (Overdue days, Open items).
+  Filters: search, credit status, overdue only. Page size 20, with the shared pager (page sizes
+  and row range) instead of Previous/Next.
+- **Approvals** (`/customer-wallet-credit/approvals`): Customer (Name, Telephone) · Outstanding ·
+  Ageing (Overdue days, Signal) · Action (Block credit / Enable credit / No action). Overdue only
+  defaults to on. The queue now pages; it previously showed only the first 20 rows.
+- Search waits 300 ms after typing stops before asking the server. Query keys (`search`,
+  `creditEligible`, `overdueOnly`, `page`, `pageSize`) are unchanged.
+
+## Payment page layout
+
+`/customer-wallet-credit/payments/new` and `/payments/edit/:id` (web and desktop) use the shared
+form page: header with a back link to Accounts, a **Customer** section (search and pick the
+customer), the existing settlement panel, and a fixed action bar with **Cancel**. The settlement
+fields themselves (`CustomerDebtSettlement`, shared with customer pages) are unchanged, as are the
+requests and permissions.
+
 ## Permissions
 
 Customer wallet actions are role-gated with dedicated keys:

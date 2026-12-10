@@ -1,88 +1,87 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select-searchable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ListPage } from '@/shared/layout';
 import { useListPayrollCyclesQuery } from '../../api/payroll.api';
 import { AddManualAdjustmentDialog } from './add-manual-adjustment-dialog';
 import { AddOvertimeDialog } from './add-overtime-dialog';
 import { ManualAdjustmentsCard } from './manual-adjustments-card';
 import { OvertimeEntriesCard } from './overtime-entries-card';
 
+/** Variable payroll inputs (overtime and one-off adjustments) for one payroll cycle. */
 export function PayrollInputsPage() {
   const [searchParams] = useSearchParams();
   const [selectedCycleId, setSelectedCycleId] = useState('');
-  const [overtimeDialogOpen, setOvertimeDialogOpen] = useState(false);
-  const [adjustmentDialogOpen, setAdjustmentDialogOpen] = useState(false);
-  const initialCycleId = searchParams.get('cycleId') ?? '';
-  const activeCycleId = selectedCycleId || initialCycleId;
-  const { data: cyclesData } = useListPayrollCyclesQuery({ pageSize: 100 });
-  const cycles = cyclesData?.data ?? [];
+  const [overtimeOpen, setOvertimeOpen] = useState(false);
+  const [adjustmentOpen, setAdjustmentOpen] = useState(false);
+  const activeCycleId = selectedCycleId || (searchParams.get('cycleId') ?? '');
+  const { data: cyclesData, isLoading } = useListPayrollCyclesQuery({ pageSize: 100 });
+  const cycles = useMemo(() => cyclesData?.data ?? [], [cyclesData?.data]);
   const selectedCycle = useMemo(
     () => cycles.find((cycle) => cycle.id === activeCycleId) ?? null,
     [activeCycleId, cycles],
   );
 
   return (
-    <div className="w-full space-y-4 p-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Payroll Inputs</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3 md:grid-cols-2">
-              <select
-                className="rounded-md border bg-background px-3 py-2 text-sm"
-                value={selectedCycleId}
-                onChange={(event) => setSelectedCycleId(event.target.value)}
-              >
-                <option value="">Select payroll cycle</option>
-                {cycles.map((cycle) => (
-                  <option key={cycle.id} value={cycle.id}>
-                    {cycle.name}
-                  </option>
-                ))}
-              </select>
-              <div className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
-                {selectedCycle
-                  ? `${selectedCycle.periodStart?.slice(0, 10)} to ${selectedCycle.periodEnd?.slice(0, 10)}`
-                  : 'Choose a cycle to manage variable payroll inputs'}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Tabs defaultValue="overtime" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="overtime">Overtime</TabsTrigger>
-            <TabsTrigger value="adjustments">Manual adjustments</TabsTrigger>
-          </TabsList>
-          <TabsContent value="overtime">
-            <OvertimeEntriesCard
-              payrollCycleId={activeCycleId}
-              onAdd={() => setOvertimeDialogOpen(true)}
-            />
-          </TabsContent>
-          <TabsContent value="adjustments">
-            <ManualAdjustmentsCard
-              payrollCycleId={activeCycleId}
-              onAdd={() => setAdjustmentDialogOpen(true)}
-            />
-          </TabsContent>
-        </Tabs>
-      </ScrollableWrapper>
-
+    <ListPage
+      title="Payroll inputs"
+      description="Overtime and one-off earnings or deductions for a payroll cycle, approved by each employee's supervisor."
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="payroll-input-cycle">Payroll cycle</Label>
+          <Select value={activeCycleId} onValueChange={setSelectedCycleId}>
+            <SelectTrigger id="payroll-input-cycle" className="w-72">
+              <SelectValue placeholder="Select payroll cycle" />
+            </SelectTrigger>
+            <SelectContent isLoading={isLoading}>
+              {cycles.map((cycle) => (
+                <SelectItem key={cycle.id} value={cycle.id}>
+                  {cycle.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-muted-foreground pb-2 text-sm">
+          {selectedCycle
+            ? `${selectedCycle.periodStart?.slice(0, 10)} to ${selectedCycle.periodEnd?.slice(0, 10)}`
+            : 'Choose a cycle to manage variable payroll inputs'}
+        </p>
+      </div>
+      <Tabs defaultValue="overtime" className="space-y-layout">
+        <TabsList>
+          <TabsTrigger value="overtime">Overtime</TabsTrigger>
+          <TabsTrigger value="adjustments">Manual adjustments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overtime">
+          <OvertimeEntriesCard payrollCycleId={activeCycleId} onAdd={() => setOvertimeOpen(true)} />
+        </TabsContent>
+        <TabsContent value="adjustments">
+          <ManualAdjustmentsCard
+            payrollCycleId={activeCycleId}
+            onAdd={() => setAdjustmentOpen(true)}
+          />
+        </TabsContent>
+      </Tabs>
       <AddOvertimeDialog
-        open={overtimeDialogOpen}
-        onOpenChange={setOvertimeDialogOpen}
+        open={overtimeOpen}
+        onOpenChange={setOvertimeOpen}
         payrollCycleId={activeCycleId}
       />
       <AddManualAdjustmentDialog
-        open={adjustmentDialogOpen}
-        onOpenChange={setAdjustmentDialogOpen}
+        open={adjustmentOpen}
+        onOpenChange={setAdjustmentOpen}
         payrollCycleId={activeCycleId}
       />
-    </div>
+    </ListPage>
   );
 }

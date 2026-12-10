@@ -20,7 +20,7 @@ export function CallSenderBadge({
           role="img"
           aria-label={`CS. ${instruction}`}
           className={cn(
-            'h-7 w-fit border-amber-500 bg-amber-300 px-2.5 text-sm font-black text-amber-950',
+            'h-7 w-fit border-status-warning bg-status-warning-solid px-2.5 text-sm font-black text-status-on-warning-solid',
             className,
           )}
         >

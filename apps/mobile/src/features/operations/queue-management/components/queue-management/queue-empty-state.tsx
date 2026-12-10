@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -10,7 +11,9 @@ export function QueueEmptyState({ icon, message }: { icon: string; message: stri
       <View style={[styles.icon, { backgroundColor: theme.colors.card }]}>
         <Ionicons name={icon} size={19} color={theme.colors.textSubtle} />
       </View>
-      <Text style={[styles.message, { color: theme.colors.textSubtle }]}>{message}</Text>
+      <AppText variant="footnote" tone="subtle" style={styles.message}>
+        {message}
+      </AppText>
     </View>
   );
 }

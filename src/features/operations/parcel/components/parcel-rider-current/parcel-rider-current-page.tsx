@@ -1,4 +1,5 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
+import { ListPage, SummaryStrip } from '@/shared/layout';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -23,6 +24,9 @@ import { DeliveryHandoverDialog } from './delivery-handover-dialog';
 import { RiderCurrentTable } from './rider-current-table';
 import type { CardMode, HandoverTarget } from './types';
 
+const NO_ROWS: RiderDoorstepRecord[] = [];
+const formatGhs = (psw: number | undefined) => `GHS ${((psw ?? 0) / 100).toFixed(2)}`;
+
 export function ParcelRiderCurrentPage() {
   const user = useAuthStore((state) => state.user);
   const riderUserId = user?.id ?? '';
@@ -42,7 +46,7 @@ export function ParcelRiderCurrentPage() {
   const [secondNewCardNumber, setSecondNewCardNumber] = useState('');
   const otp = useRiderDeliveryOtp(selected?.parcelId, handoverTarget);
 
-  const { data } = useListRiderDoorstepParcelsQuery(
+  const { data, error, refetch, isLoading, isFetching } = useListRiderDoorstepParcelsQuery(
     { riderUserId, mode: 'current' },
     { skip: !riderUserId },
   );
@@ -173,9 +177,27 @@ export function ParcelRiderCurrentPage() {
   };
 
   return (
-    <div className="w-full space-y-4 p-4">
+    <ListPage
+      title="Rider Current Deliveries"
+      description="Current dispatched parcels assigned to you. Confirm signature on handover."
+      aboveTable={
+        <SummaryStrip
+          items={[
+            {
+              label: 'Expected Delivery Fee',
+              value: formatGhs(data?.totals.expectedDeliveryFeePsw),
+            },
+            { label: 'Expected To Be Paid', value: formatGhs(data?.totals.expectedToBePaidPsw) },
+          ]}
+        />
+      }
+    >
       <RiderCurrentTable
-        data={data}
+        rows={data?.rows ?? NO_ROWS}
+        loading={isLoading}
+        refreshing={isFetching && !isLoading}
+        error={error ? 'Your current deliveries could not be loaded.' : null}
+        onRetry={() => void refetch()}
         isReturning={isReturning}
         pendingParcelIds={changeRequest.pendingParcelIds}
         onOpenDeliveryDetails={openDeliveryDetails}
@@ -231,6 +253,6 @@ export function ParcelRiderCurrentPage() {
         onClose={() => setSelected(null)}
         onConfirm={onConfirm}
       />
-    </div>
+    </ListPage>
   );
 }

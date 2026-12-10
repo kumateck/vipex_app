@@ -64,3 +64,9 @@ export async function markCommunicationThreadReadCtrl(
 ) {
   return markCommunicationThreadReadSvc(input);
 }
+
+export {
+  forwardCommunicationMessageSvc as forwardCommunicationMessageCtrl,
+  listCommunicationThreadReadStateSvc as listCommunicationThreadReadStateCtrl,
+  listFlaggedCommunicationMessagesSvc as listFlaggedCommunicationMessagesCtrl,
+} from './message-actions.service';

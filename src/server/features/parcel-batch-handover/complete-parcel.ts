@@ -122,7 +122,7 @@ export async function completeBatchParcel(
       batchHandoverId: batch.id,
       workflow: actor.workflow,
       patch: { status: ParcelStatus.DELIVERED_BY_OFFICE },
-      previous: { status: ParcelStatus.AWAITING_PICKUP },
+      previous: { status: parcel.status },
       signatureCaptured: true,
       handoverTarget: 'main',
       customerId: parcel.receiverId,

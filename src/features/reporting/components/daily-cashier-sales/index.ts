@@ -12,3 +12,4 @@ export * from './daily-cashier-sales-types';
 export * from './daily-cashier-sales-utils';
 export * from './use-daily-cashier-sales';
 export { useDeliveryCashierCollections } from './use-delivery-cashier-collections';
+export * from './use-daily-cashier-sales-columns';

@@ -15,14 +15,13 @@ import { useAuthStore } from '@/stores/auth-store';
 import {
   type ParcelSearchRow,
   useGetParcelDetailsQuery,
-  useSearchParcelsQuery,
   useUpdateParcelMutation,
 } from '../../api/parcel.api';
 import { resolveCustomerCard } from '../parcel-receiver-cashier/resolve-customer-card';
 import { getDialogLoadState, getDialogResourceState, resolveShelfPickerStaffId } from '../../utils';
 import { useWaitingPickupDialogState } from './use-waiting-pickup-dialog-state';
 import { useWaitingPickUpEdit } from './use-waiting-pickup-edit';
-import { getQueueFilterBySearch, type WaitingPickupQuery } from './waiting-pickup-types';
+import { useWaitingPickupList } from './use-waiting-pickup-list';
 
 import { submitWaitingPickupHandover } from './submit-waiting-pickup-handover';
 import {
@@ -42,20 +41,7 @@ export function useWaitingPickupWorkflow() {
   const currentBranch = currentBranchQuery.data;
   const isPickupQueueEnabled = currentBranch?.usePickupQueue ?? false;
   const isPickupOtpRequired = currentBranch?.requirePickupOtp ?? true;
-  const [searchInput, setSearchInput] = useState('');
   const [initializedParcelId, setInitializedParcelId] = useState<string | null>(null);
-  const [query, setQuery] = useState<WaitingPickupQuery>({
-    page: 1,
-    pageSize: 20,
-    sort: [{ field: 'pickupQueueNumber', direction: 'asc' }],
-    filters: {
-      companyId,
-      destinationId: branchId,
-      status: ParcelStatus.AWAITING_PICKUP,
-      cashierCollectionRequired: false,
-      hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled),
-    },
-  });
   const dialog = useWaitingPickupDialogState();
   const selectedParcel = dialog.selectedParcel;
 
@@ -72,10 +58,8 @@ export function useWaitingPickupWorkflow() {
       : undefined,
     { skip: !companyId || !branchId || !cashierLocationId || !selectedParcel },
   );
-  const hasSearchTerm = Boolean(query.search?.trim());
-  const listQuery = useSearchParcelsQuery(query, {
-    skip: !companyId || !branchId || (!isPickupQueueEnabled && !hasSearchTerm),
-  });
+  const list = useWaitingPickupList({ companyId, branchId, isPickupQueueEnabled });
+  const listQuery = list.listQuery;
   const parcelDetailsQuery = useGetParcelDetailsQuery(selectedParcel?.id ?? '', {
     skip: !selectedParcel?.id,
   });
@@ -106,21 +90,6 @@ export function useWaitingPickupWorkflow() {
   const edit = useWaitingPickUpEdit();
 
   useEffect(() => {
-    setQuery((previous) => ({
-      ...previous,
-      page: 1,
-      sort: [{ field: 'pickupQueueNumber', direction: 'asc' }],
-      filters: {
-        companyId,
-        destinationId: branchId,
-        status: ParcelStatus.AWAITING_PICKUP,
-        cashierCollectionRequired: false,
-        hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled, previous.search),
-      },
-    }));
-  }, [branchId, companyId, isPickupQueueEnabled]);
-
-  useEffect(() => {
     if (!selectedParcel || !parcelDetails) return;
     dialog.setPickerStaffId(resolveShelfPickerStaffId(parcelDetails));
   }, [dialog.setPickerStaffId, parcelDetails, selectedParcel]);
@@ -143,23 +112,6 @@ export function useWaitingPickupWorkflow() {
     isAddingCard ||
     isCreatingCustomer ||
     edit.isSaving;
-
-  const handleSearchSubmit = () => {
-    const term = searchInput.trim();
-    setQuery((previous) => ({
-      ...previous,
-      page: 1,
-      sort: [{ field: 'pickupQueueNumber', direction: 'asc' }],
-      search: term || undefined,
-      filters: {
-        companyId,
-        destinationId: branchId,
-        status: ParcelStatus.AWAITING_PICKUP,
-        cashierCollectionRequired: false,
-        hasPickupQueue: getQueueFilterBySearch(isPickupQueueEnabled, term),
-      },
-    }));
-  };
 
   const handleRequestDelivery = async (parcel: ParcelSearchRow) => {
     try {
@@ -252,13 +204,7 @@ export function useWaitingPickupWorkflow() {
       isPickupOtpRequired,
     },
     table: {
-      query,
-      setQuery,
-      searchInput,
-      setSearchInput,
-      rows: listQuery.data?.data ?? [],
-      listQuery,
-      handleSearchSubmit,
+      ...list,
       handleRequestDelivery,
       openParcelDialog: dialog.openParcelDialog,
       openEditDialog: (parcel: ParcelSearchRow) => {

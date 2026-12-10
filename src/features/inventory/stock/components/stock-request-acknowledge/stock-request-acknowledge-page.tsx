@@ -1,24 +1,22 @@
 import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Spinner } from '@/components/ui/spinner';
+import { useParams } from 'react-router-dom';
 import { useGetStockRequestQuery } from '@/features/inventory/api';
 import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
+import { FormSection } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
-import { StockLoadError } from '../stock-load-error';
+import { InventoryFieldList, InventoryFormPage } from '../../../shared';
 import { useAcknowledgeStockRequestLineAction } from '../../hooks/use-stock-actions';
 import { StockRequestAcknowledgeForm } from './stock-request-acknowledge-form';
 
 export function StockRequestAcknowledgePage() {
-  const navigate = useNavigate();
   const { requestId = '', lineId = '' } = useParams<{ requestId: string; lineId: string }>();
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
   const {
     data: request,
     isLoading,
     error,
+    refetch,
   } = useGetStockRequestQuery(requestId, { skip: !requestId });
   const { data: productsData = [] } = useListInventoryProductOptionsQuery(
     { companyId },
@@ -39,65 +37,59 @@ export function StockRequestAcknowledgePage() {
   );
   const baseUnitOfMeasure = product?.unitOfMeasure ?? 0;
 
-  if (isLoading) {
-    return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <Spinner />
-        </div>
-      </ScrollableWrapper>
-    );
-  }
+  const back = { to: `/inventory/stock-requests/receive/${requestId}`, label: 'Back to request' };
 
-  if (error || !request || !line) {
+  if (!request || !line) {
     return (
-      <ScrollableWrapper>
-        <StockLoadError
-          message="Failed to load stock request acknowledgement details"
-          onBack={() => navigate(`/inventory/stock-requests/receive/${requestId}`)}
-        />
-      </ScrollableWrapper>
+      <InventoryFormPage
+        title="Acknowledge request line receipt"
+        back={back}
+        submitLabel="Acknowledge Receipt"
+        isSubmitting={false}
+        loading={isLoading}
+        error={
+          isLoading ? undefined : (error ?? 'Failed to load stock request acknowledgement details')
+        }
+        onRetry={() => void refetch()}
+      >
+        {null}
+      </InventoryFormPage>
     );
   }
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <div className="w-full max-w-2xl mx-auto space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Acknowledge request line receipt</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p>
-                <span className="font-medium">Product:</span> {product?.name ?? line.productId}
-              </p>
-              <p>
-                <span className="font-medium">Fulfilled:</span>{' '}
-                {formatBaseQuantityWithBestUnits(line.fulfilledQuantity, conversionRows)}
-              </p>
-              <p>
-                <span className="font-medium">Already acknowledged:</span>{' '}
-                {formatBaseQuantityWithBestUnits(line.acknowledgedQuantity ?? '0', conversionRows)}
-              </p>
-              <p>
-                <span className="font-medium">Pending acknowledgement:</span>{' '}
-                {formatBaseQuantityWithBestUnits(String(pendingAckBase), conversionRows)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <StockRequestAcknowledgeForm
-            requestId={requestId}
-            lineId={lineId}
-            pendingAckBase={pendingAckBase}
-            conversionRows={conversionRows}
-            baseUnitOfMeasure={baseUnitOfMeasure}
-            isSubmitting={isSubmitting}
-            onSubmit={onSubmit}
+    <StockRequestAcknowledgeForm
+      requestId={requestId}
+      lineId={lineId}
+      pendingAckBase={pendingAckBase}
+      conversionRows={conversionRows}
+      baseUnitOfMeasure={baseUnitOfMeasure}
+      isSubmitting={isSubmitting}
+      onSubmit={onSubmit}
+      before={
+        <FormSection title="Request line" columns={1}>
+          <InventoryFieldList
+            items={[
+              { label: 'Product', value: product?.name ?? line.productId },
+              {
+                label: 'Fulfilled',
+                value: formatBaseQuantityWithBestUnits(line.fulfilledQuantity, conversionRows),
+              },
+              {
+                label: 'Already acknowledged',
+                value: formatBaseQuantityWithBestUnits(
+                  line.acknowledgedQuantity ?? '0',
+                  conversionRows,
+                ),
+              },
+              {
+                label: 'Pending acknowledgement',
+                value: formatBaseQuantityWithBestUnits(String(pendingAckBase), conversionRows),
+              },
+            ]}
           />
-        </div>
-      </div>
-    </ScrollableWrapper>
+        </FormSection>
+      }
+    />
   );
 }

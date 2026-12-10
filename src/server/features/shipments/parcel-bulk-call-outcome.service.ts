@@ -8,6 +8,8 @@ import {
   type BulkCallAttemptInput,
 } from '@/shared/shipments/call-center-attempt';
 import { recordAuditLog } from '../audit/logger';
+import { endOpenPickupQueuesRepo } from '../pickup-queues/repository';
+import { isOfficePickupStatus } from '@/shared/shipments/office-pickup';
 import {
   assertCallCenterContactCandidate,
   callCenterParcelColumns,
@@ -86,6 +88,13 @@ export async function saveBulkCallOutcomeSvc(
         updatedAt: now,
       })
       .where(inArray(parcels.id, parcelIds));
+    if (input.outcome === 'delivery') {
+      const leavingPickup = candidates.filter((parcel) => isOfficePickupStatus(parcel.status));
+      await endOpenPickupQueuesRepo(
+        { parcelIds: leavingPickup.map((parcel) => parcel.id), endedBy: input.actorUserId },
+        tx,
+      );
+    }
     return updates;
   });
 

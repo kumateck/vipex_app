@@ -34,7 +34,7 @@ export function AmountCorrectionFields({
   isLoadingSessions,
 }: AmountCorrectionFieldsProps) {
   return (
-    <div className="space-y-4 rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
+    <div className="space-y-4 rounded-md border border-status-warning/30 bg-status-warning-surface p-3">
       <div>
         <p className="text-sm font-medium">Original shift correction</p>
         <p className="text-xs text-muted-foreground">

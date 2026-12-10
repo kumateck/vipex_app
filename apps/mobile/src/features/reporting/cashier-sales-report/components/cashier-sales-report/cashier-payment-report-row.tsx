@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSalesPaymentRow } from '../../types';
@@ -11,13 +11,15 @@ export function CashierPaymentReportRow({ row }: { row: CashierSalesPaymentRow }
   const paidColor =
     row.whoPaid.trim().toLowerCase() === 'receiver' ? theme.colors.secondary : theme.colors.primary;
   return (
-    <AppCard>
+    <Card>
       <View style={styles.top}>
         <View style={styles.topCopy}>
-          <Text style={[styles.booking, { color: theme.colors.text }]}>{row.bookingCode}</Text>
-          <Text style={[styles.time, { color: theme.colors.textMuted }]}>
+          <AppText variant="headline" style={styles.booking}>
+            {row.bookingCode}
+          </AppText>
+          <AppText variant="caption1" tone="muted" style={styles.time}>
             {formatReportDateTime(row.receivedAt)}
-          </Text>
+          </AppText>
         </View>
         <Text
           numberOfLines={1}
@@ -43,12 +45,12 @@ export function CashierPaymentReportRow({ row }: { row: CashierSalesPaymentRow }
           <Text style={[styles.chipText, { color: paidColor }]}>{row.whoPaid} paid</Text>
         </View>
         <View style={[styles.chip, { backgroundColor: theme.colors.cardMuted }]}>
-          <Text style={[styles.chipText, { color: theme.colors.textMuted }]}>
+          <AppText variant="caption1" tone="muted" style={styles.chipText}>
             {PAYMENT_METHOD_LABELS[row.method] ?? `Method ${row.method}`}
-          </Text>
+          </AppText>
         </View>
       </View>
-    </AppCard>
+    </Card>
   );
 }
 

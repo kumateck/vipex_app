@@ -4,8 +4,6 @@ export * from './schemas/inventory-location-form.schema';
 export * from './components/inventory-location-columns';
 export * from './components/inventory-locations-table';
 export * from './components/inventory-location-form';
-export * from './components/inventory-location-form-skeleton';
-export * from './components/inventory-location-load-error';
 export * from './hooks/use-inventory-location-actions';
 export * from './pages/inventory-locations-list-page';
 export * from './pages/inventory-locations-create-page';

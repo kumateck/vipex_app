@@ -38,7 +38,7 @@ export function HelpSidebarPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search help..."
-            className="h-9 bg-background pl-8"
+            className="h-field bg-background pl-8"
             aria-label="Search the help table of contents"
           />
         </div>

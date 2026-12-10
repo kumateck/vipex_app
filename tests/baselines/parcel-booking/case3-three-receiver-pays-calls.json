@@ -1,0 +1,34 @@
+[
+  {
+    "at": "2026-11-12T22:28:51.336Z",
+    "method": "POST",
+    "url": "/v1/shipments/bookings/create-with-parcels",
+    "status": 201,
+    "body": "{\"senderId\":\"a75fjje80tbt6opaygsmm74h\",\"status\":0,\"parcels\":[{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - parcel A\",\"parcelContent\":\"item A\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":15,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":15,\"paymentResponsibility\":1},{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - parcel B\",\"parcelContent\":\"item B\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":10,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":10,\"paymentResponsibility\":1},{\"destinationId\":\"za9sr7wj7gxmdhwtiaep9f0m\",\"pickupLocationId\":\"mkz8khnnkc6wpdnv61mrsxun\",\"receiverId\":\"zpu8sycjxrhkz68wi4seltie\",\"status\":0,\"parcelDetails\":\"BASELINE TEST - parcel C\",\"parcelContent\":\"item C\",\"method\":0,\"parcelValueCedis\":0,\"chargeCedis\":20,\"chargeAgentUserId\":\"up5jo1il4yeszn7aetmzvetd\",\"relatedStaffId\":null,\"callSender\":false,\"senderPaymentCedis\":0,\"plannedToBePaidCedis\":20,\"paymentResponsibility\":1}]}",
+    "response": "{\"bookingId\":\"vubbjvsno45nrj4i238xfztk\",\"parcels\":[{\"id\":\"c6ea3nsm8jv1bwrbv5wp0bmo\",\"trackingCode\":\"N7339629EVA\",\"bookingCode\":\"KN3844427P\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null},{\"id\":\"qask5jzcbfev7zxwkmp7jaev\",\"trackingCode\":\"N8951577FZU\",\"bookingCode\":\"KN9779464G\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null},{\"id\":\"eskfwx0tadrabiv66oisleet\",\"trackingCode\":\"N8227279XEY\",\"bookingCode\":\"KN1893537F\",\"chargeExemptCustomerType\":null,\"relatedStaffNameSnapshot\":null}],\"payments\":[]}"
+  },
+  {
+    "at": "2026-11-12T22:28:56.026Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN3844427P\",\"trackingCode\":\"N7339629EVA\",\"copies\":1}",
+    "response": "{\"id\":\"aqr35deq2rxzxe7917p3agsy\"}"
+  },
+  {
+    "at": "2026-11-12T22:28:58.032Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN9779464G\",\"trackingCode\":\"N8951577FZU\",\"copies\":1}",
+    "response": "{\"id\":\"qdgqk8dp2ett670kkmcrme2k\"}"
+  },
+  {
+    "at": "2026-11-12T22:29:00.008Z",
+    "method": "POST",
+    "url": "/v1/shipments/parcels/sticker-prints",
+    "status": 200,
+    "body": "{\"bookingCode\":\"KN1893537F\",\"trackingCode\":\"N8227279XEY\",\"copies\":1}",
+    "response": "{\"id\":\"mq6gk7y2ybvdgaoaapj84441\"}"
+  }
+]

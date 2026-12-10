@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import { PermissionKeys } from '@/shared/permissions/constants';
 
@@ -36,6 +37,15 @@ type StockRequestIssueLinesTableProps = {
   onSubmitIssue: () => void;
 };
 
+const lineId = (line: StockRequestLine) => line.id;
+
+function conversionsFor(product?: ProductLookup) {
+  return (product?.unitConversions ?? []).map((item) => ({
+    unitOfMeasure: item.unitOfMeasure,
+    factorToBase: Number(item.factorToBase),
+  }));
+}
+
 export function StockRequestIssueLinesTable({
   lines,
   productById,
@@ -47,97 +57,139 @@ export function StockRequestIssueLinesTable({
   onOpenFulfillDialog,
   onSubmitIssue,
 }: StockRequestIssueLinesTableProps) {
+  const columns = useMemo<VxColumnDef<StockRequestLine>[]>(
+    () => [
+      {
+        id: 'product',
+        accessorFn: (line) => productById.get(line.productId)?.name ?? line.productId,
+        header: 'Product',
+        enableHiding: false,
+      },
+      {
+        // Request group: requested, fulfilled, remaining and acknowledged.
+        id: 'request',
+        header: 'Request',
+        cell: ({ row }) => {
+          const line = row.original;
+          const conversions = conversionsFor(productById.get(line.productId));
+          const remaining = Math.max(
+            0,
+            Number(line.requestedQuantity) - Number(line.fulfilledQuantity),
+          );
+          return (
+            <StackedCell
+              className="min-w-44"
+              lines={[
+                {
+                  label: 'Requested',
+                  value: formatBaseQuantityWithBestUnits(line.requestedQuantity, conversions),
+                  strong: true,
+                },
+                {
+                  label: 'Fulfilled',
+                  value: formatBaseQuantityWithBestUnits(line.fulfilledQuantity, conversions),
+                },
+                {
+                  label: 'Remaining',
+                  value: formatBaseQuantityWithBestUnits(String(remaining), conversions),
+                },
+                {
+                  label: 'Acknowledged',
+                  value: formatBaseQuantityWithBestUnits(
+                    line.acknowledgedQuantity ?? '0',
+                    conversions,
+                  ),
+                },
+              ]}
+            />
+          );
+        },
+      },
+      {
+        // Issue group: what can be issued now and what this issue will send.
+        id: 'issue',
+        header: 'Issue',
+        cell: ({ row }) => {
+          const line = row.original;
+          const conversions = conversionsFor(productById.get(line.productId));
+          const issueBase = Math.max(0, issueBaseByLineId[line.id] ?? 0);
+          return (
+            <StackedCell
+              className="min-w-40"
+              lines={[
+                {
+                  label: 'Available',
+                  value: formatBaseQuantityWithBestUnits(
+                    String(getAvailableBaseForLine(line)),
+                    conversions,
+                  ),
+                },
+                {
+                  label: 'This issue',
+                  value:
+                    issueBase > 0
+                      ? formatBaseQuantityWithBestUnits(String(issueBase), conversions)
+                      : '-',
+                  strong: issueBase > 0,
+                },
+              ]}
+            />
+          );
+        },
+      },
+      { id: 'notes', header: 'Notes', cell: ({ row }) => row.original.notes ?? '-' },
+      {
+        id: 'actions',
+        header: 'Action',
+        enableSorting: false,
+        enableHiding: false,
+        cell: ({ row }) => {
+          const line = row.original;
+          const remaining = Math.max(
+            0,
+            Number(line.requestedQuantity) - Number(line.fulfilledQuantity),
+          );
+          if (!canFulfill || remaining <= 0) return '-';
+          const availableBase = getAvailableBaseForLine(line);
+          const issueBase = Math.max(0, issueBaseByLineId[line.id] ?? 0);
+          return (
+            <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onOpenFulfillDialog(line.id)}
+                disabled={availableBase <= 0 && issueBase <= 0}
+              >
+                Fulfill
+              </Button>
+            </PermissionGuard>
+          );
+        },
+      },
+    ],
+    [productById, issueBaseByLineId, getAvailableBaseForLine, canFulfill, onOpenFulfillDialog],
+  );
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <CardTitle>Request lines</CardTitle>
+    <section aria-labelledby="stock-request-issue-lines" className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="stock-request-issue-lines" className="text-sm font-semibold">
+          Request lines
+        </h2>
         <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
           <Button onClick={onSubmitIssue} disabled={!canSubmit || isSubmitting || !canFulfill}>
             Submit issue
           </Button>
         </PermissionGuard>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm border-collapse">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left py-2 pr-4">Product</th>
-                <th className="text-left py-2 pr-4">Requested</th>
-                <th className="text-left py-2 pr-4">Fulfilled</th>
-                <th className="text-left py-2 pr-4">Remaining</th>
-                <th className="text-left py-2 pr-4">Available to issue</th>
-                <th className="text-left py-2 pr-4">Issue quantity</th>
-                <th className="text-left py-2 pr-4">Acknowledged</th>
-                <th className="text-left py-2 pr-4">Notes</th>
-                <th className="text-left py-2 pr-4">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line) => {
-                const product = productById.get(line.productId);
-                const productName = product?.name ?? line.productId;
-                const conversionRows = (product?.unitConversions ?? []).map((item) => ({
-                  unitOfMeasure: item.unitOfMeasure,
-                  factorToBase: Number(item.factorToBase),
-                }));
-                const remainingBase = Math.max(
-                  0,
-                  Number(line.requestedQuantity) - Number(line.fulfilledQuantity),
-                );
-                const availableBase = getAvailableBaseForLine(line);
-                const issueBase = Math.max(0, issueBaseByLineId[line.id] ?? 0);
-
-                return (
-                  <tr key={line.id} className="border-b">
-                    <td className="py-2 pr-4">{productName}</td>
-                    <td className="py-2 pr-4">
-                      {formatBaseQuantityWithBestUnits(line.requestedQuantity, conversionRows)}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {formatBaseQuantityWithBestUnits(line.fulfilledQuantity, conversionRows)}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {formatBaseQuantityWithBestUnits(String(remainingBase), conversionRows)}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {formatBaseQuantityWithBestUnits(String(availableBase), conversionRows)}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {issueBase > 0
-                        ? formatBaseQuantityWithBestUnits(String(issueBase), conversionRows)
-                        : '-'}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {formatBaseQuantityWithBestUnits(
-                        line.acknowledgedQuantity ?? '0',
-                        conversionRows,
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">{line.notes ?? '-'}</td>
-                    <td className="py-2 pr-4">
-                      {canFulfill && remainingBase > 0 ? (
-                        <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onOpenFulfillDialog(line.id)}
-                            disabled={availableBase <= 0 && issueBase <= 0}
-                          >
-                            Fulfill
-                          </Button>
-                        </PermissionGuard>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+      <ClientDataTable
+        label="Request lines"
+        tableId="stock-request-issue-lines"
+        columns={columns}
+        getRowId={lineId}
+        rows={lines}
+        emptyTitle="No request lines"
+      />
+    </section>
   );
 }

@@ -16,9 +16,12 @@ import { CorrectionEditor } from '../correction-editor';
 export function CorrectionParcel({
   parcel,
   onSaved,
+  footerSlot,
 }: {
   parcel: Parcel;
   onSaved: (parcel: Parcel) => void;
+  /** Where the editor renders its Save button (the page's fixed action bar). */
+  footerSlot?: HTMLElement | null;
 }) {
   const [party, setParty] = useState<CorrectionParty>('receiver');
   const customer = parcel.parties[party];
@@ -77,6 +80,7 @@ export function CorrectionParcel({
           parcel={parcel}
           party={party}
           onSaved={onSaved}
+          footerSlot={footerSlot}
         />
       ) : (
         <p role="alert">The linked customer is inactive or missing. Contact support.</p>

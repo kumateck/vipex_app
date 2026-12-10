@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton } from '@mobile/components/ui/mobile';
+import { Button } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { OfficePickupHandover } from '../../hooks';
 import { PickupOtpExceptionSection } from './pickup-otp-exception-section';
@@ -22,7 +22,7 @@ export function PickupHandoverActions({ handover }: { handover: OfficePickupHand
         disabled={saving}
         onSign={form.setSignatureImage}
       />
-      <AppButton
+      <Button
         title={
           saving
             ? 'Processing…'
@@ -37,7 +37,7 @@ export function PickupHandoverActions({ handover }: { handover: OfficePickupHand
       {handover.confirmBlocker ? (
         <Text style={[pickupStyles.hint, muted]}>{handover.confirmBlocker}</Text>
       ) : null}
-      <AppButton
+      <Button
         title="Request home delivery"
         variant="secondary"
         disabled={saving}

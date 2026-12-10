@@ -4,8 +4,6 @@ export * from './schemas/inventory-category-form.schema';
 export * from './components/inventory-category-columns';
 export * from './components/inventory-categories-table';
 export * from './components/inventory-category-form';
-export * from './components/inventory-category-form-skeleton';
-export * from './components/inventory-category-load-error';
 export * from './hooks/use-inventory-category-actions';
 export * from './pages/inventory-categories-list-page';
 export * from './pages/inventory-categories-create-page';

@@ -1,5 +1,4 @@
 import { CashierType } from '@/db/schemas/enums';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -65,15 +64,12 @@ export function DailyCashierSalesFilters({
   isCashierOptionsFetching,
 }: DailyCashierSalesFiltersProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Filters</CardTitle>
-        <CardDescription>
-          Head office can select a branch or view consolidated results. Branch users are locked to
-          their branch.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3 md:grid-cols-5">
+    <div className="space-y-3">
+      <p className="text-muted-foreground text-sm">
+        Head office can select a branch or view consolidated results. Branch users are locked to
+        their branch.
+      </p>
+      <div className="grid gap-3 md:grid-cols-5">
         <div className="space-y-2">
           <Label>Session Open Date</Label>
           <DatePicker
@@ -154,8 +150,8 @@ export function DailyCashierSalesFilters({
             <Input value={userFullname} disabled />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 

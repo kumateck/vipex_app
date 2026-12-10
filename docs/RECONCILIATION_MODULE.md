@@ -86,6 +86,21 @@ Frontend files:
 - `src/features/reconciliation/pages/reconciliation-bank-settlements-create-page.tsx`
 - `src/features/reconciliation/pages/reconciliation-bank-settlements-approvals-page.tsx`
 
+## Page behaviour (ERP layout, 2026-11-13)
+
+All six screens use the shared list and form templates. Endpoints, request bodies, permissions and status rules are unchanged.
+
+| Screen                                 | Behaviour now                                                                                                                                                                                                                                                                                              | Before                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Sessions, Bank settlements             | Server paging with search, status and branch filters (Reset clears them). Status badges (Draft, Confirmed, Posted; Pending, Approved, Rejected). Money right-aligned. In-page error with Retry.                                                                                                            | Hand-built table and pager; a failed load only toasted |
+| Session approvals                      | **Approve** and **Finalize** ask first. The dialog shows the branch, date, and counted against expected cash. Finalize says it posts the daily cash confirmation to accounting. Server paging over pending sessions.                                                                                       | Ran on click; first 20 only                            |
+| Bank settlement approvals              | **Approve** asks first, showing banked, expected and variance. **Reject** opens a dialog that requires a reason (the branch sees it).                                                                                                                                                                      | A reason box on every row; first 20 only               |
+| Create session, Create bank settlement | Shared form builder ([FORMS.md](FORMS.md)) with inline errors, a server-error banner and an unsaved-changes prompt. Session amounts are cedis (`GH₵` money fields); settlement amounts are pesewas, labelled so. A blank amount still counts as 0. Settlement number is optional and generated when blank. | Errors only as toasts                                  |
+
+Grouped money cells (2026-12-08): Bank settlements list and approvals show Amounts (Expected, Banked, Variance); Sessions show Cashier (name, branch) and Amounts (Expected, Counted, Variance); Session approvals show Amounts (Expected, Counted).
+
+The edit routes (`/reconciliation/sessions/edit/:id`, `/reconciliation/bank-settlements/edit/:id`) still render the create form; there is no edit endpoint.
+
 ## Permissions
 
 Reconciliation actions are role-gated with dedicated keys:

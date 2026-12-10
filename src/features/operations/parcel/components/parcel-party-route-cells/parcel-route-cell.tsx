@@ -1,24 +1,50 @@
-import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { memo } from 'react';
-import type { ParcelSearchRow } from '../../api/parcel.api';
+import { TwoLineCell } from '@/shared/datatable';
+import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 
+export interface ParcelRouteFields {
+  sourceName?: string | null;
+  sourceLocationName?: string | null;
+  destinationName?: string | null;
+  pickupLocationName?: string | null;
+  receivingOfficeName?: string | null;
+}
+
+const dash = (value: string | null | undefined) => value || '-';
+
+/**
+ * Route: "Source → Destination" branches on top, "source location → pickup location" muted below.
+ * Screen readers hear "From … to …".
+ */
 export const ParcelRouteCell = memo(function ParcelRouteCell({
   parcel,
 }: {
-  parcel: ParcelSearchRow;
+  parcel: ParcelRouteFields;
 }) {
+  const pickup = pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName);
+  const hasLocations = Boolean(parcel.sourceLocationName || pickup);
   return (
-    <div className="w-56 max-w-full space-y-2 whitespace-normal [overflow-wrap:anywhere]">
-      <div className="leading-tight">
-        <p className="font-medium">{parcel.sourceName ?? '-'}</p>
-        <p className="text-muted-foreground text-xs">{parcel.sourceLocationName ?? '-'}</p>
-      </div>
-      <div className="leading-tight">
-        <p className="font-medium">{parcel.destinationName ?? '-'}</p>
-        <p className="text-muted-foreground text-xs">
-          {pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName) || '-'}
-        </p>
-      </div>
-    </div>
+    <TwoLineCell
+      primary={
+        <>
+          <span className="sr-only">From </span>
+          {dash(parcel.sourceName)}
+          <span aria-hidden="true"> → </span>
+          <span className="sr-only"> to </span>
+          {dash(parcel.destinationName)}
+        </>
+      }
+      secondary={
+        hasLocations ? (
+          <>
+            <span className="sr-only">Locations: </span>
+            {dash(parcel.sourceLocationName)}
+            <span aria-hidden="true"> → </span>
+            <span className="sr-only"> to </span>
+            {dash(pickup)}
+          </>
+        ) : null
+      }
+    />
   );
 });

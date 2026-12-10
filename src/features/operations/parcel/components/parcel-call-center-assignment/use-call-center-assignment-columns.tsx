@@ -1,61 +1,33 @@
-import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ParcelTimestampsCell } from '../parcel-timestamps';
 import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
 import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
 import { CallCenterAssignmentPaymentCell } from './call-center-assignment-payment-cell';
 import type { ParcelRow } from './call-center-assignment-types';
 import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 
-const formatPhones = (primary?: string | null, secondary?: string | null) =>
-  [primary, secondary].filter(Boolean).join(' / ') || '-';
-
+/**
+ * Columns: Booking, Customer (receiver, 2nd receiver, sender), Pickup (office), Payment, Dates,
+ * Parcel (details, content), Assignee, Action. Selection is the shared table's checkbox column.
+ */
 export function useCallCenterAssignmentColumns({
   onOpenAssignDialog,
   onEditSecondReceiver,
   canManageSecondReceiver,
-  selectedParcelIds,
-  onToggleParcel,
-  rows,
-  onToggleAll,
 }: {
   onOpenAssignDialog: (parcel: ParcelRow) => void;
   onEditSecondReceiver: (parcel: ParcelRow) => void;
   canManageSecondReceiver: boolean;
-  selectedParcelIds: Set<string>;
-  onToggleParcel: (parcelId: string) => void;
-  rows: ParcelRow[];
-  onToggleAll: (checked: boolean) => void;
-}): ColumnDef<ParcelRow>[] {
-  const allSelected = rows.length > 0 && rows.every((row) => selectedParcelIds.has(row.id));
-  const someSelected = rows.some((row) => selectedParcelIds.has(row.id)) && !allSelected;
-
+}): VxColumnDef<ParcelRow>[] {
   return [
     {
-      id: 'select',
-      header: () => (
-        <Checkbox
-          checked={allSelected ? true : someSelected ? 'indeterminate' : false}
-          onCheckedChange={(checked) => onToggleAll(Boolean(checked))}
-          aria-label="Select all parcels"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={selectedParcelIds.has(row.original.id)}
-          onCheckedChange={() => onToggleParcel(row.original.id)}
-          aria-label={`Select ${row.original.bookingCode}`}
-        />
-      ),
-    },
-    {
       accessorKey: 'bookingCode',
-      header: 'Booking Code',
+      header: 'Booking',
       cell: ({ row }) => (
         <div className="space-y-1">
           <div className="font-mono font-medium">{row.original.bookingCode}</div>
@@ -69,42 +41,15 @@ export function useCallCenterAssignmentColumns({
       ),
     },
     {
-      accessorKey: 'senderName',
-      header: 'Sender',
-      cell: ({ row }) => (
-        <div className="space-y-1">
-          <div className="font-medium">{row.original.senderName ?? '-'}</div>
-          <div className="text-xs text-muted-foreground">
-            {formatPhones(row.original.senderPhone, row.original.senderPhone2)}
-          </div>
-        </div>
-      ),
-    },
-    {
       accessorKey: 'receiverName',
-      header: 'Receiver',
+      header: 'Customer',
       cell: ({ row }) => (
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 font-medium">
-            {row.original.receiverName ?? '-'}
-            <CallSenderBadge callSender={row.original.callSender} />
-            {row.original.homeDeliveryRequested ? <strong>Home delivery</strong> : null}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}
-          </div>
-          {row.original.secondReceiverName ? (
-            <div className="text-xs text-muted-foreground">
-              2nd: {row.original.secondReceiverName}
-              {row.original.secondReceiverPhone ? ` (${row.original.secondReceiverPhone})` : ''}
-            </div>
-          ) : null}
-        </div>
+        <ParcelCustomerCell parcel={row.original} showSecondReceiver showHomeDelivery />
       ),
     },
     {
       id: 'pickupLocation',
-      header: 'Pickup Location / Office',
+      header: 'Pickup',
       cell: ({ row }) => (
         <ParcelPickupOffice parcel={row.original} showLabel={false} fallback="-" />
       ),
@@ -126,17 +71,12 @@ export function useCallCenterAssignmentColumns({
     },
     {
       accessorKey: 'parcelDetails',
-      header: 'Details',
-      cell: ({ row }) => <div className="text-sm">{row.original.parcelDetails}</div>,
-    },
-    {
-      accessorKey: 'parcelContent',
-      header: 'Content',
-      cell: ({ row }) => <div className="text-sm">{row.original.parcelContent || '-'}</div>,
+      header: 'Parcel',
+      cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
     },
     {
       accessorKey: 'callCenterAssignedToUserName',
-      header: 'Assigned To',
+      header: 'Assignee',
       cell: ({ row }) => (
         <>
           {row.original.callCenterAssignedToUserName ? (

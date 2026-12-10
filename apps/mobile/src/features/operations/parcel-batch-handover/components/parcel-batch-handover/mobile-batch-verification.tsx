@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { useBatchOtpResend } from '@/features/operations/parcel-batch-handover/hooks/shared';
 import { formatBatchAmount } from '@/features/operations/parcel-batch-handover/utils';
@@ -21,28 +21,30 @@ export function MobileBatchVerification({
   const seconds = useBatchOtpResend(session.resendAt);
   return (
     <>
-      <AppCard>
-        <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+      <Card>
+        <AppText variant="subhead" weight="600">
           {flow.selected.length} selected parcels
-        </Text>
+        </AppText>
         {flow.selected.map((parcel) => (
           <Text key={parcel.id} style={{ color: theme.colors.textMuted }}>
             {parcel.trackingCode}
           </Text>
         ))}
         {flow.totalPsw > 0 ? (
-          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+          <AppText variant="subhead" weight="600">
             Amount due {formatBatchAmount(flow.totalPsw)}
-          </Text>
+          </AppText>
         ) : null}
-      </AppCard>
-      <AppCard>
+      </Card>
+      <Card>
         {flow.proof ? (
           <MobileBatchCheckout flow={flow} />
         ) : (
           <>
-            <AppLabel>Six-digit OTP sent to {flow.telephone}</AppLabel>
-            <AppInput
+            <AppText variant="footnote" weight="600" tone="muted">
+              Six-digit OTP sent to {flow.telephone}
+            </AppText>
+            <TextField
               accessibilityLabel="Six-digit OTP"
               keyboardType="number-pad"
               textContentType="oneTimeCode"
@@ -51,7 +53,7 @@ export function MobileBatchVerification({
               value={flow.otp}
               onChangeText={(value) => flow.setOtp(value.replace(/\D/g, ''))}
             />
-            <AppButton
+            <Button
               title="Verify OTP"
               disabled={flow.busy || flow.otp.length !== 6}
               onPress={() => void flow.verifyOtp()}
@@ -64,19 +66,19 @@ export function MobileBatchVerification({
           disabled={flow.busy || seconds > 0}
           onChange={flow.setChannel}
         />
-        <AppButton
+        <Button
           title={seconds > 0 ? `Resend in ${seconds}s` : 'Send new OTP'}
           variant="secondary"
           disabled={flow.busy || seconds > 0}
           onPress={() => void flow.sendOtp()}
         />
-        <AppButton
+        <Button
           title="Change selection"
-          variant="plain"
+          variant="ghost"
           disabled={flow.busy}
           onPress={flow.changeSelection}
         />
-      </AppCard>
+      </Card>
     </>
   );
 }

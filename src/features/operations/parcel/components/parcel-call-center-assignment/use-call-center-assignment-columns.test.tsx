@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
+import type { VxCellContext, VxColumnDef } from '@/shared/datatable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelRow } from './call-center-assignment-types';
@@ -28,14 +28,14 @@ const parcel = {
   receivedAt: null,
 } satisfies ParcelRow;
 
-function renderCell(columns: ColumnDef<ParcelRow>[], key: string, row: ParcelRow) {
+function renderCell(columns: VxColumnDef<ParcelRow>[], key: string, row: ParcelRow) {
   const column = columns.find(
     (item) => item.id === key || ('accessorKey' in item && item.accessorKey === key),
   );
   const cell = column?.cell;
   if (typeof cell !== 'function') throw new Error(`No cell for ${key}`);
   return renderToStaticMarkup(
-    <>{cell({ row: { original: row } } as unknown as CellContext<ParcelRow, unknown>)}</>,
+    <>{cell({ row: { original: row } } as unknown as VxCellContext<ParcelRow, unknown>)}</>,
   );
 }
 
@@ -43,18 +43,15 @@ const columnOptions = {
   onOpenAssignDialog: () => {},
   onEditSecondReceiver: () => {},
   canManageSecondReceiver: true,
-  selectedParcelIds: new Set<string>(),
-  onToggleParcel: () => {},
-  rows: [parcel],
-  onToggleAll: () => {},
 };
 const columns = useCallCenterAssignmentColumns(columnOptions);
 
 describe('parcel assignment columns', () => {
   test('shows parcel content and the current second receiver', () => {
-    expect(renderCell(columns, 'parcelContent', parcel)).toContain('Clothes');
+    expect(renderCell(columns, 'parcelDetails', parcel)).toContain('Clothes');
     const receiver = renderCell(columns, 'receiverName', parcel);
-    expect(receiver).toContain('2nd: Ama Owusu');
+    expect(receiver).toContain('2nd receiver:');
+    expect(receiver).toContain('Ama Owusu');
     expect(receiver).toContain('0248111128');
   });
 
@@ -68,7 +65,7 @@ describe('parcel assignment columns', () => {
       }),
     ).toContain('Add 2nd Receiver');
     expect(
-      renderCell(columns, 'actions', { ...parcel, status: ParcelStatus.DISPATCHED }),
+      renderCell(columns, 'actions', { ...parcel, status: ParcelStatus.DELIVERED_AT_HOME }),
     ).not.toContain('2nd Receiver');
   });
 

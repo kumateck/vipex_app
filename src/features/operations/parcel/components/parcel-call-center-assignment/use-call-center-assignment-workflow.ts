@@ -20,7 +20,8 @@ export function useCallCenterAssignmentWorkflow() {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [query, setQuery] = useState<TableQuery>({ page: 1, pageSize: 20 });
-  const [senderPaid, setSenderPaid] = useState(true);
+  // undefined = All (the default tab); true = Paid; false = To Be Paid.
+  const [senderPaid, setSenderPaid] = useState<boolean | undefined>(undefined);
   const [selectedParcel, setSelectedParcel] = useState<ParcelRow | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -50,7 +51,7 @@ export function useCallCenterAssignmentWorkflow() {
     if (staffError) toast.error(getErrorMessage(staffError, 'Failed to fetch call center staff'));
   }, [staffError]);
 
-  const changePaymentTab = (next: boolean) => {
+  const changePaymentTab = (next: boolean | undefined) => {
     setQuery((prev) => ({ ...prev, page: 1 }));
     setSenderPaid(next);
   };
@@ -97,10 +98,13 @@ export function useCallCenterAssignmentWorkflow() {
 
   return {
     table: {
+      query,
       setQuery,
       rows,
       meta,
       isLoading: parcelsQuery.isFetching && !parcelsQuery.currentData,
+      isRefreshing: parcelsQuery.isFetching && Boolean(parcelsQuery.currentData),
+      hasError: Boolean(parcelsError),
       senderPaid,
       changePaymentTab,
       refetch: parcelsQuery.refetch,

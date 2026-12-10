@@ -35,14 +35,14 @@ export function getPaymentType(parcel: SenderCashierParcel) {
   const receiverDue = Math.max(Number(parcel.plannedToBePaidPsw ?? 0), 0);
 
   if (receiverDue <= 0) {
-    return { dotClassName: 'bg-emerald-500' };
+    return { dotClassName: 'bg-status-success-solid' };
   }
 
   if (receiverDue >= charge) {
-    return { dotClassName: 'bg-amber-500' };
+    return { dotClassName: 'bg-status-warning-solid' };
   }
 
-  return { dotClassName: 'bg-sky-500' };
+  return { dotClassName: 'bg-status-info-solid' };
 }
 
 export async function toDataUrl(file: File): Promise<string> {

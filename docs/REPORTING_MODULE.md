@@ -46,6 +46,117 @@ The shared reports page at `/reports` currently supports:
 
 Accounting-specific financial statements remain under `/accounting/reports`.
 
+## Report page layout (design system v2)
+
+Every live report route (41) uses the report template from `@/shared/layout` (`ReportPage`, see
+[PAGE_LAYOUTS.md](PAGE_LAYOUTS.md)), except the audit reports, which use the list template with
+Export CSV and Print in the header (section "Audit reports"). Order on the page:
+
+1. `PageHeader`: title, one-line description, **Export CSV** and **Print** (and, on the `/reports`
+   hub only, **Open accounting reports**).
+2. Parameters card: the report's filters and **Load report**. Nothing is requested until Load report;
+   changing a filter afterwards enables Load report again and does not refetch on its own.
+3. Until the first load: the prompt "Choose the parameters and run the report."
+4. After loading: `SummaryStrip` key figures, then one shared table per section.
+5. A failed load shows the in-page error panel (`PageError`) with the API message and **Retry**
+   (Retry refetches the loaded parameters). The API toast still appears as before.
+6. Empty results show the table's empty state with the report's existing empty message.
+
+No endpoint, parameter, figure, permission or print document changed. Web and desktop only (the
+mobile app has no report pages).
+
+### Reports Center (`/reports` and 19 single-report routes)
+
+Code: `src/features/reporting/reports-center/`. Route pages render `ReportsPage` (unchanged
+`initialReport` / `standalone` props).
+
+- `hooks/use-report-access.ts` — which reports the user may run (same permissions as before).
+- `hooks/use-report-filters.ts` — active report, parameter values, the loaded parameters.
+- `hooks/use-report-options.ts` — branches, departments, employees, cycles, customers, riders.
+- `hooks/reports/*` — one hook per report: query (same arguments and skip rules), title, filter
+  labels for print, summary, sections. `report-registry.ts` maps report key to hook; the page
+  mounts one report at a time.
+- `components/reports-center/*` — `ReportsPage`, the active report on `ReportPage`, parameters,
+  the report picker (hub only; a dropdown replaces the old tab row), and the section table.
+- `utils/report-table.ts` — screen columns from a section's `groups` and numeric sort values.
+
+Each section is a `ClientDataTable` (search over every cell of the section, sorting, paging
+10/20/50/100, column chooser). Grouped columns show the listed fields as labelled lines
+(`StackedCell`) and sort by the first one; amounts and counts sort as numbers. **CSV export and
+print keep every original column, ungrouped**; CSV exports the last section, as before. The row
+number column of the old tables is gone (it was not data).
+
+| Route(s)                                                   | Report                                | Parameters                                    | Columns (groups in brackets)                                                                                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/reports/hr/master-list`                                  | Employee Master                       | Search, Branch, Department, Status            | Employee [Name, Employee #, Department, Job Title] · Branch · Status · Employment [Type, User Account]                                                                                                                                        |
+| `/reports/attendance/daily`                                | Attendance Register                   | Employee, Branch, Date range                  | Date · Employee · Place [Branch, Location] · Status · Time [Check in, Check out, Worked]                                                                                                                                                      |
+| `/reports/leave/requests`                                  | Leave Requests                        | Employee, Status, Date range                  | Employee · Leave [Leave Type, Paid] · Period [Date From, Date To, Days] · Approval [Final Status, Manager]                                                                                                                                    |
+| `/reports/payroll/register-employee`                       | Payroll Register                      | Payroll cycle (required)                      | Employee [Employee, Employee #, Department] · Branch · Pay [Base Pay, Gross Pay, Deductions] · Net Pay                                                                                                                                        |
+| `/reports/payroll/overtime`                                | Payroll Overtime                      | Payroll cycle                                 | Employee [Employee, Department] · Branch · Overtime [Minutes, Rate / Hour, Multiplier] · Approval · Created                                                                                                                                   |
+| `/reports/payroll/earnings`, `/reports/payroll/deductions` | Payroll Adjustments                   | Payroll cycle                                 | Employee [Employee, Branch] · Item [Name, Code, Type] · Amount · Approval · Created                                                                                                                                                           |
+| `/reports/payroll/journal-posting`                         | Payroll Journal Reconciliation        | Payroll cycle                                 | Summary (flat) · Journal Account Summary: Account [Account Name, Account Code] · Debit · Credit · Journal Lines: Date · Entry [Account, Branch, Description] · Debit · Credit                                                                 |
+| `/reports/customers/statement`                             | Customer Statement                    | Customer (required), Date range               | Timestamp · Entry [Type, Direction, Notes] · Booking · Amount                                                                                                                                                                                 |
+| `/reports/customers/credit-summary`                        | Credit Exposure                       | Aging bucket                                  | Customer [Customer, Telephone, Credit Limit] · Outstanding · Aging [Current, 1-30, 31-60, 61-90, 91+]                                                                                                                                         |
+| `/reports/customers/aging`                                 | Customer Credit Aging Detail          | Customer, Aging bucket, Date range            | Charge Date · Customer [Customer, Telephone] · Item [Source, Reference] · Age [Bucket, Age (days)] · Amounts [Charge, Allocated] · Outstanding                                                                                                |
+| `/reports/parcels/register`                                | Parcel Status Summary                 | Branch, Date range                            | Status Breakdown (flat) · Parcel Detail: Booking · Status · Route [Source, Destination] · Customer [Receiver, Sender] · Created                                                                                                               |
+| `/reports/parcels/delivered`                               | Delivery Performance                  | Destination branch, Rider, Date range         | Status Summary (flat) · Delivery Detail: Created · Booking · Delivery [Rider, Destination, Receiver] · Status [Delivery Status, Parcel Status] · Amounts [Fee, Paid] · Delivered At                                                           |
+| `/reports/cashier/revenue`                                 | Shift Revenue                         | Branch, Date range                            | Cashier [Cashier, Branch] · Shift [Shift Type, Scheduled Start] · Status · Transactions · Amounts [Gross, Net, Tax]                                                                                                                           |
+| `/reports/branch/profit-summary`                           | Branch Profitability                  | Branch, Date range                            | Branch · Income · Expense · Net Profit · Ledger Lines (flat: single amounts)                                                                                                                                                                  |
+| `/reports/transfers/pending`                               | To-Be-Paid Outstanding                | Source branch, Destination branch, Date range | Booking · Status · Route [Source, Destination] · Receiver · Amounts [Planned, Paid] · Outstanding                                                                                                                                             |
+| `/reports/transfers/acknowledged`                          | To-Be-Paid Collections Reconciliation | Source branch, Destination branch, Date range | Booking · Status · Route · Receiver · Amounts [Planned, Collected, Credited, Recognized] · Outstanding · Variance                                                                                                                             |
+| `/reports/cash/daily-confirmation`                         | Daily Cash Confirmations              | Branch, Status, Date range                    | Date · Place [Branch, Location] · Staff [Cashier, Accountant] · Amounts [Expected, Counted, Shortage, Overage] · Status                                                                                                                       |
+| `/reports/expenses/by-category`                            | Expense by Category                   | Branch, Status, Date range                    | Category Summary: Category [Category, Code, Ledger Account] · Requests · Total · Amounts [Approved, Paid, Posted] · Expense Detail: Requested [Created, Requested By, Branch] · Expense [Category, Purpose, Funding Source] · Amount · Status |
+| `/reports` (hub only)                                      | Sticker Print Usage                   | Branch, Date range                            | Daily Totals, By Branch (flat) · Print Detail: Parcel [Booking, Tracking] · Branch · Copies · Printed [Printed at, Printed by]                                                                                                                |
+| `/reports` (hub only)                                      | Storage Waivers (Accounting)          | Branch, Date range                            | Waiver [Waived At, Waived By, Reason] · Booking · Destination · Amount · Posting [Journal Entry, Posted At]                                                                                                                                   |
+
+The hub (`/reports`) offers every report the user may run in a **Report** dropdown, with the chosen
+report's description beside it. A user with none of the report permissions sees a header saying so.
+
+### Other report routes
+
+| Route(s)                                                         | Code                                                          | Layout and columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/reports/cashier/shifts` (Daily Cashier Sales)                  | `src/features/reporting/components/daily-cashier-sales/`      | `ReportPage`; parameters (session date, branch, location, cashier type, cashier) + Load report; Print in the header. After load: module breakdown filter, three `SummaryStrip`s (sales, delivery cashier collections when present, payment mix), Sales by Route (Route [Source, Destination] · Payments · Collected [Sender, Receiver, Delivery] · Payment [Cash, Non-cash] · Total), then tabs Payments (Payment Time · Booking · Route · Parcel [Details, Content] · Customer [Payer, Telephone, Who paid] · Method · Amount Paid, with To Be Paid / Delivery Fee lines for grouped delivery cashier payments) and To Be Paid (Created Time · Booking · Parcel · Customer [Sender, Telephone, Receiver, Telephone] · To Be Paid). Error panel with Retry. |
+| `/reports/parcels/analytics`                                     | `src/features/reporting/parcel-analytics/`                    | `ReportPage`; parameters card holds the Filters dialog button and the applied scope; Export CSV and Print in the header; summary strip of the 10 KPIs. Status breakdown: Status · Parcels (opens parcels) · Share · Amounts [Charges, Receiver outstanding] · Average booking age · Uncollected 7+ days. Branch comparison: Branch · Total · Completion · Amounts · Uncollected 7+ days · one count per status. Matching parcels: Booking [Booking, Tracking] · Status · Route [Origin, Destination] · Booked on · Amounts, with Previous page / Next page (server pages of 50).                                                                                                                                                                            |
+| `/reports/parcels/daily-audit`                                   | `src/features/reporting/daily-parcel-audit/`                  | `ReportPage` (already converted earlier); Load report, View summary, Export CSV and Print in the header.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/reports/leave/calendar`                                        | `src/features/hr/components/leave-calendar/`                  | Work page, not a table report: `PageShell` + `PageHeader`, then the leave request form, the two-week grid and leave swaps. A failed calendar load shows the error panel with Retry. Logic in `use-leave-calendar.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/reports/financial/*` (9) and `/reports/branch/monthly-summary` | `src/features/accounting/components/accounting-report-route/` | `ReportPage`; Export CSV and Print in the header; branch, location, account (statement reports) and dates + Load report in the parameters card; error panel with Retry for the report's query. Result tables are the accounting shared tables (see the accounting docs).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/reports/consignments/receiving`                                | `src/features/operations/parcel/`                             | Branch Receiving Manifest, a parcel operations list on the list template (see `docs/PARCEL_OPERATIONS.md`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/reports/audit/*` (6)                                           | `src/features/audit/`                                         | See "Audit reports".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+The former 63 "coming soon" report routes (owner decision D-12) are now the report catalog: 61
+built, `/reports/attendance/checkin-checkout` redirected to Daily Attendance, and
+`/reports/cashier/variance` built on 2026-12-10 from the expected balance and variance that shift
+close now records. Routes, layouts,
+endpoint and QA: [Report Catalog](REPORT_CATALOG.md).
+
+### Report layout QA
+
+1. Open each route above: the header shows the title, description, Export CSV and Print; the
+   parameters card shows the listed parameters; before Load report the page shows the run prompt
+   and Export/Print are disabled.
+2. Load report: the summary strip and tables match the figures of the previous release for the
+   same parameters (same endpoint and arguments; check one report per area).
+3. Change a parameter: Load report becomes enabled; the results do not change until it is pressed.
+4. Payroll reports and Customer Statement: without a cycle / customer the table shows the
+   "Select a …" empty message and no request is sent.
+5. Grouped cells: each line shows its label; missing values show `-`. Sort a money column (e.g.
+   Outstanding) and confirm numeric order.
+6. Section search narrows rows; Reset clears it. Column chooser hides and restores columns.
+7. Export CSV downloads the last section with all original columns (ungrouped); Print shows the
+   same print document as before with every column.
+8. Stop the API (or use a failing filter) and Load: the error panel shows the message; Retry
+   refetches.
+9. `/reports` hub: the Report dropdown lists only permitted reports; switching keeps the chosen
+   parameters but asks for Load report again; Open accounting reports goes to
+   `/accounting/reports`.
+10. Daily Cashier Sales: module breakdown filter narrows summary and tables without a new request;
+    Print prints the active tab.
+11. Parcel Analytics: Filters → Apply loads; counts open Matching parcels; Previous/Next page step
+    through server pages; Export CSV still downloads the aggregate CSV.
+12. Narrow the window to phone width: tables scroll inside their card; header and actions stay
+    visible.
+
 ## Audit trail reports
 
 Six read-only APIs under `/v1/reports/audit/*` expose the audit history behind the
@@ -70,6 +181,8 @@ The APIs under `/v1/reports/audit/evidence/*` provide a trial balance and source
 registers for posted journals, cash confirmations, bank settlements, and parcel
 payments. They expose period control totals, cash and bank exception filters,
 and CSV downloads with separate read permissions for each evidence area.
+The web page `/reports/audit/evidence` (menu: Audit & Compliance Reports > External Audit
+Evidence) opens these and the operational audit reports on one screen.
 See [External audit evidence](AUDIT_EVIDENCE.md) for calculations and QA scenarios.
 
 ## Operational audit reports
@@ -84,16 +197,83 @@ and custody exceptions. See [Operational audit reports](AUDIT_EVIDENCE.md#operat
 Operational reports use a shared frontend print/export pattern:
 
 - report filters are rendered on the page
-- the visible table is exportable to CSV
+- Export CSV saves the whole report, not only the visible table (see the standard below)
 - the printable document is rendered through a hidden shared print component
-- printing is handled by `react-to-print`
-- print layout is formatted for company letterhead-friendly `Letter` pages
+- printing is handled by `react-to-print` (or the desktop print bridge)
 
 Core frontend files:
 
-- [src/features/reporting/pages/reports-page.tsx](/Users/gigisiri/Business/Employment/vipex/vipex_app/src/features/reporting/pages/reports-page.tsx)
-- [src/features/reporting/components/printable-report-document.tsx](/Users/gigisiri/Business/Employment/vipex/vipex_app/src/features/reporting/components/printable-report-document.tsx)
-- [src/features/reporting/api/reporting.api.ts](/Users/gigisiri/Business/Employment/vipex/vipex_app/src/features/reporting/api/reporting.api.ts)
+- `src/features/reporting/reports-center/` — Reports Center hub and the single-report routes (see "Report page layout" below)
+- `src/features/reporting/components/printable-report-document.tsx` — shared print document
+- `src/features/reporting/components/printable-report-layout.ts` — print CSS, orientation and numeric columns
+- `src/shared/export/` — the shared CSV builder, filename and download helpers
+- `src/features/reporting/api/reporting.api.ts` — report queries
+
+### Export and print standard
+
+Every CSV built in the browser goes through `src/shared/export` (`buildCsv`, `downloadCsvDocument`):
+
+- UTF-8 with a byte order mark and CRLF line ends, so Excel opens names and the cedi sign correctly.
+- Formula guard: text that starts with `=`, `+`, `-`, `@`, tab or carriage return is written with a
+  leading `'` so a spreadsheet does not run it. Plain numbers such as `-20` are not changed.
+- The file starts with the report title, then Company, Period (or filters), Generated at and
+  Generated by, then a blank line.
+- Reports Center and accounting exports contain the summary figures (as a Summary section) and every
+  table, each under its heading, separated by a blank line.
+- Amount and count columns are written as plain numbers (`1234.5`, not `GHS 1,234.50`). A column
+  whose values were all cedi amounts gets `(GHS)` added to its heading. A column is only converted
+  when every filled cell is numeric; `-` becomes an empty cell.
+- File names are `report-name-YYYY-MM-DD-to-YYYY-MM-DD.csv` for a period, otherwise
+  `report-name-YYYY-MM-DD.csv` with the generation date.
+
+Users of the shared helper: Reports Center (`report-csv.ts`), accounting reports
+(`accounting-report-route/utils/report-export.ts`), the dashboard `downloadCsv` (dashboard,
+WhatsApp spend, audit logs, fleet), daily parcel audit and parcel analytics.
+**Exception:** the payroll bank file (`payroll/utils/payroll-bank-export.ts`) keeps the layout the
+bank specifies and is not changed by this standard. The external audit evidence CSV is built on the
+server (5,000-row limit, its own formula guard); the web page adds the byte order mark and the
+dated file name when saving it.
+
+Printing (`PrintableReportDocument` and the accounting print HTML):
+
+- Each page shows the report title bottom left and "Page n of m" bottom right (Chromium and the
+  desktop app; browsers without CSS page margin boxes omit the footer).
+- The header shows company, title, filters and "Generated: date by user".
+- Reports Center prints its summary figures as a table before the sections.
+- Column headings repeat at the top of every printed page and rows are not split across pages.
+- A report with a table of 8 or more columns prints landscape; narrower reports print portrait.
+- Numeric columns (every filled cell a number or amount) are right-aligned with tabular figures.
+- Accounting print HTML escapes every title, heading and cell, and the footer title uses CSS
+  escapes, so report text cannot inject markup.
+
+On screen, report tables right-align columns that are entirely numeric (`meta.align: 'right'`, see
+[Data tables](DATATABLE.md#writing-columns)).
+
+### Export and print QA
+
+1. Export a Reports Center report with a summary and two tables. Open it in Excel: the title,
+   Company, Generated at and by, filters, Summary and both tables appear; amounts sum; the cedi sign
+   and accented names display correctly.
+2. Export a report containing a customer name such as `=1+1` or `@cmd`; the cell shows the text,
+   not a formula result. A negative amount stays a number.
+3. Export an accounting report for 1 to 10 December; the file is named
+   `...-2026-12-01-to-2026-12-10.csv` and shows the period.
+4. Print a report with 8 or more columns: landscape, headings on every page, "Page n of m" and the
+   title in the footer, amounts right-aligned.
+5. Print an accounting report whose title or a cell contains `<b>`; it prints as text.
+6. Export the payroll bank file; its layout is unchanged.
+
+### Tests
+
+- `src/shared/export/csv.test.ts` — escaping, formula guard, numbers, document layout, filenames.
+- `src/features/reporting/reports-center/utils/report-csv.test.ts` — summary first, every section.
+- `src/features/reporting/components/printable-report-layout.test.ts` — orientation, numeric
+  columns, page CSS and footer escaping.
+- `src/features/accounting/components/accounting-report-route/utils/report-export.test.ts` — HTML
+  escaping, right-aligned amounts, period and generated by.
+- `src/shared/datatable/lib/column-align.test.ts` — on-screen right alignment.
+- `src/features/reporting/customer-performance/components/customer-performance/customer-performance-print.test.tsx` — landscape
+  print with page numbers.
 
 ## Backend Endpoints
 
@@ -113,8 +293,8 @@ Implemented:
 - `GET /v1/reports/branch-profitability`
 - `GET /v1/reports/credit-exposure`
 - `GET /v1/reports/customer-credit-aging-detail`
-- `GET /v1/reports/tobepaid-outstanding`
-- `GET /v1/reports/tobepaid-collections-reconciliation`
+- `GET /v1/reports/tobepaid-outstanding` (needs `CanViewReportCashToBePaidOutstanding`)
+- `GET /v1/reports/tobepaid-collections-reconciliation` (needs `CanViewReportCashToBePaidCollectionsReconciliation`; before 2026-12-10 the server checked these two permissions the other way round)
 - `GET /v1/reports/parcel-status-summary`
 - `GET /v1/reports/delivery-performance`
 - `GET /v1/reports/daily-cashier-sales`
@@ -122,6 +302,7 @@ Implemented:
 - `GET /v1/reports/accounting/storage-waivers`
 - `GET /v1/reports/sticker-print-usage`
 - `GET /v1/reports/daily-parcel-audit`
+- `GET /v1/reports/catalog/<key>` — the catalog reports, each with its own permission (see [Report Catalog](REPORT_CATALOG.md))
 - `GET /v1/reports/customer-performance`
 - `GET /v1/reports/customer-performance/branches`
 - `GET /v1/reports/inactive-customers`
@@ -148,6 +329,15 @@ Report notes:
   recalculates on-screen and printed summaries without widening server authorization or issuing a
   second report request; To Be Paid rows appear only in All or Sender views.
 - Sticker Print Usage reports successful sticker-print events and copy totals by date, branch, actor, booking, tracking number, and parcel.
+- Daily Parcel Audit uses the shared report page (filters panel, summary strip, Load report /
+  View summary / Export CSV / Print in the header) and the shared client table (25 rows per page).
+  Grouped, labelled cells (`docs/DATATABLE.md`): **Reference** (Booking, Tracking), **Customer**
+  (Receiver, Telephone), **Parcel** (Details, Content), Branch, **Amounts** (Charge, then Sender paid,
+  or Receiver paid, Credit, Due in the receiver view), **Status** (Receiver payment, Delivery) and
+  **Staff** (Officer, Cashier). Before a report is loaded the page shows "Choose the parameters and
+  run the report"; a load error shows the shared error with Retry in place of the results. Data,
+  filters, CSV, print and totals are unchanged. Test: run the report for both views and check each
+  group, sorting by Reference/Amounts/Status, CSV and print.
 - Daily Parcel Audit selects non-deleted parcels created on the chosen Ghana calendar date at
   their source branch. Head office can choose a branch or all branches; branch staff are locked
   to their own branch. Receiver-to-pay and sender-paid views use the same loaded cohort. The
@@ -171,6 +361,43 @@ Report notes:
   delivered-but-unpaid, undelivered-but-paid, deleted, and cross-branch cases; compare CSV and
   print totals with the on-screen filtered rows; verify chart counts and GHS values against
   those same rows after switching payment view, payment status, delivery status, and branch.
+
+## Audit reports
+
+Routes `/reports/audit/{user,module,entity,suspicious,deleted,roles}`. Permissions are in
+`docs/permissions/ROUTE_PERMISSION_REPORTS.md` and are unchanged. All six read
+`GET /audit/logs` (server paged, page size 20) with the same filter keys as before: `actorUserId`,
+`entityType`, `entityId`, `action`, `from` (`yyyy-MM-ddT00:00:00.000`), `to`
+(`yyyy-MM-ddT23:59:59.999`).
+
+Code: `src/features/audit/` (`components/audit-reports/*`, the shared layout in
+`components/audit-report-page/`, `hooks/use-audit-log-report.ts`, `hooks/use-audit-log-columns.tsx`).
+The route files are one-line re-exports.
+
+Layout (shared list page): the header holds Export CSV (current page of rows) and Print, the KPI
+row (events, users, modules, high-risk) sits above the table, and search, filters and From/To
+dates are in the table toolbar with a Reset button.
+
+| Report             | Filters                                                 | Columns                                                                          |
+| ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| By user            | User                                                    | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
+| By module          | Module                                                  | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
+| By entity          | Module, Entity ID                                       | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
+| Suspicious changes | Signal type (sent as an extra search keyword)           | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Signal, Message) |
+| Role permissions   | fixed `entityType=role`                                 | Recorded (At, Changed by) · Role (ID) · Event (Action, Permissions, Message)     |
+| Deleted parcels    | fixed `entityType=parcel`, `action=PARCEL_SOFT_DELETED` | Parcel (Booking, Tracking) · Deletion (Reason, Payments) · Deleted At            |
+
+The deleted-parcels report has no KPI row or export, as before. The reports no longer send the
+initial `createdAt desc` sort; the old table dropped it right after mount, so the order shown is the
+server default as before. Search waits 300 ms after typing stops.
+
+QA:
+
+1. Each report loads 20 rows and pages; the dates narrow results to whole days.
+2. Each filter and Reset change the request as listed above.
+3. Export CSV downloads the rows on screen; Print opens the print dialog.
+4. Suspicious changes with "Failed attempts" sends `search=failed` (or `<typed text> failed`).
+5. Grouped cells show `-` for missing entity IDs and messages.
 
 ## Customer Insights
 
@@ -293,13 +520,16 @@ Where the report depends on a company-scoped module, module gating also applies:
 
 ## Extension Pattern
 
-When adding a new report:
+A report that is a single read-only query with a table view belongs in the report catalog: add
+its SQL to `src/server/features/reporting/report-catalog/areas/`, its definition to
+`reports-center/catalog/`, and its key to `types/catalog-report-key.ts` (see
+[Report Catalog](REPORT_CATALOG.md)). For a report that needs service logic:
 
 1. add the query in `src/server/features/reporting/repository.ts`
 2. add the aggregation/validation in `src/server/features/reporting/service.ts`
 3. expose the endpoint in `src/server/features/reporting/routes.ts`
 4. add the client query to `src/features/reporting/api/reporting.api.ts`
-5. add a new tab/section in `src/features/reporting/pages/reports-page.tsx`
+5. add a report hook in `src/features/reporting/reports-center/hooks/reports/` (query + title, filters, summary, sections with column `groups`), register it in `report-registry.ts`, add its parameters to `utils/report-filter-fields.ts` and its label to `utils/report-labels.ts`
 6. reuse the shared print and CSV export model instead of creating a one-off print page unless the report is a formal document
 7. update `API.md`, this document, the route-permission matrix, and a report QA scenario in the same change
 
@@ -307,7 +537,7 @@ Formal documents like payslips can still keep dedicated print views when the lay
 
 ## Parcel analytics
 
-Parcel Analytics filters open in a dialog from the page header. Apply closes the dialog
+Parcel Analytics filters open in a dialog from the Filters button in the parameters card. Apply closes the dialog
 and loads analytics on the main page; closing without applying preserves the report.
 
 The live Parcel Analytics page provides global, branch-wise, and current-status KPIs,
@@ -317,4 +547,4 @@ drill-down, and CSV aggregate export. Both endpoints require
 See [Parcel Analytics](PARCEL_ANALYTICS.md) for metric definitions, filter/date semantics,
 API responses, failure cases, supported clients, limitations, and validation scenarios.
 
-Parcel Analytics currently supports aggregate CSV export; no print view is implemented.
+Parcel Analytics supports aggregate CSV export. Print uses the browser's print of the page (no dedicated print document).

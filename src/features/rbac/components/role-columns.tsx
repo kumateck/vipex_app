@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, tableDate, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,13 +16,26 @@ interface RoleColumnsOptions {
   canManage: boolean;
 }
 
-export function createRoleColumns(options: RoleColumnsOptions): ColumnDef<Role>[] {
-  const columns: ColumnDef<Role>[] = [
-    { accessorKey: 'name', header: 'Role name' },
+export function createRoleColumns(options: RoleColumnsOptions): VxColumnDef<Role>[] {
+  const columns: VxColumnDef<Role>[] = [
+    { accessorKey: 'name', header: 'Role' },
     {
       accessorFn: (row) => row.permissions.length,
       id: 'permissionsCount',
       header: 'Permissions',
+    },
+    {
+      id: 'dates',
+      header: 'Dates',
+      enableSorting: false,
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Created', value: tableDate(row.original.createdAt) },
+            { label: 'Updated', value: tableDate(row.original.updatedAt) },
+          ]}
+        />
+      ),
     },
   ];
 

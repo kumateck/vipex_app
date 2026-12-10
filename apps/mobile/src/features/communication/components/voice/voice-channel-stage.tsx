@@ -1,5 +1,5 @@
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppButton } from '@/components/ui/mobile';
+import { Button } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { createTheme } from '@mobile/theme/tokens';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -226,15 +226,11 @@ export function VoiceChannelStage({
         </View>
         {!connected ? (
           <>
-            <AppButton title="Device Check" onPress={onRunPrejoinCheck} variant="secondary" />
-            <AppButton
-              title={joining ? 'Joining...' : 'Join'}
-              onPress={onJoin}
-              disabled={joining}
-            />
+            <Button title="Device Check" onPress={onRunPrejoinCheck} variant="secondary" />
+            <Button title={joining ? 'Joining...' : 'Join'} onPress={onJoin} disabled={joining} />
           </>
         ) : (
-          <AppButton title="Leave" onPress={onLeave} variant="secondary" />
+          <Button title="Leave" onPress={onLeave} variant="secondary" />
         )}
       </View>
     </View>
@@ -268,15 +264,8 @@ const styles = StyleSheet.create({
   },
   metaChipText: { ...mobileTextStyles.footnote },
   qualityDot: { width: 8, height: 8, borderRadius: 4 },
-  list: { gap: mobileSpacing.sm },
   sectionTitle: { ...mobileTextStyles.headline },
   sectionBody: { ...mobileTextStyles.subhead },
-  activityRow: {
-    borderRadius: mobileRadius.md,
-    paddingHorizontal: mobileSpacing.md,
-    paddingVertical: mobileSpacing.sm,
-    gap: 2,
-  },
   controlDock: {
     borderRadius: mobileRadius.lg,
     padding: mobileSpacing.sm,

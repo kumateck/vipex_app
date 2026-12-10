@@ -17,19 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select-searchable';
 import { Badge } from '@/components/ui/badge';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import type { ParcelRow, StaffOption } from './shelf-picker-update-types';
-
-const getStatusLabel = (status: number) => {
-  switch (status) {
-    case ParcelStatus.CREATED:
-      return 'Created';
-    case ParcelStatus.AWAITING_PICKUP:
-      return 'Awaiting Pickup';
-    default:
-      return 'Unknown';
-  }
-};
 
 type UpdateShelfPickerDialogProps = {
   open: boolean;
@@ -79,7 +68,7 @@ export function UpdateShelfPickerDialog({
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <strong>Status:</strong>
-                <Badge variant="outline">{getStatusLabel(parcel.status)}</Badge>
+                <Badge variant="outline">{parcelStatusLabel(parcel.status)}</Badge>
                 {parcel.plannedToBePaidPsw > 0 ? (
                   <Badge variant="destructive">To Be Paid</Badge>
                 ) : null}

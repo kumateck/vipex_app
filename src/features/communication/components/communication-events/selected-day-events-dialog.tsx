@@ -1,4 +1,5 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ type RelativeScheduleBucket = 'today' | 'upcoming' | 'previous';
 
 type SelectedDayEvent = {
   messageId: string;
+  meetingId?: string;
   inferredType: 'meeting' | 'audio' | 'video';
   status: 'scheduled' | 'completed';
   title: string;
@@ -114,28 +116,39 @@ export function SelectedDayEventsDialog<TEvent extends SelectedDayEvent>({
                                 : 'Off'}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              Thread: {event.threadTitle || 'Untitled thread'}
+                              Thread:{' '}
+                              {event.threadTitle ||
+                                (event.meetingId ? 'ViPex meeting' : 'Untitled thread')}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-9 w-9"
-                              onClick={() => onEditEvent(event)}
+                          {event.meetingId ? (
+                            <Link
+                              to={`/communication/meetings/${event.meetingId}`}
+                              className="text-xs underline"
                             >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-9 w-9"
-                              onClick={() => void onDeleteEvent(event)}
-                              disabled={isDeletingEvent}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
+                              Open
+                            </Link>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-9 w-9"
+                                onClick={() => onEditEvent(event)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-9 w-9"
+                                onClick={() => void onDeleteEvent(event)}
+                                disabled={isDeletingEvent}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))

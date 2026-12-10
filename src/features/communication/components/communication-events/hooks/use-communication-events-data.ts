@@ -4,6 +4,7 @@ import {
   useListCommunicationMeetingsQuery,
   useListCommunicationThreadsQuery,
 } from '../../../api/communication.api';
+import { useListMeetingsQuery } from '../../../meetings/services/meetings.api';
 import type {
   CommunicationEventItem,
   CommunicationEventStatus,
@@ -18,6 +19,7 @@ import {
   isSameDay,
   toDateOnly,
 } from '../utils/communication-events-date';
+import { meetingsToEventItems } from '../utils/meetings-to-events';
 
 export function useCommunicationEventsData() {
   const [view, setView] = useState<'list' | 'calendar'>('calendar');
@@ -41,12 +43,14 @@ export function useCommunicationEventsData() {
   const {
     data: meetings = [],
     isLoading,
+    error: loadError,
     refetch,
   } = useListCommunicationMeetingsQuery({
     from: fromIso,
     to: toIso,
     limit: 500,
   });
+  const { data: vipexMeetings = [] } = useListMeetingsQuery({ scope: 'upcoming' });
   const { data: threads = [] } = useListCommunicationThreadsQuery();
   const { data: userOptions = [] } = useListUserOptionsQuery();
 
@@ -55,7 +59,7 @@ export function useCommunicationEventsData() {
     [userOptions],
   );
 
-  const events = useMemo<CommunicationEventItem[]>(
+  const messageEvents = useMemo<CommunicationEventItem[]>(
     () =>
       meetings.map((meeting) => {
         const metadata =
@@ -115,6 +119,13 @@ export function useCommunicationEventsData() {
         };
       }),
     [meetings, userById, userOptions],
+  );
+  const events = useMemo(
+    () => [
+      ...messageEvents,
+      ...meetingsToEventItems(vipexMeetings, { fromIso, toIso }, Date.now()),
+    ],
+    [messageEvents, vipexMeetings, fromIso, toIso],
   );
 
   useEffect(() => {
@@ -255,6 +266,7 @@ export function useCommunicationEventsData() {
     isDayDialogOpen,
     setIsDayDialogOpen,
     isLoading,
+    loadError,
     refetch,
     threads,
     userOptions,

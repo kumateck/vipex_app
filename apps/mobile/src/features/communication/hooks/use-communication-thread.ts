@@ -1,7 +1,9 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sessionUserId } from '@mobile/lib/session-user';
+import { mergeUpdatedMessage } from '../utils/message-merge';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
-import { markCommunicationThreadRead } from '@mobile/lib/api';
+import { markCommunicationThreadRead } from '@mobile/features/communication/services';
 import { notifyError } from '@mobile/lib/notify';
 import { useAuth } from '@mobile/providers/auth-provider';
 import type { CommunicationMessage, MobileUserOption } from '@mobile/types/communication';
@@ -17,13 +19,12 @@ import {
   normalizeIdentity,
 } from '@mobile/features/communication/utils/thread-identity';
 import { useThreadMessageSender } from '@mobile/features/communication/hooks/use-thread-message-sender';
-import {
-  getParticipantCount,
-  getTypingUsers,
-  resolveThreadTitle,
-} from './use-communication-thread-helpers';
+import { getParticipantCount, resolveThreadTitle } from './use-communication-thread-helpers';
+import { useThreadTyping } from './use-thread-typing';
 import { flushThreadPendingQueue, loadThreadData } from './use-communication-thread-sync';
 type ThreadMessage = CommunicationMessage & { _optimistic?: boolean; _failed?: boolean };
+const noop = () => undefined;
+
 export function useCommunicationThread() {
   const { withAuth, session } = useAuth();
   const params = useLocalSearchParams<{
@@ -38,7 +39,7 @@ export function useCommunicationThread() {
   const peerUserId = typeof params.peerUserId === 'string' ? params.peerUserId.trim() : '';
   const showSenderNames =
     threadType === 'group' || threadType === 'channel' || routeTitle.startsWith('#');
-  const currentUserId = session.user?.sub ?? null;
+  const currentUserId = sessionUserId(session.user);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [text, setText] = useState('');
@@ -48,8 +49,6 @@ export function useCommunicationThread() {
   const [selection, setSelection] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [_pendingQueueCount, setPendingQueueCount] = useState(0);
   const [showActions, setShowActions] = useState(false);
-  const [typingByUserId, setTypingByUserId] = useState<Record<string, boolean>>({});
-  const typingTimerByUserRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const usersById = useMemo(
     () => new Map(userOptions.map((user) => [user.id, user])),
     [userOptions],
@@ -57,20 +56,23 @@ export function useCommunicationThread() {
   const currentUserIdentitySet = useMemo(
     () =>
       buildCurrentUserIdentitySet({
-        currentUserSub: session.user?.sub,
+        currentUserSub: currentUserId ?? undefined,
         currentUserFullname: session.user?.fullname,
         currentUserEmail: session.user?.email,
         userOptions,
       }),
-    [session.user?.email, session.user?.fullname, session.user?.sub, userOptions],
+    [currentUserId, session.user?.email, session.user?.fullname, userOptions],
   );
+  const typing = useThreadTyping({ threadId, currentUserIdentitySet, usersById });
   const mentionLookup = useMemo(() => buildMentionLookup(userOptions), [userOptions]);
   const activeMention = useMemo(
     () => extractActiveMention(text, selection.start),
     [selection.start, text],
   );
+  // Direct chats have no mentions; only group-style threads show the @ list.
+  const mentionsEnabled = threadType !== 'direct';
   const mentionSuggestions = useMemo(() => {
-    if (!activeMention) return [];
+    if (!activeMention || !mentionsEnabled) return [];
     const query = normalizeMentionHandle(activeMention.query);
     const filtered = userOptions.filter((user) => {
       if (!query) return true;
@@ -80,7 +82,7 @@ export function useCommunicationThread() {
       return full.includes(query) || first.includes(query) || emailPrefix.includes(query);
     });
     return filtered.slice(0, 6);
-  }, [activeMention, userOptions]);
+  }, [activeMention, mentionsEnabled, userOptions]);
   const dedupeMessages = useCallback((entries: ThreadMessage[]) => {
     const seen = new Set<string>();
     const deduped: ThreadMessage[] = [];
@@ -123,38 +125,16 @@ export function useCommunicationThread() {
       );
       void loadMessages();
       if (payload.senderUserId && payload.senderUserId !== currentUserId) {
-        void withAuth((token) => markCommunicationThreadRead(token, { threadId })).catch(() => {
-          // Ignore background read-sync errors to avoid unhandled promise noise.
-        });
+        // Read sync is best effort; a failure must not surface as an error.
+        void withAuth((token) => markCommunicationThreadRead(token, { threadId })).catch(noop);
       }
     },
-    onTypingUpdated: (payload) => {
+    onMessageUpdated: (payload) => {
       if (payload.threadId !== threadId) return;
-      const senderIdentity = normalizeIdentity(payload.userId);
-      if (senderIdentity && currentUserIdentitySet.has(senderIdentity)) return;
-      const key = senderIdentity || payload.userId;
-      if (key && typingTimerByUserRef.current[key]) {
-        clearTimeout(typingTimerByUserRef.current[key]);
-        delete typingTimerByUserRef.current[key];
-      }
-      setTypingByUserId((prev) => ({ ...prev, [payload.userId]: payload.isTyping }));
-      if (payload.isTyping && key) {
-        typingTimerByUserRef.current[key] = setTimeout(() => {
-          setTypingByUserId((prev) => ({ ...prev, [payload.userId]: false }));
-          delete typingTimerByUserRef.current[key];
-        }, 3500);
-      }
+      setMessages((prev) => mergeUpdatedMessage(prev, payload));
     },
+    onTypingUpdated: typing.onTypingUpdated,
   });
-  useEffect(
-    () => () => {
-      for (const timer of Object.values(typingTimerByUserRef.current)) {
-        clearTimeout(timer);
-      }
-      typingTimerByUserRef.current = {};
-    },
-    [],
-  );
   const flushPendingQueue = useCallback(async () => {
     await flushThreadPendingQueue({ threadId, withAuth, dedupeMessages, setMessages });
   }, [dedupeMessages, threadId, withAuth]);
@@ -188,6 +168,7 @@ export function useCommunicationThread() {
     dedupeMessages,
     loadMessages,
     mentionLookup,
+    mentionsEnabled,
     replyToMessage,
     text,
     threadId,
@@ -230,10 +211,6 @@ export function useCommunicationThread() {
     () => getParticipantCount(messages, currentUserId),
     [currentUserId, messages],
   );
-  const typingUsers = useMemo(
-    () => getTypingUsers(typingByUserId, usersById),
-    [typingByUserId, usersById],
-  );
   const title = useMemo(
     () =>
       resolveThreadTitle({
@@ -243,7 +220,7 @@ export function useCommunicationThread() {
         usersById,
         peerUserId,
         currentUserIdentitySet,
-        currentUserSub: session.user?.sub,
+        currentUserSub: currentUserId ?? undefined,
         currentUserFullname: session.user?.fullname,
         currentUserEmail: session.user?.email,
       }),
@@ -254,12 +231,13 @@ export function useCommunicationThread() {
       currentUserIdentitySet,
       session.user?.email,
       session.user?.fullname,
-      session.user?.sub,
+      currentUserId,
       threadType,
       usersById,
     ],
   );
   return {
+    threadId,
     title,
     isDirectThread: threadType === 'direct',
     loading,
@@ -279,12 +257,13 @@ export function useCommunicationThread() {
     mentionSuggestions,
     isSocketConnected: isConnected,
     loadMessages,
+    withAuth,
     onSend,
     insertMention,
     currentUserId,
     isMyMessage,
     showSenderNames,
     participantCount,
-    typingUsers,
+    typingUsers: typing.typingUsers,
   };
 }

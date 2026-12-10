@@ -1,7 +1,7 @@
 import { memo, type ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
+import { StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { formatCedisFromPsw } from '@mobile/features/rider/hooks/use-rider-board-data';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
@@ -21,8 +21,12 @@ function InfoRow(props: {
         <Ionicons name={props.icon} size={17} color={theme.colors.textMuted} />
       </View>
       <View style={styles.infoCopy}>
-        <Text style={[styles.infoLabel, { color: theme.colors.textSubtle }]}>{props.label}</Text>
-        <Text style={[styles.infoValue, { color: theme.colors.text }]}>{props.value}</Text>
+        <AppText variant="caption1" tone="subtle" style={styles.infoLabel}>
+          {props.label}
+        </AppText>
+        <AppText variant="subhead" style={styles.infoValue}>
+          {props.value}
+        </AppText>
       </View>
     </View>
   );
@@ -42,13 +46,15 @@ export const AssignedDeliveryDetails = memo(function AssignedDeliveryDetails(pro
   const { theme } = useAppearance();
   const isBusy = props.activeAction?.parcelId === props.delivery.parcelId;
   return (
-    <AppCard>
+    <Card>
       <View style={styles.heading}>
         <View>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Delivery details</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+          <AppText variant="headline" style={styles.title}>
+            Delivery details
+          </AppText>
+          <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
             Confirm before handover
-          </Text>
+          </AppText>
         </View>
         <Ionicons name="receipt-outline" size={22} color={theme.colors.primary} />
       </View>
@@ -80,16 +86,20 @@ export const AssignedDeliveryDetails = memo(function AssignedDeliveryDetails(pro
 
       <View style={[styles.breakdown, { backgroundColor: theme.colors.cardMuted }]}>
         <View style={styles.moneyRow}>
-          <Text style={[styles.moneyLabel, { color: theme.colors.textMuted }]}>To-be-paid</Text>
-          <Text style={[styles.moneyValue, { color: theme.colors.text }]}>
+          <AppText variant="subhead" tone="muted" style={styles.moneyLabel}>
+            To-be-paid
+          </AppText>
+          <AppText variant="subhead" style={styles.moneyValue}>
             {formatCedisFromPsw(getOutstandingPrincipalPsw(props.delivery))}
-          </Text>
+          </AppText>
         </View>
         <View style={styles.moneyRow}>
-          <Text style={[styles.moneyLabel, { color: theme.colors.textMuted }]}>Delivery fee</Text>
-          <Text style={[styles.moneyValue, { color: theme.colors.text }]}>
+          <AppText variant="subhead" tone="muted" style={styles.moneyLabel}>
+            Delivery fee
+          </AppText>
+          <AppText variant="subhead" style={styles.moneyValue}>
             {formatCedisFromPsw(getOutstandingDeliveryFeePsw(props.delivery))}
-          </Text>
+          </AppText>
         </View>
       </View>
 
@@ -98,24 +108,24 @@ export const AssignedDeliveryDetails = memo(function AssignedDeliveryDetails(pro
           {props.hasPendingChange ? (
             <View style={[styles.pendingNote, { backgroundColor: `${theme.colors.primary}12` }]}>
               <Ionicons name="time-outline" size={18} color={theme.colors.primary} />
-              <Text style={[styles.pendingText, { color: theme.colors.textMuted }]}>
+              <AppText variant="caption1" tone="muted" style={styles.pendingText}>
                 Address and fee change awaiting review. Delivery confirmation is locked.
-              </Text>
+              </AppText>
             </View>
           ) : null}
-          <AppButton
+          <Button
             title="Confirm delivery"
             loading={isBusy && props.activeAction?.type === 'delivered'}
             disabled={isBusy || props.hasPendingChange}
             onPress={() => props.onConfirm(props.delivery.parcelId)}
           />
-          <AppButton
+          <Button
             title="Request address/fee change"
             variant="secondary"
             disabled={isBusy || props.hasPendingChange}
             onPress={() => props.onRequestChange(props.delivery)}
           />
-          <AppButton
+          <Button
             title="Return to office"
             variant="secondary"
             loading={isBusy && props.activeAction?.type === 'returned'}
@@ -124,11 +134,11 @@ export const AssignedDeliveryDetails = memo(function AssignedDeliveryDetails(pro
           />
         </View>
       ) : (
-        <Text style={[styles.permissionNote, { color: theme.colors.textSubtle }]}>
+        <AppText variant="footnote" tone="subtle" style={styles.permissionNote}>
           You can view this delivery, but your role cannot complete or return it.
-        </Text>
+        </AppText>
       )}
-    </AppCard>
+    </Card>
   );
 });
 
