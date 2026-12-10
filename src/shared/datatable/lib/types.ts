@@ -49,6 +49,13 @@ export interface DataTableCommonProps<TData extends VxRow> {
   columnToggle?: boolean | undefined;
   /** CSS height limit, for example "32rem". Rows then scroll under a fixed header. */
   maxHeight?: string | undefined;
+  /**
+   * Fill the height the page gives the table: rows scroll inside it while the header row and the
+   * paging footer stay in view. Takes effect when the table sits directly in a `ListPage` (or a
+   * `PageShell` with `fill`) on screens 768 px and wider; elsewhere the table keeps its natural
+   * height. On by default for paged tables without `maxHeight`.
+   */
+  fill?: boolean | undefined;
 }
 
 export interface DataTableViewProps<TData extends VxRow> extends DataTableCommonProps<TData> {

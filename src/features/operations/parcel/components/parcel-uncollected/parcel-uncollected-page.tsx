@@ -56,6 +56,7 @@ export function ParcelUncollectedPage() {
         }
         toolbar={
           <FilterBar
+            filtersInDialog
             search={{
               value: table.search,
               onChange: table.setSearch,

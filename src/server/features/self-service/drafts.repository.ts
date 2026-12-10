@@ -55,11 +55,13 @@ export async function listSelfServiceDraftsForBranchRepo(input: {
 }
 
 // Atomic conditional claim: only succeeds if the draft is still PENDING, so
-// two agents opening the same draft at once can't both claim it.
+// two agents opening the same draft at once can't both claim it. The claim extends the draft's
+// expiry to at least the claim hold (`claimedDraftExpiry`) so it does not run out while charging.
 export async function claimSelfServiceDraftRepo(input: {
   id: string;
   companyId: string;
   claimedBy: string;
+  expiresAt: Date;
 }) {
   const [row] = await db
     .update(selfServiceBookingDrafts)
@@ -67,6 +69,7 @@ export async function claimSelfServiceDraftRepo(input: {
       status: SelfServiceDraftStatus.CLAIMED,
       claimedBy: input.claimedBy,
       claimedAt: new Date(),
+      expiresAt: input.expiresAt,
       updatedAt: new Date(),
     })
     .where(

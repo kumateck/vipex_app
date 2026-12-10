@@ -81,7 +81,7 @@ describe('Upcoming Handovers grouped columns', () => {
       'Parcel',
       'Receiver:',
       '2nd receiver:',
-      'Sender:',
+      'From ',
       'BOOK-123',
       'TRACK-123',
       'CON-123',
@@ -159,7 +159,7 @@ describe('Upcoming Handovers grouped columns', () => {
     });
     expect(markup.split(longText)).toHaveLength(3);
     expect(markup).toContain('whitespace-normal');
-    expect(markup).toMatch(value('Telephone', '0202222222'));
+    expect(markup).toContain('Sender Adom · 0202222222');
   });
 
   test('hides second-receiver editing without permission', () => {

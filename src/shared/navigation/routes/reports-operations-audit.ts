@@ -190,6 +190,11 @@ export const REPORTS_OPERATIONS_AUDIT: MenuItem[] = [
     icon: 'ShieldCheck',
     items: [
       {
+        title: 'External Audit Evidence',
+        url: '/reports/audit/evidence',
+        permissionKey: PermissionKeys.CanViewAuditLedgerEvidence,
+      },
+      {
         title: 'Audit Trail by User',
         url: '/reports/audit/user',
         permissionKey: PermissionKeys.CanViewReportAuditUser,

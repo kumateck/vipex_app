@@ -58,7 +58,9 @@ test('print includes both roles, loaded filters and rows beyond the first screen
     'Customer payment KPIs',
     '2026-11-24 to 2026-11-30',
     '100.0%',
-    'A4 portrait',
+    // 8+ columns print landscape (docs/REPORTING_MODULE.md#export-and-print-standard).
+    'A4 landscape',
+    'counter(pages)',
   ])
     expect(print).toContain(expected);
 });

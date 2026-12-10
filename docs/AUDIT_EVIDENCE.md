@@ -68,7 +68,31 @@ Assign the required evidence permissions to a staff account with the intended
 company and branch scope. Evidence permissions grant access to the matching exports.
 
 Web, desktop, mobile, and integrations use the same HTTP contract with an
-authenticated staff session. The reports are available through the API. JSON provides
+authenticated staff session.
+
+### Web page
+
+Web and desktop open all ten reports at `/reports/audit/evidence` (menu: Audit & Compliance
+Reports > External Audit Evidence). Any one evidence permission shows the menu entry and opens
+the page; the Report list only offers the reports the user holds the permission for. Without
+any, the page explains which permission to ask for. The native mobile app has no screen.
+
+- Choose the report, the period (default: the 1st of this month to today), the branch (head
+  office only; others see their own branch) and the report's filter (Exceptions only, Open only
+  or Pending only), then **Load report**. Nothing loads until then.
+- The API totals show above the table (Records, and amount sums in cedis). Columns follow the
+  API fields, labelled in words; amounts (`*Psw`) are shown in cedis and right-aligned, flags as
+  Yes/No, timestamps in local time, empty values as `-`.
+- Registers page on the server (25, 50 or 100 rows). The trial balance loads every account.
+- **Export CSV** downloads the server CSV for the whole filtered period (no paging, up to 5,000
+  rows; above that the API error is shown). The file gets a byte order mark and is named
+  `audit-<report>-<from>-to-<to>.csv`.
+- **Print** prints the loaded page with company, period, branch, filter, totals and generated
+  by. For paged registers the print says it is one page and to export CSV for every row.
+- Failure cases: a missing permission or disabled module returns the API error with Retry;
+  an empty period shows "No records for this period and filter".
+
+The reports are also available through the API. JSON provides
 totals and pagination for the four registers. CSV provides the filtered detail rows
 up to 5,000 records. The trial balance provides all account rows in JSON and supports
 CSV. The APIs return source identifiers and selected operational fields, including
@@ -89,6 +113,11 @@ bank account credentials. See [API contract](api/REPORTING.md#external-audit-evi
 - Exercise each evidence permission, enabled and disabled modules, company and
   branch isolation, invalid dates, empty results, and CSV samples. Verify that CSV
   escapes formula-like text and rejects a selection greater than 5,000 records.
+
+On the web page, check: a user with only `CanViewAuditCashEvidence` sees only Cash
+confirmations; a user with none sees no menu entry; Exceptions only sends
+`exceptionsOnly=true`; Export CSV on a page-2 view still exports the whole period; a branch
+user has no Branch picker. Unit tests: `src/features/reporting/audit-evidence/utils/audit-evidence.test.ts`.
 
 Run `tests/server/audit-evidence.spec.ts` with `AUDIT_EVIDENCE_TEST=1` and
 `TEST_DATABASE_URL` pointing to an empty local `vipex_audit_evidence_test` database.

@@ -50,6 +50,7 @@ export function ServerDataTable<TData extends VxRow>({
 
   return (
     <DataTableView
+      fill={view.maxHeight === undefined}
       {...view}
       columns={shown}
       rows={rows ?? NONE}

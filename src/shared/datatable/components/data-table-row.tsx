@@ -1,3 +1,4 @@
+import { columnAlignClass } from '../lib/column-align';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -5,6 +6,9 @@ import { cn } from '@/lib/utils';
 import type { RowSelectionControls } from '../hooks/use-row-selection';
 import { flexRender, type VxRow, type VxTableRow } from '../lib/engine';
 import { opensRow } from '../lib/row-activation';
+
+/** Every second row is tinted so the eye can follow a row across a wide table. */
+export const ZEBRA_ROW = 'even:bg-muted/40';
 
 function DataTableRowInner<TData extends VxRow>({
   row,
@@ -38,6 +42,7 @@ function DataTableRowInner<TData extends VxRow>({
       data-state={isSelected ? 'selected' : undefined}
       {...open}
       className={cn(
+        ZEBRA_ROW,
         onRowOpen &&
           'focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2',
         className,
@@ -54,7 +59,13 @@ function DataTableRowInner<TData extends VxRow>({
         </TableCell>
       ) : null}
       {row.getVisibleCells().map((cell) => (
-        <TableCell key={cell.id} className="max-w-96 whitespace-normal [overflow-wrap:break-word]">
+        <TableCell
+          key={cell.id}
+          className={cn(
+            'whitespace-normal [overflow-wrap:break-word]',
+            columnAlignClass(cell.column.columnDef),
+          )}
+        >
           {flexRender(cell.column.columnDef.cell, cell.getContext())}
         </TableCell>
       ))}

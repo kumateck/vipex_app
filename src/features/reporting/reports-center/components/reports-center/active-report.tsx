@@ -26,6 +26,7 @@ export function ActiveReport({
   const report = useReport({ applied: filters.applied, draft: filters.draft, access, options });
   const { printRef, print } = useReportPrint(filters.activeReport);
   const companyName = useAuthStore((s) => s.user?.company?.name) ?? 'Company';
+  const generatedBy = useAuthStore((s) => s.user?.fullname) ?? null;
   const loaded = filters.applied !== null;
 
   return (
@@ -41,6 +42,7 @@ export function ActiveReport({
           report={report}
           loaded={loaded}
           showAccountingLink={!standalone}
+          context={{ companyName, generatedBy }}
           onPrint={() => void print()}
         />
       }
@@ -79,7 +81,9 @@ export function ActiveReport({
           title={report.title}
           subtitle={report.description}
           generatedAt={report.generatedAt ?? new Date().toISOString()}
+          generatedBy={generatedBy}
           filters={report.filters}
+          summary={report.summary}
           sections={report.sections}
         />
       </div>

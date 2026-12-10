@@ -1090,12 +1090,15 @@ workflow integration suite covers single-office defaults, multi-office validatio
 reassignment, search and details, office management, and concurrent receipt and office deletion.
 
 On web and Electron, **In Transit (Receiving Branch)**, **Shelf Picker Update**, and
-**Parcel Assignment** default to **Paid** and also offer **To Be Paid**. Paid shows parcels with
+**Parcel Assignment** have three tabs in this order: **All**, **Paid** and **To Be Paid**. They
+open on **All** (changed 2026-12-10 at the owner's request; they used to open on Paid), which
+sends no `senderPaid` value, so the list shows every parcel the page's other filters allow. Paid
+sends `senderPaid=true` and To Be Paid sends `senderPaid=false`; the server rules are unchanged. Paid shows parcels with
 no receiver principal due, including credit and exempt parcels. Credit rows display **Credit**.
 To Be Paid includes a full receiver balance and a partial payment with a remaining receiver
 balance. Each tab fetches and paginates its own results with the current search and page filters.
 Changing tabs goes back to page 1 and clears any bulk selection on these lists. Existing branch,
-location, status and queue restrictions apply to both tabs.
+location, status and queue restrictions apply to every tab.
 
 Staff can mark a credit parcel arrived and complete office pickup or doorstep delivery while
 the sender still owes the principal on their customer credit account. Receiving and handover do
@@ -1104,7 +1107,8 @@ Separate storage or doorstep fees still follow their collection rules, and exist
 signature, receiving office and reconciliation checks still apply. Web, Electron and mobile use
 the same server rules. Mobile receiving identifies customer credit in the parcel details.
 
-QA checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
+QA checks that each of the three pages opens on All, that All's total equals Paid plus To Be Paid,
+and checks the Paid and To Be Paid totals on all three pages using paid, fully receiver-pay,
 partial and credit parcels across multiple pages. Switch tabs with a search and a bulk selection
 active. Receive a credit parcel and complete a signed handover while the account balance is
 outstanding. Verify that the ledger balance is unchanged and any separate storage fee is recorded
@@ -1566,14 +1570,16 @@ Automated coverage is in `tests/server/parcel-information-edit*.spec.ts` and
 
 Shelf Picker Update stacks details above content in **Parcel**, and status above the shelf
 picker in **Status / Shelf Picker**. Waiting for Pickup and Receiver Cashier combine parties
-in **Customer**: receiver name, receiver phone(s), sender name, sender phone(s), in that order.
-Multiple phones use `/`. **Route** shows source branch, source location, destination branch,
-and destination location. Call-sender and storage-fee indicators, dates, payment amounts, and
+in **Customer**: receiver name on the first line, then smaller lines for the receiver phone(s),
+any receiving staff and second receiver, and "From" the sender name and phone(s), in that order.
+Multiple phones use `/`. **Route** shows "source branch → destination branch" on the first line
+and "source location → destination location" on a smaller second line (changed 2026-12-10 to the
+two-line cell; a missing location shows `-`). Call-sender and storage-fee indicators, dates, payment amounts, and
 actions remain available. These layouts apply to web and desktop; mobile keeps its native cards.
 Location/route text wraps within a bounded column across shared data tables and native shared
 tables, including report and attendance pages. See [Appearance System](APPEARANCE_SYSTEM.md).
 QA: check long multiword and unbroken location names at narrow and wide window sizes, the
-four-line party/route ordering, missing names/phones, both phone numbers, shelf assignments,
+two-line party/route ordering, missing names/phones, both phone numbers, shelf assignments,
 payment badges, and table actions. Automated layout coverage is in
 `tests/utils/parcel-table-layout.spec.tsx`.
 

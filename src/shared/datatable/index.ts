@@ -34,3 +34,5 @@ export {
   type StackedCellLine,
   type StackedCellProps,
 } from './components/stacked-cell';
+export { TwoLineCell, type TwoLineCellProps } from './components/two-line-cell';
+export { SelectionActions, type SelectionActionsProps } from './components/selection-actions';

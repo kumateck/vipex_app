@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
+import { SelectionActions, ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
 import { FilterBar } from '@/shared/layout';
 import type { ParcelStatusTableProps } from '../../types';
 import type { ParcelSearchRow } from '../../api/parcel.api';
@@ -37,7 +37,7 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     onIncludeSavedOutcomesChange,
   } = props;
   const selectedCount = props.selectedRows.length;
-  const columns = useParcelStatusColumns({ ...props, selectedCount });
+  const columns = useParcelStatusColumns(props);
   const { totalRows } = pageMetaFromServer(meta, { page, pageSize }, rows.length);
   const canSearch = Boolean(companyId && branchId);
 
@@ -59,9 +59,33 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
       error={error}
       onRetry={onRetry}
       emptyTitle="No parcels need a call"
+      selection={{
+        selected: props.selectedIds,
+        onChange: props.onSelectionChange,
+        isSelectable: (row) => !isSaving && !loading && !row.callCenterCalledAt,
+      }}
+      bulkActions={
+        <SelectionActions
+          count={selectedCount}
+          noun="parcel"
+          busy={isSaving}
+          onClear={() => props.onSelectionChange(new Set())}
+        >
+          <Button type="button" size="sm" onClick={props.onOpenBulk} disabled={isSaving || loading}>
+            Record outcome for {selectedCount}
+          </Button>
+          <CallQueuePrint
+            rows={props.selectedRows}
+            selected
+            page={meta.page}
+            disabled={loading || isSaving}
+          />
+        </SelectionActions>
+      }
       toolbar={
         <div className="space-y-2">
           <FilterBar
+            filtersInDialog
             search={{
               value: searchInput,
               onChange: onSearchInputChange,
@@ -80,22 +104,12 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               disabled={isSaving}
             />
           </FilterBar>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={props.onOpenBulk}
-              disabled={isSaving || loading || selectedCount === 0}
-            >
-              Bulk call outcome ({selectedCount})
-            </Button>
-            <CallQueuePrint
-              rows={selectedCount ? props.selectedRows : rows}
-              selected={selectedCount > 0}
-              page={meta.page}
-              disabled={loading || isSaving}
-            />
-          </div>
+          <CallQueuePrint
+            rows={rows}
+            selected={false}
+            page={meta.page}
+            disabled={loading || isSaving}
+          />
         </div>
       }
     />

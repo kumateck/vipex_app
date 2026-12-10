@@ -31,6 +31,7 @@ export function ClientDataTable<TData extends VxRow>({
 
   return (
     <DataTableView
+      fill={view.maxHeight === undefined}
       {...view}
       rows={all}
       sorting={sorting}

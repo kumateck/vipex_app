@@ -71,8 +71,9 @@ export const selfServiceBookingDrafts = pgTable(
     termsVersion: varchar('terms_version', { length: 32 }),
     termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: false }),
 
-    // Fixed 1-hour TTL from createdAt; unclaimed/incomplete drafts past this
-    // are hard-deleted by the background sweep, not just hidden from queries.
+    // When the draft stops waiting: 1 hour after a one-entry submission, 4 hours after a
+    // multiple-entry one, extended to at least 2 hours from claim (see draft-expiry.ts). The
+    // background sweep then marks it EXPIRED and deletes it 7 days later.
     expiresAt: timestamp('expires_at', { withTimezone: false }).notNull(),
 
     claimedBy: varchar('claimed_by', { length: 25 }).references(() => users.id),

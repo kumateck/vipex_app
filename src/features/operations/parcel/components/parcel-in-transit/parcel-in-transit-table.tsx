@@ -1,5 +1,7 @@
-import { ServerDataTable } from '@/shared/datatable';
-import { FilterBar } from '@/shared/layout';
+import { Button } from '@/components/ui/button';
+import { SelectionActions, ServerDataTable } from '@/shared/datatable';
+import { FilterBar, FilterDialog } from '@/shared/layout';
+import { countIncomingFilters, IncomingTransitFilters } from './incoming-transit-filters';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useParcelTransitColumns } from './use-parcel-transit-columns';
 import type { useParcelTransitWorkflow } from './use-parcel-transit-workflow';
@@ -35,6 +37,31 @@ export function ParcelInTransitTable({
       refreshing={isFetching && !isLoading}
       error={error ? 'Parcels in transit could not be loaded.' : null}
       onRetry={() => void refetch()}
+      selection={
+        view === 'incoming'
+          ? {
+              selected: workflow.batchArrival.selectedIdSet,
+              onChange: workflow.batchArrival.setSelection,
+            }
+          : undefined
+      }
+      bulkActions={
+        <SelectionActions
+          count={workflow.batchArrival.selectedCount}
+          noun="parcel"
+          busy={workflow.batchArrival.isLoading}
+          onClear={workflow.batchArrival.clearSelection}
+        >
+          <Button
+            type="button"
+            size="sm"
+            disabled={workflow.batchArrival.isLoading}
+            onClick={() => workflow.batchArrival.setIsConfirmationOpen(true)}
+          >
+            Mark {workflow.batchArrival.selectedCount} arrived
+          </Button>
+        </SelectionActions>
+      }
       emptyTitle={searching ? 'No parcels in transit match this search' : 'No parcels in transit'}
       toolbar={
         <FilterBar
@@ -54,7 +81,29 @@ export function ParcelInTransitTable({
               search: undefined,
             }));
           }}
-        />
+        >
+          {view === 'incoming' ? (
+            <FilterDialog
+              activeCount={countIncomingFilters(workflow.incomingFilters)}
+              onReset={() => {
+                workflow.batchArrival.clearSelection();
+                workflow.setIncomingFilters({});
+              }}
+            >
+              {({ close }) => (
+                <IncomingTransitFilters
+                  branches={workflow.branchOptions}
+                  value={workflow.incomingFilters}
+                  onApply={(filters) => {
+                    workflow.batchArrival.clearSelection();
+                    workflow.setIncomingFilters(filters);
+                    close();
+                  }}
+                />
+              )}
+            </FilterDialog>
+          ) : null}
+        </FilterBar>
       }
     />
   );

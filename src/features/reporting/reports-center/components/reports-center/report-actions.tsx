@@ -1,21 +1,23 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import type { ReportResult } from '../../types/reports-center.types';
-import { downloadCsv } from '../../utils/report-csv';
+import { downloadReportCsv, type ReportCsvContext } from '../../utils/report-csv';
 
-/** Header actions: Export CSV (last section, as before), Print, and the hub's accounting link. */
+/** Header actions: Export CSV (whole report), Print, and the hub's accounting link. */
 export function ReportActions({
   report,
   loaded,
   showAccountingLink,
+  context,
   onPrint,
 }: {
   report: ReportResult;
   loaded: boolean;
   showAccountingLink: boolean;
+  context: ReportCsvContext;
   onPrint: () => void;
 }) {
-  const csvSection = report.sections.at(-1) ?? report.sections[0];
+  const hasRows = report.sections.some((section) => section.rows.length > 0);
   return (
     <>
       {showAccountingLink ? (
@@ -25,18 +27,12 @@ export function ReportActions({
       ) : null}
       <Button
         variant="outline"
-        disabled={!loaded || !csvSection || csvSection.rows.length === 0}
-        onClick={() => {
-          if (csvSection) downloadCsv(report.csvFilename, csvSection);
-        }}
+        disabled={!loaded || report.loading || !hasRows}
+        onClick={() => downloadReportCsv(report, context)}
       >
         Export CSV
       </Button>
-      <Button
-        variant="outline"
-        disabled={!loaded || !report.sections.some((section) => section.rows.length > 0)}
-        onClick={onPrint}
-      >
+      <Button variant="outline" disabled={!loaded || report.loading || !hasRows} onClick={onPrint}>
         Print
       </Button>
     </>

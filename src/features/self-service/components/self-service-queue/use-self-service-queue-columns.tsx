@@ -5,10 +5,14 @@ import { Button } from '@/components/ui/button';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
 import { formatDateTime } from '@/lib/dates';
 import type { SelfServiceDraft } from '../../api/self-service-agent.api';
-import { formatSelfServiceGroupLabel } from '@/shared/self-service/group-label';
 
 const phones = (first: string | null | undefined, second: string | null | undefined) =>
   second ? `${first ?? ''} / ${second}` : first;
+
+function statusLabel(row: SelfServiceDraft, expired: boolean) {
+  if (expired) return 'Expired';
+  return row.status === SelfServiceDraftStatus.CLAIMED ? 'Claimed' : 'New';
+}
 
 /** Booking | Customer (sender, receiver) | Parcel (content, value) | Status | Submitted | Action. */
 export function useSelfServiceQueueColumns(input: {
@@ -16,24 +20,17 @@ export function useSelfServiceQueueColumns(input: {
   userId?: string;
   isClaiming: boolean;
   onComplete: (draft: SelfServiceDraft) => void;
+  onReopen: (draft: SelfServiceDraft) => void;
   onView: (draft: SelfServiceDraft) => void;
+  /** The Expired tab: status "Expired", the expiry time, and Reopen instead of Complete. */
+  expired: boolean;
 }) {
   return useMemo<VxColumnDef<SelfServiceDraft>[]>(
     () => [
       {
         id: 'bookingCode',
         header: 'Booking',
-        // Includes the group code so searching it lists every draft of the submission.
-        accessorFn: (row) => `${row.id} ${formatSelfServiceGroupLabel(row) ?? ''}`,
-        cell: ({ row }) => {
-          const group = formatSelfServiceGroupLabel(row.original);
-          return (
-            <div>
-              <div>{row.original.id}</div>
-              {group ? <div className="text-xs text-muted-foreground">{group}</div> : null}
-            </div>
-          );
-        },
+        accessorFn: (row) => row.id,
       },
       {
         id: 'customer',
@@ -74,11 +71,15 @@ export function useSelfServiceQueueColumns(input: {
       {
         id: 'status',
         header: 'Status',
-        accessorFn: (row) => (row.status === SelfServiceDraftStatus.CLAIMED ? 'Claimed' : 'New'),
+        accessorFn: (row) => statusLabel(row, input.expired),
         cell: ({ row, getValue }) => (
           <Badge
             variant={
-              row.original.status === SelfServiceDraftStatus.CLAIMED ? 'secondary' : 'outline'
+              input.expired
+                ? 'destructive'
+                : row.original.status === SelfServiceDraftStatus.CLAIMED
+                  ? 'secondary'
+                  : 'outline'
             }
           >
             {String(getValue())}
@@ -88,7 +89,17 @@ export function useSelfServiceQueueColumns(input: {
       {
         accessorKey: 'createdAt',
         header: 'Submitted',
-        cell: ({ row }) => formatDateTime(row.original.createdAt),
+        cell: ({ row }) =>
+          input.expired ? (
+            <StackedCell
+              lines={[
+                { label: 'Submitted', value: formatDateTime(row.original.createdAt) },
+                { label: 'Expired', value: formatDateTime(row.original.expiresAt) },
+              ]}
+            />
+          ) : (
+            formatDateTime(row.original.createdAt)
+          ),
       },
       {
         id: 'actions',
@@ -97,10 +108,20 @@ export function useSelfServiceQueueColumns(input: {
         cell: ({ row }) => (
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => input.onView(row.original)}>
-              View / Edit
+              {input.expired ? 'View' : 'View / Edit'}
             </Button>
-            {input.canComplete &&
-            (!row.original.claimedBy || row.original.claimedBy === input.userId) ? (
+            {input.expired ? (
+              input.canComplete ? (
+                <Button
+                  size="sm"
+                  disabled={input.isClaiming}
+                  onClick={() => input.onReopen(row.original)}
+                >
+                  Reopen
+                </Button>
+              ) : null
+            ) : input.canComplete &&
+              (!row.original.claimedBy || row.original.claimedBy === input.userId) ? (
               <Button
                 size="sm"
                 disabled={input.isClaiming}
@@ -113,6 +134,14 @@ export function useSelfServiceQueueColumns(input: {
         ),
       },
     ],
-    [input.canComplete, input.userId, input.isClaiming, input.onComplete, input.onView],
+    [
+      input.expired,
+      input.canComplete,
+      input.userId,
+      input.isClaiming,
+      input.onComplete,
+      input.onReopen,
+      input.onView,
+    ],
   );
 }

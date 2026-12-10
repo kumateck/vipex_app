@@ -7,7 +7,6 @@ import { StatusBadge } from '@/shared/layout';
 import type { ParcelSearchRow } from '../api/parcel.api';
 import type { ParcelStatusTableProps } from '../types';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   ParcelContentCell,
   ParcelCustomerCell,
@@ -19,51 +18,17 @@ import { ParcelStatusRowActions } from '../components/parcel-status/parcel-statu
 
 type Props = Pick<
   ParcelStatusTableProps,
-  | 'isSaving'
-  | 'loading'
-  | 'selectedIds'
-  | 'onToggleSelection'
-  | 'onTogglePage'
-  | 'onCallOutcome'
-  | 'onResendNotification'
-  | 'eligibleCount'
+  'isSaving' | 'loading' | 'onCallOutcome' | 'onResendNotification'
 >;
 
 export function useParcelStatusColumns({
   isSaving,
   loading,
-  selectedIds,
-  eligibleCount,
-  selectedCount,
-  onToggleSelection,
-  onTogglePage,
   onCallOutcome,
   onResendNotification,
-}: Props & { selectedCount: number }) {
-  const pageChecked =
-    selectedCount > 0 && (selectedCount === eligibleCount ? true : 'indeterminate');
+}: Props) {
   return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
-      {
-        id: 'select',
-        header: () => (
-          <Checkbox
-            aria-label="Select all open calls on this page"
-            checked={pageChecked}
-            disabled={isSaving || loading || eligibleCount === 0}
-            onCheckedChange={(value) => onTogglePage(value === true)}
-          />
-        ),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <Checkbox
-            aria-label={`Select ${row.original.bookingCode}`}
-            checked={selectedIds.has(row.original.id)}
-            disabled={isSaving || loading || Boolean(row.original.callCenterCalledAt)}
-            onCheckedChange={(value) => onToggleSelection(row.original.id, value === true)}
-          />
-        ),
-      },
       {
         id: 'rowNumber',
         header: 'No.',
@@ -187,16 +152,6 @@ export function useParcelStatusColumns({
         ),
       },
     ],
-    [
-      eligibleCount,
-      isSaving,
-      loading,
-      onCallOutcome,
-      onResendNotification,
-      onTogglePage,
-      onToggleSelection,
-      pageChecked,
-      selectedIds,
-    ],
+    [isSaving, loading, onCallOutcome, onResendNotification],
   );
 }

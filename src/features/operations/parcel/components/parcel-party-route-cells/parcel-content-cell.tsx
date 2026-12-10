@@ -1,23 +1,29 @@
 import { memo } from 'react';
-import { StackedCell } from '@/shared/datatable';
+import { TwoLineCell } from '@/shared/datatable';
 
 export interface ParcelContentFields {
   parcelDetails?: string | null;
   parcelContent?: string | null;
 }
 
-/** Parcel group: what was booked (details) and what is inside (content). */
+/** Parcel: what was booked (details) on top, what is inside (content) muted below. */
 export const ParcelContentCell = memo(function ParcelContentCell({
   parcel,
 }: {
   parcel: ParcelContentFields;
 }) {
   return (
-    <StackedCell
-      lines={[
-        { label: 'Details', value: parcel.parcelDetails, strong: true },
-        { label: 'Content', value: parcel.parcelContent },
-      ]}
+    <TwoLineCell
+      srLabel="Details"
+      primary={parcel.parcelDetails}
+      secondary={
+        parcel.parcelContent ? (
+          <>
+            <span className="sr-only">Content: </span>
+            {parcel.parcelContent}
+          </>
+        ) : null
+      }
     />
   );
 });

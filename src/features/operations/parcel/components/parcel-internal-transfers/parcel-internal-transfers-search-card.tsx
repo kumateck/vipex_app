@@ -30,6 +30,7 @@ export function ParcelInternalTransfersSearchCard({
       emptyTitle="Search parcels already assigned to this branch, then add them to the transfer list."
       toolbar={
         <FilterBar
+          filtersInDialog
           search={{
             value: search.term,
             onChange: search.setTerm,

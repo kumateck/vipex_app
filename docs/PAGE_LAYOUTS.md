@@ -15,7 +15,7 @@ Forms built with the shared form builder ([FORMS.md](FORMS.md)) put `FormFields`
 
 `FormPage` takes `width` (`form` by default, `wide` for two-column work forms such as parcel booking). `FormSection` takes `actions` for buttons in its header (for example **Add Parcel**).
 
-Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` for details, `form` for forms), `PageHeader`, `FilterBar` (search with icon, filter slot, Reset when active, `role="search"`), `PageError` (in-page error with the API message and Retry), `SummaryStrip`, `FormSection`, `FormActionBar`, `StatusBadge` (status-token colours: success, warning, danger, info, neutral, accent).
+Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` for details, `form` for forms; `fill` for [full-height lists](#full-height-lists)), `PageHeader`, `FilterBar` (search with icon, filter slot or [Filters dialog](#filters), Reset when active, `role="search"`), `FilterDialog`, `PageError` (in-page error with the API message and Retry), `SummaryStrip`, `FormSection`, `FormActionBar`, `StatusBadge` (status-token colours: success, warning, danger, info, neutral, accent).
 
 ### Rules
 
@@ -25,6 +25,45 @@ Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` 
 - A failed load must be visible in the page (`PageError`, or the table's own error state). The API layer's toast alone leaves the page looking empty.
 - `PageShell` does not use `ScrollableWrapper`: the layout's `ContentScroller` scrolls the page (see [Page scrolling](NAVIGATION_SHELL.md#page-scrolling)), and the shell never grows wider than the screen, so a wide table scrolls inside its own card instead of pushing the header and actions off-screen (found while testing at phone width).
 - Status values are shown with `StatusBadge` and a label, not raw numbers.
+
+## Full-height lists
+
+A `ListPage` (and a `PageShell` with `fill`) whose table is a direct child fills the visible page
+height on screens 768 px and wider, as in ORYX Live Desktop. The page header, `aboveTable` content,
+the table toolbar and the paging footer stay in place; only the table rows scroll, and the column
+headings stick to the top of the rows. `ServerDataTable` and `ClientDataTable` turn this on by
+default (`fill`) unless the page sets `maxHeight`. The page needs at least 22rem; on a shorter
+window, and on phones (under 768 px), the page scrolls as a whole instead.
+
+How it works: the layout's `ContentScroller` is a size container (`container-type: size`), the
+page gets `data-page-fill` and the table card `data-table-fill`, and CSS in `apps/web/src/index.css`
+makes the page `100cqh` tall and gives the table card the remaining height. A size container does
+not change `position: fixed`, so dialogs, sheets and toasts are still placed against the window
+(checked in the browser).
+
+The table also fills when it sits directly in the open panel of one set of tabs, such as the
+All / Paid / To Be Paid tabs on In Transit (Receiving Branch), Shelf Picker Update and Parcel
+Assignment. When the table is nested deeper (for example Address collection, where it sits in a
+section), the page keeps its natural height and scrolls as a whole. Lists that should not fill
+pass `fill={false}` to `ListPage`.
+
+At phone width the header actions wrap onto more lines instead of running off the screen, and
+two-line cells keep at least 8rem so words are not broken mid-word.
+
+## Filters
+
+Parcel operations lists keep only the search box in the table toolbar and put their other
+filters behind a **Filters** button that opens a dialog (`FilterDialog`, or `FilterBar` with
+`filtersInDialog`). The button shows how many filters are in use ("Filters, 2 in use" to screen
+readers). Controls that apply as they change take effect at once and the dialog stays open until
+**Done**; filter forms with their own button (**Apply Filters**, **Load Data**, **Retrieve
+Consignments**) close the dialog when the filter is applied. **Reset filters** in the dialog
+clears them when the page supports it. Search still submits on Enter or the Search button.
+
+Pages: In Transit (Receiving Branch), Processed Consignments, Previous Consignments, OTP approvals,
+Address collection history, Home delivery rider assigned, Transfer acknowledgement, Internal
+transfers search, Storage clearance, Uncollected parcels and the call-centre parcel status list.
+Rider returns keeps its rider picker in the toolbar because it chooses the redispatch rider.
 
 ## Reference page: Inventory Tasks (`/inventory/tasks`)
 
@@ -132,6 +171,8 @@ Web and desktop. The native mobile app is not affected.
 ## Tests
 
 - `src/shared/layout/components/layout.test.tsx`: header (title, back link, status, actions), error message extraction and Retry, filter bar Reset, list ordering and page error, detail loading, summary and tabs, form wrapper, fixed action bar and load error, report prompt before the first run.
+- `src/shared/layout/components/filter-dialog.test.tsx`: Filters button, count of filters in use, controls kept out of the page, `FilterBar` `filtersInDialog`.
+- `src/features/operations/parcel/components/parcel-payment-tabs/parcel-payment-tabs.test.tsx`: All, Paid, To Be Paid order and All selected when no payment filter is set.
 - `src/features/inventory/stock/utils/inventory-task-labels.test.ts`.
 - `src/server/features/reporting/personal-analytics/` (`scope.test.ts`: self-only scope, query ids ignored, range limits; `service.test.ts`: totals and method labels; `routes.test.ts`: 401 without a session, 403 without `CanViewPersonalAnalytics`, the service always called with the session's user and company) and `src/features/analytics/utils/personal-analytics.test.ts`.
 - `src/features/analytics/utils/analytics-dates.test.ts` (preset and custom ranges, badge label) and `analytics-data.test.ts` (parcel, shift revenue and branch profitability mapping, top-five ranking, received from the destination run).
@@ -157,3 +198,5 @@ Web and desktop. The native mobile app is not affected.
 14. Analytics: with Last 7 days and one branch applied, Parcels booked matches the Parcel Analytics report (`/reports/parcels/analytics`, origin basis) for the same dates and branch; Gross takings matches the Shift Revenue report. A user without the cashier revenue report permission sees the note in Financial analytics and "-" for those executive figures. With the API down, the page shows "Some figures could not be loaded" with Retry.
 15. To-be-paid permissions: a role with only To-Be-Paid Outstanding opens that report in the Reports Center and sees the outstanding figure on the Admin, Cashier and Secretary dashboards, and gets 403 from the collections reconciliation report. A role with only Collections Reconciliation sees the reconciliation report and the Auditor dashboard's variance figures.
 16. Personal analytics: as a cashier with `CanViewPersonalAnalytics`, book two parcels and take one cash payment today, then open `/analytics` with Today: Parcels booked shows 2, Payments taken 1, and Takings by method shows Cash. Another user's figures do not change yours. Adding `userId=` to the request in the browser's network tools returns your own figures. Without the permission the module shows "Personal figures need the personal analytics permission" and no request is sent.
+17. Full-height lists: at 1440x900 and 800x600 open In Transit (Sending Branch) with 25 or more parcels; the title and the paging footer stay visible while the rows scroll, and the column headings stay at the top of the rows. Open a dialog from a row: it is centred on the window. At phone width the whole page scrolls.
+18. Filters: on In Transit (Receiving Branch) the toolbar shows only search, Filters and Columns. Open Filters, enter a consignment number and press Enter: the dialog closes, the list reloads with that number and the button shows 1. Reopen it: the number is still there; Clear Filters empties the list filter. On Previous Consignments, Retrieve with no date shows "Select a date or date range" and keeps the dialog open.

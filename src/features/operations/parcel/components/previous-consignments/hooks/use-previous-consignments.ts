@@ -48,13 +48,14 @@ export function usePreviousConsignments() {
   const search = useCallback(() => {
     if (!range?.from) {
       toast.error('Select a date or date range');
-      return;
+      return false;
     }
     setAppliedQuery({
       dateFrom: format(range.from, 'yyyy-MM-dd'),
       dateTo: format(range.to ?? range.from, 'yyyy-MM-dd'),
       ...(isHeadOffice && sourceId !== ALL_BRANCHES ? { sourceId } : {}),
     });
+    return true;
   }, [isHeadOffice, range, sourceId]);
 
   const printConsignment = useCallback(

@@ -23,12 +23,7 @@ export function ProcessedConsignmentFilters({
 }) {
   const disallowedDestinationId = filters.appliedSourceId ?? null;
   return (
-    <div
-      className={cn(
-        'grid gap-3 rounded-md border p-3',
-        filters.isHeadOffice ? 'md:grid-cols-3' : 'md:grid-cols-2',
-      )}
-    >
+    <div className={cn('grid gap-3', filters.isHeadOffice ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
       {filters.isHeadOffice ? (
         <div className="space-y-2">
           <Label htmlFor="processed-consignment-branch-filter">Agency Filter</Label>
@@ -88,10 +83,8 @@ export function ProcessedConsignmentFilters({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-end">
-        <Button onClick={onLoad} className="w-full md:w-auto">
-          Load Data
-        </Button>
+      <div className="flex justify-end sm:col-span-full">
+        <Button onClick={onLoad}>Load Data</Button>
       </div>
     </div>
   );

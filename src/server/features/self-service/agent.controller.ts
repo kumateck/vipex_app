@@ -1,3 +1,7 @@
+import {
+  listExpiredSelfServiceDraftsSvc,
+  reopenExpiredSelfServiceDraftSvc,
+} from './expired-drafts.service';
 import type { AuthUser } from '@/server/plugins/auth';
 import {
   cancelSelfServiceDraftSvc,
@@ -29,3 +33,9 @@ export const completeSelfServiceDraftCtrl = (
 
 export const cancelSelfServiceDraftCtrl = (id: string, reason: string, agentUser: AuthUser) =>
   cancelSelfServiceDraftSvc(id, reason, agentUser);
+
+export const listExpiredSelfServiceDraftsCtrl = (agentUser: AuthUser) =>
+  listExpiredSelfServiceDraftsSvc(agentUser);
+
+export const reopenExpiredSelfServiceDraftCtrl = (id: string, agentUser: AuthUser) =>
+  reopenExpiredSelfServiceDraftSvc(id, agentUser);

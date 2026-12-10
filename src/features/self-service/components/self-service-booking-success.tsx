@@ -38,7 +38,6 @@ export function SelfServiceBookingSuccess({
       bookingCode={submission.draftId}
       bookingCooldownUntil={submission.bookingCooldownUntil}
       onNewBooking={submission.nextSession ? onNewBooking : undefined}
-      groupId={submission.groupId}
       parcels={parcels}
     />
   );

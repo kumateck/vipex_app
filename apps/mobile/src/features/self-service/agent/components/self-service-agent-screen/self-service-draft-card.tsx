@@ -2,14 +2,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppText, Card, StatusBadge } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
-import { formatSelfServiceGroupLabel } from '@/shared/self-service/group-label';
 import type { SelfServiceDraft } from '../../types';
 
 type Props = { draft: SelfServiceDraft; disabled: boolean; opening: boolean; onPress: () => void };
 
 export function SelfServiceDraftCard({ draft, disabled, opening, onPress }: Props) {
   const { theme } = useAppearance();
-  const group = formatSelfServiceGroupLabel(draft);
   return (
     <Pressable disabled={disabled} onPress={onPress} style={disabled ? styles.disabled : undefined}>
       <Card>
@@ -24,11 +22,6 @@ export function SelfServiceDraftCard({ draft, disabled, opening, onPress }: Prop
         <Text selectable style={[styles.meta, { color: theme.colors.textSubtle }]}>
           Booking code {draft.id}
         </Text>
-        {group ? (
-          <Text selectable style={[styles.meta, { color: theme.colors.textSubtle }]}>
-            {group}
-          </Text>
-        ) : null}
         <AppText variant="subhead" tone="muted" style={styles.text}>
           Sender: {draft.senderFullname} · {draft.senderPhone}
         </AppText>

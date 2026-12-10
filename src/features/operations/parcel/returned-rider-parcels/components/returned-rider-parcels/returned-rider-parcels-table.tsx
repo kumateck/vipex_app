@@ -1,17 +1,10 @@
 import { useMemo } from 'react';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
 import { ServerDataTable, serverListProps } from '@/shared/datatable';
 import { FilterBar } from '@/shared/layout';
 import type { ParcelSearchRow } from '../../../api/parcel.api';
 import type { ReturnedRiderParcelsTableProps } from '../../types';
 import { ReturnedRiderParcelsBulkBar } from './returned-rider-parcels-bulk-bar';
+import { ReturnedRiderSelect } from './returned-rider-select';
 import { useReturnedRiderColumns } from './use-returned-rider-columns';
 
 const getRowId = (row: ParcelSearchRow) => row.id;
@@ -43,6 +36,8 @@ export function ReturnedRiderParcelsTable({ list }: ReturnedRiderParcelsTablePro
         <ReturnedRiderParcelsBulkBar
           count={selectedParcelIds.length}
           riderUserId={list.riderUserId}
+          riders={list.riders}
+          onRiderChange={list.setRiderUserId}
           isBusy={list.isBulkRedispatching}
           onBulkRedispatch={list.bulkRedispatch}
           onClear={list.clearSelection}
@@ -58,21 +53,12 @@ export function ReturnedRiderParcelsTable({ list }: ReturnedRiderParcelsTablePro
             placeholder: 'Search tracking, booking, sender or receiver',
           }}
         >
-          <div className="flex items-center gap-2">
-            <Label htmlFor="rider-returns-rider">Rider for redispatch</Label>
-            <Select value={list.riderUserId} onValueChange={list.setRiderUserId}>
-              <SelectTrigger id="rider-returns-rider" className="w-64">
-                <SelectValue placeholder="Select rider" />
-              </SelectTrigger>
-              <SelectContent>
-                {list.riders.map((rider) => (
-                  <SelectItem key={rider.id} value={rider.id}>
-                    {rider.fullname}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <ReturnedRiderSelect
+            id="rider-returns-rider"
+            riders={list.riders}
+            value={list.riderUserId}
+            onChange={list.setRiderUserId}
+          />
         </FilterBar>
       }
       {...serverListProps(table, list.list, 'Could not load rider returns.')}

@@ -2,9 +2,12 @@ import { Button } from '@/components/ui/button';
 import { Check, QrCode } from 'lucide-react';
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 import { SELF_SERVICE_SUBMISSIONS_PER_WINDOW } from '@/shared/self-service/limits';
-import { formatSelfServiceGroupCode } from '@/shared/self-service/group-label';
 
-export type SelfServiceSavedParcel = { code: string; receiverName: string; destinationName: string };
+export type SelfServiceSavedParcel = {
+  code: string;
+  receiverName: string;
+  destinationName: string;
+};
 
 type SelfServiceSuccessScreenProps = {
   branchName: string;
@@ -13,7 +16,6 @@ type SelfServiceSuccessScreenProps = {
   bookingCooldownUntil?: string;
   onNewBooking?: () => void;
   /** Multiple-receiver submissions: the group and one saved parcel per receiver. */
-  groupId?: string;
   parcels?: SelfServiceSavedParcel[];
 };
 
@@ -23,7 +25,6 @@ export function SelfServiceSuccessScreen({
   bookingCode,
   bookingCooldownUntil,
   onNewBooking,
-  groupId,
   parcels,
 }: SelfServiceSuccessScreenProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -74,11 +75,6 @@ export function SelfServiceSuccessScreen({
                   <p className="break-all font-mono text-white">{parcel.code}</p>
                 </li>
               ))}
-              {groupId ? (
-                <li className="pt-1 text-center text-sm text-white/65">
-                  Group code <strong>{formatSelfServiceGroupCode(groupId)}</strong>
-                </li>
-              ) : null}
             </ul>
           ) : bookingCode ? (
             <p className="mt-5 break-all text-sm text-white">
@@ -86,7 +82,8 @@ export function SelfServiceSuccessScreen({
             </p>
           ) : null}
           <p className="mt-6 text-sm text-white/65">
-            {bookingsCompleted} of {SELF_SERVICE_SUBMISSIONS_PER_WINDOW} bookings used for this scan.
+            {bookingsCompleted} of {SELF_SERVICE_SUBMISSIONS_PER_WINDOW} bookings used for this
+            scan.
           </p>
           {onNewBooking ? (
             <Button type="button" className="mt-5 w-full" onClick={onNewBooking}>

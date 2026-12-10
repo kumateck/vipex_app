@@ -10,7 +10,7 @@ import { applySelfServiceSubmissionQuota } from './submission-quota';
 import { validateSelfServiceCustomerHintSvc } from './customer-lookup.service';
 import { validateSelfServiceDestinationSvc } from './destination.service';
 import { validateSelfServiceSessionSvc } from './session.service';
-import { SELF_SERVICE_DRAFT_TTL_MS } from './public-draft.service';
+import { SELF_SERVICE_MULTI_ENTRY_TTL_MS } from './draft-expiry';
 import {
   getSelfServiceBookingBranch,
   normalizeDraftContact,
@@ -27,8 +27,10 @@ import {
 
 /**
  * Saves one sender's drafts for 2–5 receivers in a single transaction: one session token,
- * one quota count and one receipt. Each receiver becomes its own draft (own destination and
- * parcel) so staff claim, price and print them exactly like single drafts.
+ * one quota count and one receipt. The form only speeds up entry for the customer: each receiver
+ * becomes its own draft (own destination and parcel) that staff list, claim, price and print as
+ * an individual booking. These drafts wait SELF_SERVICE_MULTI_ENTRY_TTL_MS, since staff complete
+ * them one at a time.
  */
 export async function submitSelfServiceGroupDraftSvc(input: PublicGroupDraftSubmission) {
   if (!hasAcceptedCurrentSelfServiceTerms(input)) {
@@ -112,7 +114,7 @@ export async function submitSelfServiceGroupDraftSvc(input: PublicGroupDraftSubm
       callSender: false,
       termsVersion: SELF_SERVICE_TERMS_VERSION,
       termsAcceptedAt: new Date(now),
-      expiresAt: new Date(now + SELF_SERVICE_DRAFT_TTL_MS),
+      expiresAt: new Date(now + SELF_SERVICE_MULTI_ENTRY_TTL_MS),
       requestIp: input.requestIp ?? null,
       groupId,
       groupPosition: index + 1,

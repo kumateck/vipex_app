@@ -36,7 +36,7 @@ export function PageHeader({ title, description, back, status, actions }: PageHe
           {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
     </header>
