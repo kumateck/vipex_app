@@ -82,16 +82,37 @@ export async function uploadImageDataUrl(input: {
   fileName?: string | null;
   private?: boolean;
 }) {
+  return uploadObjectBuffer({ ...input, ...parseDataUrl(input.dataUrl) });
+}
+
+/** Checks a raw file upload (multipart) the same way as a data URL: type and 10 MB limit. */
+export async function readUploadedFile(file: Blob) {
+  const contentType = (file.type || '').split(';')[0]!.trim().toLowerCase();
+  const extension = MIME_EXTENSIONS[contentType];
+  if (!extension) throw BadRequest('Unsupported file type');
+  if (file.size === 0) throw BadRequest('File payload is empty');
+  if (file.size > MAX_UPLOAD_SIZE_BYTES) throw BadRequest('File exceeds 10MB limit');
+  return { buffer: Buffer.from(await file.arrayBuffer()), contentType, extension };
+}
+
+export async function uploadObjectBuffer(input: {
+  folder: string;
+  buffer: Buffer;
+  contentType: string;
+  extension: string;
+  fileName?: string | null;
+  private?: boolean;
+}) {
   const startedAt = Date.now();
-  logger.info('[minio] uploadImageDataUrl:start', {
+  const { buffer, contentType, extension } = input;
+  logger.info('[minio] upload:start', {
     folder: input.folder,
     fileName: input.fileName ?? null,
-    dataUrlLength: input.dataUrl.length,
+    sizeBytes: buffer.length,
   });
 
   await ensureMinioBucketReady();
 
-  const { buffer, contentType, extension } = parseDataUrl(input.dataUrl);
   const client = getMinioClient();
   const folder = normalizeSegment(input.folder);
   const fileBase = normalizeSegment(input.fileName ?? createId());
@@ -113,7 +134,7 @@ export async function uploadImageDataUrl(input: {
       'PutObject',
     );
   } catch (error) {
-    logger.error('[minio] uploadImageDataUrl:put-error', {
+    logger.error('[minio] upload:put-error', {
       bucket: env.MINIO_BUCKET,
       key,
       sizeBytes: buffer.length,
@@ -126,7 +147,7 @@ export async function uploadImageDataUrl(input: {
     throw error;
   }
 
-  logger.info('[minio] uploadImageDataUrl:success', {
+  logger.info('[minio] upload:success', {
     bucket: env.MINIO_BUCKET,
     key,
     sizeBytes: buffer.length,

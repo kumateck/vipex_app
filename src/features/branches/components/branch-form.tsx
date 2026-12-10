@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, type FieldErrors, type UseFormRegisterReturn } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PHONE_DIGITS, limitPhoneDigits } from '@/lib/phone';
 import {
@@ -16,13 +13,10 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui';
 import { BRANCH_TYPE_LABELS, BRANCH_TYPES } from '@/shared/access/constants';
-import { BranchType } from '@/db/schemas/enums';
-import { normalizeOptionalFields } from '@/lib/optional-fields';
-import {
-  branchFormSchema,
-  type BranchFormInput,
-  type BranchFormValues,
-} from '../schemas/branch-form.schema';
+import { FormPage, FormSection } from '@/shared/layout';
+import { cn } from '@/lib/utils';
+import { useBranchForm } from '../hooks/use-branch-form';
+import type { BranchFormInput, BranchFormValues } from '../schemas/branch-form.schema';
 import type { Branch } from '../types/branch.types';
 import { BranchOperationsFields } from './branch-operations-fields';
 
@@ -35,6 +29,30 @@ interface BranchFormProps {
   submitButtonText: string;
 }
 
+function TextField({
+  id,
+  label,
+  error,
+  className,
+  ...input
+}: React.ComponentProps<typeof Input> & {
+  id: keyof BranchFormInput;
+  label: string;
+  error?: string;
+} & Partial<UseFormRegisterReturn>) {
+  return (
+    <Field className={className}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input id={id} aria-invalid={Boolean(error)} {...input} />
+      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+    </Field>
+  );
+}
+
+const errorOf = (errors: FieldErrors<BranchFormInput>, name: keyof BranchFormInput) =>
+  errors[name]?.message;
+
+/** Branch create/edit page: details in two columns, then the handover rules. */
 export function BranchForm({
   mode,
   initialData,
@@ -44,170 +62,100 @@ export function BranchForm({
   submitButtonText,
 }: BranchFormProps) {
   const navigate = useNavigate();
-
-  const {
-    control,
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<BranchFormInput, unknown, BranchFormValues>({
-    resolver: zodResolver(branchFormSchema),
-    defaultValues: {
-      name: '',
-      type: BranchType.AGENCY,
-      telephone: '',
-      address: '',
-      email: '',
-      usePickupQueue: false,
-      requirePickupOtp: true,
-      requireReceiverOtp: true,
-      requireReceiverCashierSignature: false,
-    },
-    mode: 'onSubmit',
-  });
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      reset({
-        name: initialData.name ?? '',
-        type: (initialData.type as BranchFormValues['type']) ?? BranchType.AGENCY,
-        telephone: initialData.telephone ?? '',
-        address: initialData.address ?? '',
-        email: initialData.email ?? '',
-        usePickupQueue: initialData.usePickupQueue ?? false,
-        requirePickupOtp: initialData.requirePickupOtp ?? true,
-        requireReceiverOtp: initialData.requireReceiverOtp ?? true,
-        requireReceiverCashierSignature: initialData.requireReceiverCashierSignature ?? false,
-      });
-      return;
-    }
-
-    reset({
-      name: '',
-      type: BranchType.AGENCY,
-      telephone: '',
-      address: '',
-      email: '',
-      usePickupQueue: false,
-      requirePickupOtp: true,
-      requireReceiverOtp: true,
-      requireReceiverCashierSignature: false,
-    });
-  }, [initialData, mode, reset]);
-
-  const submit = async (values: BranchFormValues) => {
-    await onSubmit(normalizeOptionalFields(values, ['telephone', 'address', 'email'] as const));
-  };
+  const { form, submit } = useBranchForm(mode, initialData, onSubmit);
+  const { control, register } = form;
+  const { errors } = form.formState;
 
   return (
-    <div className="w-full max-w-lg mx-auto p-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(submit)} className="space-y-4">
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input
-                  id="name"
-                  placeholder="Branch name"
-                  aria-invalid={!!errors.name}
-                  {...register('name')}
-                />
-                {errors.name?.message ? (
-                  <p className="text-sm text-destructive">{errors.name.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="type">Type</FieldLabel>
-                <Controller
-                  control={control}
-                  name="type"
-                  render={({ field }) => (
-                    <Select
-                      value={String(field.value)}
-                      onValueChange={(value) => field.onChange(Number(value))}
-                    >
-                      <SelectTrigger id="type" aria-invalid={!!errors.type}>
-                        <SelectValue placeholder="Select branch type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BRANCH_TYPES.map((type) => (
-                          <SelectItem key={type} value={String(type)}>
-                            {BRANCH_TYPE_LABELS[type]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.type?.message ? (
-                  <p className="text-sm text-destructive">{errors.type.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="telephone">Telephone</FieldLabel>
-                <Input
-                  id="telephone"
-                  placeholder="0240000000"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  maxLength={PHONE_DIGITS}
-                  aria-invalid={!!errors.telephone}
-                  {...register('telephone', {
-                    onChange: (event) => {
-                      event.target.value = limitPhoneDigits(event.target.value);
-                    },
-                  })}
-                />
-                {errors.telephone?.message ? (
-                  <p className="text-sm text-destructive">{errors.telephone.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="address">Address</FieldLabel>
-                <Input
-                  id="address"
-                  placeholder="Optional"
-                  aria-invalid={!!errors.address}
-                  {...register('address')}
-                />
-                {errors.address?.message ? (
-                  <p className="text-sm text-destructive">{errors.address.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Optional"
-                  aria-invalid={!!errors.email}
-                  {...register('email')}
-                />
-                {errors.email?.message ? (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
-                ) : null}
-              </Field>
-              <BranchOperationsFields control={control} />
-              <div className="flex gap-2 pt-2">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? <Spinner /> : null}
-                  {isSubmitting
-                    ? `${mode === 'create' ? 'Creating...' : 'Saving...'}`
-                    : submitButtonText}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => navigate('/branches')}>
-                  Cancel
-                </Button>
-              </div>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <FormPage
+      title={title}
+      back={{ to: '/branches', label: 'Branches' }}
+      onSubmit={(event) => void submit(event)}
+      footerActions={
+        <>
+          <Button type="button" variant="outline" onClick={() => navigate('/branches')}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? <Spinner /> : null}
+            {isSubmitting ? `${mode === 'create' ? 'Creating...' : 'Saving...'}` : submitButtonText}
+          </Button>
+        </>
+      }
+    >
+      <FormSection title="Branch details">
+        <TextField
+          id="name"
+          label="Name"
+          placeholder="Branch name"
+          error={errorOf(errors, 'name')}
+          {...register('name')}
+        />
+        <Field>
+          <FieldLabel htmlFor="type">Type</FieldLabel>
+          <Controller
+            control={control}
+            name="type"
+            render={({ field }) => (
+              <Select
+                value={String(field.value)}
+                onValueChange={(value) => field.onChange(Number(value))}
+              >
+                <SelectTrigger id="type" aria-invalid={Boolean(errors.type)}>
+                  <SelectValue placeholder="Select branch type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BRANCH_TYPES.map((type) => (
+                    <SelectItem key={type} value={String(type)}>
+                      {BRANCH_TYPE_LABELS[type]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          {errors.type?.message ? (
+            <p className="text-destructive text-sm">{errors.type.message}</p>
+          ) : null}
+        </Field>
+        <TextField
+          id="telephone"
+          label="Telephone"
+          placeholder="0240000000"
+          inputMode="numeric"
+          autoComplete="tel"
+          maxLength={PHONE_DIGITS}
+          error={errorOf(errors, 'telephone')}
+          {...register('telephone', {
+            onChange: (event) => {
+              event.target.value = limitPhoneDigits(event.target.value);
+            },
+          })}
+        />
+        <TextField
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="Optional"
+          error={errorOf(errors, 'email')}
+          {...register('email')}
+        />
+        <TextField
+          id="address"
+          label="Address"
+          placeholder="Optional"
+          className={cn('md:col-span-2')}
+          error={errorOf(errors, 'address')}
+          {...register('address')}
+        />
+      </FormSection>
+      <FormSection
+        title="Handover rules"
+        description="Checks staff must complete before parcels leave this branch."
+        columns={1}
+      >
+        <BranchOperationsFields control={control} />
+      </FormSection>
+    </FormPage>
   );
 }

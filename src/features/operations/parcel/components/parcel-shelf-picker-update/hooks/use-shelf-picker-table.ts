@@ -63,7 +63,12 @@ export function useShelfPickerTable(
     isLoading: isFetching && !currentData,
     searchInput,
     setSearchInput,
-    onRequestChange,
+    page,
+    pageSize,
+    totalRows: currentData?.meta?.totalRecords ?? 0,
+    onPageChange: (next: number) => onRequestChange({ page: next }),
+    onPageSizeChange: (size: number) => onRequestChange({ page: 1, pageSize: size }),
+    isRefreshing: isFetching && Boolean(currentData),
     handleSearchSubmit,
   };
 }

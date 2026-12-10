@@ -4,11 +4,13 @@ import { cn } from '@/lib/utils';
 import { describeStorageClearanceStatus, formatStorageClearanceStatus } from '../utils';
 
 const TONES: Record<number, string> = {
-  [Status.PENDING_APPROVAL]: 'border-slate-400 bg-slate-50 text-slate-700',
-  [Status.APPROVED_FOR_FINANCE]: 'border-blue-500 bg-blue-50 text-blue-700',
-  [Status.RETURNED_FOR_REVIEW]: 'border-amber-500 bg-amber-50 text-amber-800',
-  [Status.REJECTED]: 'border-red-500 bg-red-50 text-red-700',
-  [Status.EXECUTED]: 'border-emerald-500 bg-emerald-50 text-emerald-700',
+  [Status.PENDING_APPROVAL]:
+    'border-status-neutral/60 bg-status-neutral-surface text-status-neutral',
+  [Status.APPROVED_FOR_FINANCE]: 'border-status-info/60 bg-status-info-surface text-status-info',
+  [Status.RETURNED_FOR_REVIEW]:
+    'border-status-warning/60 bg-status-warning-surface text-status-warning',
+  [Status.REJECTED]: 'border-status-danger/60 bg-status-danger-surface text-status-danger',
+  [Status.EXECUTED]: 'border-status-success/60 bg-status-success-surface text-status-success',
 };
 
 /** One-line status pill plus what the status means for the parcel's storage balance. */

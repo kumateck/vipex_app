@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getParcelDetails, searchParcels } from '@mobile/lib/api';
+import { getParcelDetails, searchParcels } from '@mobile/features/parcels/services/parcels-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { notifyError } from '@mobile/lib/notify';
 import { hapticError } from '@mobile/lib/haptics';

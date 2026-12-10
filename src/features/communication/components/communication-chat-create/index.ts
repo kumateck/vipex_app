@@ -1,1 +1,1 @@
-export * from './communication-chat-create-page';
+export { CommunicationChatCreatePage } from './chat-create-route';

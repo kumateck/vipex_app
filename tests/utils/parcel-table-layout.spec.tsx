@@ -112,7 +112,8 @@ describe('compact parcel tables and location wrapping', () => {
   test('shelf picker stacks parcel details/content and status/picker', () => {
     const html = renderToStaticMarkup(<ShelfTable />);
     expect(html).toContain('>Parcel<');
-    expect(html).toContain('Status / Shelf Picker');
+    expect(html).toContain('>Status<');
+    expect(html).toContain('Shelf picker:');
     expect(html).not.toContain('>Details<');
     expect(html).not.toContain('>Content<');
     expect(html.indexOf('1 POLY')).toBeLessThan(html.indexOf(parcel.parcelContent!));

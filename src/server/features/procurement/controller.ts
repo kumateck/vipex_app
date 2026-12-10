@@ -435,6 +435,7 @@ export async function listProcurementDemandConsolidationsCtrl(
     companyId: q.filters!.companyId,
     limit: pagination.pageSize,
     offset: pagination.offset,
+    search: q.search ?? null,
   });
 
   return {
@@ -552,6 +553,7 @@ export async function listProcurementGoodsReceiptsCtrl(
     limit: pagination.pageSize,
     offset: pagination.offset,
     purchaseOrderId: q.filters?.purchaseOrderId ?? null,
+    search: q.search ?? null,
   });
 
   return {

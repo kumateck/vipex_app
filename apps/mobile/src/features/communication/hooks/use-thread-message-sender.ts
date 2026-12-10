@@ -1,7 +1,7 @@
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
-import { createCommunicationMessage } from '@mobile/lib/api';
+import { createCommunicationMessage } from '@mobile/features/communication/services';
 import { notifyError } from '@mobile/lib/notify';
 import {
   enqueuePendingThreadMessage,
@@ -20,6 +20,8 @@ type SendMessageParams = {
   dedupeMessages: (entries: ThreadMessage[]) => ThreadMessage[];
   loadMessages: () => Promise<void>;
   mentionLookup: MentionLookup;
+  /** False in direct chats: no mentions are sent and no @everyone prompt. */
+  mentionsEnabled: boolean;
   replyToMessage: ThreadMessage | null;
   text: string;
   threadId: string;
@@ -38,6 +40,7 @@ export function useThreadMessageSender({
   dedupeMessages,
   loadMessages,
   mentionLookup,
+  mentionsEnabled,
   replyToMessage,
   text,
   threadId,
@@ -54,7 +57,9 @@ export function useThreadMessageSender({
     const body = text.trim();
     if (!threadId || !body) return;
 
-    const mentionData = extractMentionsFromText(body, mentionLookup);
+    const mentionData = mentionsEnabled
+      ? extractMentionsFromText(body, mentionLookup)
+      : { mentionAll: false, mentionedUserIds: [] as string[] };
     if (mentionData.mentionAll) {
       const proceed = await new Promise<boolean>((resolve) => {
         Alert.alert(
@@ -170,6 +175,7 @@ export function useThreadMessageSender({
     dedupeMessages,
     loadMessages,
     mentionLookup,
+    mentionsEnabled,
     replyToMessage,
     setMessages,
     setPendingQueueCount,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getParcelDetails, mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { getParcelDetails } from '@mobile/features/parcels/services/parcels-api';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { usePickupOtp } from '@mobile/features/operations/office-pickup/hooks';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';

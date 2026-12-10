@@ -18,6 +18,8 @@ found`, the same as a missing parcel, so parcel IDs from other companies are not
 - The parcel fields are read-only. Page-specific actions stay on their pages: Super Search and Return to
   Source show **Return to Source** above the tabs and disposition controls in an **Actions** tab.
 
+Load failures show the shared in-page error (`PageError`) with the server's message and **Retry** (it used to be plain text with "Try again").
+
 ## Where it opens
 
 The dialog is mounted once in the signed-in layout (`ParcelDetailsHost`) and lazy-loaded the

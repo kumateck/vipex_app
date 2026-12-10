@@ -336,4 +336,4 @@ receiver views use the same parcel-scoped calculation.
 Current verification commands:
 
 - `bunx tsc --noEmit`
-- `bunx --bun eslint --fix src/features/customers/api.ts src/pages/(private)/customers/page.tsx src/components/datagrid/index.tsx`
+- `bunx --bun eslint --fix src/features/customers/api.ts src/pages/(private)/customers/page.tsx src/components/datagrid/index.tsx` (historical; `src/components/datagrid` was removed in 2026-11, see `docs/DATATABLE.md`)

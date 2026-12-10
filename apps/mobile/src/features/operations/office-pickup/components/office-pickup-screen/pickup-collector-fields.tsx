@@ -1,7 +1,7 @@
 import { memo } from 'react';
+import { Card, TextField } from '@mobile/components/ui/v2';
 import { Text } from 'react-native';
 import { limitPhoneDigits, PHONE_DIGITS } from '@/lib/phone';
-import { AppCard, AppInput } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { PickupHandoverForm } from '../../hooks';
 import type { HandoverTarget, PickupCardOption, PickupCustomerCard } from '../../types';
@@ -32,7 +32,7 @@ export const PickupCollectorFields = memo(function PickupCollectorFields({
 }: Props) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <PickupChoiceChips
         label="Who collected the parcel"
         value={form.handoverTarget}
@@ -48,13 +48,13 @@ export const PickupCollectorFields = memo(function PickupCollectorFields({
             </Text>
           ) : (
             <>
-              <AppInput
+              <TextField
                 value={form.secondNewName}
                 editable={!disabled}
                 placeholder="Second receiver full name"
                 onChangeText={form.setSecondNewName}
               />
-              <AppInput
+              <TextField
                 value={form.secondNewPhone}
                 editable={!disabled}
                 placeholder="Second receiver telephone"
@@ -74,6 +74,6 @@ export const PickupCollectorFields = memo(function PickupCollectorFields({
           />
         </>
       ) : null}
-    </AppCard>
+    </Card>
   );
 });

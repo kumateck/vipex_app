@@ -1,5 +1,5 @@
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppInput } from '@mobile/components/ui/mobile';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { MAX_PARCEL_HANDOVER_NOTE_LENGTH } from '@/shared/shipments/parcel-handover-note';
@@ -41,10 +41,12 @@ export function ParcelHandoverNoteDialog({
           </Text>
           <ScrollView keyboardShouldPersistTaps="handled" style={styles.note}>
             {state.loading ? (
-              <Text style={{ color: theme.colors.textMuted }}>Loading note…</Text>
+              <AppText variant="subhead" tone="muted">
+                Loading note…
+              </AppText>
             ) : null}
             {editing ? (
-              <AppInput
+              <TextField
                 accessibilityLabel="Handover instructions"
                 multiline
                 value={state.draft}
@@ -60,23 +62,18 @@ export function ParcelHandoverNoteDialog({
               </Text>
             ) : null}
             {state.error ? (
-              <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+              <AppText accessibilityRole="alert" variant="subhead" tone="danger">
                 {state.error}
-              </Text>
+              </AppText>
             ) : null}
           </ScrollView>
           <View style={styles.actions}>
-            <AppButton
-              title="Close"
-              variant="secondary"
-              onPress={onClose}
-              disabled={state.saving}
-            />
+            <Button title="Close" variant="secondary" onPress={onClose} disabled={state.saving} />
             {state.error && !state.note ? (
-              <AppButton title="Retry" onPress={() => void state.reload()} />
+              <Button title="Retry" onPress={() => void state.reload()} />
             ) : null}
             {editing ? (
-              <AppButton
+              <Button
                 title="Save note"
                 loading={state.saving}
                 disabled={!state.draft?.trim() || state.saving}
@@ -84,7 +81,7 @@ export function ParcelHandoverNoteDialog({
               />
             ) : null}
             {allowEdit && state.note?.canEdit && !editing ? (
-              <AppButton
+              <Button
                 title={state.note.note ? 'Edit note' : 'Add critical note'}
                 onPress={() => state.setDraft(state.note?.note ?? '')}
               />

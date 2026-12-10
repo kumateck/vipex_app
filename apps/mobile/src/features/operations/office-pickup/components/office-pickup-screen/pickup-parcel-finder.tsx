@@ -1,10 +1,10 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { Button, Card, SkeletonCard, TextField } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScannerView } from '@mobile/components/courier/ScannerView';
-import { AppButton, AppCard, AppInput, AppSkeletonCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { OfficePickupList } from '../../hooks';
 import type { PickupParcel } from '../../types';
@@ -26,7 +26,7 @@ function ParcelRow({
   const pickup = pickupOfficeLabel(parcel.pickupLocationName, parcel.receivingOfficeName);
   const queueNumber = getPickupQueueBadgeNumber(showQueueNumber, parcel);
   return (
-    <AppCard>
+    <Card>
       <Pressable onPress={onOpen} accessibilityRole="button" style={{ gap: 4 }}>
         <View style={pickupStyles.row}>
           <Text style={[pickupStyles.title, pickupStyles.flex, { color: theme.colors.text }]}>
@@ -57,7 +57,7 @@ function ParcelRow({
         hasHandoverNote={parcel.hasHandoverNote}
         handoverNoteCritical={parcel.handoverNoteCritical}
       />
-    </AppCard>
+    </Card>
   );
 }
 
@@ -69,8 +69,8 @@ export function PickupParcelFinder({ list, onOpen }: Props) {
 
   return (
     <>
-      <AppCard>
-        <AppInput
+      <Card>
+        <TextField
           value={list.search}
           onChangeText={list.setSearch}
           onSubmitEditing={() => list.submitSearch()}
@@ -84,19 +84,19 @@ export function PickupParcelFinder({ list, onOpen }: Props) {
         </Text>
         <View style={pickupStyles.row}>
           <View style={pickupStyles.flex}>
-            <AppButton
+            <Button
               title={list.loading ? 'Searching…' : 'Search'}
               loading={list.loading}
               onPress={() => list.submitSearch()}
             />
           </View>
-          <AppButton
+          <Button
             title={scanning ? 'Close scanner' : 'Scan sticker'}
             variant="secondary"
             onPress={() => setScanning((open) => !open)}
           />
         </View>
-      </AppCard>
+      </Card>
       {scanning ? (
         <ScannerView
           processing={list.loading}
@@ -107,7 +107,7 @@ export function PickupParcelFinder({ list, onOpen }: Props) {
         />
       ) : null}
       {list.loading ? (
-        <AppSkeletonCard />
+        <SkeletonCard />
       ) : list.rows.length ? (
         list.rows.map((parcel) => (
           <ParcelRow

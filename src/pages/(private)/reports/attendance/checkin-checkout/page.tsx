@@ -1,5 +1,6 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
+import { Navigate } from 'react-router-dom';
 
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Check-in/Out Details" />;
+/** Check-in/out details are the Daily Attendance register's rows; this route opens that report. */
+export default function AttendanceCheckinCheckoutRedirectPage() {
+  return <Navigate to="/reports/attendance/daily" replace />;
 }

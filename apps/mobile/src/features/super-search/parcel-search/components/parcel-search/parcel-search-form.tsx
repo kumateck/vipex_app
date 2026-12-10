@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -17,10 +18,12 @@ export function ParcelSearchForm({ query, busy, onChange, onClear, onSubmit }: P
 
   return (
     <View style={[styles.card, mobileShadow.card, { backgroundColor: theme.colors.card }]}>
-      <Text style={[styles.label, { color: theme.colors.text }]}>Search records</Text>
-      <Text style={[styles.help, { color: theme.colors.textMuted }]}>
+      <AppText variant="headline" style={styles.label}>
+        Search records
+      </AppText>
+      <AppText variant="caption1" tone="muted" style={styles.help}>
         Start with any detail you know.
-      </Text>
+      </AppText>
       <View
         style={[
           styles.inputWrap,
@@ -69,9 +72,9 @@ export function ParcelSearchForm({ query, busy, onChange, onClear, onSubmit }: P
           size={18}
           color={theme.colors.primaryText}
         />
-        <Text style={[styles.buttonText, { color: theme.colors.primaryText }]}>
+        <AppText variant="headline" tone="onPrimary" style={styles.buttonText}>
           {busy ? 'Searching…' : 'Search parcels'}
-        </Text>
+        </AppText>
         {!busy ? (
           <Ionicons name="arrow-forward" size={18} color={theme.colors.primaryText} />
         ) : null}

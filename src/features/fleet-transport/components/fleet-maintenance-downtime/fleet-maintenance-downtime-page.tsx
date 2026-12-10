@@ -1,91 +1,126 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { ListPage, StatusBadge } from '@/shared/layout';
 import {
   useCloseFleetDowntimeEventMutation,
   useListFleetDowntimeEventsQuery,
+  type FleetDowntimeEvent,
 } from '../../api/fleet-transport.api';
+import { useFleetAction } from '../../hooks/use-fleet-action';
+import { durationMinutes } from '../../utils/fleet-labels';
 
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '-';
-  return sharedFormatDateTime(value);
+const getRowId = (row: FleetDowntimeEvent) => row.id;
+
+function durationText(event: FleetDowntimeEvent) {
+  const minutes = durationMinutes(event.startedAt, event.endedAt);
+  return typeof minutes === 'number' ? minutes.toFixed(2) : '-';
 }
 
-function durationMinutes(startedAt: string, endedAt: string | null) {
-  if (!endedAt) return null;
-  const start = new Date(startedAt).getTime();
-  const end = new Date(endedAt).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
-  return (end - start) / 60000;
-}
-
+/** Downtime events (ERP list template): same list, Close downtime on open events as before. */
 export function FleetMaintenanceDowntimePage() {
-  const { data: events = [] } = useListFleetDowntimeEventsQuery();
-  const [closeDowntime, { isLoading: closingDowntime }] = useCloseFleetDowntimeEventMutation();
+  const query = useListFleetDowntimeEventsQuery();
+  const [closeDowntime, { isLoading: closing }] = useCloseFleetDowntimeEventMutation();
+  const close = useFleetAction(
+    (id: string) => closeDowntime({ id }),
+    'Downtime closed',
+    'Failed to close downtime',
+  );
 
-  const onCloseDowntime = async (id: string) => {
-    try {
-      await closeDowntime({ id }).unwrap();
-      toast.success('Downtime closed');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to close downtime');
-    }
-  };
+  const columns = useMemo<VxColumnDef<FleetDowntimeEvent>[]>(
+    () => [
+      {
+        id: 'event',
+        accessorKey: 'reason',
+        header: 'Event',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Reason', value: row.original.reason, strong: true },
+              {
+                label: 'Vehicle',
+                value: row.original.vehiclePlateNumber ?? row.original.vehicleId,
+              },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'period',
+        accessorKey: 'startedAt',
+        header: 'Period',
+        cell: ({ row }) => (
+          <StackedCell
+            className="min-w-44"
+            lines={[
+              { label: 'Started', value: tableDateTime(row.original.startedAt), strong: true },
+              { label: 'Ended', value: tableDateTime(row.original.endedAt) },
+              { label: 'Duration (min)', value: durationText(row.original) },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        accessorFn: (row) => (row.endedAt ? 'Closed' : 'Open'),
+        header: 'Status',
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.endedAt ? 'neutral' : 'warning'}>
+            {row.original.endedAt ? 'Closed' : 'Open'}
+          </StatusBadge>
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        enableHiding: false,
+        cell: ({ row }) =>
+          row.original.endedAt ? null : (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={closing}
+              onClick={() => void close(row.original.id)}
+            >
+              Close downtime
+            </Button>
+          ),
+      },
+    ],
+    [closing, close],
+  );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Downtime Events</CardTitle>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance/downtime/new">Start Downtime</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance/downtime/workflows">RCA Workflows</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance">Back to dashboard</Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No downtime events.</p>
-            ) : null}
-            {events.map((event) => (
-              <div key={event.id} className="rounded border p-3 space-y-1">
-                <p className="font-medium">{event.reason}</p>
-                <p className="text-sm text-muted-foreground">
-                  Vehicle: {event.vehiclePlateNumber ?? event.vehicleId} | Started:{' '}
-                  {formatDateTime(event.startedAt)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Ended: {formatDateTime(event.endedAt)} | Duration(min):{' '}
-                  {typeof durationMinutes(event.startedAt, event.endedAt) === 'number'
-                    ? durationMinutes(event.startedAt, event.endedAt)?.toFixed(2)
-                    : '-'}
-                </p>
-                {!event.endedAt ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCloseDowntime(event.id)}
-                    disabled={closingDowntime}
-                  >
-                    Close downtime
-                  </Button>
-                ) : null}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Downtime events"
+      description="Time vehicles spent off the road, open and closed."
+      back={{ to: '/fleet-transport/maintenance', label: 'Maintenance dashboard' }}
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link to="/fleet-transport/maintenance/downtime/workflows">RCA Workflows</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/fleet-transport/maintenance/downtime/new">Start Downtime</Link>
+          </Button>
+        </>
+      }
+    >
+      <ClientDataTable
+        label="Downtime events"
+        tableId="fleet-downtime"
+        columns={columns}
+        getRowId={getRowId}
+        rows={query.data}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        error={query.error ? 'Downtime events could not be loaded.' : null}
+        onRetry={query.refetch}
+        emptyTitle="No downtime events"
+      />
+    </ListPage>
   );
 }

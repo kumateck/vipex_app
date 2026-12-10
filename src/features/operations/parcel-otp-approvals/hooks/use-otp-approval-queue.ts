@@ -22,8 +22,8 @@ export function useOtpApprovalQueue() {
     setPage(1);
   }
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submitSearch(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     setSearch(searchInput.trim());
     setPage(1);
   }

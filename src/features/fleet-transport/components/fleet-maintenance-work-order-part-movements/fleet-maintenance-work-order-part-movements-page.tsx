@@ -1,108 +1,123 @@
-import { useState } from 'react';
-import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { useListFleetMaintenanceWorkOrderPartMovementsQuery } from '../../api/fleet-transport.api';
+import { useMemo, useState } from 'react';
+import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import {
+  useListFleetMaintenanceWorkOrderPartMovementsQuery,
+  useListFleetMaintenanceWorkOrdersQuery,
+  type FleetMaintenanceWorkOrderPartMovement,
+} from '../../api/fleet-transport.api';
+import { partMovementTypeLabel } from '../../utils/fleet-labels';
+import { FleetPicker, LIMIT_OPTIONS } from '../fleet-shared';
 
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return '-';
-  return sharedFormatDateTime(value);
-}
+type Row = FleetMaintenanceWorkOrderPartMovement;
+const getRowId = (row: Row) => row.id;
 
-function movementTypeLabel(value: number) {
-  if (value === 0) return 'IN';
-  if (value === 1) return 'OUT';
-  if (value === 2) return 'ADJUSTMENT';
-  return `Unknown (${value})`;
-}
+const COLUMNS: VxColumnDef<Row>[] = [
+  {
+    id: 'part',
+    accessorKey: 'partName',
+    header: 'Part',
+    enableHiding: false,
+    cell: ({ row }) => (
+      <StackedCell
+        lines={[
+          { label: 'Name', value: row.original.partName, strong: true },
+          { label: 'SKU', value: row.original.partSku },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'movement',
+    accessorFn: (row) => partMovementTypeLabel(row.movementType),
+    header: 'Movement',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-36"
+        lines={[
+          { label: 'Type', value: partMovementTypeLabel(row.original.movementType), strong: true },
+          { label: 'Qty', value: `${row.original.quantity} ${row.original.partUnit}` },
+          { label: 'Unit cost', value: row.original.unitCostPsw.toLocaleString() },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'recorded',
+    accessorKey: 'movedAt',
+    header: 'Recorded',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-40"
+        lines={[
+          { label: 'At', value: tableDateTime(row.original.movedAt), strong: true },
+          { label: 'By', value: row.original.movedByName ?? row.original.movedBy },
+        ]}
+      />
+    ),
+  },
+  { id: 'note', header: 'Note', cell: ({ row }) => row.original.note ?? '-' },
+];
 
+/** Parts issued and received against one work order (ERP list template). */
 export function FleetMaintenanceWorkOrderPartMovementsPage() {
   const [workOrderId, setWorkOrderId] = useState('');
   const [limit, setLimit] = useState('200');
-
-  const {
-    data = [],
-    isLoading,
-    error,
-  } = useListFleetMaintenanceWorkOrderPartMovementsQuery(
-    {
-      id: workOrderId.trim(),
-      limit: limit.trim() ? Number(limit) : 200,
-    },
-    { skip: !workOrderId.trim() },
+  const { data: workOrders = [] } = useListFleetMaintenanceWorkOrdersQuery();
+  const query = useListFleetMaintenanceWorkOrderPartMovementsQuery(
+    { id: workOrderId, limit: Number(limit) },
+    { skip: !workOrderId },
+  );
+  const workOrderOptions = useMemo(
+    () =>
+      workOrders.map((order) => ({
+        value: order.id,
+        label: `${order.workOrderNo} - ${order.title}`,
+      })),
+    [workOrders],
   );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Work Order Part Movements</CardTitle>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/work-orders">Back to Work Orders</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <Input
+    <ListPage
+      title="Work order part movements"
+      description="Parts issue and receive history for one work order."
+      back={{ to: '/fleet-transport/maintenance/work-orders', label: 'Work orders' }}
+    >
+      <ClientDataTable
+        label="Work order part movements"
+        tableId="fleet-work-order-part-movements"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        rows={workOrderId ? query.data : undefined}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        error={query.error ? 'Failed to load movement history.' : null}
+        onRetry={query.refetch}
+        emptyTitle={
+          workOrderId
+            ? 'No movement history found for this work order'
+            : 'Select a work order to load movement history'
+        }
+        toolbar={
+          <FilterBar>
+            <FleetPicker
+              label="Work order"
+              placeholder="Select work order"
               value={workOrderId}
-              onChange={(event) => setWorkOrderId(event.target.value)}
-              placeholder="Work order id"
+              onChange={setWorkOrderId}
+              options={workOrderOptions}
             />
-            <Input
-              type="number"
-              min={1}
-              max={1000}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
+            <FleetPicker
+              label="Limit"
               placeholder="Limit"
+              value={limit}
+              onChange={setLimit}
+              options={LIMIT_OPTIONS}
+              className="w-40"
             />
-            <p className="text-sm text-muted-foreground">
-              Enter a work order id to view parts issue/receive movement history.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Movement History</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {!workOrderId.trim() ? (
-              <p className="text-muted-foreground">
-                Provide a work order id to load movement history.
-              </p>
-            ) : null}
-            {isLoading ? (
-              <p className="text-muted-foreground">Loading movement history...</p>
-            ) : null}
-            {error ? <p className="text-destructive">Failed to load movement history.</p> : null}
-            {workOrderId.trim() && !isLoading && !error && data.length === 0 ? (
-              <p className="text-muted-foreground">
-                No movement history found for this work order.
-              </p>
-            ) : null}
-            {data.map((row) => (
-              <div key={row.id} className="rounded border p-3">
-                <p className="font-medium">
-                  {row.partSku} - {row.partName}
-                </p>
-                <p className="text-muted-foreground">
-                  Type: {movementTypeLabel(row.movementType)} | Qty: {row.quantity} {row.partUnit} |
-                  Unit cost: {row.unitCostPsw.toLocaleString()}
-                </p>
-                <p className="text-muted-foreground">
-                  Moved at: {formatDateTime(row.movedAt)} | By:{' '}
-                  {row.movedByName ?? row.movedBy ?? '-'}
-                </p>
-                <p className="text-muted-foreground">Note: {row.note ?? '-'}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

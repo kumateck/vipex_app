@@ -62,6 +62,57 @@ export default [
       'no-console': process.env.NODE_ENV === 'production' ? 'warn' : 'off',
     },
   },
+  // Design tokens: UI code uses status/semantic tokens (src/shared/theme/tokens.css),
+  // not raw Tailwind palette colours. See docs/APPEARANCE_SYSTEM.md "Status colours".
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/server/**',
+      'src/**/*.test.{ts,tsx}',
+      // Fixed palettes by design: printed card artwork, the always-dark self-service
+      // kiosk, the printable QR poster, and commented-out legacy code.
+      'src/features/cards/components/cards-grid.tsx',
+      'src/features/self-service/**',
+      'src/features/branches/pages/branch-self-service-qr-page.tsx',
+      'src/features/dashboard/CashierDashboard.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value=PALETTE]', 'TemplateElement[value.raw=PALETTE]'].map((selector) => ({
+          selector: selector.replace(
+            'PALETTE',
+            '/(^|[\\s:])(bg|text|border|ring|outline|divide|fill|stroke|from|via|to|shadow|decoration|caret|accent|placeholder)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d{2,3}/',
+          ),
+          message:
+            'Use a design token (text-status-success, bg-status-warning-surface, bg-status-info-solid, ...) instead of a Tailwind palette colour.',
+        })),
+      ],
+    },
+  },
+  // TanStack Table is wrapped by src/shared/datatable (engine.ts). Import tables, column types and
+  // helpers from '@/shared/datatable' so an upgrade only touches that folder.
+  {
+    files: ['src/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
+    ignores: ['src/shared/datatable/lib/engine.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@tanstack/react-table',
+              message: "Import from '@/shared/datatable' (VxColumnDef, useTable, vxFeatures, ...).",
+            },
+            {
+              name: '@tanstack/table-core',
+              message: "Import from '@/shared/datatable'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Optionally, stricter rules for server code
   {
     files: ['src/server/**/*.{ts,tsx}'],

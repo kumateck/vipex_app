@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { CellContext } from '@tanstack/react-table';
+import type { VxCellContext } from '@/shared/datatable';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useParcelReceiverCashierColumns } from './use-parcel-receiver-cashier-columns';
@@ -29,7 +29,7 @@ function actionLabels(status: number) {
     const cell = columns.find((column) => column.id === 'action')?.cell;
     if (typeof cell === 'function') {
       labels = textContent(
-        cell({ row: { original: { status } } } as CellContext<ParcelSearchRow, unknown>),
+        cell({ row: { original: { status } } } as VxCellContext<ParcelSearchRow, unknown>),
       );
     }
     return null;

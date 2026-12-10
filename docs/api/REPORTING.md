@@ -13,6 +13,7 @@ All paths are relative to `/v1`.
 - `GET /reports/customer-overdue`
 - `GET /reports/parcel-analytics`
 - `GET /reports/parcel-analytics/details`
+- `GET /reports/personal-analytics` (`from`, `to`; the signed-in user's own work; needs `CanViewPersonalAnalytics`; see [API](../API.md))
 - `GET /reports/daily-cashier-sales/cashiers`
 - `GET /reports/accounting/storage-waivers`
 - `GET /reports/daily-cash-confirmations`
@@ -30,8 +31,8 @@ All paths are relative to `/v1`.
 - `GET /reports/branch-profitability`
 - `GET /reports/credit-exposure`
 - `GET /reports/customer-credit-aging-detail`
-- `GET /reports/tobepaid-outstanding`
-- `GET /reports/tobepaid-collections-reconciliation`
+- `GET /reports/tobepaid-outstanding` (needs `CanViewReportCashToBePaidOutstanding`)
+- `GET /reports/tobepaid-collections-reconciliation` (needs `CanViewReportCashToBePaidCollectionsReconciliation`; before 2026-12-10 the server checked these two permissions the other way round)
 - `GET /reports/parcel-status-summary`
 - `GET /reports/sticker-print-usage`
 

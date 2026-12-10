@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { DrawerActions, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTypography } from '@mobile/theme/layout';
 
@@ -21,18 +22,18 @@ export function ReceiveScreenHeader({ mode, onChangeMode, branchName }: ReceiveS
       <View style={styles.titleWrap}>
         <View style={styles.titleRow}>
           <Pressable
-            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+            onPress={() => navigation.goBack()}
             style={styles.menuButton}
             accessibilityRole="button"
-            accessibilityLabel="Open side menu"
+            accessibilityLabel="Back"
           >
-            <Ionicons name="menu-outline" size={22} color={theme.colors.text} />
+            <Ionicons name="chevron-back" size={22} color={theme.colors.text} />
           </Pressable>
           <Text style={[styles.pageTitle, { color: theme.colors.text }]}>Parcel Scanner</Text>
         </View>
-        <Text style={[styles.pageSubtitle, { color: theme.colors.textSubtle }]}>
+        <AppText variant="body" tone="subtle" style={styles.pageSubtitle}>
           Mark as received • {branchName ?? '-'}
-        </Text>
+        </AppText>
       </View>
       <View style={styles.modeTabs}>
         <ReceiveModeButton

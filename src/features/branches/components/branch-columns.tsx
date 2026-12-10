@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -18,17 +18,19 @@ const BRANCH_ACTION_PERMISSIONS = [
   PermissionKeys.CanPrintSelfServiceQrCode,
 ];
 
-export function createBranchColumns(): ColumnDef<Branch>[] {
+export function createBranchColumns(): VxColumnDef<Branch>[] {
   return [
     {
       accessorKey: 'name',
-      header: 'Name',
-    },
-    {
-      accessorKey: 'branchCode',
-      header: 'Branch code',
-      enableSorting: false,
-      cell: ({ row }) => row.original.branchCode ?? '—',
+      header: 'Branch',
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Name', value: row.original.name, strong: true },
+            { label: 'Code', value: row.original.branchCode },
+          ]}
+        />
+      ),
     },
     {
       accessorKey: 'type',
@@ -36,14 +38,21 @@ export function createBranchColumns(): ColumnDef<Branch>[] {
       cell: ({ row }) => BRANCH_TYPE_LABELS[row.original.type] ?? String(row.original.type),
     },
     {
+      accessorKey: 'telephone',
+      header: 'Contact',
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Telephone', value: row.original.telephone },
+            { label: 'Email', value: row.original.email },
+          ]}
+        />
+      ),
+    },
+    {
       accessorKey: 'address',
       header: 'Address',
       cell: ({ row }) => row.original.address ?? '—',
-    },
-    {
-      accessorKey: 'telephone',
-      header: 'Contact',
-      cell: ({ row }) => row.original.telephone ?? row.original.email ?? '—',
     },
     {
       id: 'actions',

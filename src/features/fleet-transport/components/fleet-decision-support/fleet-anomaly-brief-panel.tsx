@@ -32,7 +32,7 @@ export function FleetAnomalyBriefPanel({ from, to }: Props) {
         </CardTitle>
         <CardDescription>
           An AI-generated summary to review — not an authoritative report. Every figure it cites
-          also appears in the cards above; spot-check before acting on it.
+          also appears in the tables above; spot-check before acting on it.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">

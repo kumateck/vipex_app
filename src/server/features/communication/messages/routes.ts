@@ -12,6 +12,7 @@ import {
   toggleCommunicationMessageReactionCtrl,
   updateCommunicationMessageCtrl,
 } from './controller';
+import { CommunicationMessageActionRoutes } from './message-actions.routes';
 import {
   CommunicationMeetingsListQuerySchema,
   CommunicationMessagesCreateBodySchema,
@@ -26,6 +27,7 @@ import {
 
 export const CommunicationMessagesRoutes = new Elysia({ name: 'messages' })
   .use(authPlugin)
+  .use(CommunicationMessageActionRoutes)
   .get(
     '/meetings',
     async ({ query, user }) =>
@@ -75,6 +77,7 @@ export const CommunicationMessagesRoutes = new Elysia({ name: 'messages' })
         userId: (user as AuthUser | null)?.sub ?? '',
         threadId: query.threadId,
         limit: typeof query.limit === 'number' ? query.limit : undefined,
+        includeDeleted: query.includeDeleted === 'true',
       }),
     {
       query: CommunicationMessagesListQuerySchema,
@@ -92,6 +95,7 @@ export const CommunicationMessagesRoutes = new Elysia({ name: 'messages' })
         messageType: body.messageType ?? null,
         metadataJson: body.metadataJson ?? null,
         replyToMessageId: body.replyToMessageId ?? null,
+        clientMessageId: body.clientMessageId,
       }),
     {
       body: CommunicationMessagesCreateBodySchema,

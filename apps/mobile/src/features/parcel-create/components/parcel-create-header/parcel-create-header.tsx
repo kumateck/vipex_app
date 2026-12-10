@@ -1,5 +1,6 @@
-import { DrawerActions, useNavigation } from '@react-navigation/native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { AppText } from '@mobile/components/ui/v2';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { PaymentResponsibility } from '@mobile/constants/payment';
@@ -25,22 +26,24 @@ export function ParcelCreateHeader({
     <View style={styles.header}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open side menu"
+        accessibilityLabel="Back"
         hitSlop={8}
-        onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+        onPress={() => navigation.goBack()}
         style={({ pressed }) => [styles.menuButton, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Ionicons name="menu-outline" size={26} color={theme.colors.text} />
+        <Ionicons name="chevron-back" size={26} color={theme.colors.text} />
       </Pressable>
       <View style={styles.titleGroup}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>
-        <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+        <AppText variant="largeTitle" style={styles.title}>
+          {title}
+        </AppText>
+        <AppText variant="subhead" tone="subtle" style={styles.subtitle}>
           {nonIndividualSender
             ? 'Book parcels for Business, Family, Friends, Director, or Staff senders.'
             : paymentResponsibility === PaymentResponsibility.RECIPIENT
               ? 'Choose whether to queue the parcel or complete it and print a sticker here.'
               : 'Create the booking here, then complete sender payment at the cashier.'}
-        </Text>
+        </AppText>
       </View>
     </View>
   );

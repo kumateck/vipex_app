@@ -49,7 +49,7 @@ export function ParcelSuperSearchPaymentCell({ parcel }: { parcel: SuperSearchPa
           {paidBy.length === 0 ? <span>-</span> : null}
           {paidBy.includes('S') ? (
             <Badge
-              className="bg-blue-600 text-white hover:bg-blue-600"
+              className="bg-status-info-solid text-status-on-solid hover:bg-status-info-solid"
               title="Sender paid"
               aria-label="Sender paid"
             >
@@ -58,7 +58,7 @@ export function ParcelSuperSearchPaymentCell({ parcel }: { parcel: SuperSearchPa
           ) : null}
           {paidBy.includes('R') ? (
             <Badge
-              className="bg-red-600 text-white hover:bg-red-600"
+              className="bg-status-danger-solid text-status-on-solid hover:bg-status-danger-solid"
               title="Receiver paid"
               aria-label="Receiver paid"
             >

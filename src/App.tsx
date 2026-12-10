@@ -5,6 +5,7 @@ import ClientProvider from './components/providers/client';
 import { Toaster } from './components/ui/sonner';
 import { installTheAduseiGlobalErrorHandlers } from './lib/TheAduseiErrorResponse';
 import { DesktopDeviceGate } from './features/auth/device-registration';
+import { DesktopCloseGuard } from './features/app-shell/desktop-close';
 
 export function App() {
   useEffect(() => {
@@ -17,6 +18,7 @@ export function App() {
         <DesktopDeviceGate>
           <MainRoutes />
         </DesktopDeviceGate>
+        <DesktopCloseGuard />
         <Toaster richColors closeButton />
       </ThemeProvider>
     </ClientProvider>

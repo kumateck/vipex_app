@@ -1,10 +1,18 @@
 import { useCallback, useRef, useState } from 'react';
+import {
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  Screen,
+  SkeletonCard,
+  TextField,
+} from '@mobile/components/ui/v2';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { router } from '@mobile/navigation/router-compat';
-import { AppScreen } from '@mobile/components/screen';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
-import { searchParcels } from '@mobile/lib/api';
+import { searchParcels } from '@mobile/features/parcels/services/parcels-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { extractScannedCode } from '@mobile/lib/scan-code';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
@@ -16,13 +24,6 @@ import { hapticError, hapticSuccess, hapticTap, hapticWarning } from '@mobile/li
 import { ParcelCard, ScannerView } from '@mobile/components/courier';
 import { ReceiveScreenHeader } from '@mobile/features/receive';
 import type { ReceiveMode } from '@mobile/features/receive';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppSkeletonCard,
-  MobileNoAccess,
-} from '@/components/ui/mobile';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 export function ReceiveScanScreen() {
@@ -161,14 +162,18 @@ export function ReceiveScanScreen() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access scan-to-receive." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access scan-to-receive."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen refreshing={searchBusy} onRefresh={() => void loadIncomingList()}>
+    <Screen refreshing={searchBusy} onRefresh={() => void loadIncomingList()}>
       <ReceiveScreenHeader
         mode={mode}
         onChangeMode={setMode}
@@ -182,14 +187,16 @@ export function ReceiveScanScreen() {
             { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
           ]}
         >
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Overview</Text>
+          <AppText variant="headline" style={styles.sectionTitle}>
+            Overview
+          </AppText>
           <View style={styles.incomingSummary}>
             <Text style={[styles.incomingCount, { color: theme.colors.secondary }]}>
               {incomingTotal ?? '—'}
             </Text>
-            <Text style={[styles.incomingLabel, { color: theme.colors.textMuted }]}>
+            <AppText variant="caption1" tone="muted" style={styles.incomingLabel}>
               Incoming Parcels
-            </Text>
+            </AppText>
           </View>
         </View>
         <Text numberOfLines={2} style={[styles.lastScanText, { color: theme.colors.textSubtle }]}>
@@ -198,45 +205,47 @@ export function ReceiveScanScreen() {
       </View>
 
       {mode === 'scan' ? (
-        <AppCard>
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Scanner</Text>
+        <Card>
+          <AppText variant="headline" style={styles.sectionTitle}>
+            Scanner
+          </AppText>
           <ScannerView onCodeScanned={receiveByCode} processing={scanBusy} />
           {!canMarkArrived ? (
-            <Text style={[styles.helperText, { color: theme.colors.textSubtle }]}>
+            <AppText variant="subhead" tone="subtle" style={styles.helperText}>
               You can scan and review parcels, but cannot edit or confirm arrival.
-            </Text>
+            </AppText>
           ) : null}
-        </AppCard>
+        </Card>
       ) : (
         <>
-          <AppCard>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          <Card>
+            <AppText variant="headline" style={styles.sectionTitle}>
               Incoming List And Search
-            </Text>
-            <AppInput value={search} onChangeText={setSearch} placeholder="Search..." />
+            </AppText>
+            <TextField value={search} onChangeText={setSearch} placeholder="Search..." />
             <View style={styles.buttonRow}>
-              <AppButton
+              <Button
                 title={searchAllCompany ? 'Scope: All Branches' : 'Scope: My Branch'}
                 onPress={() => setSearchAllCompany((prev) => !prev)}
                 variant="secondary"
               />
-              <AppButton
+              <Button
                 title={searchBusy ? 'Searching...' : 'Search Incoming Parcels'}
                 onPress={() => void loadIncomingList()}
                 disabled={searchBusy}
               />
             </View>
-          </AppCard>
+          </Card>
 
           {searchBusy ? (
             <View style={styles.listWrap}>
-              <AppSkeletonCard lines={4} />
-              <AppSkeletonCard lines={4} />
+              <SkeletonCard lines={4} />
+              <SkeletonCard lines={4} />
             </View>
           ) : rows.length === 0 ? (
-            <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
+            <AppText variant="subhead" tone="subtle" style={styles.empty}>
               No incoming in-transit parcels found yet.
-            </Text>
+            </AppText>
           ) : (
             <View style={styles.listWrap}>
               {rows.map((item) => (
@@ -254,7 +263,7 @@ export function ReceiveScanScreen() {
           )}
         </>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

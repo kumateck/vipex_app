@@ -1,44 +1,60 @@
-import { CallSenderBadge } from '../call-sender-badge';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
 import type { RiderDoorstepRecord } from '../../api/parcel.api';
 import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
 
 const formatCurrency = (amountPsw: number | null | undefined) =>
   `GHS ${((amountPsw ?? 0) / 100).toFixed(2)}`;
+const toBePaid = (row: RiderDoorstepRecord) =>
+  formatCurrency(row.outstandingPrincipalPsw ?? row.plannedToBePaidPsw);
 
+/** Columns: Booking, Customer, Parcel, Delivery (status, address), Amounts (to be paid, fee), Action. */
 export function useRiderAssignedColumns(
   onPrint: (parcelId: string) => Promise<void>,
   isPrinting: boolean,
 ) {
-  return useMemo<ColumnDef<RiderDoorstepRecord>[]>(
+  return useMemo<VxColumnDef<RiderDoorstepRecord>[]>(
     () => [
       { accessorKey: 'bookingCode', header: 'Booking' },
-      { accessorKey: 'parcelDetails', header: 'Parcel Details' },
       {
         id: 'receiver',
-        header: 'Receiver',
-        accessorFn: (row) =>
-          `${row.receiverName ?? '-'}${row.receiverPhone ? ` (${row.receiverPhone})` : ''}`,
-        cell: ({ row, getValue }) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span>{getValue<string>()}</span>
-            <CallSenderBadge callSender={row.original.callSender} />
-          </div>
+        header: 'Customer',
+        accessorFn: (row) => row.receiverName ?? '',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} showSender={false} />,
+      },
+      {
+        accessorKey: 'parcelDetails',
+        header: 'Parcel',
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
+      },
+      {
+        id: 'status',
+        header: 'Delivery',
+        accessorFn: (row) => row.deliveryStatus,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Status', value: row.original.deliveryStatus, strong: true },
+              { label: 'Address', value: row.original.dropoffAddress },
+            ]}
+          />
         ),
       },
       {
         id: 'toBePaid',
-        header: 'To Be Paid',
-        accessorFn: (row) => formatCurrency(row.outstandingPrincipalPsw ?? row.plannedToBePaidPsw),
+        header: 'Amounts',
+        accessorFn: toBePaid,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'To be paid', value: toBePaid(row.original), strong: true },
+              { label: 'Delivery fee', value: formatCurrency(row.original.deliveryFeePsw) },
+            ]}
+          />
+        ),
       },
-      {
-        id: 'deliveryFee',
-        header: 'Delivery Fee',
-        accessorFn: (row) => formatCurrency(row.deliveryFeePsw),
-      },
-      { id: 'status', header: 'Status', accessorFn: (row) => row.deliveryStatus },
       {
         id: 'action',
         header: 'Action',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { StyleSheet, Text } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import type { SelfServiceDraft, UpdateSelfServiceDraftInput } from '../../types';
@@ -30,8 +30,10 @@ export function SelfServiceDraftSummary({ draft, saving, canEdit, onUpdateDraft 
     );
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Complete booking</Text>
+    <Card>
+      <AppText variant="title3" style={styles.title}>
+        Complete booking
+      </AppText>
       <Text style={muted}>
         Sender: {draft.senderFullname} · {draft.senderPhone}
         {draft.senderPhone2 ? ` / ${draft.senderPhone2}` : ''}
@@ -43,14 +45,14 @@ export function SelfServiceDraftSummary({ draft, saving, canEdit, onUpdateDraft 
       <Text style={muted}>Contents: {draft.parcelContent}</Text>
       <Text style={muted}>Declared value: GHS {(draft.parcelValuePsw / 100).toFixed(2)}</Text>
       {canEdit ? (
-        <AppButton
+        <Button
           title="Edit booking details"
           variant="secondary"
           disabled={saving}
           onPress={() => setEditing(true)}
         />
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

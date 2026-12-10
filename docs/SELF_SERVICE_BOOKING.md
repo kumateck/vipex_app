@@ -291,6 +291,14 @@ already-loaded branch list on the device by the submission booking code, sender 
 dashes, so `024 811` finds `0248111128`. A search with no match shows "No self-service bookings
 match your search"; an empty branch queue keeps the original empty message.
 
+On web, the **Self-Service Bookings** queue keeps its always-dark kiosk shell and centred column
+but uses the shared client table (10 rows per page) with grouped, labelled cells: Booking (with
+the group code), **Customer** (Sender, Telephone, Receiver, Telephone), **Parcel** (Content,
+Value), Status, Submitted and Action. The search box filters the loaded list in the browser by
+booking or group code, names, phones and parcel content; "No bookings match this search" shows
+when nothing matches. View / Edit, Complete and claim rules are unchanged. Test: search by a backup
+phone and by a group code, sort by Submitted, then complete a draft.
+
 After opening (and therefore claiming) a draft, a mobile completing agent can tap **Edit booking
 details** to correct everything the customer entered: sender and receiver name, phone and backup
 phone, destination branch, pickup location, parcel contents and declared value. Destination

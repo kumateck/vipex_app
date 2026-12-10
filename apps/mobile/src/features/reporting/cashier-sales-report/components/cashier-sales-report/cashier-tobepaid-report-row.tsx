@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSalesToBePaidRow } from '../../types';
@@ -9,13 +9,15 @@ import { CashierReportDetailLine } from './cashier-report-detail-line';
 export function CashierToBePaidReportRow({ row }: { row: CashierSalesToBePaidRow }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.top}>
         <View style={styles.topCopy}>
-          <Text style={[styles.booking, { color: theme.colors.text }]}>{row.bookingCode}</Text>
-          <Text style={[styles.time, { color: theme.colors.textMuted }]}>
+          <AppText variant="headline" style={styles.booking}>
+            {row.bookingCode}
+          </AppText>
+          <AppText variant="caption1" tone="muted" style={styles.time}>
             {formatReportDateTime(row.createdAt)}
-          </Text>
+          </AppText>
         </View>
         <Text
           numberOfLines={1}
@@ -41,7 +43,7 @@ export function CashierToBePaidReportRow({ row }: { row: CashierSalesToBePaidRow
         value={row.receiverName ?? '—'}
         secondary={row.receiverTelephone}
       />
-    </AppCard>
+    </Card>
   );
 }
 

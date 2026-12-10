@@ -1,15 +1,15 @@
-import { type ColumnDef, type Table } from '@tanstack/react-table';
+import type { VxColumnDef, VxRow, VxTable } from '@/shared/datatable';
 import { TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { DataTableContentCell } from './index';
 
-interface DataTableBodyProps<TData, TValue> {
-  table: Table<TData>;
+interface DataTableBodyProps<TData extends VxRow, TValue> {
+  table: VxTable<TData>;
   isLoading: boolean;
-  columns: ColumnDef<TData, TValue>[];
+  columns: VxColumnDef<TData, TValue>[];
   emptyMessage?: string;
 }
 
-export function DataTableBody<TData, TValue>({
+export function DataTableBody<TData extends VxRow, TValue>({
   table,
   isLoading,
   emptyMessage = 'No results.',

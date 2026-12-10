@@ -31,8 +31,8 @@ export function getPaymentType(row: Pick<ParcelSearchRow, 'chargePsw' | 'planned
   const receiverDue = Math.max(Number(row.plannedToBePaidPsw ?? 0), 0);
 
   if (receiverDue >= charge) {
-    return { dotClassName: 'bg-amber-500' };
+    return { dotClassName: 'bg-status-warning-solid' };
   }
 
-  return { dotClassName: 'bg-sky-500' };
+  return { dotClassName: 'bg-status-info-solid' };
 }

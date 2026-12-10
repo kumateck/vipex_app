@@ -12,7 +12,7 @@ describe('CallCenterAssignmentPaymentCell', () => {
     );
     expect(markup).toContain('Paid');
     expect(markup).not.toContain('To be paid:');
-    expect(markup).toContain('bg-emerald-500');
+    expect(markup).toContain('bg-status-success-solid');
   });
 
   test('identifies credit without displaying a parcel payment amount', () => {
@@ -36,7 +36,7 @@ describe('CallCenterAssignmentPaymentCell', () => {
     );
     expect(markup).toContain('To Be Paid');
     expect(markup).not.toContain('Paid:');
-    expect(markup).toContain('bg-amber-500');
+    expect(markup).toContain('bg-status-warning-solid');
   });
 
   test('shows both balances for a partial payment', () => {
@@ -48,6 +48,6 @@ describe('CallCenterAssignmentPaymentCell', () => {
     expect(markup).toContain('Partial');
     expect(markup).toContain('Paid:');
     expect(markup).toContain('To be paid:');
-    expect(markup).toContain('bg-sky-500');
+    expect(markup).toContain('bg-status-info-solid');
   });
 });

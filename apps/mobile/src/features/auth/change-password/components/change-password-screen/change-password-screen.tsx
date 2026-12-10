@@ -1,17 +1,17 @@
 import { useState } from 'react';
+import {
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  TextField,
+} from '@mobile/components/ui/v2';
 import { Alert } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
-import { changePassword } from '@mobile/lib/api';
+import { changePassword } from '@mobile/features/auth/services/password-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useAuth } from '@mobile/providers/auth-provider';
-import {
-  AppButton,
-  AppCard,
-  AppLabel,
-  AppPageHeader,
-  MobileNoAccess,
-  PasswordInput,
-} from '@/components/ui/mobile';
 import { canChangeOwnPassword } from '@mobile/lib/permissions';
 
 export function ChangePasswordScreen() {
@@ -23,9 +23,13 @@ export function ChangePasswordScreen() {
 
   if (!canChange) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to change your password." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to change your password."
+        />
+      </Screen>
     );
   }
 
@@ -44,23 +48,29 @@ export function ChangePasswordScreen() {
   }
 
   return (
-    <AppScreen>
-      <AppPageHeader title="Change Password" subtitle={session.user?.email ?? undefined} />
-      <AppCard>
-        <AppLabel>Current password</AppLabel>
-        <PasswordInput
+    <Screen>
+      <PageHeader title="Change Password" subtitle={session.user?.email ?? undefined} />
+      <Card>
+        <AppText variant="footnote" weight="600" tone="muted">
+          Current password
+        </AppText>
+        <TextField
+          secureToggle
           value={oldPassword}
           onChangeText={setOldPassword}
           placeholder="Current password"
         />
-        <AppLabel>New password</AppLabel>
-        <PasswordInput
+        <AppText variant="footnote" weight="600" tone="muted">
+          New password
+        </AppText>
+        <TextField
+          secureToggle
           value={newPassword}
           onChangeText={setNewPassword}
           placeholder="New password"
         />
-        <AppButton title="Update Password" onPress={() => void handleChange()} loading={loading} />
-      </AppCard>
-    </AppScreen>
+        <Button title="Update Password" onPress={() => void handleChange()} loading={loading} />
+      </Card>
+    </Screen>
   );
 }

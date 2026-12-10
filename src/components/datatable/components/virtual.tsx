@@ -1,17 +1,17 @@
 import type React from 'react';
-import { type Table } from '@tanstack/react-table';
+import type { VxRow, VxTable } from '@/shared/datatable';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { TableBody, TableRow } from '@/components/ui/table';
 import { DataTableContentCell } from './index';
 import { type TableSize } from '../types';
 
-interface DataTableVirtualBodyProps<TData> {
-  table: Table<TData>;
+interface DataTableVirtualBodyProps<TData extends VxRow> {
+  table: VxTable<TData>;
   parentRef: React.RefObject<HTMLDivElement | null>;
   tableSize: TableSize;
 }
 
-export function DataTableVirtualBody<TData>({
+export function DataTableVirtualBody<TData extends VxRow>({
   table,
   parentRef,
   tableSize,

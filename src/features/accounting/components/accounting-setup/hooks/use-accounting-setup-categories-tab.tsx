@@ -1,6 +1,6 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,12 @@ import {
 import { StatusBadge } from '../../accounting-shared';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { createEmptyExpenseCategoryForm } from '../utils/accounting-setup-utils';
+import {
+  categoryFormSchema,
+  fromCategoryValues,
+  toCategoryValues,
+} from '../utils/setup-form-values';
+import { useEntityForm } from '@/shared/forms';
 
 export function useAccountingSetupCategoriesTab({
   companyId,
@@ -34,9 +40,10 @@ export function useAccountingSetupCategoriesTab({
   access: SetupAccess;
   user: AuthUser;
 }) {
-  const [expenseCategoryForm, setExpenseCategoryForm] = useState(() =>
-    createEmptyExpenseCategoryForm(companyId),
-  );
+  const form = useEntityForm({
+    schema: categoryFormSchema,
+    defaultValues: toCategoryValues(createEmptyExpenseCategoryForm(companyId)),
+  });
   const [editingExpenseCategoryId, setEditingExpenseCategoryId] = useState<string | null>(null);
 
   const { data: accounts = [] } = useListAccountsQuery(
@@ -68,7 +75,7 @@ export function useAccountingSetupCategoriesTab({
 
   function resetExpenseCategoryForm() {
     setEditingExpenseCategoryId(null);
-    setExpenseCategoryForm(createEmptyExpenseCategoryForm(companyId));
+    form.reset(toCategoryValues(createEmptyExpenseCategoryForm(companyId)));
   }
 
   function handleEditExpenseCategory(category: ExpenseCategoryRow) {
@@ -78,13 +85,15 @@ export function useAccountingSetupCategoriesTab({
     }
 
     setEditingExpenseCategoryId(category.id);
-    setExpenseCategoryForm({
-      companyId,
-      code: category.code,
-      name: category.name,
-      accountId: category.accountId,
-      active: category.active,
-    });
+    form.reset(
+      toCategoryValues({
+        companyId,
+        code: category.code,
+        name: category.name,
+        accountId: category.accountId,
+        active: category.active,
+      }),
+    );
   }
 
   async function handleSaveExpenseCategory() {
@@ -102,6 +111,7 @@ export function useAccountingSetupCategoriesTab({
       return;
     }
 
+    const expenseCategoryForm = fromCategoryValues(form.getValues(), companyId);
     const payload: ExpenseCategoryMutationInput = {
       ...expenseCategoryForm,
       companyId,
@@ -153,13 +163,24 @@ export function useAccountingSetupCategoriesTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<ExpenseCategoryRow>[]>(
+  const columns = useMemo<VxColumnDef<ExpenseCategoryRow>[]>(
     () => [
-      { accessorKey: 'code', header: 'Code' },
-      { accessorKey: 'name', header: 'Category Name' },
+      {
+        id: 'code',
+        header: 'Category',
+        accessorFn: (row) => `${row.code} ${row.name}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Code', value: row.original.code, strong: true },
+              { label: 'Name', value: row.original.name },
+            ]}
+          />
+        ),
+      },
       {
         id: 'account',
-        header: 'Mapped Account',
+        header: 'Ledger',
         accessorFn: (row) => accountNameById.get(row.accountId) ?? row.accountId,
       },
       {
@@ -202,14 +223,13 @@ export function useAccountingSetupCategoriesTab({
     columns,
     editingExpenseCategoryId,
     expenseCategories,
-    expenseCategoryForm,
+    form,
     isCreatingExpenseCategory,
     isDeletingExpenseCategory,
     isFetching,
     isUpdatingExpenseCategory,
     postableExpenseAccounts,
     resetExpenseCategoryForm,
-    setExpenseCategoryForm,
     handleDeleteExpenseCategory,
     handleSaveExpenseCategory,
   };

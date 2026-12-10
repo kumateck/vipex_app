@@ -1,9 +1,9 @@
 import { customerTypeLabel } from '@/shared/customers/customer-types';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { CustomerNameEditAction } from './components/customer-name-edit-action';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
-import { AppButton, AppCard, AppInput, AppLabel } from '@/components/ui/mobile';
 import { isTenDigitPhone } from './use-customer-lookup';
 import type { UseCustomerLookupResult } from './use-customer-lookup';
 
@@ -17,16 +17,20 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
   const canLookup = isTenDigitPhone(lookup.telephone);
 
   return (
-    <AppCard>
+    <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>
+        <AppText variant="headline" style={styles.title}>
+          {title}
+        </AppText>
         <CustomerNameEditAction title={title} lookup={lookup} />
       </View>
 
-      <AppLabel>Telephone</AppLabel>
+      <AppText variant="footnote" weight="600" tone="muted">
+        Telephone
+      </AppText>
       <View style={styles.row}>
         <View style={styles.rowInput}>
-          <AppInput
+          <TextField
             value={lookup.telephone}
             onChangeText={lookup.setTelephone}
             placeholder="0240000000"
@@ -34,7 +38,7 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
             maxLength={10}
           />
         </View>
-        <AppButton
+        <Button
           title={lookup.isLookingUp ? 'Searching...' : 'Search again'}
           onPress={() => void lookup.lookup()}
           disabled={!canLookup || lookup.isLookingUp}
@@ -43,14 +47,16 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
       </View>
 
       {canLookup && !lookup.hasLookedUp && !lookup.isLookingUp ? (
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+        <AppText variant="footnote" tone="subtle" style={styles.helper}>
           Customer lookup starts automatically.
-        </Text>
+        </AppText>
       ) : null}
 
       {lookup.hasLookedUp && lookup.matches.length > 0 ? (
         <View style={styles.matches}>
-          <AppLabel>Matching customers</AppLabel>
+          <AppText variant="footnote" weight="600" tone="muted">
+            Matching customers
+          </AppText>
           {lookup.matches.map((match) => {
             const selected = match.id === lookup.customerId;
             return (
@@ -65,16 +71,16 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
                   },
                 ]}
               >
-                <Text style={[styles.matchName, { color: theme.colors.text }]}>
+                <AppText variant="body" style={styles.matchName}>
                   {match.fullname}
                   {lookup.nonIndividualOnly
                     ? ` · ${customerTypeLabel(match.customerType ?? -1)}`
                     : ''}
-                </Text>
-                <Text style={[styles.matchPhone, { color: theme.colors.textSubtle }]}>
+                </AppText>
+                <AppText variant="footnote" tone="subtle" style={styles.matchPhone}>
                   {match.telephone}
                   {match.telephone2 ? ` / ${match.telephone2}` : ''}
-                </Text>
+                </AppText>
               </Pressable>
             );
           })}
@@ -82,25 +88,25 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
       ) : null}
 
       {lookup.hasLookedUp && lookup.matches.length === 0 ? (
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+        <AppText variant="footnote" tone="subtle" style={styles.helper}>
           {lookup.nonIndividualOnly
             ? 'No eligible sender found. Check the number or set up the sender in Customer Management.'
             : 'No match found. A new customer will be created.'}
-        </Text>
+        </AppText>
       ) : null}
 
       {lookup.hasLookedUp && (!lookup.nonIndividualOnly || lookup.isExistingCustomer) ? (
         <>
-          <AppLabel>Full name</AppLabel>
-          <AppInput
+          <TextField
+            label="Full name"
             value={lookup.fullname}
             onChangeText={lookup.setFullname}
             editable={!lookup.isExistingCustomer}
             placeholder="Enter full name"
           />
 
-          <AppLabel>Telephone 2 (optional)</AppLabel>
-          <AppInput
+          <TextField
+            label="Telephone 2 (optional)"
             value={lookup.telephone2}
             onChangeText={lookup.setTelephone2}
             editable={!lookup.isExistingCustomer}
@@ -110,7 +116,7 @@ export function CustomerLookupCard({ title, lookup }: CustomerLookupCardProps) {
           />
         </>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

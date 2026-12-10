@@ -1,44 +1,58 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
 import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import type { ParcelSecondReceiverState } from '../../hooks';
 import {
-  HandoverReferenceCell,
-  HandoverCustomersCell,
-  HandoverDescriptionCell,
+  ParcelContentCell,
+  ParcelCustomerCell,
+  ParcelRouteCell,
+} from '../../components/parcel-party-route-cells';
+import { ParcelTimestampsCell } from '../../components/parcel-timestamps';
+import {
   HandoverDeliveryCell,
-  HandoverDatesCell,
   HandoverPaymentCell,
+  HandoverReferenceCell,
 } from '../components/handover-cells';
 
+/**
+ * Columns: Reference (booking, tracking, consignment), Customer (receiver, 2nd receiver, sender),
+ * Parcel, Route, Delivery (stage, rider, address), Payment, Dates, Action.
+ * Sort keys are unchanged: `bookingCode` and `createdAt`.
+ */
 export function useCashierSecondReceiverColumns(
   receiver: Pick<ParcelSecondReceiverState, 'canManage' | 'open'>,
 ) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         accessorKey: 'bookingCode',
-        header: 'Parcel Reference',
+        header: 'Reference',
         cell: ({ row }) => <HandoverReferenceCell parcel={row.original} />,
       },
       {
         id: 'customers',
-        header: 'Customers',
+        header: 'Customer',
         enableSorting: false,
-        cell: ({ row }) => <HandoverCustomersCell parcel={row.original} />,
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} showSecondReceiver />,
       },
       {
         id: 'description',
-        header: 'Parcel Description',
+        header: 'Parcel',
         enableSorting: false,
-        cell: ({ row }) => <HandoverDescriptionCell parcel={row.original} />,
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
+      },
+      {
+        id: 'route',
+        header: 'Route',
+        enableSorting: false,
+        cell: ({ row }) => <ParcelRouteCell parcel={row.original} />,
       },
       {
         id: 'stage',
-        header: 'Route & Delivery',
+        header: 'Delivery',
         enableSorting: false,
         accessorFn: (row) =>
           row.status === ParcelStatus.DISPATCHED ? 'With rider' : 'Ready for dispatch',
@@ -55,7 +69,12 @@ export function useCashierSecondReceiverColumns(
       {
         accessorKey: 'createdAt',
         header: 'Dates',
-        cell: ({ row }) => <HandoverDatesCell parcel={row.original} />,
+        cell: ({ row }) => (
+          <ParcelTimestampsCell
+            createdAt={row.original.createdAt}
+            receivedAt={row.original.receivedAt}
+          />
+        ),
       },
       {
         id: 'action',

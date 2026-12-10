@@ -1,81 +1,67 @@
-import { Mic, MicOff } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { memo } from 'react';
+import { Maximize2, MicOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { CallAvatar } from '../../../call-workspace';
+import type { StageTile } from '../hooks/use-call-stage-tiles';
 import { TrackRenderer } from './track-renderer';
 
-type ParticipantTileTrack = Parameters<typeof TrackRenderer>[0]['track'] | null;
-
-function toInitials(value: string) {
-  const parts = value.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return 'U';
-  if (parts.length === 1) return parts[0]?.slice(0, 2).toUpperCase() ?? 'U';
-  return `${parts[0]?.charAt(0) ?? ''}${parts[1]?.charAt(0) ?? ''}`.toUpperCase();
-}
-
-export function CommunicationCallParticipantTile({
-  label,
-  isMuted,
-  isVideoOff,
-  isSpeaking,
-  isDominant,
-  track,
+/** One person on the call stage: video when their camera is on, otherwise their initials. */
+export const CommunicationCallParticipantTile = memo(function CommunicationCallParticipantTile({
+  tile,
   compact = false,
   onFocus,
 }: {
-  label: string;
-  isMuted: boolean;
-  isVideoOff: boolean;
-  isSpeaking: boolean;
-  isDominant: boolean;
-  track: ParticipantTileTrack;
+  tile: StageTile;
   compact?: boolean;
-  onFocus?: (() => void) | null;
+  onFocus?: (key: string) => void;
 }) {
-  const showVideo = !isVideoOff && Boolean(track);
-  const tileHeight = compact ? 'h-28' : isDominant ? 'h-[320px]' : 'h-[240px]';
-
+  const showVideo = !tile.isVideoOff && Boolean(tile.track);
+  const state = [tile.isMuted ? 'muted' : null, tile.isSpeaking ? 'speaking' : null]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <div
-      className={`rounded-xl border p-2 ${isSpeaking ? 'border-primary/70 ring-2 ring-primary/20' : 'border-border/70'} ${isDominant ? 'md:col-span-2' : ''}`}
+    <figure
+      aria-label={state ? `${tile.label}, ${state}` : tile.label}
+      className={cn(
+        'bg-call-stage-foreground/6 relative grid min-h-0 place-items-center overflow-hidden rounded-xl ring-2 ring-transparent motion-safe:transition-shadow',
+        compact ? 'aspect-video' : 'min-h-40',
+        tile.isSpeaking && 'ring-status-success-solid',
+        tile.isDominant && !compact && 'sm:col-span-2 sm:row-span-2',
+      )}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="truncate text-xs font-medium">{label}</p>
-        <div className="flex items-center gap-2">
-          <Badge variant={isMuted ? 'destructive' : 'outline'} className="gap-1">
-            {isMuted ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
-            {isMuted ? 'Muted' : 'Live'}
-          </Badge>
-          {showVideo && onFocus ? (
-            <Button size="sm" variant="ghost" onClick={onFocus}>
-              Focus
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      {showVideo && track ? (
+      {showVideo && tile.track ? (
         <TrackRenderer
-          track={track}
-          className={`${tileHeight} w-full rounded-lg bg-black object-cover`}
+          track={tile.track}
+          muted
+          className="absolute inset-0 size-full bg-black object-cover"
         />
       ) : (
-        <div className={`${tileHeight} grid place-content-center rounded-lg bg-muted`}>
-          <div className={`flex flex-col items-center ${compact ? 'gap-2' : 'gap-3'}`}>
-            <div
-              className={`flex items-center justify-center rounded-full border font-semibold ${
-                compact ? 'h-14 w-14 text-sm' : 'h-20 w-20 text-xl'
-              }`}
-            >
-              {toInitials(label)}
-            </div>
-            <p
-              className={`max-w-[180px] truncate text-center font-medium ${compact ? 'text-xs' : 'text-sm'}`}
-            >
-              {label}
-            </p>
-          </div>
-        </div>
+        <CallAvatar
+          name={tile.label}
+          className={compact ? 'size-12 text-base' : 'size-20 text-2xl sm:size-24'}
+        />
       )}
-    </div>
+      <figcaption className="bg-call-stage/70 text-call-stage-foreground absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
+        {tile.isMuted ? (
+          <MicOff className="text-status-danger-solid size-3.5 shrink-0" aria-hidden="true" />
+        ) : tile.isSpeaking ? (
+          <span
+            className="bg-status-success-solid size-2 shrink-0 rounded-full motion-safe:animate-pulse"
+            aria-hidden="true"
+          />
+        ) : null}
+        <span className="truncate">{tile.label}</span>
+      </figcaption>
+      {showVideo && tile.focusKey && onFocus ? (
+        <button
+          type="button"
+          aria-label={`Focus on ${tile.label}`}
+          className="bg-call-stage/70 text-call-stage-foreground focus-visible:ring-ring absolute top-2 right-2 rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-none"
+          onClick={() => onFocus(tile.focusKey ?? '')}
+        >
+          <Maximize2 className="size-3.5" aria-hidden="true" />
+        </button>
+      ) : null}
+    </figure>
   );
-}
+});

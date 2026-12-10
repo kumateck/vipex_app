@@ -85,12 +85,12 @@ export function BillingRatesDialog({
             ))}
           </div>
           {form.replaces ? (
-            <p className="text-sm text-amber-600">
+            <p className="text-sm text-status-warning">
               This replaces the price that starts on {form.replaces.effectiveFrom}.
             </p>
           ) : null}
           {form.isBackdated ? (
-            <p className="text-sm text-amber-600">
+            <p className="text-sm text-status-warning">
               The start date is in the past: reports from that day onward will use this price.
             </p>
           ) : null}

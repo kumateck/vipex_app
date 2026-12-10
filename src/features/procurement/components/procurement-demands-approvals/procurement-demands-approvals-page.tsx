@@ -1,162 +1,131 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  useApproveProcurementDemandMutation,
-  useListProcurementDemandsQuery,
-  useRejectProcurementDemandMutation,
-} from '../../api/procurement.api';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage, ReasonDialog, StatusBadge } from '@/shared/layout';
+import { useDemandApprovals, type DemandApprovalTab } from '../../hooks/use-demand-approvals';
+import { DEMAND_STATUS, statusOf } from '../../utils/procurement-status-labels';
 
-function statusLabel(status: number) {
-  if (status === 0) return 'Open';
-  if (status === 1) return 'Consolidated';
-  if (status === 2) return 'Converted';
-  if (status === 3) return 'Cancelled';
-  if (status === 4) return 'Approved';
-  return 'Unknown';
-}
+type DemandRow = NonNullable<
+  ReturnType<typeof useDemandApprovals>['result']['data']
+>['data'][number];
 
+const getRowId = (row: DemandRow) => row.id;
+
+/** Demand approvals (ERP list template). Approve directly; Reject asks for a reason in a dialog. */
 export function ProcurementDemandsApprovalsPage() {
-  const [page, setPage] = useState(1);
-  const query = useMemo(() => ({ page, pageSize: 20 }), [page]);
-  const { data, isLoading } = useListProcurementDemandsQuery(query);
-  const [approveDemand, { isLoading: approving }] = useApproveProcurementDemandMutation();
-  const [rejectDemand, { isLoading: rejecting }] = useRejectProcurementDemandMutation();
-  const [reasonById, setReasonById] = useState<Record<string, string>>({});
+  const page = useDemandApprovals();
+  const [rejecting, setRejecting] = useState<DemandRow | null>(null);
 
-  const rows = (data?.data ?? []).filter((row) => row.status === 0 || row.status === 1);
-  const meta = data?.meta;
-
-  const onApprove = async (id: string) => {
-    try {
-      await approveDemand({ id }).unwrap();
-      toast.success('Demand approved');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to approve demand');
-    }
-  };
-
-  const onReject = async (id: string) => {
-    const rejectionReason = reasonById[id]?.trim();
-    if (!rejectionReason) {
-      toast.error('Provide rejection reason');
-      return;
-    }
-    try {
-      await rejectDemand({ id, rejectionReason }).unwrap();
-      toast.success('Demand rejected');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to reject demand');
-    }
-  };
+  const { busy, approve } = page;
+  const columns = useMemo<VxColumnDef<DemandRow>[]>(
+    () => [
+      { accessorKey: 'demandNo', header: 'Demand' },
+      {
+        id: 'item',
+        header: 'Item',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.itemName, strong: true },
+              { label: 'Code', value: row.original.itemCode },
+              {
+                label: 'Quantity',
+                value: (
+                  <span className="tabular-nums">
+                    {row.original.quantity} {row.original.unit}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const status = statusOf(DEMAND_STATUS, row.original.status);
+          return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+        },
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
+              Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setRejecting(row.original)}
+            >
+              Reject
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [busy, approve],
+  );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Demand Approvals</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Demand</TableHead>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Qty</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Reject Reason</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>Loading demands...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.demandNo}</TableCell>
-                      <TableCell>
-                        {row.itemCode} - {row.itemName}
-                      </TableCell>
-                      <TableCell>
-                        {row.quantity} {row.unit}
-                      </TableCell>
-                      <TableCell>{statusLabel(row.status)}</TableCell>
-                      <TableCell>
-                        <Input
-                          placeholder="Reason for rejection"
-                          value={reasonById[row.id] ?? ''}
-                          onChange={(event) =>
-                            setReasonById((prev) => ({ ...prev, [row.id]: event.target.value }))
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            onClick={() => onApprove(row.id)}
-                            disabled={approving || rejecting}
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => onReject(row.id)}
-                            disabled={approving || rejecting}
-                          >
-                            Reject
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6}>No pending demand approvals.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? 1} of {meta?.totalPages ?? 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) <= 1}
-                  onClick={() => setPage((prev) => prev - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) >= (meta?.totalPages ?? 1)}
-                  onClick={() => setPage((prev) => prev + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Demand approvals"
+      description="Open and consolidated demands waiting for a decision."
+      aboveTable={
+        <Tabs value={page.tab} onValueChange={(value) => page.setTab(value as DemandApprovalTab)}>
+          <TabsList>
+            <TabsTrigger value="0">Open</TabsTrigger>
+            <TabsTrigger value="1">Consolidated</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      }
+    >
+      <ServerDataTable
+        label="Demand approvals"
+        tableId="procurement-demand-approvals"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={
+          page.table.search.trim()
+            ? 'No demands match this search'
+            : 'No demands waiting for approval'
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: page.table.search,
+              onChange: page.table.setSearch,
+              placeholder: 'Search demand, item or note',
+            }}
+            active={page.table.search.trim() !== ''}
+            onReset={() => page.table.setSearch('')}
+          />
+        }
+        {...serverListProps(page.table, page.result, 'Demands could not be loaded.')}
+      />
+      <ReasonDialog
+        open={rejecting !== null}
+        onOpenChange={(open) => !open && setRejecting(null)}
+        title={`Reject demand ${rejecting?.demandNo ?? ''}`}
+        description="A reason is required to reject."
+        confirmLabel="Reject demand"
+        pending={page.rejecting}
+        onConfirm={(reason) =>
+          rejecting ? page.reject(rejecting.id, reason) : Promise.resolve(true)
+        }
+      />
+    </ListPage>
   );
 }

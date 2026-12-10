@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AppText, Button, SelectField, TextField } from '@mobile/components/ui/v2';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppInput, AppLabel, AppSelectField } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSessionType } from '../types';
@@ -53,23 +45,25 @@ export function OpenCashierSessionDialog(props: Props) {
             <Ionicons name="play-outline" size={25} color={theme.colors.primary} />
           </View>
           <View style={styles.heading}>
-            <Text style={[styles.title, { color: theme.colors.text }]}>Open cashier session</Text>
-            <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+            <AppText variant="title2" style={styles.title}>
+              Open cashier session
+            </AppText>
+            <AppText variant="subhead" tone="muted" style={styles.subtitle}>
               Select your shift and confirm the cash available at the start.
-            </Text>
+            </AppText>
           </View>
-          <AppSelectField
+          <SelectField
             label="Session type"
             value={sessionTypeId}
             options={options}
-            onValueChange={setSessionTypeId}
+            onChange={setSessionTypeId}
             placeholder="Select type"
             disabled={props.busy || props.loadingTypes}
             loading={props.loadingTypes}
           />
           <View style={styles.field}>
-            <AppLabel>Opening balance (GHS)</AppLabel>
-            <AppInput
+            <TextField
+              label="Opening balance (GHS)"
               value={openingBalance}
               onChangeText={setOpeningBalance}
               placeholder="0.00"
@@ -79,11 +73,13 @@ export function OpenCashierSessionDialog(props: Props) {
             />
           </View>
           {props.error ? (
-            <Text style={[styles.error, { color: theme.colors.danger }]}>{props.error}</Text>
+            <AppText variant="footnote" tone="danger" style={styles.error}>
+              {props.error}
+            </AppText>
           ) : null}
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={props.onClose}
@@ -91,7 +87,7 @@ export function OpenCashierSessionDialog(props: Props) {
               />
             </View>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Open Session"
                 onPress={() => props.onConfirm({ sessionTypeId, openingBalanceCedis })}
                 loading={props.busy}

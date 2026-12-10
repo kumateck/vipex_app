@@ -1,4 +1,5 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText } from '@mobile/components/ui/v2';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -37,14 +38,18 @@ export const AssignedDeliveryCard = memo(function AssignedDeliveryCard({
     >
       <View style={styles.topRow}>
         <View style={styles.bookingWrap}>
-          <Text style={[styles.eyebrow, { color: theme.colors.textSubtle }]}>BOOKING</Text>
+          <AppText variant="caption2" tone="subtle" style={styles.eyebrow}>
+            BOOKING
+          </AppText>
           <Text numberOfLines={1} style={[styles.booking, { color: theme.colors.text }]}>
             {delivery.bookingCode}
           </Text>
         </View>
         <View style={[styles.readyBadge, { backgroundColor: `${theme.colors.success}16` }]}>
           <View style={[styles.readyDot, { backgroundColor: theme.colors.success }]} />
-          <Text style={[styles.readyText, { color: theme.colors.success }]}>Ready</Text>
+          <AppText variant="caption1" tone="success" style={styles.readyText}>
+            Ready
+          </AppText>
         </View>
       </View>
 
@@ -60,9 +65,9 @@ export const AssignedDeliveryCard = memo(function AssignedDeliveryCard({
           <Text numberOfLines={1} style={[styles.receiver, { color: theme.colors.text }]}>
             {delivery.receiverName ?? 'Receiver not available'}
           </Text>
-          <Text style={[styles.phone, { color: theme.colors.textMuted }]}>
+          <AppText variant="caption1" tone="muted" style={styles.phone}>
             {delivery.receiverPhone ?? 'No phone number'}
-          </Text>
+          </AppText>
         </View>
       </View>
 
@@ -75,10 +80,12 @@ export const AssignedDeliveryCard = memo(function AssignedDeliveryCard({
 
       <View style={[styles.footer, { borderTopColor: theme.colors.separator }]}>
         <View>
-          <Text style={[styles.collectLabel, { color: theme.colors.textSubtle }]}>TO COLLECT</Text>
-          <Text style={[styles.collectAmount, { color: theme.colors.text }]}>
+          <AppText variant="caption2" tone="subtle" style={styles.collectLabel}>
+            TO COLLECT
+          </AppText>
+          <AppText variant="headline" style={styles.collectAmount}>
             {formatCedisFromPsw(getExpectedCollectionPsw(delivery))}
-          </Text>
+          </AppText>
         </View>
         <View style={[styles.openIcon, { backgroundColor: theme.colors.cardMuted }]}>
           <Ionicons

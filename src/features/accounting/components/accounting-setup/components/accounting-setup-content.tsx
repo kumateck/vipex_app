@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PageHeader, PageShell } from '@/shared/layout';
 import type { AuthUser } from '@/stores/auth-store';
 import {
   useListAccountsQuery,
@@ -91,100 +91,94 @@ export function AccountingSetupContent({
   }, [activeTab, availableTabs]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Accounting Setup</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage the accounting master data used by ledger posting, expense workflows, tax
-            capture, and reporting. These settings are company-wide and only apply when accounting
-            is enabled for the company.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{accounts.length} accounts</Badge>
-          <Badge variant="outline">{expenseCategories.length} expense categories</Badge>
-          <Badge variant="outline">{approvalPolicies.length} approval policies</Badge>
-          <Badge variant="outline">{companyBankAccounts.length} bank accounts</Badge>
-          <Badge variant="outline">{taxProfiles.length} tax profiles</Badge>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Accounting Setup"
+        description="Manage the accounting master data used by ledger posting, expense workflows, tax capture, and reporting. These settings are company-wide and only apply when accounting is enabled for the company."
+        actions={
+          <>
+            <Badge variant="outline">{accounts.length} accounts</Badge>
+            <Badge variant="outline">{expenseCategories.length} expense categories</Badge>
+            <Badge variant="outline">{approvalPolicies.length} approval policies</Badge>
+            <Badge variant="outline">{companyBankAccounts.length} bank accounts</Badge>
+            <Badge variant="outline">{taxProfiles.length} tax profiles</Badge>
+          </>
+        }
+      />
 
-      <ScrollableWrapper>
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full gap-1 md:grid-cols-6">
-            {access.accountsAccess.canRead ? (
-              <TabsTrigger value="accounts">Accounts</TabsTrigger>
-            ) : null}
-            {access.categoriesAccess.canRead ? (
-              <TabsTrigger value="categories">Categories</TabsTrigger>
-            ) : null}
-            {access.policiesAccess.canRead ? (
-              <TabsTrigger value="policies">Policies</TabsTrigger>
-            ) : null}
-            {access.bankAccountsAccess.canRead ? (
-              <TabsTrigger value="bank-accounts">Bank Accounts</TabsTrigger>
-            ) : null}
-            {access.taxProfilesAccess.canRead ? (
-              <TabsTrigger value="tax-profiles">Tax Profiles</TabsTrigger>
-            ) : null}
-            {access.taxComponentsAccess.canRead ? (
-              <TabsTrigger value="tax-components">Tax Components</TabsTrigger>
-            ) : null}
-          </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-layout">
+        <TabsList className="grid w-full gap-1 md:grid-cols-6">
+          {access.accountsAccess.canRead ? (
+            <TabsTrigger value="accounts">Accounts</TabsTrigger>
+          ) : null}
+          {access.categoriesAccess.canRead ? (
+            <TabsTrigger value="categories">Categories</TabsTrigger>
+          ) : null}
+          {access.policiesAccess.canRead ? (
+            <TabsTrigger value="policies">Policies</TabsTrigger>
+          ) : null}
+          {access.bankAccountsAccess.canRead ? (
+            <TabsTrigger value="bank-accounts">Bank Accounts</TabsTrigger>
+          ) : null}
+          {access.taxProfilesAccess.canRead ? (
+            <TabsTrigger value="tax-profiles">Tax Profiles</TabsTrigger>
+          ) : null}
+          {access.taxComponentsAccess.canRead ? (
+            <TabsTrigger value="tax-components">Tax Components</TabsTrigger>
+          ) : null}
+        </TabsList>
 
-          <TabsContent value="accounts" className="space-y-4">
-            <AccountingSetupAccountsTab
-              companyId={companyId}
-              access={access.accountsAccess}
-              user={user}
-            />
-          </TabsContent>
+        <TabsContent value="accounts" className="space-y-layout">
+          <AccountingSetupAccountsTab
+            companyId={companyId}
+            access={access.accountsAccess}
+            user={user}
+          />
+        </TabsContent>
 
-          <TabsContent value="categories" className="space-y-4">
-            <AccountingSetupCategoriesTab
-              companyId={companyId}
-              access={access.categoriesAccess}
-              user={user}
-            />
-          </TabsContent>
+        <TabsContent value="categories" className="space-y-layout">
+          <AccountingSetupCategoriesTab
+            companyId={companyId}
+            access={access.categoriesAccess}
+            user={user}
+          />
+        </TabsContent>
 
-          <TabsContent value="policies" className="space-y-4">
-            <AccountingSetupPoliciesTab
-              companyId={companyId}
-              access={access.policiesAccess}
-              user={user}
-            />
-          </TabsContent>
+        <TabsContent value="policies" className="space-y-layout">
+          <AccountingSetupPoliciesTab
+            companyId={companyId}
+            access={access.policiesAccess}
+            user={user}
+          />
+        </TabsContent>
 
-          <TabsContent value="bank-accounts" className="space-y-4">
-            <AccountingSetupBankAccountsTab
-              companyId={companyId}
-              access={access.bankAccountsAccess}
-              user={user}
-            />
-          </TabsContent>
+        <TabsContent value="bank-accounts" className="space-y-layout">
+          <AccountingSetupBankAccountsTab
+            companyId={companyId}
+            access={access.bankAccountsAccess}
+            user={user}
+          />
+        </TabsContent>
 
-          <TabsContent value="tax-profiles" className="space-y-4">
-            <AccountingSetupTaxProfilesTab
-              companyId={companyId}
-              access={access.taxProfilesAccess}
-              user={user}
-              onSelectProfile={setSelectedTaxProfileId}
-            />
-          </TabsContent>
+        <TabsContent value="tax-profiles" className="space-y-layout">
+          <AccountingSetupTaxProfilesTab
+            companyId={companyId}
+            access={access.taxProfilesAccess}
+            user={user}
+            onSelectProfile={setSelectedTaxProfileId}
+          />
+        </TabsContent>
 
-          <TabsContent value="tax-components" className="space-y-4">
-            <AccountingSetupTaxComponentsTab
-              companyId={companyId}
-              access={access.taxComponentsAccess}
-              user={user}
-              selectedTaxProfileId={selectedTaxProfileId}
-              setSelectedTaxProfileId={setSelectedTaxProfileId}
-            />
-          </TabsContent>
-        </Tabs>
-      </ScrollableWrapper>
-    </div>
+        <TabsContent value="tax-components" className="space-y-layout">
+          <AccountingSetupTaxComponentsTab
+            companyId={companyId}
+            access={access.taxComponentsAccess}
+            user={user}
+            selectedTaxProfileId={selectedTaxProfileId}
+            setSelectedTaxProfileId={setSelectedTaxProfileId}
+          />
+        </TabsContent>
+      </Tabs>
+    </PageShell>
   );
 }

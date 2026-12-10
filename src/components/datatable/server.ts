@@ -1,4 +1,4 @@
-import type { PaginationState, SortingState } from '@tanstack/react-table';
+import type { PaginationState, SortingState } from '@/shared/datatable';
 import type {
   PaginationMeta,
   PaginationRequestDto,

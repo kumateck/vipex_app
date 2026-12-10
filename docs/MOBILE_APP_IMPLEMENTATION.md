@@ -9,15 +9,21 @@ The mobile workspace is `apps/mobile`. It is a bare React Native CLI application
 Current foundation:
 
 - React Native 0.83 and React 19.
-- React Navigation for stacks, drawers, and tabs.
+- React Navigation for stacks and tabs. Signed-in screens: a native stack (`AppStack`) holding the bottom tabs (Home, Chats, Search, Work, Me) with work screens pushed on top. There is no side drawer.
+- API calls: `src/lib/api.ts` is the shared client (request helper, sign-in, token refresh). Each feature's endpoints live in that feature's `services/` folder (for example `features/parcels/services/parcels-api.ts`); the API base URL and health probes are in `lib/api-base-url.ts` and `lib/api-diagnostics.ts`.
+- Screens are built from `src/components/ui/v2` (`Screen`, `Card`, `PageHeader`, `Button`, `TextField`, `SelectField`, `Notice`, and others). The older kits are no longer used by loaded screens.
 - Native Android and iOS projects checked into the repository.
 - Native keychain storage for sensitive session material.
 - Vision Camera for scanning workflows.
-- LiveKit for voice communication.
+- LiveKit for voice channels and direct and group calls.
 - Reanimated, gesture handler, safe-area, and native screens for interaction and navigation.
 - `react-native-config` for build-time environment values.
 
 The application starts in `apps/mobile/index.js`, registers `src/app`, and uses the native project build systems.
+
+`index.js` also imports `@livekit/react-native` and calls `registerGlobals()` before the app loads, so `livekit-client` finds WebRTC and `TextDecoder` on Hermes. LiveKit is imported statically: in development Metro cannot serve split (`import()`) bundles for packages hoisted to the workspace root `node_modules`. `metro.config.js` adds `mjs` to `sourceExts` because `livekit-client`'s package exports point at its `.mjs` build. Calls are owned by `CallProvider` (`src/features/communication/calls/`), mounted in the provider tree so a call survives navigation; behaviour is in `docs/COMMUNICATION_SUITE_SPEC.md` → Mobile app → Calls.
+
+`index.js` also registers `notifee.onBackgroundEvent` (call notification Decline works without the app running) and Notifee's foreground service runner before the app starts. The incoming call notification, the ongoing-call service and their Android channels (`incoming-calls`, `ongoing-calls`) are in `src/features/communication/calls/services/call-notifications.ts`; behaviour is in `docs/COMMUNICATION_SUITE_SPEC.md` → Mobile app → Calls → Background ringing.
 
 ## Current Feature Areas
 
@@ -25,6 +31,11 @@ The application starts in `apps/mobile/index.js`, registers `src/app`, and uses 
 
 - Login, forgot password, reset password, invitation password setup, and password change.
 - Secure session persistence and refresh.
+- Start-up session check (2026-12-07): when the app opens with a saved session it checks `GET /v1/auth/devices/access` (refreshing the token if needed). It signs out only if the server rejects the session or the device (401, 403, or a revoked, expired or invalid token). No signal, a timeout or a server error keeps the saved session, so the app opens offline. Before this change any failure signed the person out. Rule: `src/lib/session-errors.ts`.
+- Start-up session rule and token refresh (2026-12-07): `withAuth` waits until the start-up check has finished, so every request made right after start-up uses the session that check saved (including a token it refreshed), never the stale one from storage. The server rotates a refresh token on every `POST /v1/auth/refresh` and answers 401 "Token revoked" to a second use of the same token. The app therefore refreshes at most once per refresh token: requests that get 401 while a refresh is running share it, and a request whose 401 comes back after the refresh finished is given the newest session (remembered in memory for 60 seconds, cleared on sign-out) instead of sending the used token again. Each request then retries once with the refreshed access token. A branch switch always sends its own refresh. If saving the refreshed session to secure storage fails during start-up, the app keeps the new pair in memory and logs a warning. Rule and tests: `src/lib/session-refresh.ts`, `src/lib/session-refresh.test.ts`.
+  - Known limit: if a refresh reaches the server but its answer never reaches the app (timeout or dropped connection), the saved refresh token is already used up and the next refresh gets "Token revoked", which signs the person out. Fixing that needs a server-side grace window for a just-rotated token.
+  - QA: leave the app closed until the access token expires, cold-start it with `adb logcat | grep ReactNativeJS` running, and confirm several requests get 401, `POST /auth/refresh` is sent once, the requests are retried with 200, and no "Token revoked" appears.
+- The signed-in user's id is `session.user.id` from the login response (`src/lib/session-user.ts`); `sub` exists only inside the access token.
 - Permission-, module-, company-, branch-, cashier-, and rider-aware navigation.
 
 Current permission behavior and planned desktop-to-mobile capability work are maintained in [Mobile Permission Parity and Feature Roadmap](MOBILE_PERMISSION_PARITY_AND_ROADMAP.md).
@@ -70,7 +81,7 @@ The implemented validation, failure behavior, and QA cases are documented in [Mo
 ### Communication
 
 - Chats, channels, groups, requests, threads, mentions, and presence.
-- LiveKit voice-channel participation.
+- LiveKit voice-channel participation, and direct and group calls (start, ring, answer, decline, call screen, minimise).
 - Real-time synchronization with deduplication and reconnect behavior.
 
 ### Updates

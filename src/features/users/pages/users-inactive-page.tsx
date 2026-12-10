@@ -1,10 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { UsersListPage } from './users-list-page';
 
 type InactiveFilterKey = 'all' | 'blocked' | 'suspended' | 'removed' | 'inactive';
 
-const INACTIVE_STATUS_FILTERS: Record<InactiveFilterKey, { status?: number; statuses?: string; label: string }> = {
+const INACTIVE_STATUS_FILTERS: Record<
+  InactiveFilterKey,
+  { status?: number; statuses?: string; label: string }
+> = {
   all: { statuses: '2,3,4,5', label: 'All inactive statuses' },
   blocked: { status: 3, label: 'Blocked' },
   suspended: { status: 5, label: 'Suspended' },
@@ -23,7 +32,10 @@ export function UsersInactivePage() {
       statuses={activeFilter.statuses ?? null}
       headerLeft={
         <div className="max-w-64">
-          <Select value={selectedFilter} onValueChange={(value) => setSelectedFilter(value as InactiveFilterKey)}>
+          <Select
+            value={selectedFilter}
+            onValueChange={(value) => setSelectedFilter(value as InactiveFilterKey)}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Select inactive filter" />
             </SelectTrigger>

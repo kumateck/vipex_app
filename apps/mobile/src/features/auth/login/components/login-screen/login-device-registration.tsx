@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { DeviceStatus } from '@mobile/lib/device-registration';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -31,10 +32,10 @@ export function LoginDeviceRegistration({
   const positive = deviceStatus === 'approved';
   return (
     <View style={styles.container}>
-      <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+      <AppText variant="footnote" tone="subtle" style={styles.helper}>
         If your company requires device verification, register this phone with your email and
         password, then wait for approval before signing in.
-      </Text>
+      </AppText>
       {deviceStatus ? (
         <View
           style={[
@@ -47,9 +48,9 @@ export function LoginDeviceRegistration({
             size={18}
             color={positive ? theme.colors.primary : theme.colors.secondary}
           />
-          <Text style={[styles.statusText, { color: theme.colors.text }]}>
+          <AppText variant="footnote" style={styles.statusText}>
             {STATUS_MESSAGES[deviceStatus]}
-          </Text>
+          </AppText>
         </View>
       ) : null}
       <Pressable

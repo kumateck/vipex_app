@@ -105,7 +105,7 @@ export function DateTimePicker({
             onChange(clampToMinDateTime(withTime(selectedDate, selectedHour, selectedMinute)));
           }}
           disabled={minDayStart ? (date) => date.getTime() < minDayStart.getTime() : undefined}
-          initialFocus
+          autoFocus
         />
         <div className="grid grid-cols-2 gap-2">
           <div className="col-span-2 flex gap-2 rounded-md border p-1">

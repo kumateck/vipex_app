@@ -2,7 +2,7 @@ import { ParcelInstructions } from '@mobile/components/courier';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { AppButton, AppCard, AppInput, AppSkeletonCard } from '@mobile/components/ui';
+import { Button, Card, SkeletonCard, TextField } from '@mobile/components/ui/v2';
 import { getParcelStatusLabel } from '@mobile/constants/parcel-status';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -36,7 +36,7 @@ export function AssignedCallList(props: Props) {
     <>
       <View style={styles.searchRow}>
         <View style={styles.searchInput}>
-          <AppInput
+          <TextField
             value={props.search}
             onChangeText={props.onSearchChange}
             placeholder="Booking, tracking, receiver or phone"
@@ -44,7 +44,7 @@ export function AssignedCallList(props: Props) {
             onSubmitEditing={props.onSearch}
           />
         </View>
-        <AppButton title="Search" loading={props.loading} onPress={props.onSearch} />
+        <Button title="Search" loading={props.loading} onPress={props.onSearch} />
       </View>
       <View style={styles.filterRow}>
         <Text style={[styles.text, { color: theme.colors.text }]}>Include saved outcomes</Text>
@@ -56,7 +56,7 @@ export function AssignedCallList(props: Props) {
         />
       </View>
       {selectedCount ? (
-        <AppButton
+        <Button
           title={`Bulk call outcome (${selectedCount})`}
           onPress={props.onOpenBulk}
           disabled={props.saving || props.loading}
@@ -64,12 +64,12 @@ export function AssignedCallList(props: Props) {
       ) : null}
       {props.loading ? (
         <>
-          <AppSkeletonCard lines={5} />
-          <AppSkeletonCard lines={5} />
+          <SkeletonCard lines={5} />
+          <SkeletonCard lines={5} />
         </>
       ) : props.parcels.length ? (
         props.parcels.map((parcel) => (
-          <AppCard key={parcel.id}>
+          <Card key={parcel.id}>
             <View style={styles.topRow}>
               <View style={styles.identity}>
                 <Text style={[styles.title, { color: theme.colors.text }]}>
@@ -127,7 +127,7 @@ export function AssignedCallList(props: Props) {
             ) : null}
             <View style={styles.callRow}>
               <View style={styles.callAction}>
-                <AppButton
+                <Button
                   title="Call receiver"
                   variant="secondary"
                   disabled={!parcel.receiverPhone || props.saving}
@@ -135,7 +135,7 @@ export function AssignedCallList(props: Props) {
                 />
               </View>
               <View style={styles.callAction}>
-                <AppButton
+                <Button
                   title="Call sender"
                   variant="secondary"
                   disabled={!parcel.senderPhone || props.saving}
@@ -144,33 +144,33 @@ export function AssignedCallList(props: Props) {
               </View>
             </View>
             {!parcel.callCenterCalledAt ? (
-              <AppButton
+              <Button
                 title="Called"
                 disabled={props.saving}
                 onPress={() => props.onOpenOutcome(parcel)}
               />
             ) : null}
             {!parcel.callCenterCalledAt ? (
-              <AppButton
+              <Button
                 title={
                   props.selectedIds.has(parcel.id)
                     ? 'Selected for bulk call'
                     : 'Select for bulk call'
                 }
-                variant={props.selectedIds.has(parcel.id) ? 'tinted' : 'plain'}
+                variant={props.selectedIds.has(parcel.id) ? 'secondary' : 'ghost'}
                 disabled={props.saving}
                 onPress={() => props.onToggleSelection(parcel.id)}
               />
             ) : null}
             {canSendCallArrivalSms(parcel) ? (
-              <AppButton
+              <Button
                 title="Send arrival SMS"
                 variant="secondary"
                 disabled={props.saving}
                 onPress={() => props.onResendArrival(parcel)}
               />
             ) : null}
-          </AppCard>
+          </Card>
         ))
       ) : (
         <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>

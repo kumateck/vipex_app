@@ -1,9 +1,9 @@
 import { ComplaintTicketEntry } from '@mobile/features/operations/complaint-tickets';
+import { AppText, Card, EmptyState, PageHeader, Screen } from '@mobile/components/ui/v2';
 import { Link } from '@mobile/navigation/router-compat';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { AppScreen } from '@mobile/components/screen';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -22,7 +22,6 @@ import {
   canViewSelfServiceBookings,
   canViewReceiverSignatures,
 } from '@mobile/lib/permissions';
-import { AppCard, AppPageHeader, MobileNoAccess } from '@/components/ui/mobile';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 type ModuleCardProps = {
@@ -36,18 +35,22 @@ type ModuleCardProps = {
 function ModuleCard({ icon, title, description, href, linkLabel }: ModuleCardProps) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.cardHead}>
         <View style={[styles.cardIcon, { backgroundColor: `${theme.colors.primary}1F` }]}>
           <Ionicons name={icon} size={18} color={theme.colors.primary} />
         </View>
-        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>{title}</Text>
+        <AppText variant="headline" style={styles.cardTitle}>
+          {title}
+        </AppText>
       </View>
-      <Text style={[styles.cardBody, { color: theme.colors.textMuted }]}>{description}</Text>
+      <AppText variant="subhead" tone="muted" style={styles.cardBody}>
+        {description}
+      </AppText>
       <Link href={href as never} style={[styles.link, { color: theme.colors.secondary }]}>
         {linkLabel} ›
       </Link>
-    </AppCard>
+    </Card>
   );
 }
 
@@ -68,15 +71,19 @@ export function MobileOperationsHubScreen() {
 
   if (!canViewOperationsHub(permissions)) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to access mobile operations." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to access mobile operations."
+        />
+      </Screen>
     );
   }
 
   return (
-    <AppScreen>
-      <AppPageHeader title="Operations" subtitle="Quick access to core workflow modules." />
+    <Screen>
+      <PageHeader title="Operations" subtitle="Quick access to core workflow modules." />
       <ComplaintTicketEntry />
 
       {canCreateBooking ? (
@@ -230,7 +237,7 @@ export function MobileOperationsHubScreen() {
           linkLabel="Open Customers"
         />
       ) : null}
-    </AppScreen>
+    </Screen>
   );
 }
 

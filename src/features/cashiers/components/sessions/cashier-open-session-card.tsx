@@ -2,7 +2,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { CashierSessionType } from '../../types/cashier.types';
 
 interface CashierOpenSessionCardProps {
@@ -50,7 +56,11 @@ export function CashierOpenSessionCard({
           </Field>
           <Field>
             <FieldLabel>Opening balance (cedis)</FieldLabel>
-            <Input value={openingBalance} onChange={(event) => onOpeningBalanceChange(event.target.value)} placeholder="0.00" />
+            <Input
+              value={openingBalance}
+              onChange={(event) => onOpeningBalanceChange(event.target.value)}
+              placeholder="0.00"
+            />
           </Field>
           <Field className="justify-end">
             <Button onClick={onSubmit} disabled={submitting}>

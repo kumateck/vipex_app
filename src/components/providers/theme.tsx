@@ -1,88 +1,42 @@
-import { createContext, useContext, useEffect, useMemo } from 'react';
-import {
-  useAppearanceStore,
-  type ThemeMode,
-  type AppearanceStyle,
-  type BaseColor,
-  type ThemeColor,
-  type ChartColor,
-  type RadiusPreset,
-  type FontPreset,
-  type HeadingPreset,
-} from '@/stores/appearance-store';
+import { createContext, useContext, useEffect } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useAppearanceStore } from '@/stores/appearance-store';
 import { buildAppearanceCssVars } from '@/features/appearance/shadcn-appearance';
+import {
+  applyCssVars,
+  applyInterface,
+  applyResolvedMode,
+  applyStyleClasses,
+  applyTypography,
+  loadStyleRecipe,
+} from '@/shared/theme';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
 };
 
-type ThemeProviderState = {
-  theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
-  style: AppearanceStyle;
-  setStyle: (style: AppearanceStyle) => void;
-  baseColor: BaseColor;
-  setBaseColor: (baseColor: BaseColor) => void;
-  themeColor: ThemeColor;
-  setThemeColor: (themeColor: ThemeColor) => void;
-  chartColor: ChartColor;
-  setChartColor: (chartColor: ChartColor) => void;
-  radius: RadiusPreset;
-  setRadius: (radius: RadiusPreset) => void;
-  font: FontPreset;
-  setFont: (font: FontPreset) => void;
-  heading: HeadingPreset;
-  setHeading: (heading: HeadingPreset) => void;
-};
+type AppearanceStoreState = ReturnType<typeof useAppearanceStore.getState>;
+type ThemeProviderState = Omit<AppearanceStoreState, 'reset'>;
 
-const initialState: ThemeProviderState = {
-  theme: 'dark',
-  setTheme: () => null,
-  style: 'mira',
-  setStyle: () => null,
-  baseColor: 'neutral',
-  setBaseColor: () => null,
-  themeColor: 'amber',
-  setThemeColor: () => null,
-  chartColor: 'blue',
-  setChartColor: () => null,
-  radius: 'default',
-  setRadius: () => null,
-  font: 'geist',
-  setFont: () => null,
-  heading: 'geist',
-  setHeading: () => null,
-};
+const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined);
 
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
+function selectProviderState(state: AppearanceStoreState): ThemeProviderState {
+  const { reset: _reset, ...rest } = state;
+  return rest;
+}
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  const theme = useAppearanceStore((state) => state.theme);
-  const style = useAppearanceStore((state) => state.style);
-  const baseColor = useAppearanceStore((state) => state.baseColor);
-  const themeColor = useAppearanceStore((state) => state.themeColor);
-  const chartColor = useAppearanceStore((state) => state.chartColor);
-  const radius = useAppearanceStore((state) => state.radius);
-  const font = useAppearanceStore((state) => state.font);
-  const heading = useAppearanceStore((state) => state.heading);
-  const setTheme = useAppearanceStore((state) => state.setTheme);
-  const setStyle = useAppearanceStore((state) => state.setStyle);
-  const setBaseColor = useAppearanceStore((state) => state.setBaseColor);
-  const setThemeColor = useAppearanceStore((state) => state.setThemeColor);
-  const setChartColor = useAppearanceStore((state) => state.setChartColor);
-  const setRadius = useAppearanceStore((state) => state.setRadius);
-  const setFont = useAppearanceStore((state) => state.setFont);
-  const setHeading = useAppearanceStore((state) => state.setHeading);
+export function ThemeProvider({ children }: ThemeProviderProps) {
+  const appearance = useAppearanceStore(useShallow(selectProviderState));
+  const { theme, style, baseColor, themeColor, chartColor, radius, font, heading } = appearance;
+  const { density, reduceMotion, uiFontSize, headerFontSize } = appearance;
 
   useEffect(() => {
     const root = window.document.documentElement;
-    const body = window.document.body;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
 
-    const apply = (nextTheme: ThemeMode) => {
-      const resolved = nextTheme === 'system' ? (media.matches ? 'dark' : 'light') : nextTheme;
-      root.classList.remove('light', 'dark');
-      root.classList.add(resolved);
+    const apply = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
+      applyResolvedMode(root, resolved);
 
       const { lightVars, darkVars, effectiveRadius } = buildAppearanceCssVars({
         style,
@@ -91,32 +45,8 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
         chartColor,
         radius,
       });
-
-      const selectedVars = resolved === 'dark' ? darkVars : lightVars;
-      Object.entries(selectedVars).forEach(([key, value]) => {
-        root.style.setProperty(`--${key}`, value);
-      });
-
-      const fontValue =
-        font === 'geist'
-          ? "'Geist', 'Inter Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif"
-          : font === 'inter'
-            ? "'Inter Variable', 'Geist', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif"
-            : font === 'manrope'
-              ? "'Manrope Variable', 'Inter Variable', 'Geist', ui-sans-serif, system-ui, sans-serif"
-              : 'ui-sans-serif, system-ui, -apple-system, sans-serif';
-
-      const headingValue =
-        heading === 'geist'
-          ? "'Geist', 'Inter Variable', ui-sans-serif, system-ui, sans-serif"
-          : heading === 'manrope'
-            ? "'Manrope Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif"
-            : heading === 'serif'
-              ? "'Iowan Old Style', 'Palatino', 'Times New Roman', serif"
-              : 'ui-sans-serif, system-ui, -apple-system, sans-serif';
-
-      root.style.setProperty('--font-sans', fontValue);
-      root.style.setProperty('--font-heading', headingValue);
+      applyCssVars(root, resolved === 'dark' ? darkVars : lightVars);
+      applyTypography(root, font, heading);
 
       root.setAttribute('data-style', style);
       root.setAttribute('data-base-color', baseColor);
@@ -125,64 +55,40 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
       root.setAttribute('data-radius', effectiveRadius);
       root.setAttribute('data-font', font);
       root.setAttribute('data-heading', heading);
-
-      body.classList.remove('style-vega', 'style-nova', 'style-maia', 'style-lyra', 'style-mira');
-      body.classList.add(`style-${style}`);
     };
 
-    apply(theme);
-
-    const onSystemThemeChange = () => apply(theme);
-    media.addEventListener('change', onSystemThemeChange);
-
-    return () => {
-      media.removeEventListener('change', onSystemThemeChange);
-    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
   }, [baseColor, chartColor, font, heading, radius, style, theme, themeColor]);
 
-  const value = useMemo(
-    () => ({
-      theme,
-      setTheme,
-      style,
-      setStyle,
-      baseColor,
-      setBaseColor,
-      themeColor,
-      setThemeColor,
-      chartColor,
-      setChartColor,
-      radius,
-      setRadius,
-      font,
-      setFont,
-      heading,
-      setHeading,
-    }),
-    [
-      baseColor,
-      chartColor,
-      setBaseColor,
-      setChartColor,
-      setRadius,
-      setStyle,
-      setTheme,
-      setThemeColor,
-      setFont,
-      setHeading,
-      radius,
-      style,
-      theme,
-      themeColor,
-      font,
-      heading,
-    ],
-  );
+  useEffect(() => {
+    applyInterface(
+      window.document.documentElement,
+      density,
+      reduceMotion,
+      uiFontSize,
+      headerFontSize,
+    );
+  }, [density, reduceMotion, uiFontSize, headerFontSize]);
 
+  useEffect(() => {
+    let cancelled = false;
+    // Swap the body class only once the recipe CSS is present, so the page never
+    // renders with a style class that has no rules behind it.
+    loadStyleRecipe(style)
+      .catch((error: unknown) => console.error('Failed to load style recipe', style, error))
+      .finally(() => {
+        if (!cancelled) applyStyleClasses(window.document.body, style);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [style]);
+
+  // `useShallow` keeps `appearance` referentially stable until a setting changes.
   return (
-    <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
+    <ThemeProviderContext.Provider value={appearance}>{children}</ThemeProviderContext.Provider>
   );
 }
 

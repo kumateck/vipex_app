@@ -15,21 +15,23 @@ import { useCommunicationSocket } from '../../../hooks/use-communication-socket'
 import type { CallParticipant } from '../types/communication-call-room.types';
 import { prettyValue } from '../utils/communication-call-room-utils';
 
-export function useCommunicationCallRoomData({
-  callId,
-  currentUserId,
-}: {
-  callId: string;
-  currentUserId: string;
-}) {
+export function useCommunicationCallRoomData(callId: string) {
   const [participants, setParticipants] = useState<CallParticipant[]>([]);
   const [callChatInput, setCallChatInput] = useState('');
-  const [callChatPanelOpen, setCallChatPanelOpen] = useState(true);
+  const [callChatPanelOpen, setCallChatPanelOpen] = useState(false);
   const [unseenCallChatCount, setUnseenCallChatCount] = useState(0);
   const callChatViewportRef = useRef<HTMLDivElement | null>(null);
 
-  const { data: calls = [], refetch: refetchCalls } = useListCommunicationCallsQuery();
-  const { data: threads = [] } = useListCommunicationThreadsQuery();
+  const {
+    data: calls = [],
+    isLoading: isLoadingCall,
+    refetch: refetchCalls,
+  } = useListCommunicationCallsQuery();
+  const { data: threads = [] } = useListCommunicationThreadsQuery({ include: 'conference' });
+  const threadTypeById = useMemo(
+    () => new Map(threads.map((thread) => [thread.id, thread.threadType])),
+    [threads],
+  );
   const { data: userOptions = [] } = useListUserOptionsQuery();
   const [updateCallStatus, { isLoading: isUpdatingStatus }] =
     useUpdateCommunicationCallStatusMutation();
@@ -44,17 +46,6 @@ export function useCommunicationCallRoomData({
       callChatThreadId ? { threadId: callChatThreadId, limit: 120 } : skipToken,
     );
 
-  const threadLabelById = useMemo(
-    () =>
-      new Map(
-        threads.map((thread) => [
-          thread.id,
-          thread.title || `${prettyValue(thread.threadType)} thread`,
-        ]),
-      ),
-    [threads],
-  );
-
   const userLabelById = useMemo(
     () =>
       new Map(
@@ -63,17 +54,25 @@ export function useCommunicationCallRoomData({
     [userOptions],
   );
 
+  const threadLabelById = useMemo(
+    () =>
+      new Map(
+        threads.map((thread) => [
+          thread.id,
+          thread.title ||
+            (thread.directPeerUserId ? userLabelById.get(thread.directPeerUserId) : undefined) ||
+            `${prettyValue(thread.threadType)} call`,
+        ]),
+      ),
+    [threads, userLabelById],
+  );
+
   const participantNameById = useMemo(
     () =>
       new Map(
         participants.map((participant) => [participant.userId, participant.displayName ?? '']),
       ),
     [participants],
-  );
-
-  const currentParticipant = useMemo(
-    () => participants.find((item) => item.userId === currentUserId) ?? null,
-    [currentUserId, participants],
   );
 
   const { isConnected, joinCall, leaveCall, setCallMediaState, requestCallParticipants } =
@@ -139,7 +138,6 @@ export function useCommunicationCallRoomData({
     if (!call) return;
     try {
       await updateCallStatus({ id: call.id, status }).unwrap();
-      toast.success(`Call marked as ${prettyValue(status)}.`);
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to update call status.');
     }
@@ -147,8 +145,9 @@ export function useCommunicationCallRoomData({
 
   return {
     call,
+    isLoadingCall,
+    threadTypeById,
     participants,
-    currentParticipant,
     participantNameById,
     threadLabelById,
     userLabelById,

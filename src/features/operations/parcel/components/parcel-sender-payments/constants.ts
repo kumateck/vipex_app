@@ -28,9 +28,9 @@ export const PAYMENT_METHOD_OPTIONS = [
 ];
 
 export const PAYMENT_TYPE_LEGEND = [
-  { label: 'Sender Pay', dotClassName: 'bg-emerald-500' },
-  { label: 'Receiver Pay', dotClassName: 'bg-amber-500' },
-  { label: 'Partial Pay', dotClassName: 'bg-sky-500' },
+  { label: 'Sender Pay', dotClassName: 'bg-status-success-solid' },
+  { label: 'Receiver Pay', dotClassName: 'bg-status-warning-solid' },
+  { label: 'Partial Pay', dotClassName: 'bg-status-info-solid' },
 ];
 
 export const RECON_CASE_TYPE_OPTIONS = [

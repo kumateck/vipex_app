@@ -725,6 +725,13 @@ const catalog = [
   ['CanReadCashierSessionsHistory', 'View cashier sessions history page', 'Cashiers'],
   ['CanReadOpenCashierSessions', 'View open cashier sessions page', 'Cashiers'],
   ['CanReadCloseCashierSessions', 'View close cashier sessions page', 'Cashiers'],
+
+  // Internal communication
+  [
+    'CanModerateCommunicationMessages',
+    'Review reported chat messages: dismiss reports or remove messages',
+    'Communication',
+  ],
 ] as const;
 
 type Entry = (typeof catalog)[number];
@@ -841,6 +848,7 @@ export const AccountingSetupPermissionKeys = Object.freeze({
 });
 
 export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> = Object.freeze({
+  '/communication/moderation': PermissionKeys.CanModerateCommunicationMessages,
   '/parcels/customer-corrections': PermissionKeys.CanCorrectParcelCustomers,
   '/customer-messages': PermissionKeys.CanReadCustomerMessages,
   '/users/password-management': PermissionKeys.CanSetUserPassword,

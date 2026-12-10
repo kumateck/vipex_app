@@ -170,6 +170,7 @@ export function useDeliveryCashier() {
     setSearchInput,
     onSearch,
     onRequestChange,
+    query,
     listQuery,
     selectedParcel,
     setSelectedParcel,

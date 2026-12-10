@@ -1,252 +1,158 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ClientDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
+import { useFleetDecisionSupport } from '../../hooks/use-fleet-decision-support';
+import { fmtNumber } from '../../utils/fleet-format';
 import {
-  useGetFleetDecisionSupportOverviewQuery,
-  useRunFleetAnalyticsSnapshotJobMutation,
-} from '../../api/fleet-transport.api';
+  BRANCH_COLUMNS,
+  CUSTOMER_COLUMNS,
+  DRIVER_COLUMNS,
+  MONTH_COLUMNS,
+  ROUTE_COLUMNS,
+  type BranchRow,
+  type CustomerRow,
+  type DriverRow,
+  type MonthRow,
+  type RouteRow,
+} from './decision-support-columns';
 import { FleetAnomalyBriefPanel } from './fleet-anomaly-brief-panel';
 
-function fmt(value: number, digits = 2) {
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits });
-}
+const routeId = (row: RouteRow) => row.routePlanId ?? 'unassigned';
+const branchId = (row: BranchRow) => row.branchId ?? 'unassigned';
+const driverId = (row: DriverRow) => row.driverEmployeeId;
+const customerId = (row: CustomerRow) => row.senderId;
+const monthId = (row: MonthRow) => row.month;
 
+/** Decision support: utilization, on-time, profitability by route/branch/customer, trends. */
 export function FleetDecisionSupportPage() {
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [thresholdPct, setThresholdPct] = useState('20');
-  const [baselineKmPerLiter, setBaselineKmPerLiter] = useState('6');
-
-  const query = useMemo(
-    () => ({
-      dateFrom: dateFrom ? new Date(dateFrom).toISOString() : undefined,
-      dateTo: dateTo ? new Date(dateTo).toISOString() : undefined,
-      expectedOveruseThresholdPct: thresholdPct.trim() ? Number(thresholdPct) : 20,
-      defaultExpectedKmPerLiter: baselineKmPerLiter.trim() ? Number(baselineKmPerLiter) : 6,
-    }),
-    [baselineKmPerLiter, dateFrom, dateTo, thresholdPct],
-  );
-
-  const { data, isLoading, refetch } = useGetFleetDecisionSupportOverviewQuery(query);
-  const [runSnapshot, { isLoading: runningSnapshot }] = useRunFleetAnalyticsSnapshotJobMutation();
-
-  const briefTo = dateTo ? new Date(dateTo).toISOString() : new Date().toISOString();
-  const briefFrom = dateFrom
-    ? new Date(dateFrom).toISOString()
-    : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-
-  const onRunSnapshot = async () => {
-    try {
-      const result = await runSnapshot({
-        windowDays: 180,
-        horizonDays: 60,
-        expectedOveruseThresholdPct: thresholdPct.trim() ? Number(thresholdPct) : 20,
-        defaultExpectedKmPerLiter: baselineKmPerLiter.trim() ? Number(baselineKmPerLiter) : 6,
-      }).unwrap();
-      toast.success(
-        `Snapshot created. Fraud flagged trips: ${result.fraud.flaggedTrips}, incidents in window: ${result.compliance.incidentsInWindow}.`,
-      );
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to run analytics snapshot');
-    }
-  };
+  const ds = useFleetDecisionSupport();
+  const { filters, query } = ds;
+  const data = query.data;
+  const loading = query.isLoading;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Decision Support</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
+    <ListPage
+      title="Decision support"
+      description="Utilization, on-time performance and profitability for the selected period."
+      error={query.error}
+      onRetry={query.refetch}
+      actions={
+        <Button onClick={ds.onRunSnapshot} disabled={ds.runningSnapshot}>
+          Run analytics snapshot
+        </Button>
+      }
+      aboveTable={
+        <div className="space-y-3">
+          <FilterBar>
             <DateTimePicker
-              value={dateFrom ? new Date(dateFrom) : undefined}
-              onChange={(value) => setDateFrom(value ? value.toISOString() : '')}
+              value={filters.dateFrom}
+              onChange={filters.setDateFrom}
               placeholder="From"
             />
-            <DateTimePicker
-              value={dateTo ? new Date(dateTo) : undefined}
-              onChange={(value) => setDateTo(value ? value.toISOString() : '')}
-              placeholder="To"
-            />
+            <DateTimePicker value={filters.dateTo} onChange={filters.setDateTo} placeholder="To" />
             <Input
+              aria-label="Anomaly threshold %"
+              placeholder="Anomaly threshold %"
+              className="w-36"
               type="number"
               min={0}
-              value={thresholdPct}
-              onChange={(event) => setThresholdPct(event.target.value)}
-              placeholder="Anomaly threshold %"
+              value={filters.thresholdPct}
+              onChange={(event) => filters.setThresholdPct(event.target.value)}
             />
             <Input
+              aria-label="Default expected KM/L"
+              placeholder="Default expected KM/L"
+              className="w-40"
               type="number"
               min={0.1}
               step="0.1"
-              value={baselineKmPerLiter}
-              onChange={(event) => setBaselineKmPerLiter(event.target.value)}
-              placeholder="Default expected KM/L"
+              value={filters.baselineKmPerLiter}
+              onChange={(event) => filters.setBaselineKmPerLiter(event.target.value)}
             />
-            <div>
-              <Button variant="outline" onClick={() => refetch()}>
-                Refresh
-              </Button>
-            </div>
-            <div>
-              <Button onClick={onRunSnapshot} disabled={runningSnapshot}>
-                Run Analytics Snapshot
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Utilization & On-Time</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {isLoading ? <p className="text-muted-foreground">Loading overview...</p> : null}
-            <p>Planned trips: {data?.utilization.plannedTrips ?? 0}</p>
-            <p>In-progress trips: {data?.utilization.inProgressTrips ?? 0}</p>
-            <p>Completed trips: {data?.utilization.completedTrips ?? 0}</p>
-            <p>On-time trips: {data?.onTimePerformance.onTimeTrips ?? 0}</p>
-            <p>On-time %: {fmt(data?.onTimePerformance.onTimePct ?? 0)}%</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profitability by Route</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.profitabilityByRoute.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No route profitability records in selected window.
-              </p>
-            ) : null}
-            {data?.profitabilityByRoute.map((row) => (
-              <div key={row.routePlanId ?? 'unassigned'} className="rounded border p-3 text-sm">
-                <p className="font-medium">{row.routePlanName ?? 'Unassigned Route'}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Distance: {fmt(row.totalDistanceKm)} km | Parcels:{' '}
-                  {row.totalParcelCount}
-                </p>
-                <p className="text-muted-foreground">
-                  Cost/KM: {fmt(row.costPerKm)} | Cost/Trip: {fmt(row.costPerTrip)} | Cost/Parcel:{' '}
-                  {fmt(row.costPerParcel)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Driver Scorecards</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.driverScorecards.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No driver scorecard data in selected window.
-              </p>
-            ) : null}
-            {data?.driverScorecards.map((row) => (
-              <div key={row.driverEmployeeId} className="rounded border p-3 text-sm">
-                <p className="font-medium">{row.driverEmployeeName ?? row.driverEmployeeId}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | On-time %: {fmt(row.onTimePct)} | Anomalies:{' '}
-                  {row.anomalyCount}
-                </p>
-                <p className="text-muted-foreground">
-                  Avg variance %: {fmt(row.averageVariancePct)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profitability by Branch</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.profitabilityByBranch.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No branch profitability data in selected window.
-              </p>
-            ) : null}
-            {data?.profitabilityByBranch.map((row) => (
-              <div key={row.branchId ?? 'unassigned'} className="rounded border p-3 text-sm">
-                <p className="font-medium">{row.branchName ?? 'Unassigned Branch'}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Distance: {fmt(row.totalDistanceKm)} km | Parcels:{' '}
-                  {row.totalParcelCount}
-                </p>
-                <p className="text-muted-foreground">
-                  Cost/KM: {fmt(row.costPerKm)} | Cost/Trip: {fmt(row.costPerTrip)} | Cost/Parcel:{' '}
-                  {fmt(row.costPerParcel)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profitability by Customer</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.profitabilityByCustomer.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No customer profitability data in selected window.
-              </p>
-            ) : null}
-            {data?.profitabilityByCustomer.slice(0, 20).map((row) => (
-              <div key={row.senderId} className="rounded border p-3 text-sm">
-                <p className="font-medium">{row.senderName ?? row.senderId}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Parcels: {row.totalParcelCount} | Revenue:{' '}
-                  {fmt(row.totalRevenuePsw)}
-                </p>
-                <p className="text-muted-foreground">
-                  Fuel cost: {fmt(row.totalFuelCostPsw)} | Margin: {fmt(row.marginPsw)} |
-                  Revenue/Parcel: {fmt(row.revenuePerParcel)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Monthly Trends</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.monthlyTrends.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No monthly trend data in selected window.
-              </p>
-            ) : null}
-            {data?.monthlyTrends.map((row) => (
-              <div key={row.month} className="rounded border p-3 text-sm">
-                <p className="font-medium">{row.month}</p>
-                <p className="text-muted-foreground">
-                  Trips: {row.trips} | Distance: {fmt(row.totalDistanceKm)} km | Parcels:{' '}
-                  {row.totalParcelCount}
-                </p>
-                <p className="text-muted-foreground">
-                  Fuel cost: {fmt(row.totalFuelCostPsw)} | Revenue: {fmt(row.totalRevenuePsw)} |
-                  Cost/Trip: {fmt(row.costPerTrip)} | Cost/Parcel: {fmt(row.costPerParcel)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <FleetAnomalyBriefPanel from={briefFrom} to={briefTo} />
-      </div>
-    </ScrollableWrapper>
+          </FilterBar>
+          <SummaryStrip
+            items={[
+              { label: 'Planned trips', value: data?.utilization.plannedTrips ?? 0 },
+              { label: 'In-progress trips', value: data?.utilization.inProgressTrips ?? 0 },
+              { label: 'Completed trips', value: data?.utilization.completedTrips ?? 0 },
+              { label: 'On-time trips', value: data?.onTimePerformance.onTimeTrips ?? 0 },
+              {
+                label: 'On-time %',
+                value: `${fmtNumber(data?.onTimePerformance.onTimePct ?? 0)}%`,
+              },
+            ]}
+          />
+        </div>
+      }
+    >
+      <Tabs defaultValue="routes">
+        <TabsList>
+          <TabsTrigger value="routes">Profitability by route</TabsTrigger>
+          <TabsTrigger value="drivers">Driver scorecards</TabsTrigger>
+          <TabsTrigger value="branches">Profitability by branch</TabsTrigger>
+          <TabsTrigger value="customers">Profitability by customer</TabsTrigger>
+          <TabsTrigger value="monthly">Monthly trends</TabsTrigger>
+        </TabsList>
+        <TabsContent value="routes">
+          <ClientDataTable
+            label="Profitability by route"
+            tableId="fleet-decision-routes"
+            columns={ROUTE_COLUMNS}
+            getRowId={routeId}
+            rows={data?.profitabilityByRoute}
+            loading={loading}
+            emptyTitle="No route profitability records in selected window"
+          />
+        </TabsContent>
+        <TabsContent value="drivers">
+          <ClientDataTable
+            label="Driver scorecards"
+            tableId="fleet-decision-drivers"
+            columns={DRIVER_COLUMNS}
+            getRowId={driverId}
+            rows={data?.driverScorecards}
+            loading={loading}
+            emptyTitle="No driver scorecard data in selected window"
+          />
+        </TabsContent>
+        <TabsContent value="branches">
+          <ClientDataTable
+            label="Profitability by branch"
+            tableId="fleet-decision-branches"
+            columns={BRANCH_COLUMNS}
+            getRowId={branchId}
+            rows={data?.profitabilityByBranch}
+            loading={loading}
+            emptyTitle="No branch profitability data in selected window"
+          />
+        </TabsContent>
+        <TabsContent value="customers">
+          <ClientDataTable
+            label="Profitability by customer"
+            tableId="fleet-decision-customers"
+            columns={CUSTOMER_COLUMNS}
+            getRowId={customerId}
+            rows={data?.profitabilityByCustomer}
+            loading={loading}
+            emptyTitle="No customer profitability data in selected window"
+          />
+        </TabsContent>
+        <TabsContent value="monthly">
+          <ClientDataTable
+            label="Monthly trends"
+            tableId="fleet-decision-monthly"
+            columns={MONTH_COLUMNS}
+            getRowId={monthId}
+            rows={data?.monthlyTrends}
+            loading={loading}
+            emptyTitle="No monthly trend data in selected window"
+          />
+        </TabsContent>
+      </Tabs>
+      <FleetAnomalyBriefPanel from={ds.briefFrom} to={ds.briefTo} />
+    </ListPage>
   );
 }

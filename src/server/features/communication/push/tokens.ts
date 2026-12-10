@@ -84,3 +84,12 @@ export async function listCommunicationPushTokensForUsers(input: {
     );
   return [...new Set(rows.map((row) => row.token).filter(Boolean))];
 }
+
+/** Switches off tokens the push service reports as no longer valid. */
+export async function deactivateCommunicationPushTokens(tokens: string[]) {
+  if (!tokens.length) return;
+  await db
+    .update(commPushTokens)
+    .set({ isActive: false, updatedAt: new Date() })
+    .where(inArray(commPushTokens.token, tokens));
+}

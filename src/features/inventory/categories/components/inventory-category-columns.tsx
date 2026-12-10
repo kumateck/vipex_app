@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -12,7 +12,7 @@ import {
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { InventoryCategory } from '../types/inventory-category.types';
 
-export function createInventoryCategoryColumns(): ColumnDef<InventoryCategory>[] {
+export function createInventoryCategoryColumns(): VxColumnDef<InventoryCategory>[] {
   return [
     {
       accessorKey: 'name',

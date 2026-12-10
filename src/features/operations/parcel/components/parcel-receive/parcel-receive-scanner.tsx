@@ -67,7 +67,7 @@ export function ParcelReceiveScanner({
             </div>
           )}
           {scanSuccessFlash ? (
-            <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-emerald-500 bg-emerald-500/15" />
+            <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-status-success bg-status-success-surface" />
           ) : null}
         </div>
 

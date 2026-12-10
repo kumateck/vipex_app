@@ -1,5 +1,6 @@
-import { DrawerActions, useNavigation } from '@react-navigation/native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { AppText } from '@mobile/components/ui/v2';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -12,21 +13,23 @@ export function QueueHeader({ branchName }: { branchName: string }) {
     <View style={styles.header}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open menu"
+        accessibilityLabel="Back"
         hitSlop={8}
-        onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+        onPress={() => navigation.goBack()}
         style={({ pressed }) => [
           styles.menuButton,
           { backgroundColor: theme.colors.card, opacity: pressed ? 0.65 : 1 },
         ]}
       >
-        <Ionicons name="menu-outline" size={24} color={theme.colors.text} />
+        <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
       </Pressable>
       <View style={styles.heading}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Queue</Text>
-        <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]} numberOfLines={1}>
+        <AppText variant="title1" style={styles.title}>
+          Queue
+        </AppText>
+        <AppText variant="caption1" tone="subtle" style={styles.subtitle} numberOfLines={1}>
           {branchName === '-' ? 'Pickup operations' : `${branchName} pickup operations`}
-        </Text>
+        </AppText>
       </View>
     </View>
   );

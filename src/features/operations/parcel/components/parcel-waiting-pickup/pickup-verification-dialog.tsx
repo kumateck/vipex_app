@@ -233,7 +233,7 @@ export function PickupVerificationDialog({
                   onPhoneSlotChange={onPhoneSlotChange}
                 />
               ) : (
-                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                <div className="rounded-md border border-status-warning/40 bg-status-warning-surface p-3 text-sm">
                   <p className="font-medium">Pickup OTP is disabled for this branch</p>
                   <p className="text-muted-foreground">
                     Continue without OTP only when processing an approved legacy record.

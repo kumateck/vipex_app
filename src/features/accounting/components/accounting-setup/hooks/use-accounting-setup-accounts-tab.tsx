@@ -1,6 +1,6 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,9 @@ import {
 import { StatusBadge } from '../../accounting-shared';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { accountClassLabel, createEmptyAccountForm } from '../utils/accounting-setup-utils';
+import { accountFormSchema, fromAccountValues, toAccountValues } from '../utils/setup-form-values';
+import { useWatch } from 'react-hook-form';
+import { useEntityForm } from '@/shared/forms';
 
 export function useAccountingSetupAccountsTab({
   companyId,
@@ -33,7 +36,14 @@ export function useAccountingSetupAccountsTab({
   access: SetupAccess;
   user: AuthUser;
 }) {
-  const [accountForm, setAccountForm] = useState(() => createEmptyAccountForm(companyId));
+  const form = useEntityForm({
+    schema: accountFormSchema,
+    defaultValues: toAccountValues(createEmptyAccountForm(companyId)),
+  });
+  const [watchedClass, watchedPostable] = useWatch({
+    control: form.control,
+    name: ['accountClass', 'isPostable'],
+  });
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [removeLinkedCategoryOnDelete, setRemoveLinkedCategoryOnDelete] = useState(false);
@@ -55,12 +65,12 @@ export function useAccountingSetupAccountsTab({
 
   const parentAccountOptions = accounts.filter((account) => account.active);
   const canLinkExpenseCategory =
-    accountForm.accountClass === AccountClass.EXPENSE && Boolean(accountForm.isPostable);
+    Number(watchedClass) === AccountClass.EXPENSE && watchedPostable === 'true';
 
   function resetAccountForm() {
     setEditingAccountId(null);
     setRemoveLinkedCategoryOnDelete(false);
-    setAccountForm(createEmptyAccountForm(companyId));
+    form.reset(toAccountValues(createEmptyAccountForm(companyId)));
   }
 
   function handleEditAccount(account: AccountRow) {
@@ -71,17 +81,19 @@ export function useAccountingSetupAccountsTab({
 
     setEditingAccountId(account.id);
     setRemoveLinkedCategoryOnDelete(false);
-    setAccountForm({
-      companyId,
-      code: account.code,
-      name: account.name,
-      label: account.label ?? '',
-      accountClass: account.accountClass,
-      parentAccountId: account.parentAccountId ?? null,
-      isPostable: account.isPostable,
-      active: account.active,
-      syncLinkedCategory: true,
-    });
+    form.reset(
+      toAccountValues({
+        companyId,
+        code: account.code,
+        name: account.name,
+        label: account.label ?? '',
+        accountClass: account.accountClass,
+        parentAccountId: account.parentAccountId ?? null,
+        isPostable: account.isPostable,
+        active: account.active,
+        syncLinkedCategory: true,
+      }),
+    );
   }
 
   async function handleSaveAccount() {
@@ -99,6 +111,7 @@ export function useAccountingSetupAccountsTab({
       return;
     }
 
+    const accountForm = fromAccountValues(form.getValues(), companyId);
     const payload: AccountMutationInput = {
       ...accountForm,
       companyId,
@@ -153,29 +166,45 @@ export function useAccountingSetupAccountsTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<AccountRow>[]>(
-    () => [
-      { accessorKey: 'code', header: 'Code' },
-      { accessorKey: 'name', header: 'Name' },
-      { accessorKey: 'label', header: 'Label', cell: ({ row }) => row.original.label || '-' },
+  const columns = useMemo<VxColumnDef<AccountRow>[]>(() => {
+    const parentName = (row: AccountRow) =>
+      row.parentAccountId ? (accountNameById.get(row.parentAccountId) ?? row.parentAccountId) : '-';
+    return [
+      {
+        id: 'code',
+        header: 'Account',
+        // Code first so sorting still orders by code; name and label stay searchable.
+        accessorFn: (row) => `${row.code} ${row.name} ${row.label ?? ''}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Code', value: row.original.code, strong: true },
+              { label: 'Name', value: row.original.name },
+              { label: 'Label', value: row.original.label || '-' },
+            ]}
+          />
+        ),
+      },
       {
         id: 'accountClass',
-        header: 'Class',
-        accessorFn: (row) => accountClassLabel(row.accountClass),
-      },
-      {
-        id: 'parentAccount',
-        header: 'Parent',
-        accessorFn: (row) =>
-          row.parentAccountId
-            ? (accountNameById.get(row.parentAccountId) ?? row.parentAccountId)
-            : '-',
-      },
-      {
-        id: 'postable',
-        header: 'Posting',
+        header: 'Classification',
+        accessorFn: (row) => `${accountClassLabel(row.accountClass)} ${parentName(row)}`,
         cell: ({ row }) => (
-          <StatusBadge label={row.original.isPostable ? 'Postable' : 'Summary'} tone="outline" />
+          <StackedCell
+            lines={[
+              { label: 'Class', value: accountClassLabel(row.original.accountClass), strong: true },
+              { label: 'Parent', value: parentName(row.original) },
+              {
+                label: 'Posting',
+                value: (
+                  <StatusBadge
+                    label={row.original.isPostable ? 'Postable' : 'Summary'}
+                    tone="outline"
+                  />
+                ),
+              },
+            ]}
+          />
         ),
       },
       {
@@ -209,13 +238,12 @@ export function useAccountingSetupAccountsTab({
           </DropdownMenu>
         ),
       },
-    ],
-    [access.canUpdate, accountNameById],
-  );
+    ];
+  }, [access.canUpdate, accountNameById]);
 
   return {
     access,
-    accountForm,
+    form,
     accounts,
     canLinkExpenseCategory,
     columns,
@@ -229,7 +257,6 @@ export function useAccountingSetupAccountsTab({
     parentAccountOptions,
     removeLinkedCategoryOnDelete,
     resetAccountForm,
-    setAccountForm,
     setIsDeleteAccountDialogOpen,
     setRemoveLinkedCategoryOnDelete,
     handleDeleteAccount,

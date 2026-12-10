@@ -100,7 +100,7 @@ export function ParcelSuperSearchDispositionCard({
             id="disposition-warehouse"
             value={warehouseId}
             onChange={(event) => setWarehouseId(event.target.value)}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+            className="h-field w-full rounded-md border bg-background px-3 text-sm"
           >
             <option value="">Select warehouse</option>
             {warehouseOptions.map((warehouse) => (

@@ -2,12 +2,12 @@ import { useReceivingOfficeChoice } from '@mobile/features/operations/parcel-rec
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from '@mobile/navigation/router-compat';
+import { ApiRequestError } from '@mobile/lib/api';
 import {
-  ApiRequestError,
   closeConsignment,
   getConsignmentDetail,
   type ConsignmentDetail,
-} from '@mobile/lib/api';
+} from '@mobile/features/receive/services/consignments-api';
 import { hapticError, hapticSuccess, hapticWarning } from '@mobile/lib/haptics';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { canMarkParcelArrived } from '@mobile/lib/permissions';

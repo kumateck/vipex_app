@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { DataTable } from '@/components/datatable';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { formatMoney } from '../../accounting-shared';
+import { AccountingClientTable } from '../../accounting-table';
 
 type StatementLine = {
   accountCode: string;
@@ -9,11 +9,24 @@ type StatementLine = {
   amountPsw: number;
 };
 
-export function StatementLinesTable({ rows }: { rows: StatementLine[] }) {
-  const columns = useMemo<ColumnDef<StatementLine>[]>(
+const getRowId = (row: StatementLine) => row.accountCode;
+
+export function StatementLinesTable({ rows, label }: { rows: StatementLine[]; label: string }) {
+  const columns = useMemo<VxColumnDef<StatementLine>[]>(
     () => [
-      { accessorKey: 'accountCode', header: 'Code' },
-      { accessorKey: 'accountName', header: 'Account' },
+      {
+        id: 'accountCode',
+        header: 'Account',
+        accessorFn: (row) => `${row.accountCode} ${row.accountName}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Code', value: row.original.accountCode, strong: true },
+              { label: 'Name', value: row.original.accountName },
+            ]}
+          />
+        ),
+      },
       {
         id: 'amount',
         header: 'Amount',
@@ -24,13 +37,13 @@ export function StatementLinesTable({ rows }: { rows: StatementLine[] }) {
   );
 
   return (
-    <DataTable
-      mode="client"
-      data={rows}
+    <AccountingClientTable
+      label={label}
       columns={columns}
-      showSearch
+      getRowId={getRowId}
+      rows={rows}
       searchPlaceholder="Search report lines"
-      pageSizeOptions={[10, 20, 50]}
+      emptyTitle="No lines in this period"
     />
   );
 }

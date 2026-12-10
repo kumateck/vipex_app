@@ -1,240 +1,200 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Track } from 'livekit-client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
+import { cn } from '@/lib/utils';
+import { callPhaseLabel } from '../../../call-workspace';
+import { MinimizedCall } from '../../../call-workspace/components/minimized-call';
+import { useMeetingParticipants } from '../../../meetings/hooks/use-meeting-participants';
+import { CallDevicesDialog } from '../dialogs/call-devices-dialog';
+import { CallScreenPickerDialog } from '../dialogs/call-screen-picker-dialog';
+import { useCallRoomView } from '../hooks/use-call-room-view';
+import { useCallStageFullscreen } from '../hooks/use-call-stage-fullscreen';
+import { useCallStageTiles } from '../hooks/use-call-stage-tiles';
 import { useCommunicationCallRoomData } from '../hooks/use-communication-call-room-data';
 import { useCommunicationCallRoomMedia } from '../hooks/use-communication-call-room-media';
+import { guestParticipants } from '../utils/call-guests';
+import { canShareScreen } from '../utils/screen-share';
+import { CallGuestLinkButton } from './call-guest-link-button';
+import { CallPermissionNotice } from './call-permission-notice';
+import { CallSidePanel } from './call-side-panel';
+import { CallStatusOverlay } from './call-status-overlay';
 import { CommunicationCallRoomControls } from './communication-call-room-controls';
 import { CommunicationCallRoomHeader } from './communication-call-room-header';
-import { CommunicationCallRoomSidebar } from './communication-call-room-sidebar';
 import { CommunicationCallRoomStage } from './communication-call-room-stage';
 
-export function CommunicationCallRoom() {
-  const params = useParams<{ id: string }>();
-  const callId = params.id?.trim() ?? '';
+type Props = {
+  callId: string;
+  answerKey?: string;
+  autoJoin?: boolean;
+  withVideo?: boolean;
+  minimized: boolean;
+  onMinimize: (value: boolean) => void;
+  onClose: () => void;
+};
+
+/** The one live call, rendered as a full stage or as the minimized companion card. */
+export function CommunicationCallRoom(props: Props) {
+  const { callId, minimized, onMinimize } = props;
   const currentUserId = useAuthStore((state) => state.user?.id ?? '');
-  const stageRef = useRef<HTMLDivElement | null>(null);
-
-  const [isStageFullscreen, setIsStageFullscreen] = useState(false);
-  const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
-  const [focusedTrackKey, setFocusedTrackKey] = useState<string | null>(null);
-
-  const data = useCommunicationCallRoomData({ callId, currentUserId });
+  const fullscreen = useCallStageFullscreen();
+  const data = useCommunicationCallRoomData(callId);
   const media = useCommunicationCallRoomMedia({
     callId,
     call: data.call,
-    currentParticipant: data.currentParticipant,
+    currentUserId,
+    answerKey: props.answerKey,
     joinCall: data.joinCall,
     leaveCall: data.leaveCall,
     setCallMediaState: data.setCallMediaState,
     requestCallParticipants: data.requestCallParticipants,
   });
-
-  const dominantSpeakerUserId = useMemo(() => {
-    if (!media.activeSpeakerUserIds.length) return null;
-    const remoteUserIds = new Set(media.remoteVideoTracks.map((item) => item.userId));
-    return (
-      media.activeSpeakerUserIds.find((id) => remoteUserIds.has(id)) ??
-      media.activeSpeakerUserIds[0] ??
-      null
-    );
-  }, [media.activeSpeakerUserIds, media.remoteVideoTracks]);
-
-  const orderedRemoteVideoTracks = useMemo(() => {
-    if (!dominantSpeakerUserId) return media.remoteVideoTracks;
-    return [...media.remoteVideoTracks].sort((a, b) => {
-      const aDominant = a.userId === dominantSpeakerUserId ? 1 : 0;
-      const bDominant = b.userId === dominantSpeakerUserId ? 1 : 0;
-      return bDominant - aDominant;
-    });
-  }, [dominantSpeakerUserId, media.remoteVideoTracks]);
-
-  const focusedRemoteTrack = useMemo(() => {
-    if (!focusedTrackKey?.startsWith('remote:')) return null;
-    const id = focusedTrackKey.replace('remote:', '');
-    return orderedRemoteVideoTracks.find((item) => item.id === id) ?? null;
-  }, [focusedTrackKey, orderedRemoteVideoTracks]);
-
-  const hasFocusedLocal = focusedTrackKey === 'local';
-  const isExpandedStage = isStageFullscreen || isPseudoFullscreen;
-
-  const focusedLabel = useMemo(() => {
-    if (hasFocusedLocal) return 'You';
-    if (!focusedRemoteTrack) return null;
-    return data.userLabelById.get(focusedRemoteTrack.userId) ?? 'Unknown participant';
-  }, [data.userLabelById, focusedRemoteTrack, hasFocusedLocal]);
-
-  const remoteScreenShareTracks = useMemo(
-    () =>
-      media.remoteTracks.filter(
-        (row) => row.kind === 'video' && row.track.source === Track.Source.ScreenShare,
-      ),
-    [media.remoteTracks],
+  const view = useCallRoomView({ data, media, currentUserId, ...props });
+  const roomPeople = useMeetingParticipants(media.roomRef, media.isMediaConnected);
+  const guests = useMemo(() => guestParticipants(roomPeople), [roomPeople]);
+  const participants = useMemo(
+    () => (guests.length ? [...data.participants, ...guests] : data.participants),
+    [data.participants, guests],
   );
-  const primaryScreenShareTrack = remoteScreenShareTracks[0] ?? null;
-  const isScreenShareLayout = Boolean(primaryScreenShareTrack) || media.isScreenSharing;
+  const stage = useCallStageTiles({
+    participants,
+    currentUserId,
+    userLabelById: data.userLabelById,
+    localVideoTrack: media.localVideoTrack,
+    isVideoOff: media.isVideoOff,
+    isMuted: media.isMuted,
+    remoteTracks: media.remoteTracks,
+    activeSpeakerUserIds: media.activeSpeakerUserIds,
+    isScreenSharing: media.isScreenSharing,
+  });
 
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      const webkitDoc = document as Document & { webkitFullscreenElement?: Element | null };
-      setIsStageFullscreen(
-        Boolean(document.fullscreenElement || webkitDoc.webkitFullscreenElement),
-      );
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange as EventListener);
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', onFullscreenChange as EventListener);
-    };
-  }, []);
+  const call = data.call;
+  const title = (call && data.threadLabelById.get(call.threadId ?? '')) || 'Call';
+  const threadType = data.threadTypeById.get(call?.threadId ?? '') ?? '';
+  const group = Boolean(call?.channelId) || ['group', 'conference'].includes(threadType);
+  const canShareGuestLink = threadType === 'group' && view.phase === 'connected';
+  const focusedTile = stage.tiles.find((tile) => tile.focusKey === view.focusedTrackKey) ?? null;
+  const showOverlay = view.phase !== 'connected' && !(view.phase === 'ringing' && group);
 
-  useEffect(() => {
-    if (!isPseudoFullscreen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsPseudoFullscreen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isPseudoFullscreen]);
-
-  const onToggleStageFullscreen = async () => {
-    if (!stageRef.current) return;
-    try {
-      const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> | void };
-      const node = stageRef.current as HTMLElement & {
-        webkitRequestFullscreen?: () => Promise<void> | void;
-      };
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (
-        doc.webkitExitFullscreen &&
-        (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement
-      ) {
-        await doc.webkitExitFullscreen();
-      } else if (node.requestFullscreen) {
-        await node.requestFullscreen();
-      } else if (node.webkitRequestFullscreen) {
-        await node.webkitRequestFullscreen();
-      } else {
-        setIsPseudoFullscreen((prev) => !prev);
-      }
-    } catch {
-      setIsPseudoFullscreen((prev) => !prev);
-    }
-  };
-
-  if (!data.call) {
+  if (minimized)
     return (
-      <div className="flex h-[calc(100vh-5rem)] w-full min-h-0 flex-col gap-4 p-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Call Room</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Call session not found.{' '}
-              <Link to="/communication/calls" className="underline">
-                Return to list
-              </Link>
-              .
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex h-[calc(100vh-5rem)] w-full min-h-0 flex-col gap-4 p-4">
-      <CommunicationCallRoomHeader
-        call={data.call}
-        threadLabelById={data.threadLabelById}
-        isConnected={data.isConnected}
-        isMediaConnected={media.isMediaConnected}
-        isMediaConnecting={media.isMediaConnecting}
-        onRefresh={() => data.refetchCalls()}
+      <MinimizedCall
+        title={title}
+        status={callPhaseLabel(view.phase)}
+        startedAt={view.phase === 'connected' ? (call?.startedAt ?? null) : null}
+        muted={media.isMuted}
+        canMute={media.isMediaConnected}
+        tracks={media.remoteAudioTracks}
+        expand={() => onMinimize(false)}
+        mute={() => void media.onToggleMuted()}
+        leave={view.leave}
       />
+    );
 
-      {media.mediaError ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Media connection failed: {media.mediaError}
-        </p>
-      ) : null}
-
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-h-0 flex-col gap-3">
-          <CommunicationCallRoomStage
-            stageRef={stageRef}
-            isPseudoFullscreen={isPseudoFullscreen}
-            isExpandedStage={isExpandedStage}
-            isStageFullscreen={isStageFullscreen}
-            onToggleStageFullscreen={() => {
-              void onToggleStageFullscreen();
-            }}
-            focusedTrackKey={focusedTrackKey}
-            setFocusedTrackKey={setFocusedTrackKey}
-            focusedLabel={focusedLabel}
-            hasFocusedLocal={hasFocusedLocal}
-            focusedRemoteTrack={focusedRemoteTrack}
-            localVideoTrack={media.localVideoTrack}
-            isScreenShareLayout={isScreenShareLayout}
-            primaryScreenShareTrack={primaryScreenShareTrack}
-            isVideoOff={media.isVideoOff}
-            orderedRemoteVideoTracks={orderedRemoteVideoTracks}
-            remoteAudioTracks={media.remoteAudioTracks}
-            participants={data.participants}
-            activeSpeakerUserIds={media.activeSpeakerUserIds}
-            dominantSpeakerUserId={dominantSpeakerUserId}
-            participantNameById={data.participantNameById}
-            userLabelById={data.userLabelById}
+  const fullscreenActive = fullscreen.isStageFullscreen || fullscreen.isPseudoFullscreen;
+  return (
+    <div
+      ref={fullscreen.stageRef}
+      role="region"
+      aria-label={`Call with ${title}`}
+      className={cn(
+        'bg-chat-panel border-surface-border fixed z-50 flex min-h-0 flex-col overflow-hidden shadow-2xl',
+        fullscreenActive ? 'inset-0' : 'inset-0 sm:inset-4 sm:rounded-xl sm:border',
+      )}
+    >
+      <CommunicationCallRoomHeader
+        title={title}
+        video={call?.callType === 'video'}
+        group={group}
+        phase={view.phase}
+        startedAt={call?.startedAt ?? null}
+        fullscreen={fullscreenActive}
+        onToggleFullscreen={() => void fullscreen.onToggleStageFullscreen()}
+        onMinimize={() => onMinimize(true)}
+        actions={canShareGuestLink ? <CallGuestLinkButton callId={callId} /> : null}
+      />
+      <div className="relative flex min-h-0 flex-1">
+        <CommunicationCallRoomStage
+          tiles={stage.tiles}
+          screenShare={stage.screenShare}
+          sharerLabel={stage.sharerLabel}
+          isScreenShareLayout={stage.isScreenShareLayout}
+          localVideoTrack={media.localVideoTrack}
+          remoteAudioTracks={media.remoteAudioTracks}
+          focusedTile={focusedTile}
+          setFocusedTrackKey={view.setFocusedTrackKey}
+          overlay={
+            showOverlay ? (
+              <CallStatusOverlay
+                phase={view.phase}
+                name={title}
+                message={media.mediaError}
+                onRetry={call ? () => void media.onJoin() : undefined}
+                onClose={view.leave}
+              />
+            ) : null
+          }
+        />
+        {view.panel ? (
+          <CallSidePanel
+            panel={view.panel}
+            onClose={() => view.togglePanel(view.panel ?? 'people')}
+            tiles={stage.tiles}
+            data={data}
             currentUserId={currentUserId}
           />
-
-          <CommunicationCallRoomControls
-            isConnected={data.isConnected}
-            isMediaConnected={media.isMediaConnected}
-            isMediaConnecting={media.isMediaConnecting}
-            isMuted={media.isMuted}
-            isVideoOff={media.isVideoOff}
-            isScreenSharing={media.isScreenSharing}
-            onJoin={() => void media.onJoin()}
-            onLeave={media.onLeave}
-            onToggleMuted={() => void media.onToggleMuted()}
-            onToggleVideo={() => void media.onToggleVideo()}
-            onToggleScreenShare={() => void media.onToggleScreenShare()}
-          />
-        </div>
-
-        <CommunicationCallRoomSidebar
-          call={data.call}
-          currentUserId={currentUserId}
-          userLabelById={data.userLabelById}
-          callChatMessages={data.callChatMessages}
-          callChatInput={data.callChatInput}
-          setCallChatInput={data.setCallChatInput}
-          callChatPanelOpen={data.callChatPanelOpen}
-          setCallChatPanelOpen={data.setCallChatPanelOpen}
-          unseenCallChatCount={data.unseenCallChatCount}
-          callChatViewportRef={data.callChatViewportRef}
-          isSendingCallChatMessage={data.isSendingCallChatMessage}
-          onSendCallChatMessage={() => void data.onSendCallChatMessage()}
-          isUpdatingStatus={data.isUpdatingStatus}
-          onChangeStatus={(status) => void data.onChangeStatus(status)}
-          selectedAudioInputDeviceId={media.selectedAudioInputDeviceId}
-          selectedVideoInputDeviceId={media.selectedVideoInputDeviceId}
-          selectedAudioOutputDeviceId={media.selectedAudioOutputDeviceId}
-          audioInputDevices={media.audioInputDevices}
-          videoInputDevices={media.videoInputDevices}
-          audioOutputDevices={media.audioOutputDevices}
-          onSelectAudioInput={(value) => void media.onSelectAudioInput(value)}
-          onSelectVideoInput={(value) => void media.onSelectVideoInput(value)}
-          onSelectAudioOutput={(value) => void media.onSelectAudioOutput(value)}
-          participants={data.participants}
-          activeSpeakerUserIds={media.activeSpeakerUserIds}
-        />
+        ) : null}
       </div>
+      {media.permission ? (
+        <CallPermissionNotice problem={media.permission} onRetry={view.retryPermission} />
+      ) : null}
+      <CommunicationCallRoomControls
+        canJoin={Boolean(call) && data.isConnected && view.phase !== 'unavailable'}
+        isMediaConnected={media.isMediaConnected}
+        isMediaConnecting={media.isMediaConnecting}
+        busy={media.togglesBusy}
+        isMuted={media.isMuted}
+        isVideoOff={media.isVideoOff}
+        isScreenSharing={media.isScreenSharing}
+        screenShareAvailable={canShareScreen()}
+        panel={view.panel}
+        unseenChat={data.unseenCallChatCount}
+        onJoin={() => void media.onJoin()}
+        onLeave={view.leave}
+        onToggleMuted={() => void media.onToggleMuted()}
+        onToggleVideo={() => void media.onToggleVideo()}
+        onToggleScreenShare={view.toggleScreenShare}
+        onOpenDevices={() => view.setDevicesOpen(true)}
+        onTogglePanel={view.togglePanel}
+      />
+      <CallDevicesDialog
+        open={view.devicesOpen}
+        onOpenChange={view.setDevicesOpen}
+        onRefresh={() => void media.refreshDevices()}
+        fields={[
+          {
+            label: 'Microphone',
+            value: media.selectedAudioInputDeviceId,
+            devices: media.audioInputDevices,
+            onChange: (value) => void media.onSelectAudioInput(value),
+          },
+          {
+            label: 'Speaker',
+            value: media.selectedAudioOutputDeviceId,
+            devices: media.audioOutputDevices,
+            onChange: (value) => void media.onSelectAudioOutput(value),
+          },
+          {
+            label: 'Camera',
+            value: media.selectedVideoInputDeviceId,
+            devices: media.videoInputDevices,
+            onChange: (value) => void media.onSelectVideoInput(value),
+          },
+        ]}
+      />
+      <CallScreenPickerDialog
+        open={view.pickerOpen}
+        onOpenChange={view.setPickerOpen}
+        onPick={(surface) => void media.startScreenShare(surface)}
+      />
     </div>
   );
 }

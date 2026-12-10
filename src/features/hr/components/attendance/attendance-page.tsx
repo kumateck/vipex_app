@@ -1,192 +1,119 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useListBranchOptionsQuery } from '@/features/branches';
-import {
-  useCheckInAttendanceMutation,
-  useCheckOutAttendanceMutation,
-  useListEmployeeOptionsQuery,
-  useListAttendanceQuery,
-} from '../../api/hr.api';
-import type { DateRange } from 'react-day-picker';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, FilterSelect, ListPage } from '@/shared/layout';
+import type { AttendanceRecord } from '../../api/hr.api';
+import { useAttendancePage } from '../../hooks/use-attendance-page';
+import { formatClockTime, formatMinutes } from '../../utils/attendance';
+import { orDash } from '../../utils/hr-table-cells';
 
-function todayDateInputValue() {
-  return new Date().toISOString().slice(0, 10);
-}
+const getRowId = (row: AttendanceRecord) => row.id;
 
-function toDateInputValue(date?: Date) {
-  if (!date) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function formatMinutes(minutes?: number | null) {
-  const total = Number(minutes ?? 0);
-  if (!total) return '-';
-  const hours = Math.floor(total / 60);
-  const remainder = total % 60;
-  return `${hours}h ${remainder}m`;
-}
-
+/** Attendance (ERP list template): filter by employee, branch and dates; check an employee in or out. */
 export function AttendancePage() {
-  const [employeeId, setEmployeeId] = useState('');
-  const [branchId, setBranchId] = useState('');
-  const [from, setFrom] = useState(() => todayDateInputValue());
-  const [to, setTo] = useState(() => todayDateInputValue());
-  const selectedEmployeeId = employeeId && employeeId !== '__all__' ? employeeId : '';
-  const selectedBranchId = branchId && branchId !== '__all__' ? branchId : '';
+  const page = useAttendancePage();
+  const { filters, options } = page;
 
-  const { data: employees = [] } = useListEmployeeOptionsQuery();
-  const { data: branchOptions = [] } = useListBranchOptionsQuery();
-  const { data, isLoading } = useListAttendanceQuery({
-    from,
-    to,
-    employeeId: selectedEmployeeId || null,
-    branchId: selectedBranchId || null,
-    pageSize: 100,
-  });
-  const [checkInAttendance, { isLoading: isCheckingIn }] = useCheckInAttendanceMutation();
-  const [checkOutAttendance, { isLoading: isCheckingOut }] = useCheckOutAttendanceMutation();
-
-  const rows = data?.data ?? [];
-  const attendanceRange: DateRange | undefined = {
-    from: from ? new Date(`${from}T00:00:00`) : undefined,
-    to: to ? new Date(`${to}T00:00:00`) : undefined,
-  };
+  const columns = useMemo<VxColumnDef<AttendanceRecord>[]>(
+    () => [
+      { id: 'date', header: 'Date', cell: ({ row }) => row.original.attendanceDate.slice(0, 10) },
+      {
+        // Employee group: name, then where they work.
+        id: 'employee',
+        header: 'Employee',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: orDash(row.original.employeeName), strong: true },
+              { label: 'Branch', value: orDash(row.original.branchName) },
+              { label: 'Location', value: orDash(row.original.locationName) },
+            ]}
+          />
+        ),
+      },
+      {
+        // Time group: check in, check out, minutes worked.
+        id: 'time',
+        header: 'Time',
+        cell: ({ row }) => (
+          <StackedCell
+            className="min-w-32"
+            lines={[
+              { label: 'Check in', value: formatClockTime(row.original.checkInAt) },
+              { label: 'Check out', value: formatClockTime(row.original.checkOutAt) },
+              {
+                label: 'Worked',
+                value: formatMinutes(row.original.minutesWorked),
+                strong: true,
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
-    <div className="w-full space-y-4 p-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Attendance</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-3 md:grid-cols-5">
-              <Select value={employeeId} onValueChange={setEmployeeId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Employee" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">All employees</SelectItem>
-                  {employees.map((employee) => (
-                    <SelectItem key={employee.id} value={employee.id}>
-                      {employee.displayName} ({employee.employeeNumber})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={branchId} onValueChange={setBranchId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">All branches</SelectItem>
-                  {branchOptions.map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+    <ListPage
+      title="Attendance"
+      description="Check-in and check-out records. Pick one employee to check them in or out."
+      actions={
+        <>
+          <Button
+            variant="outline"
+            disabled={!page.canCheck || page.checkingOut}
+            onClick={() => void page.checkOut()}
+          >
+            Check out
+          </Button>
+          <Button disabled={!page.canCheck || page.checkingIn} onClick={() => void page.checkIn()}>
+            Check in
+          </Button>
+        </>
+      }
+    >
+      <ServerDataTable
+        label="Attendance"
+        tableId="hr-attendance"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={page.hasRange ? 'No attendance records found' : 'Choose a date range'}
+        toolbar={
+          <FilterBar active={page.filtered} onReset={page.reset}>
+            <FilterSelect
+              label="Employee"
+              allLabel="All employees"
+              value={filters.employeeId}
+              onChange={filters.setEmployeeId}
+              options={options.employees}
+              className="w-56"
+            />
+            <FilterSelect
+              label="Branch"
+              allLabel="All branches"
+              value={filters.branchId}
+              onChange={filters.setBranchId}
+              options={options.branches}
+            />
+            <div className="w-64">
               <DateRangePicker
-                value={attendanceRange}
-                onChange={(value) => {
-                  setFrom(toDateInputValue(value?.from));
-                  setTo(toDateInputValue(value?.to));
-                }}
+                value={filters.range}
+                onChange={filters.setRange}
                 placeholder="Select attendance range"
               />
-              <div className="flex gap-2">
-                <Button
-                  disabled={!selectedEmployeeId || isCheckingIn}
-                  onClick={async () => {
-                    const selectedEmployee = employees.find(
-                      (item) => item.id === selectedEmployeeId,
-                    );
-                    await checkInAttendance({
-                      employeeId: selectedEmployeeId,
-                      branchId: selectedEmployee?.branchId ?? null,
-                      locationId: selectedEmployee?.locationId ?? null,
-                    }).unwrap();
-                  }}
-                >
-                  Check in
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={!selectedEmployeeId || isCheckingOut}
-                  onClick={async () => {
-                    await checkOutAttendance({ employeeId: selectedEmployeeId }).unwrap();
-                  }}
-                >
-                  Check out
-                </Button>
-              </div>
             </div>
-
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Branch</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Check in</TableHead>
-                  <TableHead>Check out</TableHead>
-                  <TableHead>Worked</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={7}>Loading attendance...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.attendanceDate.slice(0, 10)}</TableCell>
-                      <TableCell>{row.employeeName ?? '-'}</TableCell>
-                      <TableCell>{row.branchName ?? '-'}</TableCell>
-                      <TableCell>{row.locationName ?? '-'}</TableCell>
-                      <TableCell>
-                        {row.checkInAt ? new Date(row.checkInAt).toLocaleTimeString() : '-'}
-                      </TableCell>
-                      <TableCell>
-                        {row.checkOutAt ? new Date(row.checkOutAt).toLocaleTimeString() : '-'}
-                      </TableCell>
-                      <TableCell>{formatMinutes(row.minutesWorked)}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7}>No attendance records found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
-    </div>
+          </FilterBar>
+        }
+        {...serverListProps(page.table, page.result, 'Attendance could not be loaded.')}
+      />
+    </ListPage>
   );
 }

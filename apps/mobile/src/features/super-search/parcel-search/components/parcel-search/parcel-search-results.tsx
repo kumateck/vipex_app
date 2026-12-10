@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, SkeletonCard } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppSkeletonCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
@@ -24,14 +24,14 @@ function SearchEmptyState({ searched }: { searched: boolean }) {
           color={theme.colors.secondary}
         />
       </View>
-      <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+      <AppText variant="title3" style={styles.emptyTitle}>
         {searched ? 'No matching parcels' : 'Ready when you are'}
-      </Text>
-      <Text style={[styles.emptyCopy, { color: theme.colors.textMuted }]}>
+      </AppText>
+      <AppText variant="subhead" tone="muted" style={styles.emptyCopy}>
         {searched
           ? 'Try another booking code, customer name, or phone number.'
           : 'Enter any parcel detail above to find its latest record.'}
-      </Text>
+      </AppText>
     </View>
   );
 }
@@ -41,8 +41,8 @@ export function ParcelSearchResults({ busy, searched, rows, onOpen }: Props) {
   if (busy) {
     return (
       <View style={styles.list}>
-        <AppSkeletonCard lines={4} />
-        <AppSkeletonCard lines={4} />
+        <SkeletonCard lines={4} />
+        <SkeletonCard lines={4} />
       </View>
     );
   }
@@ -52,13 +52,17 @@ export function ParcelSearchResults({ busy, searched, rows, onOpen }: Props) {
     <View style={styles.list}>
       <View style={styles.resultsHeader}>
         <View>
-          <Text style={[styles.resultsTitle, { color: theme.colors.text }]}>Search results</Text>
-          <Text style={[styles.resultsCopy, { color: theme.colors.textMuted }]}>
+          <AppText variant="title3" style={styles.resultsTitle}>
+            Search results
+          </AppText>
+          <AppText variant="caption1" tone="muted" style={styles.resultsCopy}>
             Tap a parcel to see its full activity.
-          </Text>
+          </AppText>
         </View>
         <View style={[styles.count, { backgroundColor: `${theme.colors.primary}16` }]}>
-          <Text style={[styles.countText, { color: theme.colors.primary }]}>{rows.length}</Text>
+          <AppText variant="headline" tone="primary" style={styles.countText}>
+            {rows.length}
+          </AppText>
         </View>
       </View>
       {rows.map((parcel) => (

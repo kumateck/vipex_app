@@ -1,141 +1,20 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
-import { DataTable } from '@/components/datatable';
+import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BranchType } from '@/db/schemas/enums';
-import type { PaginationMeta } from '@/server/types/pagination.types';
-import type { ServerListQuery } from '@/services/rtk-query';
-import { useAuthStore } from '@/stores/auth-store';
-import {
-  type Role,
-  useCreateRoleMutation,
-  useDeleteRoleMutation,
-  useListRoleOptionsQuery,
-  useListRolesQuery,
-  useUpdateRoleMutation,
-} from '../../api/rbac.api';
+import { ServerDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import type { Role } from '../../api/rbac.api';
+import { useRolesPage } from '../../hooks/use-roles-page';
 import { createRoleColumns } from '../role-columns';
 import { RoleCreateDialog } from './role-create-dialog';
 import { RoleRenameDialog } from './role-rename-dialog';
 import { RolesDeleteDialog } from './roles-delete-dialog';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (role: Role) => role.id;
 
 export function RolesPageContent() {
-  const navigate = useNavigate();
-  const authUser = useAuthStore((state) => state.user);
-  const companyId = authUser?.company?.id ?? null;
-  const canManageRoles = authUser?.branch?.type === BranchType.HEADOFFICE;
-  const [query, setQuery] = useState<ServerListQuery<{ companyId: string | null }>>({
-    page: 1,
-    pageSize: 20,
-    filters: { companyId },
-  });
-
-  const [createRole, { isLoading: isCreatingRole }] = useCreateRoleMutation();
-  const [updateRole, { isLoading: isUpdatingRole }] = useUpdateRoleMutation();
-  const [deleteRole] = useDeleteRoleMutation();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isRenameOpen, setIsRenameOpen] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
-  const [roleToDelete, setRoleToDelete] = useState<Role | null>(null);
-  const [roleNameInput, setRoleNameInput] = useState('');
-  const [createMode, setCreateMode] = useState<'blank' | 'duplicate'>('blank');
-  const [duplicateRoleId, setDuplicateRoleId] = useState('');
-
-  const { data: rolesData, isLoading: isLoadingRoles } = useListRolesQuery(query, {
-    skip: !companyId,
-  });
-  const { data: roleOptionsData, isLoading: isLoadingRoleOptions } = useListRoleOptionsQuery(
-    { companyId, includeDeleted: false },
-    { skip: !companyId },
-  );
-  const isLoadingDuplicatePermissions = false;
-
-  const roleOptions = roleOptionsData ?? [];
-  const duplicateRoleName = useMemo(
-    () => roleOptions.find((role) => role.id === duplicateRoleId)?.name ?? '',
-    [duplicateRoleId, roleOptions],
-  );
-
-  const handleRequestChange = useCallback(
-    (request: ServerListQuery<{ companyId: string | null }>) => {
-      setQuery(request);
-    },
-    [],
-  );
-
-  const openCreateDialog = () => {
-    setSelectedRole(null);
-    setCreateMode('blank');
-    setDuplicateRoleId('');
-    setRoleNameInput('');
-    setIsCreateOpen(true);
-  };
-
-  useEffect(() => {
-    if (createMode !== 'duplicate') return;
-    if (!duplicateRoleName) return;
-    setRoleNameInput((current) => (current.trim().length ? current : `${duplicateRoleName} copy`));
-  }, [createMode, duplicateRoleName]);
-
-  const openRenameDialog = (role: Role) => {
-    setSelectedRole(role);
-    setRoleNameInput(role.name);
-    setIsRenameOpen(true);
-  };
-
-  const openPermissionsPage = (role: Role) => {
-    navigate(`/permissions?roleId=${encodeURIComponent(role.id)}`);
-  };
-
-  const handleCreateRole = async () => {
-    const name = roleNameInput.trim();
-    if (!name) return toast.error('Role name is required');
-
-    try {
-      await createRole({ name }).unwrap();
-      toast.success('Role created');
-      setIsCreateOpen(false);
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to create role');
-    }
-  };
-
-  const handleRenameRole = async () => {
-    if (!selectedRole) return;
-    const name = roleNameInput.trim();
-    if (!name) return toast.error('Role name is required');
-
-    try {
-      await updateRole({ id: selectedRole.id, name }).unwrap();
-      toast.success('Role updated');
-      setIsRenameOpen(false);
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to update role');
-    }
-  };
-
-  const handleDeleteRole = async (role: Role) => {
-    try {
-      await deleteRole(role.id).unwrap();
-      toast.success('Role deleted');
-      setRoleToDelete(null);
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete role');
-    }
-  };
-
+  const page = useRolesPage();
+  const { table, openRenameDialog, openPermissionsPage, setRoleToDelete, canManageRoles } = page;
+  const searching = table.search.trim() !== '';
   const columns = useMemo(
     () =>
       createRoleColumns({
@@ -144,65 +23,67 @@ export function RolesPageContent() {
         onDelete: setRoleToDelete,
         canManage: canManageRoles,
       }),
-    [canManageRoles, navigate],
+    [canManageRoles, openPermissionsPage, openRenameDialog, setRoleToDelete],
   );
 
   return (
-    <div className="w-full h-full min-h-0 overflow-y-auto p-4 space-y-4">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Roles</CardTitle>
-          {canManageRoles ? <Button onClick={openCreateDialog}>New role</Button> : null}
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            mode="server"
-            data={rolesData?.data ?? []}
-            columns={columns}
-            meta={rolesData?.meta ?? EMPTY_META}
-            loading={isLoadingRoles}
-            serverFilters={{ companyId }}
-            onRequestChange={handleRequestChange}
-            searchPlaceholder="Search roles..."
-            enableVirtualization={false}
+    <ListPage
+      title="Roles"
+      description="Roles group permissions; assign them to users."
+      actions={canManageRoles ? <Button onClick={page.openCreateDialog}>New role</Button> : null}
+    >
+      <ServerDataTable
+        label="Roles"
+        tableId="roles"
+        columns={columns}
+        getRowId={getRowId}
+        sorting={table.sorting}
+        onSortingChange={table.onSortingChange}
+        emptyTitle={searching ? 'No roles match this search' : 'No roles yet'}
+        toolbar={
+          <FilterBar
+            search={{ value: table.search, onChange: table.setSearch, placeholder: 'Search roles' }}
+            active={searching}
+            onReset={() => table.setSearch('')}
           />
-        </CardContent>
-      </Card>
+        }
+        {...page.tableProps}
+      />
 
       <RoleCreateDialog
-        open={isCreateOpen}
-        onOpenChange={setIsCreateOpen}
-        createMode={createMode}
-        onCreateModeChange={setCreateMode}
-        duplicateRoleId={duplicateRoleId}
-        onDuplicateRoleIdChange={setDuplicateRoleId}
-        roleOptions={roleOptions}
-        loadingRoleOptions={isLoadingRoleOptions}
-        loadingDuplicatePermissions={isLoadingDuplicatePermissions}
-        roleName={roleNameInput}
-        onRoleNameChange={setRoleNameInput}
-        submitting={isCreatingRole}
-        onSubmit={handleCreateRole}
+        open={page.isCreateOpen}
+        onOpenChange={page.setIsCreateOpen}
+        createMode={page.createMode}
+        onCreateModeChange={page.setCreateMode}
+        duplicateRoleId={page.duplicateRoleId}
+        onDuplicateRoleIdChange={page.setDuplicateRoleId}
+        roleOptions={page.roleOptions}
+        loadingRoleOptions={page.isLoadingRoleOptions}
+        loadingDuplicatePermissions={false}
+        roleName={page.roleNameInput}
+        onRoleNameChange={page.setRoleNameInput}
+        submitting={page.isCreatingRole}
+        onSubmit={page.handleCreateRole}
       />
 
       <RoleRenameDialog
-        open={isRenameOpen}
-        onOpenChange={setIsRenameOpen}
-        roleName={roleNameInput}
-        onRoleNameChange={setRoleNameInput}
-        submitting={isUpdatingRole}
-        onSubmit={handleRenameRole}
+        open={page.isRenameOpen}
+        onOpenChange={page.setIsRenameOpen}
+        roleName={page.roleNameInput}
+        onRoleNameChange={page.setRoleNameInput}
+        submitting={page.isUpdatingRole}
+        onSubmit={page.handleRenameRole}
       />
 
       <RolesDeleteDialog
-        open={Boolean(roleToDelete)}
-        roleName={roleToDelete?.name}
+        open={Boolean(page.roleToDelete)}
+        roleName={page.roleToDelete?.name}
         onOpenChange={(open) => (!open ? setRoleToDelete(null) : null)}
         onConfirm={() => {
-          if (!roleToDelete) return;
-          void handleDeleteRole(roleToDelete);
+          if (!page.roleToDelete) return;
+          void page.handleDeleteRole(page.roleToDelete);
         }}
       />
-    </div>
+    </ListPage>
   );
 }

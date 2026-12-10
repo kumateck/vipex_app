@@ -1,15 +1,23 @@
-/* Apply the same readable content policy to shared and plain application tables. */
+/* Apply the same readable content policy to shared and plain application tables.
+   Tables marked data-wrap="words" (the shared ServerDataTable / ClientDataTable) keep whole
+   words together and scroll sideways instead; see docs/DATATABLE.md. */
 @media screen {
-  table:not([data-slot='calendar'] *) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  table:not([data-slot='calendar'] *) > :is(thead, tbody, tfoot) > tr > :is(th, td):not([colspan]) {
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td):not([colspan]) {
     max-width: 24rem;
   }
 
-  table:not([data-slot='calendar'] *)
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
     > :is(thead, tbody, tfoot)
     > tr
     > :is(th, td):not([colspan])
@@ -17,7 +25,7 @@
     max-width: 24rem;
   }
 
-  table:not([data-slot='calendar'] *)
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
     > :is(thead, tbody, tfoot)
     > tr
     > :is(th, td):not([colspan])
@@ -33,11 +41,11 @@
     overflow-wrap: anywhere;
   }
 
-  table:not([data-slot='calendar'] *)
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
     > :is(thead, tbody, tfoot)
     > tr
     :is(th, td):not([colspan]):is(.truncate, [class*='line-clamp-']),
-  table:not([data-slot='calendar'] *)
+  table:not([data-slot='calendar'] *, [data-wrap='words'])
     > :is(thead, tbody, tfoot)
     > tr
     > :is(th, td):not([colspan])

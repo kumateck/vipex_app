@@ -1,1 +1,1 @@
-export { useCustomerUpsertForm, type CustomerUpsertFormProps } from './use-customer-upsert-form';
+export { useCustomerUpsertForm } from './use-customer-upsert-form';

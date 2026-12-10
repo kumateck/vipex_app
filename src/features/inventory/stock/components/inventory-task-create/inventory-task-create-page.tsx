@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageHeader, PageShell } from '@/shared/layout';
 import { useCreateInventoryTaskMutation } from '@/features/inventory/api';
 
 export function InventoryTaskCreatePage() {
@@ -15,9 +15,13 @@ export function InventoryTaskCreatePage() {
   const [notes, setNotes] = useState('');
 
   return (
-    <ScrollableWrapper>
+    <PageShell width="form">
+      <PageHeader
+        title="New inventory task"
+        back={{ to: '/inventory/tasks', label: 'Inventory tasks' }}
+      />
       <form
-        className="w-full p-4 max-w-xl space-y-4"
+        className="w-full max-w-xl space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           const created = await createTask({
@@ -34,7 +38,7 @@ export function InventoryTaskCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Task Type</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={taskType}
             onChange={(e) => setTaskType(e.target.value)}
             required
@@ -43,7 +47,7 @@ export function InventoryTaskCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Product ID</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
           />
@@ -51,7 +55,7 @@ export function InventoryTaskCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">From Location ID</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={fromLocationId}
             onChange={(e) => setFromLocationId(e.target.value)}
           />
@@ -59,7 +63,7 @@ export function InventoryTaskCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">To Location ID</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={toLocationId}
             onChange={(e) => setToLocationId(e.target.value)}
           />
@@ -67,7 +71,7 @@ export function InventoryTaskCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Planned Quantity</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={plannedQuantity}
             onChange={(e) => setPlannedQuantity(e.target.value)}
           />
@@ -89,6 +93,6 @@ export function InventoryTaskCreatePage() {
           </Button>
         </div>
       </form>
-    </ScrollableWrapper>
+    </PageShell>
   );
 }

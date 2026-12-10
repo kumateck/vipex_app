@@ -2,6 +2,8 @@ import type {
   AppearanceStyle,
   BaseColor,
   ChartColor,
+  DensityPreset,
+  NavigationLayout,
   FontPreset,
   HeadingPreset,
   RadiusPreset,
@@ -19,11 +21,22 @@ export const THEME_MODE_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
 
 export const STYLE_OPTIONS: Array<{ value: AppearanceStyle; label: string; description: string }> =
   [
+    {
+      value: 'vipex',
+      label: 'VIPEX',
+      description: 'Workspace style with density-aware controls and tables.',
+    },
     { value: 'vega', label: 'Vega', description: 'The classic shadcn look.' },
     { value: 'nova', label: 'Nova', description: 'Reduced spacing for compact layouts.' },
     { value: 'maia', label: 'Maia', description: 'Soft and rounded with generous spacing.' },
     { value: 'lyra', label: 'Lyra', description: 'Boxy and sharp for structured surfaces.' },
     { value: 'mira', label: 'Mira', description: 'Dense UI tuned for data-heavy screens.' },
+  ];
+
+export const DENSITY_OPTIONS: Array<{ value: DensityPreset; label: string; description: string }> =
+  [
+    { value: 'compact', label: 'Compact', description: 'More rows and fields on screen.' },
+    { value: 'comfortable', label: 'Comfortable', description: 'Larger controls and spacing.' },
   ];
 
 export const BASE_COLOR_OPTIONS: Array<{ value: BaseColor; label: string }> = [
@@ -78,4 +91,17 @@ export const HEADING_OPTIONS: Array<{ value: HeadingPreset; label: string }> = [
   { value: 'manrope', label: 'Manrope Heading' },
   { value: 'serif', label: 'Serif Heading' },
   { value: 'system', label: 'System Heading' },
+];
+
+export const NAVIGATION_LAYOUT_OPTIONS: Array<{
+  value: NavigationLayout;
+  label: string;
+  description: string;
+}> = [
+  { value: 'classic', label: 'Classic sidebar', description: 'The current sidebar and header.' },
+  {
+    value: 'workspace',
+    label: 'Workspace (preview)',
+    description: 'Full-width header, module rail and a collapsible menu panel.',
+  },
 ];

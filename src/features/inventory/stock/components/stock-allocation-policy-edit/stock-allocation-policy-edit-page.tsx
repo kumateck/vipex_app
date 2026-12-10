@@ -7,9 +7,6 @@ import {
   useGetStockAllocationPolicyQuery,
   useUpsertStockAllocationPolicyMutation,
 } from '@/features/inventory/api';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -18,6 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select-searchable';
+import { FormSection } from '@/shared/layout';
+import { InventoryFormPage, submitWith } from '../../../shared';
 
 export function StockAllocationPolicyEditPage() {
   const navigate = useNavigate();
@@ -61,69 +60,64 @@ export function StockAllocationPolicyEditPage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Edit Stock Allocation Policy</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Select value={strategy} onValueChange={setStrategy}>
-              <SelectTrigger>
-                <SelectValue placeholder="Strategy" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0">FEFO</SelectItem>
-                <SelectItem value="1">Oldest Receipt</SelectItem>
-                <SelectItem value="2">Highest Available</SelectItem>
-              </SelectContent>
-            </Select>
+    <InventoryFormPage
+      title="Edit Stock Allocation Policy"
+      back={{ to: '/inventory/stock-allocation-policy', label: 'Back to allocation policy' }}
+      onSubmit={submitWith(onSubmit)}
+      submitLabel="Save policy"
+      isSubmitting={isLoading}
+    >
+      <FormSection title="Policy" columns={2}>
+        <Select value={strategy} onValueChange={setStrategy}>
+          <SelectTrigger>
+            <SelectValue placeholder="Strategy" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="0">FEFO</SelectItem>
+            <SelectItem value="1">Oldest Receipt</SelectItem>
+            <SelectItem value="2">Highest Available</SelectItem>
+          </SelectContent>
+        </Select>
 
-            <Select value={allowPartial} onValueChange={setAllowPartial}>
-              <SelectTrigger>
-                <SelectValue placeholder="Allow Partial" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">Allow Partial</SelectItem>
-                <SelectItem value="0">Disallow Partial</SelectItem>
-              </SelectContent>
-            </Select>
+        <Select value={allowPartial} onValueChange={setAllowPartial}>
+          <SelectTrigger>
+            <SelectValue placeholder="Allow Partial" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1">Allow Partial</SelectItem>
+            <SelectItem value="0">Disallow Partial</SelectItem>
+          </SelectContent>
+        </Select>
 
-            <Select value={prioritizeSameBranch} onValueChange={setPrioritizeSameBranch}>
-              <SelectTrigger>
-                <SelectValue placeholder="Prioritize Same Branch" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">Prioritize Same Branch</SelectItem>
-                <SelectItem value="0">Do Not Prioritize Same Branch</SelectItem>
-              </SelectContent>
-            </Select>
+        <Select value={prioritizeSameBranch} onValueChange={setPrioritizeSameBranch}>
+          <SelectTrigger>
+            <SelectValue placeholder="Prioritize Same Branch" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1">Prioritize Same Branch</SelectItem>
+            <SelectItem value="0">Do Not Prioritize Same Branch</SelectItem>
+          </SelectContent>
+        </Select>
 
-            <Input
-              type="number"
-              min={1}
-              max={10}
-              value={maxSourceLocations}
-              onChange={(event) => setMaxSourceLocations(event.target.value)}
-              placeholder="Max source locations"
-            />
+        <Input
+          type="number"
+          min={1}
+          max={10}
+          value={maxSourceLocations}
+          onChange={(event) => setMaxSourceLocations(event.target.value)}
+          placeholder="Max source locations"
+        />
 
-            <Select value={active} onValueChange={setActive}>
-              <SelectTrigger>
-                <SelectValue placeholder="Active" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">Active</SelectItem>
-                <SelectItem value="0">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button onClick={onSubmit} disabled={isLoading}>
-              Save policy
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+        <Select value={active} onValueChange={setActive}>
+          <SelectTrigger>
+            <SelectValue placeholder="Active" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1">Active</SelectItem>
+            <SelectItem value="0">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+      </FormSection>
+    </InventoryFormPage>
   );
 }

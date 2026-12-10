@@ -12,16 +12,19 @@ import { useCreateBookingWithParcelsMutation } from '../../api/parcel.api';
 import type { ParcelBookingFormValues, ReceiptSummary } from './parcel-form.types';
 import { buildParcelCreateReceipt } from './build-parcel-create-receipt';
 import {
+  findParcelAmountError,
+  plannedToBePaidCedis,
+  readParcelAmounts,
+} from './parcel-create-amounts';
+import {
   createEmptyParcel,
   createInitialFormValues,
   isApiRejectionError,
-  parseAmount,
 } from './parcel-create-form.utils';
 import { useParcelCreateCustomerResolver } from './use-parcel-create-customer-resolver';
 import { useParcelCreatePrintPreference } from './use-parcel-create-print-preference';
 import { useParcelCreateSenderPayment } from './use-parcel-create-sender-payment';
 import { sanitizeNumber } from '@/lib/utils';
-import { getParcelCreateChargeError } from './parcel-create-charge-validation';
 
 export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
   const bookingRequest = useBookingRequest();
@@ -35,8 +38,17 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
     (user?.cashierType !== null && user?.cashierType !== undefined);
 
   const [latestReceipt, setLatestReceipt] = useState<ReceiptSummary | null>(null);
-  const [shouldPrintOnSubmit, setShouldPrintOnSubmit] = useState(false);
+  /** The "Print after submit" checkbox: ticked by default when printing is available. */
+  const [printAfterSubmit, setPrintAfterSubmit] = useState(false);
+  /** Whether the receipts card prints the latest booking automatically. */
+  const [autoPrintLatest, setAutoPrintLatest] = useState(false);
   const [openParcels, setOpenParcels] = useState<Record<string, boolean>>({});
+  /** Why the last save failed, shown above the form (the toast is unchanged). */
+  const [serverError, setServerError] = useState<string | null>(null);
+  const reportError = (message: string) => {
+    toast.error(message);
+    setServerError(message);
+  };
 
   const { data: branchOptions = [] } = useListBranchOptionsQuery(
     { companyId },
@@ -58,14 +70,13 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
   const senderPayment = useParcelCreateSenderPayment({
     onPaidReceiptsReady: (receipt) => {
       setLatestReceipt(receipt);
-      setShouldPrintOnSubmit(true);
+      setAutoPrintLatest(true);
     },
   });
 
   const printPreference = useParcelCreatePrintPreference({
     form,
-    shouldPrintOnSubmit,
-    setShouldPrintOnSubmit,
+    setPrintAfterSubmit,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -89,30 +100,31 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
     form.reset(createInitialFormValues());
     setOpenParcels({});
     setLatestReceipt(null);
-    setShouldPrintOnSubmit(false);
+    setAutoPrintLatest(false);
     if (closePaymentDialog) {
       senderPayment.closePaymentDialog();
     }
   };
 
   const onSubmit = async (values: ParcelBookingFormValues) => {
+    setServerError(null);
     if (userBranchType === BranchType.HEADOFFICE) {
-      toast.error('Head office users cannot create parcel bookings');
+      reportError('Head office users cannot create parcel bookings');
       return;
     }
 
     if (!companyId || !userId || !userBranchId) {
-      toast.error('Authenticated user context is incomplete');
+      reportError('Authenticated user context is incomplete');
       return;
     }
 
     if (values.status == null) {
-      toast.error('Please select a parcel status');
+      reportError('Please select a parcel status');
       return;
     }
 
     if (values.parcels.some((parcel) => parcel.destinationBranchId === userBranchId)) {
-      toast.error('Destination branch cannot be your current branch');
+      reportError('Destination branch cannot be your current branch');
       return;
     }
 
@@ -122,7 +134,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
       return destinationBranch?.type === BranchType.HEADOFFICE;
     });
     if (hasHeadOfficeDestination) {
-      toast.error('Head office cannot be selected as destination branch');
+      reportError('Head office cannot be selected as destination branch');
       return;
     }
 
@@ -132,7 +144,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
         nonIndividualSender &&
         (!sender.customerId || !isNonIndividualCustomerType(sender.customerType))
       ) {
-        toast.error('Select an eligible sender from Customer Management.');
+        reportError('Select an eligible sender from Customer Management.');
         return;
       }
       const customerCache = new Map<string, string>();
@@ -154,18 +166,10 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
         ),
       ]);
 
-      const amounts = values.parcels.map((parcel, index) => ({
-        charge: parseAmount(parcel.charge, `charge for parcel ${index + 1}`),
-        value: parseAmount(parcel.parcelValue, `parcel value for parcel ${index + 1}`),
-        partial: parseAmount(
-          parcel.senderPartialPayment,
-          `sender partial payment for parcel ${index + 1}`,
-        ),
-      }));
-
-      const chargeError = getParcelCreateChargeError(values, amounts);
-      if (chargeError) {
-        toast.error(chargeError);
+      const amounts = readParcelAmounts(values);
+      const amountError = findParcelAmountError(values, amounts);
+      if (amountError) {
+        reportError(amountError);
         return;
       }
 
@@ -195,12 +199,11 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
             callSender: parcel.callSender,
             homeDeliveryRequested: parcel.homeDeliveryRequested,
             senderPaymentCedis: 0,
-            plannedToBePaidCedis:
-              parcel.paymentResponsibility === 'RECEIVER'
-                ? amounts[index]?.charge
-                : parcel.paymentResponsibility === 'SPLIT'
-                  ? Math.max((amounts[index]?.charge ?? 0) - (amounts[index]?.partial ?? 0), 0)
-                  : 0,
+            plannedToBePaidCedis: plannedToBePaidCedis(
+              parcel.paymentResponsibility,
+              amounts[index]?.charge ?? 0,
+              amounts[index]?.partial ?? 0,
+            ),
             paymentResponsibility:
               parcel.paymentResponsibility === 'SENDER'
                 ? PaymentResponsibility.SENDER
@@ -231,11 +234,11 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
       const openedPaymentDialog = printPreference.canPrintAfterSubmit
         ? await senderPayment.openPaymentDialog(receipt)
         : false;
-      const autoPrintReceipt = shouldPrintOnSubmit && printPreference.canPrintAfterSubmit;
+      const autoPrintReceipt = printAfterSubmit && printPreference.canPrintAfterSubmit;
       resetCreateForm({ closePaymentDialog: !openedPaymentDialog });
       if (!openedPaymentDialog) {
         setLatestReceipt(receipt);
-        setShouldPrintOnSubmit(autoPrintReceipt);
+        setAutoPrintLatest(autoPrintReceipt);
       }
       toast.success(
         isCashierUser
@@ -243,12 +246,19 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
           : 'Booking saved and sent to Sender Cashier Payments',
       );
     } catch (error) {
-      if (isApiRejectionError(error)) return;
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to create parcel transaction');
+      const message =
+        getApplicationErrorMessage(error, '') || 'Failed to create parcel transaction';
+      // The API layer already toasted these; show the reason on the page as well.
+      if (isApiRejectionError(error)) {
+        setServerError(message);
+        return;
+      }
+      reportError(message);
     }
   };
 
   const handleCancel = () => {
+    setServerError(null);
     resetCreateForm();
   };
 
@@ -260,8 +270,9 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
     openParcels,
     setOpenParcels,
     latestReceipt,
-    shouldPrintOnSubmit,
-    setShouldPrintOnSubmit,
+    printAfterSubmit,
+    setPrintAfterSubmit,
+    autoPrintLatest,
     canPrintAfterSubmit: printPreference.canPrintAfterSubmit,
     senderPayment,
     destinationBranchOptions,
@@ -272,5 +283,7 @@ export function useParcelCreateFormWorkflow(nonIndividualSender = false) {
     onSubmit,
     handleCancel,
     createEmptyParcel,
+    serverError,
+    clearServerError: () => setServerError(null),
   };
 }

@@ -1,6 +1,6 @@
 # DataTable
 
-Reusable table component built with `shadcn/ui` + `@tanstack/react-table`.
+Reusable table component built with `shadcn/ui` and TanStack Table 9, used through `@/shared/datatable` (see `docs/DATATABLE.md`). Write columns with `VxColumnDef` from `@/shared/datatable`; do not import `@tanstack/react-table` directly.
 
 Screen cells use the application-wide wrapping policy in `src/components/ui/table-content.css`.
 Long content, unbroken words, nested single-line text, and clamped previews wrap without hiding

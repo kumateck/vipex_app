@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Link } from '@mobile/navigation/router-compat';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -10,9 +11,9 @@ export function LoginFooter() {
   return (
     <View style={styles.container}>
       <View style={styles.accountRow}>
-        <Text style={[styles.copy, { color: theme.colors.textSubtle }]}>
+        <AppText variant="footnote" tone="subtle" style={styles.copy}>
           First time signing in?
-        </Text>
+        </AppText>
         <Link href="/(auth)/set-password" asChild>
           <Pressable hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
             <Text style={[styles.link, { color: theme.colors.secondary }]}>Set your password</Text>
@@ -21,9 +22,9 @@ export function LoginFooter() {
       </View>
       <View style={styles.secureRow}>
         <Ionicons name="shield-checkmark-outline" size={14} color={theme.colors.textSubtle} />
-        <Text style={[styles.secureText, { color: theme.colors.textSubtle }]}>
+        <AppText variant="caption2" tone="subtle" style={styles.secureText}>
           Secure access to your workspace
-        </Text>
+        </AppText>
       </View>
     </View>
   );

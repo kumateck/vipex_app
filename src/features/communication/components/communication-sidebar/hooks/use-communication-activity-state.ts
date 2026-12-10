@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/stores/auth-store';
 import { useEffect, useRef, useState } from 'react';
 import { useCommunicationSocket } from '@/features/communication/hooks/use-communication-socket';
 
@@ -13,6 +14,8 @@ export function useCommunicationActivityState({
   currentUserIdentitySet,
 }: UseCommunicationActivityStateInput) {
   const [typingUserIdsByThread, setTypingUserIdsByThread] = useState<Record<string, string[]>>({});
+  const userId = useAuthStore((state) => state.user?.id);
+  const draftPrefix = `communication:draft:${userId ?? ''}:`;
   const [draftByThreadId, setDraftByThreadId] = useState<Record<string, string>>({});
   const typingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -23,8 +26,8 @@ export function useCommunicationActivityState({
       const next: Record<string, string> = {};
       for (let index = 0; index < window.localStorage.length; index += 1) {
         const key = window.localStorage.key(index);
-        if (!key || !key.startsWith('communication:draft:')) continue;
-        const threadId = key.replace('communication:draft:', '');
+        if (!key || !key.startsWith(draftPrefix)) continue;
+        const threadId = key.slice(draftPrefix.length);
         const value = window.localStorage.getItem(key);
         if (threadId && value?.trim()) next[threadId] = value.trim();
       }
@@ -32,7 +35,7 @@ export function useCommunicationActivityState({
     };
 
     const onStorage = (event: StorageEvent) => {
-      if (!event.key || !event.key.startsWith('communication:draft:')) return;
+      if (!event.key || !event.key.startsWith(draftPrefix)) return;
       hydrateDrafts();
     };
 
@@ -41,7 +44,7 @@ export function useCommunicationActivityState({
     return () => {
       window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [draftPrefix]);
 
   useCommunicationSocket({
     onTypingUpdated: ({ threadId, userId, isTyping }) => {

@@ -99,6 +99,10 @@ const EnvSchema = z.object({
   LIVEKIT_PUBLIC_URL: z.string().url().optional(),
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
+  // Firebase Cloud Messaging (optional — mobile push; a service account of the Firebase project)
+  FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().trim().min(1).optional(),
+  FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
   // PostGIS
   POSTGIS_REQUIRED: toBoolean.default(false),
 

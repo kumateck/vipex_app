@@ -1,59 +1,126 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { InventoryLocationType } from '@/db/schemas/enums';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { useAuthStore } from '@/stores/auth-store';
+import { InventoryLocationType } from '@/db/schemas/enums';
 import { useListStockLotsQuery } from '@/features/inventory/api';
-import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
 import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
+import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
+import {
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  tableDate,
+  useServerTable,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
+import { useAuthStore } from '@/stores/auth-store';
+import { STOCK_LOT_STATUS, statusOrUnknown } from '../../utils/inventory-status-labels';
 
-function stockLotStatusLabel(status: number) {
-  if (status === 0) return 'Active';
-  if (status === 1) return 'Expired';
-  if (status === 2) return 'Quarantined';
-  if (status === 3) return 'Depleted';
-  return 'Unknown';
+type LotRow = NonNullable<ReturnType<typeof useListStockLotsQuery>['data']>['data'][number];
+type LocationTab = 'all' | 'main' | 'branch' | 'consumption';
+
+const LOCATION_TYPE: Record<LocationTab, number | null> = {
+  all: null,
+  main: InventoryLocationType.MAIN_STORE,
+  branch: InventoryLocationType.BRANCH_STORE,
+  consumption: InventoryLocationType.CONSUMPTION_LOCATION,
+};
+const getRowId = (row: LotRow) => row.id;
+const viewUrl = (id: string) => `/inventory/stock-lots/view/${id}`;
+const qty = (value: string) => <span className="tabular-nums">{value}</span>;
+
+function useLotColumns(productName: Map<string, string>, locationName: Map<string, string>) {
+  return useMemo<VxColumnDef<LotRow>[]>(
+    () => [
+      {
+        id: 'batch',
+        header: 'Batch',
+        cell: ({ row }) => (
+          <Link className="underline" to={viewUrl(row.original.id)}>
+            {row.original.batchNumber}
+          </Link>
+        ),
+      },
+      {
+        id: 'item',
+        header: 'Item',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              {
+                label: 'Product',
+                value: productName.get(row.original.productId) ?? row.original.productId,
+                strong: true,
+              },
+              {
+                label: 'Location',
+                value: locationName.get(row.original.locationId) ?? row.original.locationId,
+              },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'quantity',
+        header: 'Quantity',
+        cell: ({ row }) => (
+          <StackedCell
+            className="min-w-32"
+            lines={[
+              { label: 'On hand', value: qty(row.original.quantityOnHand), strong: true },
+              { label: 'Reserved', value: qty(row.original.reservedQuantity) },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'expiry',
+        header: 'Expiry',
+        cell: ({ row }) => (
+          <span className="tabular-nums">{tableDate(row.original.expiryDate)}</span>
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const status = statusOrUnknown(STOCK_LOT_STATUS, row.original.status);
+          return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+        },
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <Button asChild size="sm" variant="outline">
+            <Link to={`/inventory/stock-lots/traceability/${row.original.id}`}>Traceability</Link>
+          </Button>
+        ),
+      },
+    ],
+    [productName, locationName],
+  );
 }
 
+/** Stock lots (ERP list template). Location-type tabs filter on the server, as before. */
 export function StockLotsListPage() {
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
   const branchId = useAuthStore((state) => state.user?.branch?.id ?? null);
-  const [locationTypeTab, setLocationTypeTab] = useState<'all' | 'main' | 'branch' | 'consumption'>(
-    'all',
-  );
-  const [page, setPage] = useState(1);
-  const selectedLocationType = useMemo(() => {
-    if (locationTypeTab === 'main') return InventoryLocationType.MAIN_STORE;
-    if (locationTypeTab === 'branch') return InventoryLocationType.BRANCH_STORE;
-    if (locationTypeTab === 'consumption') return InventoryLocationType.CONSUMPTION_LOCATION;
-    return null;
-  }, [locationTypeTab]);
-
-  const query = useMemo(
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<LocationTab>('all');
+  const filters = useMemo(
     () => ({
-      page,
-      pageSize: 20,
-      filters: {
-        companyId: companyId ?? '',
-        branchId: branchId ?? undefined,
-        locationType: selectedLocationType,
-      },
+      companyId: companyId ?? '',
+      branchId: branchId ?? undefined,
+      locationType: LOCATION_TYPE[tab],
     }),
-    [branchId, companyId, page, selectedLocationType],
+    [branchId, companyId, tab],
   );
-
-  const { data, isLoading } = useListStockLotsQuery(query, { skip: !companyId || !branchId });
+  const table = useServerTable({ filters });
+  const result = useListStockLotsQuery(table.request, { skip: !companyId || !branchId });
   const { data: products = [] } = useListInventoryProductOptionsQuery(
     { companyId },
     { skip: !companyId },
@@ -62,127 +129,65 @@ export function StockLotsListPage() {
     { companyId },
     { skip: !companyId },
   );
-  const rows = data?.data ?? [];
-  const meta = data?.meta;
-  const productNameById = useMemo(
-    () => new Map(products.map((product) => [product.id, product.name] as const)),
+  const productName = useMemo(
+    () => new Map(products.map((p) => [p.id, p.name] as const)),
     [products],
   );
-  const locationNameById = useMemo(
-    () => new Map(locations.map((location) => [location.id, location.name] as const)),
+  const locationName = useMemo(
+    () => new Map(locations.map((l) => [l.id, l.name] as const)),
     [locations],
   );
+  const columns = useLotColumns(productName, locationName);
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Stock Lots</CardTitle>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link to="/inventory/stock-lots/analytics">Lot Analytics</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/inventory/stock-lots/expiry-alerts">Expiry Alerts</Link>
-              </Button>
-              <Button asChild>
-                <Link to="/inventory/stock-lots/new">Create lot</Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Tabs
-              value={locationTypeTab}
-              onValueChange={(value) => {
-                setLocationTypeTab(value as 'all' | 'main' | 'branch' | 'consumption');
-                setPage(1);
-              }}
-            >
-              <TabsList className="h-auto w-full max-w-xl grid grid-cols-4">
-                <TabsTrigger value="all">All Types</TabsTrigger>
-                <TabsTrigger value="main">Main Store</TabsTrigger>
-                <TabsTrigger value="branch">Branch Store</TabsTrigger>
-                <TabsTrigger value="consumption">Consumption</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Batch</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>On hand</TableHead>
-                  <TableHead>Reserved</TableHead>
-                  <TableHead>Expiry</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={8}>Loading lots...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <Link className="underline" to={`/inventory/stock-lots/view/${row.id}`}>
-                          {row.batchNumber}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{productNameById.get(row.productId) ?? row.productId}</TableCell>
-                      <TableCell>
-                        {locationNameById.get(row.locationId) ?? row.locationId}
-                      </TableCell>
-                      <TableCell>{row.quantityOnHand}</TableCell>
-                      <TableCell>{row.reservedQuantity}</TableCell>
-                      <TableCell>
-                        {row.expiryDate ? new Date(row.expiryDate).toLocaleDateString() : 'N/A'}
-                      </TableCell>
-                      <TableCell>{stockLotStatusLabel(row.status)}</TableCell>
-                      <TableCell>
-                        <Link
-                          className="underline text-xs"
-                          to={`/inventory/stock-lots/traceability/${row.id}`}
-                        >
-                          Traceability
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={8}>No lots found.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? 1} of {meta?.totalPages ?? 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={(meta?.page ?? 1) >= (meta?.totalPages ?? 1)}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Stock lots"
+      description="Batches of stock with their location, quantities and expiry."
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link to="/inventory/stock-lots/analytics">Lot analytics</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/inventory/stock-lots/expiry-alerts">Expiry alerts</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/inventory/stock-lots/new">Create lot</Link>
+          </Button>
+        </>
+      }
+      aboveTable={
+        <Tabs value={tab} onValueChange={(value) => setTab(value as LocationTab)}>
+          <TabsList>
+            <TabsTrigger value="all">All types</TabsTrigger>
+            <TabsTrigger value="main">Main store</TabsTrigger>
+            <TabsTrigger value="branch">Branch store</TabsTrigger>
+            <TabsTrigger value="consumption">Consumption</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      }
+    >
+      <ServerDataTable
+        label="Stock lots"
+        tableId="inventory-stock-lots"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        onRowOpen={(row) => navigate(viewUrl(row.id))}
+        emptyTitle="No lots found"
+        toolbar={
+          <FilterBar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              placeholder: 'Search batch, product or location',
+            }}
+            active={table.search.trim() !== ''}
+            onReset={() => table.setSearch('')}
+          />
+        }
+        {...serverListProps(table, result, 'Stock lots could not be loaded.')}
+      />
+    </ListPage>
   );
 }

@@ -1,4 +1,5 @@
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import type { ReactElement } from 'react';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -60,16 +61,16 @@ export function CashierReportResultsList(props: {
         props.loading ? (
           <View style={styles.empty}>
             <ActivityIndicator color={theme.colors.primary} />
-            <Text style={[styles.emptyText, { color: theme.colors.textMuted }]}>
+            <AppText variant="footnote" tone="muted" style={styles.emptyText}>
               Loading report details...
-            </Text>
+            </AppText>
           </View>
         ) : (
           <View style={styles.empty}>
             <Ionicons name="receipt-outline" size={32} color={theme.colors.textSubtle} />
-            <Text style={[styles.emptyText, { color: theme.colors.textMuted }]}>
+            <AppText variant="footnote" tone="muted" style={styles.emptyText}>
               {props.emptyMessage}
-            </Text>
+            </AppText>
           </View>
         )
       }

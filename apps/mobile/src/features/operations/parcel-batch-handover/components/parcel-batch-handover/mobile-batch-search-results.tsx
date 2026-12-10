@@ -1,6 +1,4 @@
-import { Text } from 'react-native';
-import { AppButton } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import { MAX_BATCH_PARCELS } from '@/shared/shipments/parcel-batch-handover';
 import type { useMobileBatchHandover } from '../../hooks';
 import { MobileBatchParcelRow } from './mobile-batch-parcel-row';
@@ -10,15 +8,14 @@ export function MobileBatchSearchResults({
 }: {
   flow: ReturnType<typeof useMobileBatchHandover>;
 }) {
-  const { theme } = useAppearance();
   return (
     <>
       {flow.page ? (
-        <Text style={{ color: theme.colors.textMuted }}>
+        <AppText variant="subhead" tone="muted">
           {flow.page.rows.length
             ? `Results for ${flow.telephone}`
             : `No matching parcels found so far for ${flow.telephone}.`}
-        </Text>
+        </AppText>
       ) : null}
       {flow.page?.rows.map((row) => {
         const checked = flow.selectedIds.has(row.id);
@@ -33,7 +30,7 @@ export function MobileBatchSearchResults({
         );
       })}
       {flow.page?.next ? (
-        <AppButton
+        <Button
           title="Load more parcels"
           variant="secondary"
           disabled={flow.busy}

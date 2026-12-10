@@ -613,7 +613,7 @@ export const reportingRoutes = new Elysia({ name: 'reporting' })
       }),
       beforeHandle: [
         requireAuth(),
-        requirePermissions(PermissionKeys.CanViewReportCashToBePaidCollectionsReconciliation),
+        requirePermissions(PermissionKeys.CanViewReportCashToBePaidOutstanding),
       ],
       detail: {
         tags: ['Reporting'],
@@ -641,7 +641,7 @@ export const reportingRoutes = new Elysia({ name: 'reporting' })
       }),
       beforeHandle: [
         requireAuth(),
-        requirePermissions(PermissionKeys.CanViewReportCashToBePaidOutstanding),
+        requirePermissions(PermissionKeys.CanViewReportCashToBePaidCollectionsReconciliation),
       ],
       detail: {
         tags: ['Reporting'],

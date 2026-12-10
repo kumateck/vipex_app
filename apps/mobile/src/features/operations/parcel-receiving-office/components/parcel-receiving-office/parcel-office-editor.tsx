@@ -1,5 +1,5 @@
-import { AppButton, AppCard, AppLabel } from '@mobile/components/ui/mobile';
 import type { ParcelFullDetails } from '@mobile/types/parcels';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { useParcelOfficeEditor } from '../../hooks';
 import { ReceivingOfficeField } from './receiving-office-field';
 
@@ -14,13 +14,15 @@ export function ParcelOfficeEditor({
   if (!assignment) return null;
 
   return (
-    <AppCard>
+    <Card>
       {assignment.historical ? (
-        <AppLabel>Recorded receiving office: {parcel.recordedReceivingOfficeName}</AppLabel>
+        <AppText variant="footnote" weight="600" tone="muted">
+          Recorded receiving office: {parcel.recordedReceivingOfficeName}
+        </AppText>
       ) : null}
       <ReceivingOfficeField {...office} disabled={saving} />
       {office.options.length ? (
-        <AppButton
+        <Button
           title={saving ? 'Saving…' : 'Save office'}
           variant="secondary"
           disabled={
@@ -30,8 +32,10 @@ export function ParcelOfficeEditor({
         />
       ) : null}
       {!office.options.length && !office.isLoading && !office.isError ? (
-        <AppLabel>No receiving offices at this pickup location.</AppLabel>
+        <AppText variant="footnote" weight="600" tone="muted">
+          No receiving offices at this pickup location.
+        </AppText>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }

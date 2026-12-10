@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from '@mobile/navigation/router-compat';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
-import { getParcelDetails, searchParcels } from '@mobile/lib/api';
+import { getParcelDetails, searchParcels } from '@mobile/features/parcels/services/parcels-api';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import type { ParcelFullDetails, ParcelSearchRow } from '@mobile/types/parcels';
 import { useAuth } from '@mobile/providers/auth-provider';

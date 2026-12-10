@@ -1,86 +1,97 @@
-import { useState } from 'react';
-import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { useMemo, useState } from 'react';
+import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
 import {
   useListFleetTripLoadAuditTrailQuery,
   useListFleetTripsQuery,
+  type FleetTripLoadAuditEntry,
 } from '../../api/fleet-transport.api';
+import { FleetPicker, LIMIT_OPTIONS } from '../fleet-shared';
 
+const getRowId = (row: FleetTripLoadAuditEntry) => row.id;
+const TRIPS_QUERY = { pageSize: 200 };
+
+const COLUMNS: VxColumnDef<FleetTripLoadAuditEntry>[] = [
+  { accessorKey: 'action', header: 'Action', enableHiding: false },
+  {
+    id: 'recorded',
+    accessorKey: 'createdAt',
+    header: 'Recorded',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-40"
+        lines={[
+          { label: 'At', value: tableDateTime(row.original.createdAt), strong: true },
+          {
+            label: 'By',
+            value: row.original.actorUserName ?? row.original.actorUserId ?? 'system',
+          },
+        ]}
+      />
+    ),
+  },
+  { id: 'message', header: 'Message', cell: ({ row }) => row.original.message ?? '-' },
+];
+
+/** Load matching audit trail for one trip (ERP list template). Same request and limit as before. */
 export function FleetDispatchLoadAuditPage() {
   const [tripId, setTripId] = useState('');
   const [limit, setLimit] = useState('200');
-
-  const { data: trips } = useListFleetTripsQuery({ pageSize: 200 });
-  const { data: rows = [], isLoading } = useListFleetTripLoadAuditTrailQuery(
-    { id: tripId, limit: limit.trim() ? Number(limit) : 200 },
+  const { data: trips } = useListFleetTripsQuery(TRIPS_QUERY);
+  const query = useListFleetTripLoadAuditTrailQuery(
+    { id: tripId, limit: Number(limit) },
     { skip: !tripId },
+  );
+  const tripOptions = useMemo(
+    () =>
+      (trips?.data ?? []).map((trip) => ({
+        value: trip.id,
+        label: `${trip.tripNo} - ${trip.vehiclePlateNumber ?? trip.vehicleId}`,
+      })),
+    [trips?.data],
   );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full space-y-4 p-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Load Matching Audit Trail</CardTitle>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/fleet-transport/dispatch/load-matching">Back to load matching</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-2">
-            <select
+    <ListPage
+      title="Load matching audit trail"
+      description="Who matched, unmatched or changed loads on a trip, and when."
+      back={{ to: '/fleet-transport/dispatch/load-matching', label: 'Load matching' }}
+    >
+      <ClientDataTable
+        label="Load matching audit entries"
+        tableId="fleet-load-audit"
+        columns={COLUMNS}
+        getRowId={getRowId}
+        rows={tripId ? query.data : undefined}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        error={query.error ? 'Audit trail could not be loaded.' : null}
+        onRetry={query.refetch}
+        emptyTitle={
+          tripId
+            ? 'No load matching audit entries found for this trip'
+            : 'Select a trip to see load audit events'
+        }
+        toolbar={
+          <FilterBar>
+            <FleetPicker
+              label="Trip"
+              placeholder="Select trip"
               value={tripId}
-              onChange={(event) => setTripId(event.target.value)}
-              className="h-10 rounded border bg-background px-3 text-sm"
-            >
-              <option value="">Select trip</option>
-              {trips?.data.map((trip) => (
-                <option key={trip.id} value={trip.id}>
-                  {trip.tripNo} - {trip.vehiclePlateNumber ?? trip.vehicleId}
-                </option>
-              ))}
-            </select>
-            <Input
-              type="number"
-              min={1}
-              max={1000}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
-              placeholder="Limit"
+              onChange={setTripId}
+              options={tripOptions}
             />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Audit Entries</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {!tripId ? (
-              <p className="text-muted-foreground">Select a trip to see load audit events.</p>
-            ) : null}
-            {isLoading ? <p className="text-muted-foreground">Loading audit trail...</p> : null}
-            {tripId && !isLoading && rows.length === 0 ? (
-              <p className="text-muted-foreground">
-                No load matching audit entries found for this trip.
-              </p>
-            ) : null}
-            {rows.map((row) => (
-              <div key={row.id} className="rounded border p-3">
-                <p className="font-medium">{row.action}</p>
-                <p className="text-muted-foreground">
-                  {formatDateTimeShared(row.createdAt)} |{' '}
-                  {row.actorUserName ?? row.actorUserId ?? 'system'}
-                </p>
-                <p className="text-muted-foreground">{row.message ?? '-'}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+            <FleetPicker
+              label="Limit"
+              placeholder="Limit"
+              value={limit}
+              onChange={setLimit}
+              options={LIMIT_OPTIONS}
+              className="w-40"
+            />
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

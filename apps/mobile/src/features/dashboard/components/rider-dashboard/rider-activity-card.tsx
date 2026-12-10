@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -28,7 +28,9 @@ function ActivityMetric({ icon, label, value, color, bordered }: MetricProps) {
       <View style={[styles.metricIcon, { backgroundColor: `${color}16` }]}>
         <Ionicons name={icon} size={17} color={color} />
       </View>
-      <Text style={[styles.value, { color: theme.colors.text }]}>{value}</Text>
+      <AppText variant="body" style={styles.value}>
+        {value}
+      </AppText>
       <Text numberOfLines={2} style={[styles.label, { color: theme.colors.textMuted }]}>
         {label}
       </Text>
@@ -43,10 +45,14 @@ export function RiderActivityCard(props: {
 }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Delivery activity</Text>
-        <Text style={[styles.period, { color: theme.colors.textSubtle }]}>Today</Text>
+        <AppText variant="headline" style={styles.title}>
+          Delivery activity
+        </AppText>
+        <AppText variant="caption1" tone="subtle" style={styles.period}>
+          Today
+        </AppText>
       </View>
       <View style={styles.metrics}>
         <ActivityMetric
@@ -70,7 +76,7 @@ export function RiderActivityCard(props: {
           bordered
         />
       </View>
-    </AppCard>
+    </Card>
   );
 }
 

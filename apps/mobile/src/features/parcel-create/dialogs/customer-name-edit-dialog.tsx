@@ -1,5 +1,5 @@
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { useBookingCustomerNameEdit } from '../hooks';
 
@@ -26,40 +26,40 @@ export function CustomerNameEditDialog({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         >
-          <AppCard>
+          <Card>
             <Text style={{ color: theme.colors.text, fontSize: 20, fontWeight: '700' }}>
               Edit {title.toLowerCase()} customer
             </Text>
-            <Text style={{ color: theme.colors.textMuted }}>
+            <AppText variant="subhead" tone="muted">
               {editor.telephone}
               {editor.telephone2 ? ` / ${editor.telephone2}` : ''}
-            </Text>
-            <AppLabel>Customer name</AppLabel>
-            <AppInput
+            </AppText>
+            <TextField
+              label="Customer name"
               value={editor.fullname}
               onChangeText={editor.setFullname}
               maxLength={255}
               editable={!editor.saving}
               autoFocus
             />
-            <Text style={{ color: theme.colors.textMuted }}>
+            <AppText variant="subhead" tone="muted">
               The existing customer is updated. Their telephone numbers stay the same.
-            </Text>
+            </AppText>
             <View style={{ gap: 10 }}>
-              <AppButton
+              <Button
                 title="Save changes"
                 onPress={() => void editor.save()}
                 loading={editor.saving}
                 disabled={editor.saving || !editor.fullname.trim()}
               />
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={editor.close}
                 disabled={editor.saving}
               />
             </View>
-          </AppCard>
+          </Card>
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>

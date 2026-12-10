@@ -1,9 +1,9 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, Button, Card, StatusBadge } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard, AppStatusChip } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelFullDetails, ParcelSearchRow } from '@mobile/types/parcels';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -33,8 +33,10 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
     queue && !queue.endedAt && isQueueDateToday(queue.queueDate, queue.queuedAt) ? queue : null;
   const recentPayments = (props.details?.payments ?? []).slice(0, 3);
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Parcel details</Text>
+    <Card>
+      <AppText variant="headline" style={styles.title}>
+        Parcel details
+      </AppText>
       <ParcelInstructions
         callSender={props.parcel.callSender}
         homeDeliveryRequested={props.parcel.homeDeliveryRequested}
@@ -67,7 +69,10 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
         <QueueDetailRow label="Content" value={props.parcel.parcelContent ?? '-'} />
         <QueueDetailRow label="Charge" value={formatCedis(props.parcel.chargePsw)} />
         <QueueDetailRow label="To be paid" value={formatCedis(props.parcel.plannedToBePaidPsw)} />
-        <QueueDetailRow label="Status" value={<AppStatusChip label={props.parcel.status} />} />
+        <QueueDetailRow
+          label="Status"
+          value={<StatusBadge label={String(props.parcel.status)} />}
+        />
         <QueueDetailRow
           label="Queue"
           value={
@@ -110,34 +115,34 @@ export function QueueDetailsCard(props: QueueDetailsCardProps) {
       {props.children}
       <View style={styles.actions}>
         <View style={styles.primaryAction}>
-          <AppButton
+          <Button
             title={props.issuing ? 'Issuing…' : 'Issue queue ticket'}
             disabled={!props.canIssueQueue || props.issuing || !props.canIssueTicket}
             onPress={props.onIssue}
           />
         </View>
-        <AppButton title="Close" onPress={props.onClose} variant="secondary" />
+        <Button title="Close" onPress={props.onClose} variant="secondary" />
       </View>
       {props.detailsError ? (
         <>
-          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          <AppText accessibilityRole="alert" variant="subhead" tone="danger">
             {props.detailsError}
-          </Text>
-          <AppButton title="Retry parcel details" variant="secondary" onPress={props.onRetry} />
+          </AppText>
+          <Button title="Retry parcel details" variant="secondary" onPress={props.onRetry} />
         </>
       ) : !props.canIssueQueue && !props.detailsLoading ? (
-        <Text style={[styles.note, { color: theme.colors.textSubtle }]}>
+        <AppText variant="caption1" tone="subtle" style={styles.note}>
           {props.alreadyQueued
             ? 'A current ticket already exists.'
             : 'This parcel or pickup location is ineligible for a ticket.'}
-        </Text>
+        </AppText>
       ) : null}
       {!props.canIssueTicket ? (
-        <Text style={[styles.note, { color: theme.colors.textSubtle }]}>
+        <AppText variant="caption1" tone="subtle" style={styles.note}>
           You do not have permission to issue queue tickets.
-        </Text>
+        </AppText>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

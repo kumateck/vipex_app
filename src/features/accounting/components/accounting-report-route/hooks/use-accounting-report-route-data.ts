@@ -1,11 +1,7 @@
-import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { useState } from 'react';
 import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
 import { useListLocationOptionsQuery } from '@/features/locations/api/locations.api';
 import {
-  type AccountStatementReport,
-  type MonthlyBranchSummaryReport,
-  type TrialBalanceReport,
   useGetAccountStatementReportQuery,
   useGetBalanceSheetReportQuery,
   useGetCashFlowReportQuery,
@@ -15,7 +11,8 @@ import {
   useGetTrialBalanceReportQuery,
   useListAccountsQuery,
 } from '../../../api';
-import { formatMoney, todayDateInputValue } from '../../accounting-shared';
+import { todayDateInputValue } from '../../accounting-shared';
+import { useAccountingReportColumns } from './use-accounting-report-columns';
 import {
   type AccountingReportFilters,
   type AccountingRouteReportKey,
@@ -131,56 +128,8 @@ export function useAccountingReportRouteData({
     { skip: !companyId || !appliedFilters?.accountId || reportMode !== 'account-statement' },
   );
 
-  const trialBalanceColumns = useMemo<ColumnDef<TrialBalanceReport['rows'][number]>[]>(
-    () => [
-      { accessorKey: 'accountCode', header: 'Code' },
-      { accessorKey: 'accountName', header: 'Account' },
-      { id: 'debit', header: 'Debit', accessorFn: (row) => formatMoney(row.debitPsw) },
-      { id: 'credit', header: 'Credit', accessorFn: (row) => formatMoney(row.creditPsw) },
-    ],
-    [],
-  );
-
-  const accountStatementColumns = useMemo<ColumnDef<AccountStatementReport['rows'][number]>[]>(
-    () => [
-      { accessorKey: 'entryDate', header: 'Date' },
-      { accessorKey: 'memo', header: 'Memo' },
-      { id: 'branch', header: 'Branch', accessorFn: (row) => row.branchName ?? '-' },
-      { id: 'location', header: 'Location', accessorFn: (row) => row.locationName ?? '-' },
-      { id: 'debit', header: 'Debit', accessorFn: (row) => formatMoney(row.debitPsw) },
-      { id: 'credit', header: 'Credit', accessorFn: (row) => formatMoney(row.creditPsw) },
-      {
-        id: 'runningBalance',
-        header: 'Running Balance',
-        accessorFn: (row) => formatMoney(row.runningBalancePsw),
-      },
-    ],
-    [],
-  );
-
-  const monthlyColumns = useMemo<
-    ColumnDef<
-      | MonthlyBranchSummaryReport['incomeRows'][number]
-      | MonthlyBranchSummaryReport['expenseRows'][number]
-    >[]
-  >(() => {
-    const branchColumns = (monthlyBranchSummary.data?.branches ?? []).map((branch) => ({
-      id: branch.branchId,
-      header: branch.branchName,
-      accessorFn: (
-        row:
-          | MonthlyBranchSummaryReport['incomeRows'][number]
-          | MonthlyBranchSummaryReport['expenseRows'][number],
-      ) => formatMoney(row.branchAmounts[branch.branchId] ?? 0),
-    }));
-
-    return [
-      { accessorKey: 'accountCode', header: 'Code' },
-      { accessorKey: 'accountName', header: 'Description' },
-      ...branchColumns,
-      { id: 'total', header: 'Total', accessorFn: (row) => formatMoney(row.totalPsw) },
-    ];
-  }, [monthlyBranchSummary.data?.branches]);
+  const { trialBalanceColumns, accountStatementColumns, monthlyColumns } =
+    useAccountingReportColumns(monthlyBranchSummary.data?.branches);
 
   return {
     accountId,

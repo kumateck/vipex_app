@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +27,7 @@ export function useDailyCashColumns(props: {
   onPost: (row: DailyCashConfirmationRow) => Promise<void>;
   view: DailyCashPageView;
 }) {
-  return useMemo<ColumnDef<DailyCashConfirmationRow>[]>(
+  return useMemo<VxColumnDef<DailyCashConfirmationRow>[]>(
     () => [
       {
         accessorKey: 'confirmationDate',
@@ -36,14 +36,29 @@ export function useDailyCashColumns(props: {
       },
       {
         id: 'branch',
-        header: 'Branch',
-        accessorFn: (row) => props.branchNameById.get(row.branchId) ?? row.branchId,
-      },
-      {
-        id: 'location',
         header: 'Location',
+        // Branch first so sorting still orders by branch; the location name stays searchable.
         accessorFn: (row) =>
-          row.locationId ? (props.locationNameById.get(row.locationId) ?? row.locationId) : '-',
+          `${props.branchNameById.get(row.branchId) ?? row.branchId} ${
+            row.locationId ? (props.locationNameById.get(row.locationId) ?? row.locationId) : ''
+          }`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              {
+                label: 'Branch',
+                value: props.branchNameById.get(row.original.branchId) ?? row.original.branchId,
+                strong: true,
+              },
+              {
+                label: 'Location',
+                value: row.original.locationId
+                  ? (props.locationNameById.get(row.original.locationId) ?? row.original.locationId)
+                  : '-',
+              },
+            ]}
+          />
+        ),
       },
       {
         id: 'cashier',
@@ -54,51 +69,33 @@ export function useDailyCashColumns(props: {
             : '-',
       },
       {
-        id: 'cash',
-        header: 'Cash',
+        id: 'counted',
+        header: 'Counted',
+        enableSorting: false,
         cell: ({ row }) => (
-          <div className="leading-tight">
-            <div>{formatMoney(row.original.countedCashPsw)}</div>
-            <div className="text-xs text-muted-foreground">
-              Expected: {formatMoney(row.original.expectedCashPsw)}
-            </div>
-          </div>
+          <StackedCell
+            lines={[
+              { label: 'Cash', value: formatMoney(row.original.countedCashPsw), strong: true },
+              { label: 'MTN', value: formatMoney(row.original.countedMtnPsw) },
+              { label: 'Telecel', value: formatMoney(row.original.countedTelecelPsw) },
+              { label: 'Airtel', value: formatMoney(row.original.countedAirtelPsw) },
+            ]}
+          />
         ),
       },
       {
-        id: 'mtn',
-        header: 'MTN',
+        id: 'expected',
+        header: 'Expected',
+        enableSorting: false,
         cell: ({ row }) => (
-          <div className="leading-tight">
-            <div>{formatMoney(row.original.countedMtnPsw)}</div>
-            <div className="text-xs text-muted-foreground">
-              Expected: {formatMoney(row.original.expectedMtnPsw)}
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: 'telecel',
-        header: 'Telecel',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <div>{formatMoney(row.original.countedTelecelPsw)}</div>
-            <div className="text-xs text-muted-foreground">
-              Expected: {formatMoney(row.original.expectedTelecelPsw)}
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: 'airtel',
-        header: 'Airtel',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <div>{formatMoney(row.original.countedAirtelPsw)}</div>
-            <div className="text-xs text-muted-foreground">
-              Expected: {formatMoney(row.original.expectedAirtelPsw)}
-            </div>
-          </div>
+          <StackedCell
+            lines={[
+              { label: 'Cash', value: formatMoney(row.original.expectedCashPsw), strong: true },
+              { label: 'MTN', value: formatMoney(row.original.expectedMtnPsw) },
+              { label: 'Telecel', value: formatMoney(row.original.expectedTelecelPsw) },
+              { label: 'Airtel', value: formatMoney(row.original.expectedAirtelPsw) },
+            ]}
+          />
         ),
       },
       {

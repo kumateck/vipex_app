@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listRiderParcels } from '@mobile/lib/api';
+import { listRiderParcels } from '@mobile/features/rider/services/rider-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useAuth } from '@mobile/providers/auth-provider';
 import {

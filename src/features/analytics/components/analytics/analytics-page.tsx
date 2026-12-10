@@ -1,13 +1,7 @@
-import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
-import { useListLocationOptionsQuery } from '@/features/locations/api/locations.api';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuthStore } from '@/stores/auth-store';
-import { PermissionKeys } from '@/shared/permissions/constants';
-import { AnalyticsFilters } from '../analytics-filters';
+import { PageError, PageHeader, PageShell } from '@/shared/layout';
+import { useAnalyticsPage } from '../../hooks/use-analytics-page';
 import {
   BranchAnalyticsModule,
   DefaultAnalyticsModule,
@@ -16,142 +10,69 @@ import {
   OperationalAnalyticsModule,
   PersonalAnalyticsModule,
 } from '../../modules';
-import { getMockAnalyticsSnapshot } from '../../api/mock-data';
-import { ANALYTICS_PERMISSION_KEYS, hasAnalyticsPermission } from '../../permissions';
-import { ANALYTICS_ALL, type AnalyticsResolvedScope } from '../../types';
-import { resolveAnalyticsScope } from '../../utils/scope';
+import { AnalyticsFilters } from '../analytics-filters';
 
-// function scopeBadge(scope: AnalyticsResolvedScope) {
-//   // We'll fetch the actual names in the component itself to avoid the hook issues
-//   // For now, return placeholders that will be replaced in the JSX
-//   return [
-//     `Branch: ${scope.branchId ?? ANALYTICS_ALL}`,
-//     `Location: ${scope.locationId ?? ANALYTICS_ALL}`,
-//     `Range: ${scope.dateRange ?? 'today'}`,
-//   ];
-// }
+const loadingSkeleton = (
+  <div aria-busy="true" className="space-y-3">
+    <Skeleton className="h-24 w-full" />
+    <Skeleton className="h-24 w-full" />
+    <Skeleton className="h-64 w-full" />
+  </div>
+);
 
+/** Analytics dashboard: scope parameters, scope badges, then the modules the user may see. */
 export function AnalyticsPage() {
-  const user = useAuthStore((state) => state.user);
-  const [scope, setScope] = useState<AnalyticsResolvedScope>(() =>
-    resolveAnalyticsScope({
-      user,
-      selectedBranchId: ANALYTICS_ALL,
-      selectedLocationId: ANALYTICS_ALL,
-      dateRange: 'today',
-    }),
-  );
-  const [isLoading, setIsLoading] = useState(false);
-
-  const permissions = user?.permissions ?? [];
-  const hasBasic =
-    hasAnalyticsPermission(permissions, ANALYTICS_PERMISSION_KEYS.basic) ||
-    permissions.includes(PermissionKeys.CanReadDashboard);
-  const canViewOperational = hasAnalyticsPermission(
-    permissions,
-    ANALYTICS_PERMISSION_KEYS.operational,
-  );
-  const canViewFinancial = hasAnalyticsPermission(permissions, ANALYTICS_PERMISSION_KEYS.financial);
-  const canViewBranch = hasAnalyticsPermission(permissions, ANALYTICS_PERMISSION_KEYS.branch);
-  const canViewGlobal = hasAnalyticsPermission(permissions, ANALYTICS_PERMISSION_KEYS.global);
-  const canViewPersonal = hasAnalyticsPermission(permissions, ANALYTICS_PERMISSION_KEYS.personal);
-
-  // Fetch branch options - only when company ID changes
-  const { data: branchOptions = [] } = useListBranchOptionsQuery(
-    { companyId: user?.company?.id ?? null },
-    { skip: !user?.company?.id },
-  );
-
-  // Fetch location options - based on current scope
-  const locationQueryBranchId =
-    scope.branchId && scope.branchId !== ANALYTICS_ALL ? scope.branchId : undefined;
-  const { data: locationOptions = [] } = useListLocationOptionsQuery(
-    {
-      companyId: user?.company?.id ?? null,
-      branchId: locationQueryBranchId,
-    },
-    {
-      skip: !user?.company?.id || scope.meta.mode === 'LOCATION',
-    },
-  );
-
-  const data = getMockAnalyticsSnapshot(scope);
+  const page = useAnalyticsPage();
+  const { modules, data, scope } = page;
 
   return (
-    <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Analytics Dashboard</CardTitle>
-            <CardDescription>
-              Role-based and scope-aware operational analytics using company access policy.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <AnalyticsFilters
-              onApply={(nextScope) => {
-                setIsLoading(true);
-                setScope(nextScope);
-                window.setTimeout(() => setIsLoading(false), 300);
-              }}
+    <PageShell>
+      <PageHeader
+        title="Analytics Dashboard"
+        description="Parcel, cash and profit figures for your scope, from the live reports."
+      />
+      <div className="border-surface-border bg-card rounded-lg border p-card">
+        <AnalyticsFilters onApply={page.applyScope} />
+      </div>
+      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+        <Badge variant="secondary">Branch: {page.branchLabel}</Badge>
+        <Badge variant="secondary">Location: {page.locationLabel}</Badge>
+        <Badge variant="secondary">Range: {page.rangeLabel}</Badge>
+        <Badge variant="outline">Scope: {scope.meta.mode}</Badge>
+      </div>
+      <p className="text-muted-foreground text-xs">
+        Parcel figures follow the branch; the location filter applies to cash figures.
+      </p>
+      {data.error ? (
+        <PageError
+          title="Some figures could not be loaded"
+          error={data.error}
+          onRetry={data.retry}
+        />
+      ) : null}
+      {data.loading ? (
+        loadingSkeleton
+      ) : (
+        <div className="space-y-6">
+          {modules.basic ? <DefaultAnalyticsModule source={data.parcels} /> : null}
+          {modules.operational ? <OperationalAnalyticsModule source={data.parcels} /> : null}
+          {modules.financial ? <FinancialAnalyticsModule source={data.cash} /> : null}
+          {modules.branch ? <BranchAnalyticsModule source={data.parcels} /> : null}
+          {modules.global ? (
+            <ExecutiveAnalyticsModule
+              profit={data.profit}
+              parcels={data.parcels}
+              cash={data.cash}
             />
-
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              {/* Branch badge */}
-              <Badge key="branch" variant="secondary">
-                Branch:{' '}
-                {scope.branchId && scope.branchId !== ANALYTICS_ALL
-                  ? branchOptions.find((b) => b.id === scope.branchId)?.name || scope.branchId
-                  : 'All branches'}
-              </Badge>
-
-              {/* Location badge */}
-              <Badge key="location" variant="secondary">
-                Location:{' '}
-                {scope.locationId && scope.locationId !== ANALYTICS_ALL
-                  ? locationOptions.find((l) => l.id === scope.locationId)?.name || scope.locationId
-                  : 'All locations'}
-              </Badge>
-
-              {/* Date range badge */}
-              <Badge key="date" variant="secondary">
-                Range: {scope.dateRange ?? 'today'}
-              </Badge>
-
-              <Badge variant="outline">Scope: {scope.meta.mode}</Badge>
+          ) : null}
+          {modules.personal ? <PersonalAnalyticsModule source={data.personal} /> : null}
+          {!page.hasAnyModule ? (
+            <div className="text-muted-foreground rounded-md border border-dashed p-6 text-sm">
+              No analytics modules available for your account permissions.
             </div>
-
-            {isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-64 w-full" />
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {hasBasic ? <DefaultAnalyticsModule data={data.default} /> : null}
-
-                {canViewOperational ? <OperationalAnalyticsModule data={data.operational} /> : null}
-                {canViewFinancial ? <FinancialAnalyticsModule data={data.financial} /> : null}
-                {canViewBranch ? <BranchAnalyticsModule data={data.branch} /> : null}
-                {canViewGlobal ? <ExecutiveAnalyticsModule data={data.executive} /> : null}
-                {canViewPersonal ? <PersonalAnalyticsModule data={data.personal} /> : null}
-
-                {!hasBasic &&
-                !canViewOperational &&
-                !canViewFinancial &&
-                !canViewBranch &&
-                !canViewGlobal &&
-                !canViewPersonal ? (
-                  <div className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
-                    No analytics modules available for your account permissions.
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
-    </div>
+          ) : null}
+        </div>
+      )}
+    </PageShell>
   );
 }

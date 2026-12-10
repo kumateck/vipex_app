@@ -1,5 +1,8 @@
-import type { Participant, Room } from 'livekit-client';
-import { Track } from 'livekit-client';
+import { AudioSession } from '@livekit/react-native';
+import { ConnectionQuality, Room, RoomEvent, type Participant, type Track } from 'livekit-client';
+
+/** `Track.Source.Camera`; the enum value is the same string. */
+const CAMERA_SOURCE = 'camera' as Track.Source;
 
 type VoiceSocketParticipant = {
   userId: string;
@@ -24,21 +27,18 @@ type LiveKitRuntime = {
   ConnectionQuality: typeof import('livekit-client').ConnectionQuality;
 };
 
-let liveKitRuntimePromise: Promise<LiveKitRuntime> | null = null;
-
-export function getLiveKitRuntime() {
-  if (!liveKitRuntimePromise) {
-    liveKitRuntimePromise = Promise.all([
-      import('@livekit/react-native'),
-      import('livekit-client'),
-    ]).then(([nativeMod, clientMod]) => ({
-      AudioSession: nativeMod.AudioSession as RuntimeAudioSession,
-      Room: clientMod.Room,
-      RoomEvent: clientMod.RoomEvent,
-      ConnectionQuality: clientMod.ConnectionQuality,
-    }));
-  }
-  return liveKitRuntimePromise;
+/**
+ * LiveKit's runtime pieces. index.js calls registerGlobals before anything else loads, so
+ * livekit-client finds WebRTC and TextDecoder. Static imports on purpose: in development Metro
+ * cannot serve split bundles for these packages, which live in the workspace root.
+ */
+export function getLiveKitRuntime(): Promise<LiveKitRuntime> {
+  return Promise.resolve({
+    AudioSession: AudioSession as RuntimeAudioSession,
+    Room,
+    RoomEvent,
+    ConnectionQuality,
+  });
 }
 
 export function buildVideoTrackByUserId(room: Room): Record<string, unknown> {
@@ -46,7 +46,7 @@ export function buildVideoTrackByUserId(room: Room): Record<string, unknown> {
   const applyParticipant = (participant: Participant) => {
     if (!participant?.identity || !participant.videoTrackPublications) return;
     for (const publication of participant.videoTrackPublications.values()) {
-      if (!publication?.track || publication.source !== Track.Source.Camera) continue;
+      if (!publication?.track || publication.source !== CAMERA_SOURCE) continue;
       next[participant.identity] = {
         participant,
         publication,
@@ -75,7 +75,7 @@ export function mergeParticipantsFromRoom(
     if (!userId) return;
     const existing = nextByUserId.get(userId);
     const hasCameraPublication = [...participant.videoTrackPublications.values()].some(
-      (publication) => publication.source === Track.Source.Camera,
+      (publication) => publication.source === CAMERA_SOURCE,
     );
     const isMuted = participant.isMicrophoneEnabled === false;
     const isVideoOff = participant.isCameraEnabled === false || !hasCameraPublication;

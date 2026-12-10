@@ -1,10 +1,10 @@
 import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
+import { mobileApiGet } from '@mobile/lib/api';
 import {
   createPickupQueue,
-  getParcelDetails,
   listPickupQueueCards,
-  mobileApiGet,
-} from '@mobile/lib/api';
+} from '@mobile/features/operations/queue-management/services/pickup-queue-api';
+import { getParcelDetails } from '@mobile/features/parcels/services/parcels-api';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import { buildQueueParcelLookup } from './queue-management-queries';
 

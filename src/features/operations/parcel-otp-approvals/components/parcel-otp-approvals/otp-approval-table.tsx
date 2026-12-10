@@ -1,79 +1,50 @@
-import { CallSenderBadge } from '@/features/operations/parcel/components/call-sender-badge';
-import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
-import { memo } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { formatDateTimeTZ } from '@/lib/date';
+import { memo, type ReactNode } from 'react';
+import { ServerDataTable } from '@/shared/datatable';
 import type { OtpApprovalQueueItem } from '@/shared/shipments/receiver-otp-exception';
+import { useOtpApprovalColumns, type useOtpApprovalQueue } from '../../hooks';
+
+/** The API returns 20 rows a page and only says whether a next page exists. */
+const PAGE_SIZE = 20;
+const PAGE_SIZES = [PAGE_SIZE];
+const NONE: OtpApprovalQueueItem[] = [];
+const getRowId = (row: OtpApprovalQueueItem) => row.id;
 
 type Props = {
-  items: OtpApprovalQueueItem[];
+  queue: ReturnType<typeof useOtpApprovalQueue>;
   onSelect: (parcel: OtpApprovalQueueItem, trigger: HTMLButtonElement) => void;
+  toolbar: ReactNode;
 };
 
-const queueColumnLabels = ['Parcel', 'OTP recipient', 'Destination', 'Requested', 'OTP status'];
+export const OtpApprovalTable = memo(function OtpApprovalTable({
+  queue,
+  onSelect,
+  toolbar,
+}: Props) {
+  const { currentData, isFetching, isError, refetch } = queue.query;
+  const columns = useOtpApprovalColumns(onSelect);
+  const rows = currentData?.items ?? NONE;
+  // No total from the API: count one extra row while a next page exists so Next stays enabled.
+  const totalRows = (queue.page - 1) * PAGE_SIZE + rows.length + (currentData?.hasNextPage ? 1 : 0);
 
-export const OtpApprovalTable = memo(function OtpApprovalTable({ items, onSelect }: Props) {
   return (
-    <div className="rounded-md border">
-      <Table aria-label="Parcels awaiting OTP confirmation">
-        <TableHeader>
-          <TableRow>
-            {queueColumnLabels.map((label) => (
-              <TableHead key={label}>{label}</TableHead>
-            ))}
-            <TableHead className="text-right">Action</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((parcel) => (
-            <TableRow key={parcel.id}>
-              <TableCell>
-                <CallSenderBadge callSender={parcel.callSender} />
-                <div className="font-medium">{parcel.bookingCode}</div>
-                <div className="text-xs text-muted-foreground">{parcel.trackingCode}</div>
-              </TableCell>
-              <TableCell>
-                {parcel.otpTarget === 'second'
-                  ? parcel.secondReceiverNameSnapshot || 'Second receiver'
-                  : parcel.receiverNameSnapshot || 'Main receiver'}
-              </TableCell>
-              <TableCell>
-                {parcel.destinationName}
-                <ParcelPickupOffice
-                  parcel={parcel}
-                  className="text-xs text-muted-foreground"
-                  showLabel={false}
-                />
-              </TableCell>
-              <TableCell>{formatDateTimeTZ(parcel.otpRequestedAt)}</TableCell>
-              <TableCell>
-                <Badge variant={parcel.otpExpired ? 'outline' : 'secondary'}>
-                  {parcel.otpExpired ? 'Expired' : 'Awaiting verification'}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Authorize without OTP for ${parcel.bookingCode}`}
-                  onClick={(event) => onSelect(parcel, event.currentTarget)}
-                >
-                  Authorize without OTP
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <ServerDataTable
+      label="Parcels awaiting OTP confirmation"
+      tableId="parcel-otp-approvals"
+      columns={columns}
+      getRowId={getRowId}
+      rows={rows}
+      page={queue.page}
+      pageSize={PAGE_SIZE}
+      pageSizes={PAGE_SIZES}
+      totalRows={totalRows}
+      onPageChange={queue.setPage}
+      onPageSizeChange={() => undefined}
+      loading={!currentData && !isError}
+      refreshing={isFetching && Boolean(currentData)}
+      error={isError ? 'Unable to load OTP approvals.' : null}
+      onRetry={() => void refetch()}
+      emptyTitle="No parcels awaiting OTP confirmation for this workflow and search."
+      toolbar={toolbar}
+    />
   );
 });

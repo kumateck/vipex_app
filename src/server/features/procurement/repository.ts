@@ -14,6 +14,7 @@ import {
   procurementSuppliers,
   users,
 } from '@/db/schemas';
+import { demandConsolidationsWhere, goodsReceiptsWhere } from './procurement-list-search';
 
 export type ListSuppliersParams = {
   companyId: string;
@@ -527,6 +528,7 @@ export type ListProcurementDemandConsolidationsParams = {
   companyId: string;
   limit: number;
   offset: number;
+  search?: string | null;
 };
 
 export type ListProcurementSupplierQuotesParams = {
@@ -551,6 +553,7 @@ export type ListProcurementGoodsReceiptsParams = {
   limit: number;
   offset: number;
   purchaseOrderId?: string | null;
+  search?: string | null;
 };
 
 export async function createProcurementDemandConsolidationRepo(
@@ -575,15 +578,16 @@ export async function createProcurementDemandConsolidationItemsRepo(
 export async function listProcurementDemandConsolidationsRepo(
   params: ListProcurementDemandConsolidationsParams,
 ) {
+  const where = demandConsolidationsWhere(params);
   const [countRow] = await db
     .select({ c: count() })
     .from(procurementDemandConsolidations)
-    .where(eq(procurementDemandConsolidations.companyId, params.companyId));
+    .where(where);
 
   const rows = await db
     .select()
     .from(procurementDemandConsolidations)
-    .where(eq(procurementDemandConsolidations.companyId, params.companyId))
+    .where(where)
     .orderBy(
       desc(procurementDemandConsolidations.createdAt),
       desc(procurementDemandConsolidations.id),
@@ -773,19 +777,13 @@ export async function createProcurementGoodsReceiptItemsRepo(
 }
 
 export async function listProcurementGoodsReceiptsRepo(params: ListProcurementGoodsReceiptsParams) {
-  const where = [eq(procurementGoodsReceipts.companyId, params.companyId)];
-  if (params.purchaseOrderId)
-    where.push(eq(procurementGoodsReceipts.purchaseOrderId, params.purchaseOrderId));
-
-  const [countRow] = await db
-    .select({ c: count() })
-    .from(procurementGoodsReceipts)
-    .where(and(...where));
+  const where = goodsReceiptsWhere(params);
+  const [countRow] = await db.select({ c: count() }).from(procurementGoodsReceipts).where(where);
 
   const rows = await db
     .select()
     .from(procurementGoodsReceipts)
-    .where(and(...where))
+    .where(where)
     .orderBy(desc(procurementGoodsReceipts.createdAt), desc(procurementGoodsReceipts.id))
     .limit(params.limit)
     .offset(params.offset);

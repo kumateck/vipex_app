@@ -1,38 +1,62 @@
-import { DataTable } from '@/components/datatable';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ClientDataTable, useClientSearch } from '@/shared/datatable';
+import { FilterBar, PageHeader } from '@/shared/layout';
+import { formatSelfServiceGroupLabel } from '@/shared/self-service/group-label';
+import type { SelfServiceDraft } from '../../api/self-service-agent.api';
 import { useSelfServiceQueue } from '../../hooks';
 import { SelfServiceDraftDialog } from '../../dialogs';
 import { useSelfServiceQueueColumns } from './use-self-service-queue-columns';
 
+const getRowId = (row: SelfServiceDraft) => row.id;
+const toText = (row: SelfServiceDraft) =>
+  [
+    row.id,
+    formatSelfServiceGroupLabel(row),
+    row.senderFullname,
+    row.senderPhone,
+    row.senderPhone2,
+    row.receiverFullname,
+    row.receiverPhone,
+    row.receiverPhone2,
+    row.parcelContent,
+  ].join(' ');
+
+/** Kiosk queue (always-dark self-service shell): keeps its centred column, table is the shared one. */
 export function SelfServiceQueue() {
   const state = useSelfServiceQueue();
   const columns = useSelfServiceQueueColumns(state);
+  const search = useClientSearch(state.drafts, toText);
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Self-Service Bookings</CardTitle>
-            <CardDescription>
-              Review customer details, make corrections where needed, and complete submitted
-              bookings.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DataTable
-              mode="client"
-              data={state.drafts}
-              columns={columns}
-              loading={state.isLoading}
-              error={state.error}
-              searchPlaceholder="Search booking code, sender, receiver, phone or parcel content"
-              emptyMessage="No pending self-service bookings for your branch."
-              enableVirtualization={false}
-            />
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+      <PageHeader
+        title="Self-Service Bookings"
+        description="Review customer details, make corrections where needed, and complete submitted bookings."
+      />
+      <ClientDataTable
+        label="Self-service bookings"
+        tableId="self-service-queue"
+        columns={columns}
+        getRowId={getRowId}
+        rows={search.rows}
+        initialPageSize={10}
+        loading={state.isLoading}
+        error={state.error}
+        emptyTitle={
+          search.searching
+            ? 'No bookings match this search'
+            : 'No pending self-service bookings for your branch.'
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: search.search,
+              onChange: search.setSearch,
+              placeholder: 'Search booking code, sender, receiver, phone or parcel content',
+            }}
+            active={search.searching}
+            onReset={() => search.setSearch('')}
+          />
+        }
+      />
       {state.selectedDraft ? (
         <SelfServiceDraftDialog
           key={`${state.selectedDraft.id}:${state.selectedDraft.updatedAt}`}

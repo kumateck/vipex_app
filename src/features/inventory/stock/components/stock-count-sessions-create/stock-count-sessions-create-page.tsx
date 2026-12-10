@@ -1,24 +1,17 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { FormSection } from '@/shared/layout';
 import { Textarea } from '@/components/ui/textarea';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { useCreateStockCountSessionMutation } from '@/features/inventory/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { InventoryFormPage } from '../../../shared';
+import { locationTypeLabel } from '../../utils/inventory-status-labels';
 import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
 import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
-
-function locationTypeLabel(type: number) {
-  if (type === 0) return 'Main Store';
-  if (type === 1) return 'Branch Store';
-  if (type === 2) return 'Consumption Location';
-  return 'Unknown';
-}
 
 export function StockCountSessionsCreatePage() {
   const navigate = useNavigate();
@@ -63,77 +56,54 @@ export function StockCountSessionsCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Create Stock Count Session</CardTitle>
-            <Link className="underline text-sm" to="/inventory/stock-count-sessions">
-              Back to sessions
-            </Link>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-4 max-w-xl" onSubmit={onSubmit}>
-              <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="locationId">
-                  Location
-                </label>
-                <SearchableSelect
-                  options={locationOptions}
-                  value={locationId}
-                  onValueChange={setLocationId}
-                  placeholder={isLoadingLocations ? 'Loading locations...' : 'Select location'}
-                  searchPlaceholder="Search location"
-                  emptyMessage="No inventory locations found."
-                  isLoading={isLoadingLocations}
-                  disabled={isLoading || !companyId}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium">Scope Products (Optional)</label>
-                <MultiSelect
-                  options={products}
-                  value={productIds}
-                  onValueChange={setProductIds}
-                  getLabel={(option) => `${option.name} (${option.sku})`}
-                  getValue={(option) => option.id}
-                  placeholder={
-                    isLoadingProducts ? 'Loading products...' : 'Select specific products'
-                  }
-                  searchPlaceholder="Search product"
-                  emptyMessage="No products found."
-                  disabled={isLoading || isLoadingProducts || !companyId}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Leave empty to generate lines for all products currently stocked at this location.
-                </p>
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="notes">
-                  Notes
-                </label>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading ? 'Creating...' : 'Create Session'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate('/inventory/stock-count-sessions')}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <InventoryFormPage
+      title="Create Stock Count Session"
+      back={{ to: '/inventory/stock-count-sessions', label: 'Back to sessions' }}
+      onSubmit={onSubmit}
+      submitLabel="Create Session"
+      submittingLabel="Creating..."
+      isSubmitting={isLoading}
+    >
+      <FormSection title="Session" columns={1}>
+        <div className="space-y-1">
+          <label className="text-sm font-medium" htmlFor="locationId">
+            Location
+          </label>
+          <SearchableSelect
+            options={locationOptions}
+            value={locationId}
+            onValueChange={setLocationId}
+            placeholder={isLoadingLocations ? 'Loading locations...' : 'Select location'}
+            searchPlaceholder="Search location"
+            emptyMessage="No inventory locations found."
+            isLoading={isLoadingLocations}
+            disabled={isLoading || !companyId}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Scope Products (Optional)</label>
+          <MultiSelect
+            options={products}
+            value={productIds}
+            onValueChange={setProductIds}
+            getLabel={(option) => `${option.name} (${option.sku})`}
+            getValue={(option) => option.id}
+            placeholder={isLoadingProducts ? 'Loading products...' : 'Select specific products'}
+            searchPlaceholder="Search product"
+            emptyMessage="No products found."
+            disabled={isLoading || isLoadingProducts || !companyId}
+          />
+          <p className="text-xs text-muted-foreground">
+            Leave empty to generate lines for all products currently stocked at this location.
+          </p>
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium" htmlFor="notes">
+            Notes
+          </label>
+          <Textarea id="notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        </div>
+      </FormSection>
+    </InventoryFormPage>
   );
 }

@@ -1,5 +1,6 @@
 import { ENV } from '@mobile/lib/env';
-import { getApiDebugInfo } from '@mobile/lib/api';
+import { socketBaseUrl, withoutSecrets } from '@mobile/lib/socket-url';
+import { getApiDebugInfo } from '@mobile/lib/api-base-url';
 import { reportMobileErrorToDiscord } from '@mobile/lib/mobile-error-reporter';
 import type { CommunicationCallSession, CommunicationMessage } from '@mobile/types/communication';
 
@@ -9,6 +10,7 @@ export type CommunicationSocketEvent =
       payload: { id: string; threadType: string; userId: string };
     }
   | { type: 'communication.message.created'; payload: CommunicationMessage }
+  | { type: 'communication.message.updated'; payload: CommunicationMessage }
   | { type: 'communication.call.created'; payload: CommunicationCallSession }
   | { type: 'communication.call.updated'; payload: CommunicationCallSession }
   | {
@@ -33,6 +35,8 @@ export type CommunicationSocketEvent =
       payload: { riderUserId: string; parcelIds: string[]; assignedAt: string };
     }
   | { type: 'pickup-queue.changed' | 'pickup-queue.assigned' | 'receiver-handover.changed' }
+  | { type: 'communication.meeting.updated'; payload: { meetingId: string } }
+  | { type: 'communication.meeting.lobby'; payload: { meetingId: string; waiting: number } }
   | { type: 'communication.pong'; payload: { at: string } };
 
 export type UseCommunicationSocketOptions = {
@@ -43,7 +47,13 @@ export type UseCommunicationSocketOptions = {
   onReceiverHandoverChanged?: () => void;
   onThreadCreated?: (payload: { id: string; threadType: string; userId: string }) => void;
   onMessageCreated?: (payload: CommunicationMessage) => void;
+  /** Edits, deletes, reactions, pins and stars on a message. */
+  onMessageUpdated?: (payload: CommunicationMessage) => void;
   onCallCreated?: (payload: CommunicationCallSession) => void;
+  /** A meeting you host or were invited to changed (created, edited, started, ended). */
+  onMeetingUpdated?: (payload: { meetingId: string }) => void;
+  /** Host only: someone is waiting in the meeting lobby. */
+  onMeetingLobby?: (payload: { meetingId: string; waiting: number }) => void;
   onCallUpdated?: (payload: CommunicationCallSession) => void;
   onCallParticipantsUpdated?: (payload: {
     callId: string;
@@ -68,18 +78,9 @@ export type UseCommunicationSocketOptions = {
   }) => void;
 };
 
-const SOCKET_ENDPOINT_PATH = '/v1/communication/ws';
-
 export function sanitizeSocketUrl(raw: string | null | undefined) {
   if (!raw?.trim()) return null;
-  try {
-    const parsed = new URL(raw.trim());
-    parsed.searchParams.delete('token');
-    parsed.searchParams.delete('access_token');
-    return parsed.toString();
-  } catch {
-    return raw;
-  }
+  return withoutSecrets(raw.trim());
 }
 
 export function logMobileSocketError(
@@ -102,21 +103,6 @@ export function logMobileSocketError(
   });
 }
 
-function toSocketBaseUrl(raw?: string | null) {
-  if (!raw?.trim()) return null;
-  try {
-    const parsed = new URL(raw.trim());
-    parsed.protocol = parsed.protocol === 'https:' || parsed.protocol === 'wss:' ? 'wss:' : 'ws:';
-    parsed.pathname = parsed.pathname.includes(SOCKET_ENDPOINT_PATH)
-      ? parsed.pathname
-      : SOCKET_ENDPOINT_PATH;
-    parsed.search = '';
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
 export function resolveSocketCandidates() {
   const apiDebug = getApiDebugInfo();
   const baseCandidates = [
@@ -130,7 +116,7 @@ export function resolveSocketCandidates() {
   for (const candidate of baseCandidates) {
     if (!candidate) continue;
     for (const segment of candidate.split(',')) {
-      const parsed = toSocketBaseUrl(segment);
+      const parsed = socketBaseUrl(segment);
       if (!parsed) continue;
       normalized.add(parsed);
     }
@@ -160,6 +146,13 @@ function safeInvoke(
   }
 }
 
+/** Events the server sends that the mobile app does not use yet; not errors. */
+const IGNORED_SERVER_EVENTS = new Set([
+  'communication.thread.read',
+  'communication.presence.updated',
+  'communication.mention',
+]);
+
 export function handleSocketMessage(
   options: UseCommunicationSocketOptions,
   endpointUrl: string | null,
@@ -177,6 +170,12 @@ export function handleSocketMessage(
       return safeInvoke(endpointUrl, parsed.type, () => options.onThreadCreated?.(parsed.payload));
     if (parsed.type === 'communication.message.created')
       return safeInvoke(endpointUrl, parsed.type, () => options.onMessageCreated?.(parsed.payload));
+    if (parsed.type === 'communication.message.updated')
+      return safeInvoke(endpointUrl, parsed.type, () => options.onMessageUpdated?.(parsed.payload));
+    if (parsed.type === 'communication.meeting.updated')
+      return safeInvoke(endpointUrl, parsed.type, () => options.onMeetingUpdated?.(parsed.payload));
+    if (parsed.type === 'communication.meeting.lobby')
+      return safeInvoke(endpointUrl, parsed.type, () => options.onMeetingLobby?.(parsed.payload));
     if (parsed.type === 'communication.call.created')
       return safeInvoke(endpointUrl, parsed.type, () => options.onCallCreated?.(parsed.payload));
     if (parsed.type === 'communication.call.updated')
@@ -190,6 +189,7 @@ export function handleSocketMessage(
     if (parsed.type === 'delivery.rider.assigned')
       return safeInvoke(endpointUrl, parsed.type, () => options.onRiderAssigned?.(parsed.payload));
     if (parsed.type === 'communication.pong') return;
+    if (IGNORED_SERVER_EVENTS.has((parsed as { type?: string }).type ?? '')) return;
     logMobileSocketError('Unhandled socket event type', {
       endpointUrl,
       eventType: (parsed as { type?: string }).type ?? 'unknown',

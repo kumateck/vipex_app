@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { flexRender, useTable, vxFeatures } from '@/shared/datatable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../api/parcel.api';
@@ -39,7 +39,7 @@ const parcel = {
 
 function Snapshot({ value, canManage }: { value: ParcelSearchRow; canManage: boolean }) {
   const columns = useCashierSecondReceiverColumns({ canManage, open: () => {} });
-  const table = useReactTable({ data: [value], columns, getCoreRowModel: getCoreRowModel() });
+  const table = useTable({ features: vxFeatures, data: [value], columns });
   return (
     <table>
       <thead>
@@ -69,16 +69,19 @@ function Snapshot({ value, canManage }: { value: ParcelSearchRow; canManage: boo
 const render = (value = parcel, canManage = true) =>
   renderToStaticMarkup(<Snapshot value={value} canManage={canManage} />);
 
+const value = (label: string, text: string) =>
+  new RegExp(`${label}:</dt><dd[^>]*><span>${text}</span>`);
+
 describe('Upcoming Handovers grouped columns', () => {
-  test('shows parcel references, content and all three clearly labeled customer contacts', () => {
+  test('shows parcel references, content and all three labelled customer contacts', () => {
     const markup = render();
     for (const text of [
-      'Parcel Reference',
-      'Customers',
-      'Parcel Description',
+      'Reference',
+      'Customer',
+      'Parcel',
+      'Receiver:',
+      '2nd receiver:',
       'Sender:',
-      'Main receiver:',
-      'Second receiver:',
       'BOOK-123',
       'TRACK-123',
       'CON-123',
@@ -98,12 +101,12 @@ describe('Upcoming Handovers grouped columns', () => {
   test('keeps delivery address distinct from pickup location and shows rider, stage and money', () => {
     const markup = render();
     for (const text of [
-      'Route &amp; Delivery',
+      'Route',
+      'Delivery',
       'With rider',
       'Rider Kwame',
-      'Delivery address:',
+      'Address:',
       'House 12, Spintex',
-      'Pickup location:',
       'Office shelf',
       'Kumasi',
       'Adum',
@@ -135,18 +138,12 @@ describe('Upcoming Handovers grouped columns', () => {
       receivedAt: null,
       status: ParcelStatus.ADDRESS_COLLECTED,
     });
-    for (const text of [
-      'Not added',
-      'Not assigned',
-      'Ready for dispatch',
-      'Add Second Receiver',
-      'Delivery address:</span> -',
-      'Delivery fee:</span> -',
-      'Created:</span> -',
-      'Received:</span> -',
-    ]) {
+    expect(markup).not.toContain('2nd receiver:');
+    for (const text of ['Not assigned', 'Ready for dispatch', 'Add Second Receiver']) {
       expect(markup).toContain(text);
     }
+    expect(markup).toMatch(value('Address', '-'));
+    expect(markup).toMatch(value('Delivery fee', '-'));
     expect(markup).not.toContain('Invalid Date');
     expect(render({ ...parcel, deliveryFeePsw: 0 })).toContain('GHS 0.00');
   });
@@ -161,8 +158,8 @@ describe('Upcoming Handovers grouped columns', () => {
       senderPhone2: '0202222222',
     });
     expect(markup.split(longText)).toHaveLength(3);
-    expect(markup).toContain('whitespace-normal break-words');
-    expect(markup).toContain('Tel:</span> 0202222222');
+    expect(markup).toContain('whitespace-normal');
+    expect(markup).toMatch(value('Telephone', '0202222222'));
   });
 
   test('hides second-receiver editing without permission', () => {
@@ -173,11 +170,11 @@ describe('Upcoming Handovers grouped columns', () => {
 
   test('shows the configured delivery fee separately from the remaining delivery fee', () => {
     const markup = render({ ...parcel, outstandingDeliveryFeePsw: 500 });
-    expect(markup).toContain('Delivery fee:</span> GHS 15.00');
-    expect(markup).toContain('Delivery fee to collect:</span> GHS 5.00');
+    expect(markup).toMatch(value('Delivery fee', 'GHS 15.00'));
+    expect(markup).toMatch(value('Fee to collect', 'GHS 5.00'));
     expect(markup).toContain('To be paid:</span> GHS 20.00');
-    expect(render({ ...parcel, outstandingDeliveryFeePsw: 0 })).toContain(
-      'Delivery fee to collect:</span> GHS 0.00',
+    expect(render({ ...parcel, outstandingDeliveryFeePsw: 0 })).toMatch(
+      value('Fee to collect', 'GHS 0.00'),
     );
   });
 });

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
+import { StyleSheet } from 'react-native';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 
@@ -15,59 +14,60 @@ type Props = {
 };
 
 export function AddressCollectionForm(props: Props) {
-  const { theme } = useAppearance();
   const [address, setAddress] = useState('');
   const [fee, setFee] = useState('');
   const valid = address.trim().length >= 3 && Number(fee) >= 0;
   return (
     <>
-      <AppCard>
-        <Text style={[styles.title, { color: theme.colors.text }]}>{props.parcel.bookingCode}</Text>
-        <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+      <Card>
+        <AppText variant="title3" style={styles.title}>
+          {props.parcel.bookingCode}
+        </AppText>
+        <AppText variant="subhead" tone="muted" style={styles.text}>
           Receiver: {props.parcel.receiverName ?? '-'} · {props.parcel.receiverPhone ?? '-'}
-        </Text>
-        <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+        </AppText>
+        <AppText variant="subhead" tone="muted" style={styles.text}>
           {props.parcel.parcelDetails}
-        </Text>
-        <AppButton
+        </AppText>
+        <Button
           title="Call receiver"
           variant="secondary"
           disabled={!props.parcel.receiverPhone}
           onPress={props.onCall}
         />
-      </AppCard>
+      </Card>
       {props.canCollect ? (
-        <AppCard>
-          <AppLabel>Confirmed delivery address</AppLabel>
-          <AppInput
+        <Card>
+          <TextField
+            label="Confirmed delivery address"
             value={address}
             onChangeText={setAddress}
             multiline
             maxLength={255}
             placeholder="House number, street, landmark and area"
           />
-          <AppLabel>Delivery fee (GHS)</AppLabel>
-          <AppInput
+          <TextField
+            label="Delivery fee (GHS)"
             value={props.parcel.chargeExemptCustomerType != null ? '0' : fee}
             editable={props.parcel.chargeExemptCustomerType == null}
             onChangeText={setFee}
             keyboardType="decimal-pad"
             placeholder="0.00"
           />
-          <AppButton
+          <Button
             title="Save address and fee"
             loading={props.saving}
             disabled={!valid}
             onPress={() => void props.onSave(address, fee)}
           />
-        </AppCard>
+        </Card>
       ) : (
-        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.text}>
           You can call the receiver, but `CanMarkDoorstepCalled` is required to save the address and
           fee.
-        </Text>
+        </AppText>
       )}
-      <AppButton title="Back to follow-up list" variant="plain" onPress={props.onBack} />
+      <Button title="Back to follow-up list" variant="ghost" onPress={props.onBack} />
     </>
   );
 }

@@ -1,7 +1,7 @@
-import { CallSenderBadge } from '../call-sender-badge';
+import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +16,7 @@ import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details'
 
 const formatCurrency = (amountPsw: number) => `GHS ${(amountPsw / 100).toFixed(2)}`;
 
+/** Columns: Booking (code, pickup office, storage fee), Customer, Parcel, To Be Paid, Action. */
 export function useHomeDeliveryAddressColumns({
   isReturningToPickup,
   onReturnToPickup,
@@ -25,7 +26,7 @@ export function useHomeDeliveryAddressColumns({
   onReturnToPickup: (parcel: ParcelSearchRow) => unknown;
   onCollectAddress: (parcel: ParcelSearchRow) => void;
 }) {
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
         id: 'booking',
@@ -41,17 +42,20 @@ export function useHomeDeliveryAddressColumns({
                 )}
               </span>
             ) : null}
-            <CallSenderBadge callSender={row.original.callSender} />
             <ParcelStorageFeeBadge storageChargePsw={row.original.storageChargePsw} />
           </div>
         ),
       },
-      { accessorKey: 'parcelDetails', header: 'Parcel Details' },
       {
         id: 'receiver',
-        header: 'Receiver',
-        accessorFn: (row) =>
-          `${row.receiverName ?? '-'}${row.receiverPhone ? ` (${row.receiverPhone})` : ''}`,
+        header: 'Customer',
+        accessorFn: (row) => row.receiverName ?? '',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} showSender={false} />,
+      },
+      {
+        accessorKey: 'parcelDetails',
+        header: 'Parcel',
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
         id: 'toBePaid',
@@ -61,6 +65,7 @@ export function useHomeDeliveryAddressColumns({
       {
         id: 'action',
         header: 'Action',
+        enableSorting: false,
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -68,6 +73,7 @@ export function useHomeDeliveryAddressColumns({
                 size="icon"
                 variant="outline"
                 className="h-8 w-8"
+                aria-label="Parcel actions"
                 disabled={isReturningToPickup}
               >
                 <EllipsisVertical className="h-4 w-4" />

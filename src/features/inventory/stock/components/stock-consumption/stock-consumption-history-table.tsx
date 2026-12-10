@@ -1,5 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo } from 'react';
 import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
+import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import type { UnitConversion } from '@/shared/inventory/unit-conversion';
 
@@ -19,55 +20,74 @@ interface StockConsumptionHistoryTableProps {
   productConversionsById?: Map<string, UnitConversion[]>;
 }
 
+const getRowId = (row: StockConsumptionHistoryRow) => row.id;
+
+function consumptionColumns(
+  conversions?: Map<string, UnitConversion[]>,
+): VxColumnDef<StockConsumptionHistoryRow>[] {
+  return [
+    {
+      // Item group: product and location.
+      id: 'item',
+      accessorFn: (row) => row.productName || row.productId,
+      header: 'Item',
+      enableHiding: false,
+      cell: ({ row }) => (
+        <StackedCell
+          className="min-w-44"
+          lines={[
+            {
+              label: 'Product',
+              value: row.original.productName || row.original.productId,
+              strong: true,
+            },
+            { label: 'Location', value: row.original.locationName || row.original.locationId },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'quantity',
+      header: 'Quantity',
+      cell: ({ row }) =>
+        formatBaseQuantityWithBestUnits(
+          row.original.quantity,
+          conversions?.get(row.original.productId),
+        ),
+    },
+    {
+      id: 'createdAt',
+      accessorKey: 'createdAt',
+      header: 'Date',
+      cell: ({ row }) =>
+        row.original.createdAt ? formatDateTimeShared(row.original.createdAt) : '-',
+    },
+    { id: 'notes', header: 'Notes', cell: ({ row }) => row.original.notes || '-' },
+  ];
+}
+
 export function StockConsumptionHistoryTable({
   rows,
   productConversionsById,
 }: StockConsumptionHistoryTableProps) {
+  const columns = useMemo(
+    () => consumptionColumns(productConversionsById),
+    [productConversionsById],
+  );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Consumption History</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm border-collapse">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left py-2 pr-4">Product</th>
-                <th className="text-left py-2 pr-4">Location</th>
-                <th className="text-left py-2 pr-4">Quantity</th>
-                <th className="text-left py-2 pr-4">Date</th>
-                <th className="text-left py-2 pr-4">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-b">
-                  <td className="py-2 pr-4">{row.productName || row.productId}</td>
-                  <td className="py-2 pr-4">{row.locationName || row.locationId}</td>
-                  <td className="py-2 pr-4">
-                    {formatBaseQuantityWithBestUnits(
-                      row.quantity,
-                      productConversionsById?.get(row.productId),
-                    )}
-                  </td>
-                  <td className="py-2 pr-4">
-                    {row.createdAt ? formatDateTimeShared(row.createdAt) : '-'}
-                  </td>
-                  <td className="py-2 pr-4">{row.notes || '-'}</td>
-                </tr>
-              ))}
-              {!rows.length ? (
-                <tr>
-                  <td className="py-3 text-muted-foreground" colSpan={5}>
-                    No consumption records yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+    <section aria-labelledby="stock-consumption-history" className="space-y-2">
+      <h2 id="stock-consumption-history" className="text-sm font-semibold">
+        Consumption history
+      </h2>
+      <ClientDataTable
+        label="Consumption history"
+        tableId="stock-consumption-history"
+        columns={columns}
+        getRowId={getRowId}
+        rows={rows}
+        initialSorting={[{ id: 'createdAt', desc: true }]}
+        emptyTitle="No consumption records yet."
+      />
+    </section>
   );
 }

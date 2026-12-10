@@ -1,22 +1,30 @@
-import type { ColumnDef } from '@tanstack/react-table';
 import { formatDateTime } from '@/lib/dates';
-import type { StockAdjustment } from '../types/inventory-stock.types';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { stockAdjustmentReasonLabelByValue } from '../constants/stock-options';
+import type { StockAdjustment } from '../types/inventory-stock.types';
 
 export function createStockAdjustmentColumns(
   productNameById?: ReadonlyMap<string, string>,
   locationNameById?: ReadonlyMap<string, string>,
-): ColumnDef<StockAdjustment>[] {
+): VxColumnDef<StockAdjustment>[] {
   return [
     {
+      // Item group (product, location): sorts by product name, as the old Product column did.
       accessorFn: (row) => productNameById?.get(row.productId) ?? 'Unknown product',
       id: 'productName',
-      header: 'Product',
-    },
-    {
-      accessorFn: (row) => locationNameById?.get(row.locationId) ?? 'Unknown location',
-      id: 'locationName',
-      header: 'Location',
+      header: 'Item',
+      enableHiding: false,
+      cell: ({ row, getValue }) => (
+        <StackedCell
+          lines={[
+            { label: 'Product', value: String(getValue()), strong: true },
+            {
+              label: 'Location',
+              value: locationNameById?.get(row.original.locationId) ?? 'Unknown location',
+            },
+          ]}
+        />
+      ),
     },
     {
       accessorFn: (row) => stockAdjustmentReasonLabelByValue.get(row.reason) ?? String(row.reason),

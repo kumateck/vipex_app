@@ -9,7 +9,7 @@ import {
   listCommunicationThreads,
   listCommunicationUnreadCounts,
   listMobileUserOptions,
-} from '@mobile/lib/api';
+} from '@mobile/features/communication/services';
 import {
   loadChannelNotificationPrefs,
   type ChannelNotificationMode,

@@ -1,48 +1,52 @@
 import { useMemo } from 'react';
-import { DataTable } from '@/components/datatable';
-import type { PaginationMeta } from '@/server/types/pagination.types';
+import { ServerDataTable, serverListProps } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
+import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 import { createCashierSessionColumns } from '../cashier-session-columns';
-import type { CashierSession, CashierSessionListQuery } from '../../types/cashier.types';
+import type { CashierSession } from '../../types/cashier.types';
+import type { useCashierSessionList } from './use-cashier-session-list';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: CashierSession) => row.id;
 
 interface CashierSessionsTableProps {
-  data: CashierSession[];
-  meta?: PaginationMeta;
-  loading: boolean;
-  branchId: string | null;
-  onRequestChange: (request: CashierSessionListQuery) => void;
+  list: ReturnType<typeof useCashierSessionList>;
   onCloseSession: (sessionId: string) => void;
 }
 
-export function CashierSessionsTable({
-  data,
-  meta,
-  loading,
-  branchId,
-  onRequestChange,
-  onCloseSession,
-}: CashierSessionsTableProps) {
+export function CashierSessionsTable({ list, onCloseSession }: CashierSessionsTableProps) {
   const columns = useMemo(() => createCashierSessionColumns(onCloseSession), [onCloseSession]);
+  const { table } = list;
+  const listProps = serverListProps(table, list.listQuery, 'Cashier sessions could not be loaded.');
+  const searching = Boolean(table.request.search);
 
   return (
-    <DataTable
-      mode="server"
-      data={data}
+    <ServerDataTable
+      label="Cashier sessions"
+      tableId="cashier-sessions"
       columns={columns}
-      meta={meta ?? EMPTY_META}
-      loading={loading}
-      serverFilters={{ branchId }}
-      onRequestChange={onRequestChange}
-      searchPlaceholder="Search sessions..."
-      enableVirtualization={false}
+      getRowId={getRowId}
+      sorting={table.sorting}
+      onSortingChange={table.onSortingChange}
+      emptyTitle={searching ? 'No sessions match this search' : 'No sessions on this date'}
+      toolbar={
+        <FilterBar
+          search={{
+            value: table.search,
+            onChange: table.setSearch,
+            placeholder: 'Search sessions...',
+          }}
+          active={searching}
+          onReset={() => table.setSearch('')}
+        >
+          <div className="flex items-center gap-2">
+            <Label>Session Date</Label>
+            <DatePicker date={list.selectedDate} onDateChange={list.onDateChange} />
+          </div>
+        </FilterBar>
+      }
+      {...listProps}
+      rows={list.rows}
     />
   );
 }

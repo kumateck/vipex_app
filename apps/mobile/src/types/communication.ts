@@ -10,6 +10,16 @@ export type CommunicationThread = {
   isPinned?: boolean;
   isFavourite?: boolean;
   directPeerUserId?: string | null;
+  /** Latest message summary (server thread list; absent on older servers). */
+  lastMessage?: CommunicationThreadLastMessage | null;
+};
+
+export type CommunicationThreadLastMessage = {
+  senderUserId: string | null;
+  messageType: string;
+  preview: string | null;
+  deleted: boolean;
+  createdAt: string;
 };
 
 export type CommunicationChannel = {
@@ -64,11 +74,17 @@ export type CommunicationCallSession = {
   id: string;
   channelId: string | null;
   threadId: string | null;
+  initiatorUserId: string | null;
   callType: string;
   status: string;
   livekitRoomName: string | null;
+  startedAt: string | null;
+  answeredAt: string | null;
+  declinedAt: string | null;
+  declinedByUserId: string | null;
+  endedAt: string | null;
   createdAt: string | null;
-  updatedAt: string | null;
+  updatedAt?: string | null;
 };
 
 export type CommunicationLivekitToken = {

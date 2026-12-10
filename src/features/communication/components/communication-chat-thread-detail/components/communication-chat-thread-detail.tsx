@@ -1,34 +1,42 @@
-import { Phone, Video } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useCallback, useState } from 'react';
+import { GroupInfoPanel } from '../../../group-chat';
+import { useCommunicationModules } from '../../../hooks/use-communication-modules';
+import { ChatOutbox } from './chat-outbox';
+import { ChatConversationHeader } from './chat-conversation-header';
+import { PageError } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
-import { CreateCallBubbleDialog } from '../create-call-bubble-dialog';
+import type { CommunicationMessage } from '../../../api/communication.api';
+import { ChatMessageContext } from '../hooks/use-chat-message-context';
 import { RecorderDialog } from '../recorder-dialog';
-import { ScheduleMeetingBubbleDialog } from '../schedule-meeting-bubble-dialog';
 import { UploadAttachmentDialog } from '../upload-attachment-dialog';
-import { VideoPlayerDialog } from '../video-player-dialog';
+import { useChatConversation } from '../hooks/use-chat-conversation';
+import { useChatConversationInfo } from '../hooks/use-chat-conversation-info';
 import { useChatThreadActions } from '../hooks/use-chat-thread-actions';
 import { useChatThreadComposer } from '../hooks/use-chat-thread-composer';
 import { useChatThreadData } from '../hooks/use-chat-thread-data';
 import { useChatThreadUpload } from '../hooks/use-chat-thread-upload';
-import { hasUserFlag, prettyValue } from '../utils/communication-chat-thread-detail-message';
+import { ChatConversationOverlays } from './chat-conversation-overlays';
+import { ChatPinnedBar } from './chat-pinned-bar';
+import { ChatSelectionBar } from './chat-selection-bar';
 import { ChatThreadComposer } from './chat-thread-composer';
+import { ChatFileDropZone } from '../../../composer';
 import { ChatThreadMessages } from './chat-thread-messages';
+import { ChannelMembersDialog } from '../dialogs/channel-members-dialog';
+import { usePrivateThreadChannel } from '../hooks/use-thread-channel';
 
 export function CommunicationChatThreadDetail({ threadId }: { threadId: string }) {
   const currentUserId = useAuthStore((state) => state.user?.id ?? '');
-  const currentUserFullname = useAuthStore((state) => state.user?.fullname ?? '');
-  const currentUserEmail = useAuthStore((state) => state.user?.email ?? '');
-  const location = useLocation();
   const normalizedThreadId = threadId.trim();
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const { calls: callsEnabled } = useCommunicationModules();
 
   const data = useChatThreadData({ normalizedThreadId, currentUserId });
   const composer = useChatThreadComposer({
     normalizedThreadId,
     currentUserId,
     userOptions: data.userOptions,
+    mentionsEnabled: data.selectedThread?.threadType !== 'direct',
     usersById: data.usersById,
     setTyping: data.setTyping,
     refetchMessages: data.refetchMessages,
@@ -44,255 +52,216 @@ export function CommunicationChatThreadDetail({ threadId }: { threadId: string }
     setTyping: data.setTyping,
   });
 
-  const onReplyMessage = (message: (typeof data.messages)[number]) => {
-    composer.setReplyToMessage(message);
-    composer.setEditingMessage(null);
-  };
-
-  const onEditMessage = (message: (typeof data.messages)[number]) => {
-    composer.setEditingMessage(message);
-    composer.setNewMessage(message.body ?? '');
-    composer.setReplyToMessage(null);
-  };
-
-  const directPeerLabel =
-    data.selectedThread?.directPeerUserId &&
-    data.usersById.get(data.selectedThread.directPeerUserId)?.fullname;
-  const directPeerLabelFromMessages = (() => {
-    for (let index = data.messages.length - 1; index >= 0; index -= 1) {
-      const message = data.messages[index];
-      if (!message) continue;
-      if (message.senderUserId && message.senderUserId === currentUserId) continue;
-      if (message.senderUserId) {
-        const labelFromUsers = data.usersById.get(message.senderUserId)?.fullname;
-        if (labelFromUsers?.trim()) return labelFromUsers.trim();
-      }
-      if (message.senderName?.trim()) return message.senderName.trim();
-    }
-    return null;
-  })();
-  const selfIdentitySet = new Set(
-    [currentUserId, currentUserFullname, currentUserEmail]
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean),
+  const { setReplyToMessage, setEditingMessage, setNewMessage } = composer;
+  const onReplyMessage = useCallback(
+    (message: CommunicationMessage) => {
+      setReplyToMessage(message);
+      setEditingMessage(null);
+    },
+    [setEditingMessage, setReplyToMessage],
   );
-  const selectedThreadTitle = data.selectedThread?.title?.trim() ?? '';
-  const safeThreadTitle =
-    selectedThreadTitle && !selfIdentitySet.has(selectedThreadTitle.toLowerCase())
-      ? selectedThreadTitle
-      : '';
-  const optimisticThreadTitle =
-    (location.state as { optimisticThreadTitle?: string } | null)?.optimisticThreadTitle?.trim() ||
-    '';
-  const threadTitle =
-    data.selectedThread?.threadType === 'direct'
-      ? directPeerLabel || directPeerLabelFromMessages || safeThreadTitle || optimisticThreadTitle
-      : safeThreadTitle || optimisticThreadTitle;
-  const isDirectThread = data.selectedThread?.threadType === 'direct';
-  const headerMeta = data.selectedThread
-    ? isDirectThread
-      ? ''
-      : `${prettyValue(data.selectedThread.threadType)}${
-          data.selectedThread.participantCount
-            ? ` • ${data.selectedThread.participantCount} members`
-            : ''
-        }`
-    : 'Conversation thread';
-  const displayThreadTitle = threadTitle || 'Conversation thread';
-  const avatarInitial = displayThreadTitle.slice(0, 1).toUpperCase();
-  const showHeaderSkeleton = !threadTitle && !data.selectedThread;
+  const onEditMessage = useCallback(
+    (message: CommunicationMessage) => {
+      setEditingMessage(message);
+      setNewMessage(message.body ?? '');
+      setReplyToMessage(null);
+    },
+    [setEditingMessage, setNewMessage, setReplyToMessage],
+  );
+
+  const info = useChatConversationInfo({
+    thread: data.selectedThread,
+    messages: data.messages,
+    usersById: data.usersById,
+    currentUserId,
+  });
+  const isGroupThread = data.selectedThread?.threadType === 'group';
+  const privateChannel = usePrivateThreadChannel(data.selectedThread);
+  const conversation = useChatConversation({
+    threadId: normalizedThreadId,
+    currentUserId,
+    isGroupLike: info.isGroupLike,
+    sharedPins: isGroupThread,
+    messages: data.messages,
+    usersById: data.usersById,
+    threadCalls: data.threadCalls,
+    nowTs: data.nowTs,
+    resolveMentionLabel: composer.resolveMentionLabel,
+    resolveReplySenderLabel: composer.resolveReplySenderLabel,
+    onReply: onReplyMessage,
+    onEdit: onEditMessage,
+    onDelete: actions.onDeleteMessage,
+    onToggleFlag: actions.onToggleFlag,
+    onReact: actions.onQuickReact,
+    onOpenVideo: upload.onOpenVideoAttachment,
+  });
+  const { selection, flagged } = conversation;
+  const canStartCall = callsEnabled && Boolean(data.selectedThread);
 
   return (
-    <div className="w-full p-3">
-      <div className="flex h-[calc(100vh-7rem)] flex-col overflow-hidden rounded-2xl border bg-background shadow">
-        <div className="z-20 flex shrink-0 items-center justify-between border-b bg-background/95 px-3 py-2 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-sm font-semibold">
-              {avatarInitial}
-            </div>
-            <div className="min-w-0">
-              {showHeaderSkeleton ? (
-                <div className="space-y-1">
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="h-3 w-28" />
-                </div>
-              ) : (
-                <>
-                  <p className="truncate text-sm font-semibold">{displayThreadTitle}</p>
-                  {headerMeta ? (
-                    <p className="truncate text-xs text-muted-foreground">{headerMeta}</p>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8"
-              onClick={() => {
-                actions.setCreateCallType('audio');
-                actions.setIsCallDialogOpen(true);
-              }}
-            >
-              <Phone className="h-4 w-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8"
-              onClick={() => {
-                actions.setCreateCallType('video');
-                actions.setIsCallDialogOpen(true);
-              }}
-            >
-              <Video className="h-4 w-4" />
-            </Button>
-            <Badge
-              variant={data.isSocketConnected ? 'default' : 'outline'}
-              className="ml-1 hidden sm:inline-flex"
-            >
-              {data.isSocketConnected ? 'Live' : 'Offline'}
-            </Badge>
-          </div>
+    <section className="bg-chat-panel flex h-[calc(100svh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden md:h-full">
+      <ChatConversationHeader
+        info={info}
+        isConnected={data.isSocketConnected}
+        isSearching={conversation.isSearching}
+        search={conversation.search}
+        selectionActive={selection.active}
+        onSearchChange={conversation.setSearch}
+        onToggleSearch={conversation.toggleSearch}
+        onToggleSelection={() => (selection.active ? selection.cancel() : selection.start())}
+        onShowPinned={() => flagged.setPanel('pinned')}
+        onShowStarred={() => flagged.setPanel('starred')}
+        onAudioCall={canStartCall ? () => void actions.onCreateCallBubble('audio') : undefined}
+        onVideoCall={canStartCall ? () => void actions.onCreateCallBubble('video') : undefined}
+        onInfo={isGroupThread ? () => setGroupInfoOpen(true) : undefined}
+        onManageMembers={privateChannel ? () => setMembersOpen(true) : undefined}
+      />
+      {isGroupThread ? (
+        <GroupInfoPanel
+          threadId={normalizedThreadId}
+          open={groupInfoOpen}
+          onOpenChange={setGroupInfoOpen}
+        />
+      ) : null}
+      <ChatPinnedBar
+        message={flagged.activePin}
+        position={flagged.pinPosition}
+        total={flagged.pinnedMessages.length}
+        senderLabel={conversation.senderLabel}
+        onShow={(message) => {
+          conversation.contextValue.onJumpToMessage(message.id);
+          flagged.nextPin();
+        }}
+        onOpenList={() => flagged.setPanel('pinned')}
+      />
+
+      {data.messagesError && !data.messages.length ? (
+        <div className="shrink-0 px-3 pt-3 sm:px-5">
+          <PageError
+            title="This conversation could not be loaded"
+            error={data.messagesError}
+            onRetry={() => void data.refetchMessages()}
+          />
         </div>
+      ) : null}
+      <ChatFileDropZone
+        threadId={normalizedThreadId}
+        disabled={selection.active}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <ChatMessageContext value={conversation.contextValue}>
+          <ChatThreadMessages
+            messagesViewportRef={data.messagesViewportRef}
+            onMessagesScroll={data.onMessagesScroll}
+            isLoadingOlder={data.isLoadingOlder}
+            isLoadingMessages={data.isLoadingMessages}
+            hasMoreOlder={data.hasMoreOlder}
+            isFiltered={conversation.isFiltered}
+            rows={conversation.rows}
+            typingUserLabels={data.typingUserLabels}
+          />
+        </ChatMessageContext>
+      </ChatFileDropZone>
 
-        <ChatThreadMessages
-          messagesViewportRef={data.messagesViewportRef}
-          onMessagesScroll={data.onMessagesScroll}
-          isLoadingOlder={data.isLoadingOlder}
-          isLoadingMessages={data.isLoadingMessages}
-          messages={data.messages}
-          selectedThreadType={data.selectedThread?.threadType}
-          currentUserId={currentUserId}
-          usersById={data.usersById}
-          threadCalls={data.threadCalls}
-          reactionMenuMessageId={data.reactionMenuMessageId}
-          actionsMenuMessageId={data.actionsMenuMessageId}
-          setReactionMenuMessageId={data.setReactionMenuMessageId}
-          setActionsMenuMessageId={data.setActionsMenuMessageId}
-          nowTs={data.nowTs}
-          resolveMentionLabel={composer.resolveMentionLabel}
-          resolveReplySenderLabel={composer.resolveReplySenderLabel}
-          onReplyMessage={onReplyMessage}
-          onForwardMessage={(message) => void actions.onForwardMessage(message)}
-          onToggleFlag={(message, flag) => {
-            const enabled = !hasUserFlag(message, currentUserId, flag);
-            void actions.onToggleFlag(message, flag, enabled);
-          }}
-          onEditMessage={onEditMessage}
-          onDeleteMessage={(message) => void actions.onDeleteMessage(message)}
-          onQuickReact={(message, emoji) => void actions.onQuickReact(message, emoji)}
-          onOpenVideoAttachment={upload.onOpenVideoAttachment}
-          typingUserLabels={data.typingUserLabels}
+      {selection.active ? (
+        <ChatSelectionBar
+          count={selection.selectedMessages.length}
+          canForward={selection.selectedMessages.length > 0}
+          canCopy={selection.selectedMessages.some((message) => message.body?.trim())}
+          onCancel={selection.cancel}
+          onCopy={() => conversation.copyText(selection.selectedMessages)}
+          onForward={() => conversation.forward.openForward(selection.selectedMessages)}
+          onStar={() => void conversation.starSelected()}
         />
+      ) : (
+        <>
+          <ChatOutbox outbox={composer.outbox} messages={data.messages} />
+          <ChatThreadComposer
+            normalizedThreadId={normalizedThreadId}
+            currentUserId={currentUserId}
+            replyToMessage={composer.replyToMessage}
+            setReplyToMessage={composer.setReplyToMessage}
+            editingMessage={composer.editingMessage}
+            setEditingMessage={composer.setEditingMessage}
+            usersById={data.usersById}
+            showMediaComposer={composer.showMediaComposer}
+            setShowMediaComposer={composer.setShowMediaComposer}
+            messageKind={composer.messageKind}
+            setMessageKind={composer.setMessageKind}
+            mediaUrl={composer.mediaUrl}
+            setMediaUrl={composer.setMediaUrl}
+            mediaLabel={composer.mediaLabel}
+            setMediaLabel={composer.setMediaLabel}
+            isSendingMessage={composer.isSendingMessage}
+            openFilePicker={upload.openFilePicker}
+            onOpenCallDialog={() => actions.setIsCallDialogOpen(true)}
+            onOpenMeetingDialog={() => actions.setIsMeetingDialogOpen(true)}
+            onRecordAudio={() => void upload.recording.onRecordMedia('audio')}
+            onRecordVideo={() => void upload.recording.onRecordMedia('video')}
+            isMentionMenuOpen={composer.isMentionMenuOpen}
+            mentionSuggestions={composer.mentionSuggestions}
+            activeMentionIndex={composer.activeMentionIndex}
+            insertMentionSuggestion={composer.insertMentionSuggestion}
+            composerInputRef={composer.composerInputRef}
+            newMessage={composer.newMessage}
+            setComposerCaret={composer.setComposerCaret}
+            onMessageInputChange={composer.onMessageInputChange}
+            onInputBlur={() => {
+              if (normalizedThreadId) data.setTyping(normalizedThreadId, false);
+            }}
+            onInputKeyDown={composer.onInputKeyDown}
+            canSendMessage={composer.canSendMessage}
+            onSendMessage={() => void composer.onSendMessage()}
+            isPreparingRecording={upload.recording.isPreparingRecording}
+          />
+        </>
+      )}
 
-        <ChatThreadComposer
-          normalizedThreadId={normalizedThreadId}
-          currentUserId={currentUserId}
-          replyToMessage={composer.replyToMessage}
-          setReplyToMessage={composer.setReplyToMessage}
-          editingMessage={composer.editingMessage}
-          setEditingMessage={composer.setEditingMessage}
-          usersById={data.usersById}
-          showMediaComposer={composer.showMediaComposer}
-          setShowMediaComposer={composer.setShowMediaComposer}
-          messageKind={composer.messageKind}
-          setMessageKind={composer.setMessageKind}
-          mediaUrl={composer.mediaUrl}
-          setMediaUrl={composer.setMediaUrl}
-          mediaLabel={composer.mediaLabel}
-          setMediaLabel={composer.setMediaLabel}
-          isSendingMessage={composer.isSendingMessage}
-          openFilePicker={upload.openFilePicker}
-          onOpenCallDialog={() => actions.setIsCallDialogOpen(true)}
-          onOpenMeetingDialog={() => actions.setIsMeetingDialogOpen(true)}
-          onRecordAudio={() => void upload.recording.onRecordMedia('audio')}
-          onRecordVideo={() => void upload.recording.onRecordMedia('video')}
-          isMentionMenuOpen={composer.isMentionMenuOpen}
-          mentionSuggestions={composer.mentionSuggestions}
-          activeMentionIndex={composer.activeMentionIndex}
-          insertMentionSuggestion={composer.insertMentionSuggestion}
-          composerInputRef={composer.composerInputRef}
-          newMessage={composer.newMessage}
-          setComposerCaret={composer.setComposerCaret}
-          onMessageInputChange={composer.onMessageInputChange}
-          onInputBlur={() => {
-            if (normalizedThreadId) data.setTyping(normalizedThreadId, false);
-          }}
-          onInputKeyDown={composer.onInputKeyDown}
-          canSendMessage={composer.canSendMessage}
-          onSendMessage={() => void composer.onSendMessage()}
-          isPreparingRecording={upload.recording.isPreparingRecording}
-        />
+      <UploadAttachmentDialog
+        open={upload.isUploadDialogOpen}
+        onOpenChange={(open) =>
+          open ? upload.setIsUploadDialogOpen(true) : upload.clearPendingUpload()
+        }
+        pendingUpload={upload.pendingUpload}
+        onFilesChange={upload.onPickFilesFromDrop}
+        accept={upload.filePickerAccept}
+        isUploadingFile={upload.isUploadingFile}
+        isSendingMessage={upload.isSendingUploadedMessage}
+        uploadCaption={upload.uploadCaption}
+        onUploadCaptionChange={upload.setUploadCaption}
+        onCancel={upload.clearPendingUpload}
+        onUpload={() => void upload.onUploadPickedFile()}
+      />
 
-        <UploadAttachmentDialog
-          open={upload.isUploadDialogOpen}
-          onOpenChange={(open) =>
-            open ? upload.setIsUploadDialogOpen(true) : upload.clearPendingUpload()
-          }
-          pendingUpload={upload.pendingUpload}
-          onFilesChange={upload.onPickFilesFromDrop}
-          accept={upload.filePickerAccept}
-          isUploadingFile={upload.isUploadingFile}
-          isSendingMessage={upload.isSendingUploadedMessage}
-          uploadCaption={upload.uploadCaption}
-          onUploadCaptionChange={upload.setUploadCaption}
-          onCancel={upload.clearPendingUpload}
-          onUpload={() => void upload.onUploadPickedFile()}
-        />
+      <RecorderDialog
+        open={upload.recording.isRecorderDialogOpen}
+        onOpenChange={(open) =>
+          open
+            ? upload.recording.setIsRecorderDialogOpen(true)
+            : upload.recording.closeRecorderDialog()
+        }
+        recordingMode={upload.recording.recordingMode}
+        isRecording={upload.recording.isRecording}
+        recordingElapsedSec={upload.recording.recordingElapsedSec}
+        recorderPreviewRef={upload.recording.recorderPreviewRef}
+        isPreparingRecording={upload.recording.isPreparingRecording}
+        onCancel={() => upload.recording.closeRecorderDialog()}
+        onStopRecording={upload.recording.onStopRecording}
+      />
 
-        <RecorderDialog
-          open={upload.recording.isRecorderDialogOpen}
-          onOpenChange={(open) =>
-            open
-              ? upload.recording.setIsRecorderDialogOpen(true)
-              : upload.recording.closeRecorderDialog()
-          }
-          recordingMode={upload.recording.recordingMode}
-          isRecording={upload.recording.isRecording}
-          recordingElapsedSec={upload.recording.recordingElapsedSec}
-          recorderPreviewRef={upload.recording.recorderPreviewRef}
-          isPreparingRecording={upload.recording.isPreparingRecording}
-          onCancel={() => upload.recording.closeRecorderDialog()}
-          onStopRecording={upload.recording.onStopRecording}
-        />
+      <ChannelMembersDialog
+        channel={membersOpen ? privateChannel : null}
+        onClose={() => setMembersOpen(false)}
+      />
 
-        <VideoPlayerDialog
-          open={upload.isVideoPlayerDialogOpen}
-          onOpenChange={(open) => {
-            upload.setIsVideoPlayerDialogOpen(open);
-            if (!open) upload.setActiveVideoAttachment(null);
-          }}
-          activeVideoAttachment={upload.activeVideoAttachment}
-        />
-
-        <CreateCallBubbleDialog
-          open={actions.isCallDialogOpen}
-          onOpenChange={actions.setIsCallDialogOpen}
-          createCallType={actions.createCallType}
-          onCreateCallTypeChange={actions.setCreateCallType}
-          onCancel={() => actions.setIsCallDialogOpen(false)}
-          onCreate={() => void actions.onCreateCallBubble()}
-          isCreatingCall={actions.isCreatingCall}
-        />
-
-        <ScheduleMeetingBubbleDialog
-          open={actions.isMeetingDialogOpen}
-          onOpenChange={actions.setIsMeetingDialogOpen}
-          meetingTitle={actions.meetingTitle}
-          onMeetingTitleChange={actions.setMeetingTitle}
-          meetingLink={actions.meetingLink}
-          onMeetingLinkChange={actions.setMeetingLink}
-          meetingStartAt={actions.meetingStartAt}
-          onMeetingStartAtChange={actions.setMeetingStartAt}
-          meetingReminderMinutes={actions.meetingReminderMinutes}
-          onMeetingReminderMinutesChange={actions.setMeetingReminderMinutes}
-          onCancel={() => actions.setIsMeetingDialogOpen(false)}
-          onCreate={() => void actions.onCreateMeetingBubble()}
-        />
-      </div>
-    </div>
+      <ChatConversationOverlays
+        threads={data.threads}
+        usersById={data.usersById}
+        currentUserId={currentUserId}
+        upload={upload}
+        actions={actions}
+        conversation={conversation}
+      />
+    </section>
   );
 }

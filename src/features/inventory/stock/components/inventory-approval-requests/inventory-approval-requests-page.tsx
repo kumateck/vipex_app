@@ -1,109 +1,89 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { InventoryApprovalStatus } from '@/db/schemas/enums';
 import {
-  useDecideInventoryApprovalRequestMutation,
-  useEscalateOverdueInventoryApprovalRequestsMutation,
-  useListInventoryApprovalRequestsQuery,
-} from '@/features/inventory/api';
-import { useAuthStore } from '@/stores/auth-store';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ClientDataTable } from '@/shared/datatable';
+import { FilterBar, ListPage } from '@/shared/layout';
+import {
+  ALL_STATUSES,
+  useInventoryApprovalRequests,
+} from '../../hooks/use-inventory-approval-requests';
+import type { InventoryApprovalRequest } from '../../types/inventory-stock.types';
+import { APPROVAL_STATUS } from '../../utils/inventory-status-labels';
+import { useApprovalRequestColumns } from './use-approval-request-columns';
 
+const getRowId = (row: InventoryApprovalRequest) => row.id;
+
+/** Inventory approval requests (ERP list template). Filters, decisions and escalation are unchanged. */
 export function InventoryApprovalRequestsPage() {
-  const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const { data = [], isLoading } = useListInventoryApprovalRequestsQuery(
-    { companyId: companyId ?? '', status: statusFilter ? Number(statusFilter) : undefined },
-    { skip: !companyId },
-  );
-  const [decide, { isLoading: isDeciding }] = useDecideInventoryApprovalRequestMutation();
-  const [escalate, { isLoading: isEscalating }] =
-    useEscalateOverdueInventoryApprovalRequestsMutation();
+  const page = useInventoryApprovalRequests();
+  const columns = useApprovalRequestColumns({
+    isDeciding: page.isDeciding,
+    onApprove: page.approve,
+    onReject: page.reject,
+  });
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <div className="flex flex-wrap justify-end gap-2">
+    <ListPage
+      title="Inventory approval requests"
+      description="Stock requests, transfers, adjustments and proposals waiting for a decision."
+      actions={
+        <>
           <Button asChild variant="outline">
-            <Link to="/inventory/approval-policies">Approval Policies</Link>
+            <Link to="/inventory/approval-policies">Approval policies</Link>
           </Button>
-          <Button
-            variant="outline"
-            disabled={!companyId || isEscalating}
-            onClick={() => {
-              if (!companyId) return;
-              void escalate({ companyId });
+          <Button variant="outline" disabled={!page.canEscalate} onClick={page.escalateOverdue}>
+            Escalate overdue
+          </Button>
+        </>
+      }
+    >
+      <ClientDataTable
+        label="Inventory approval requests"
+        tableId="inventory-approval-requests"
+        columns={columns}
+        getRowId={getRowId}
+        rows={page.search.rows}
+        loading={page.query.isLoading}
+        refreshing={page.query.isFetching && !page.query.isLoading}
+        error={page.query.error ? 'Approval requests could not be loaded.' : null}
+        onRetry={page.query.refetch}
+        columnToggle
+        emptyTitle={page.filtered ? 'No requests match these filters' : 'No approval requests'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: page.search.search,
+              onChange: page.search.setSearch,
+              placeholder: 'Search requests',
             }}
+            active={page.filtered}
+            onReset={page.reset}
           >
-            Escalate Overdue
-          </Button>
-        </div>
-        <div className="max-w-xs">
-          <select
-            className="h-9 w-full rounded border px-3"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All statuses</option>
-            <option value="0">Pending</option>
-            <option value="1">Approved</option>
-            <option value="2">Rejected</option>
-            <option value="3">Escalated</option>
-          </select>
-        </div>
-        <div className="rounded border overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-2">Entity</th>
-                <th className="text-left p-2">Amount</th>
-                <th className="text-left p-2">Status</th>
-                <th className="text-left p-2">Due</th>
-                <th className="text-left p-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((row) => (
-                <tr key={row.id} className="border-b">
-                  <td className="p-2">
-                    {row.entityType} / {row.entityId}
-                  </td>
-                  <td className="p-2">{row.amount}</td>
-                  <td className="p-2">{row.status}</td>
-                  <td className="p-2">{row.dueAt ?? '-'}</td>
-                  <td className="p-2">
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isDeciding}
-                        onClick={() => void decide({ id: row.id, body: { status: 1 } })}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isDeciding}
-                        onClick={() => void decide({ id: row.id, body: { status: 2 } })}
-                      >
-                        Reject
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!isLoading && !data.length ? (
-                <tr>
-                  <td className="p-3 text-muted-foreground" colSpan={5}>
-                    No approval requests found.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ScrollableWrapper>
+            <Select value={page.status} onValueChange={page.setStatus}>
+              <SelectTrigger aria-label="Status" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_STATUSES}>All statuses</SelectItem>
+                {Object.entries(APPROVAL_STATUS)
+                  .filter(([value]) => value !== String(InventoryApprovalStatus.CANCELLED))
+                  .map(([value, status]) => (
+                    <SelectItem key={value} value={value}>
+                      {status.label}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { CompletedSelfServiceBooking } from '../../types';
 import { useCompletedBookingSticker } from '../../hooks';
@@ -15,8 +15,10 @@ export function SelfServiceCompletedBooking({
   const print = useCompletedBookingSticker(completed);
   const muted = { color: theme.colors.textMuted };
   return (
-    <AppCard>
-      <Text style={{ color: theme.colors.text, fontWeight: '700' }}>Booking completed</Text>
+    <Card>
+      <AppText variant="subhead" weight="700">
+        Booking completed
+      </AppText>
       <Text style={muted}>
         Booking: {completed.result.parcels[0]?.bookingCode ?? completed.result.bookingId}
       </Text>
@@ -25,13 +27,17 @@ export function SelfServiceCompletedBooking({
         Printing checks the saved payment status. Record any required sender payment first, then
         retry for this saved booking.
       </Text>
-      <AppLabel>Sticker copies</AppLabel>
-      <AppInput value={print.copies} onChangeText={print.setCopies} keyboardType="number-pad" />
+      <TextField
+        label="Sticker copies"
+        value={print.copies}
+        onChangeText={print.setCopies}
+        keyboardType="number-pad"
+      />
       {!print.validCopies ? (
         <Text style={muted}>Enter a positive whole number of copies.</Text>
       ) : null}
       {!print.ready ? (
-        <AppButton
+        <Button
           title="Retry destination details"
           variant="secondary"
           loading={print.loadingDestination}
@@ -39,25 +45,20 @@ export function SelfServiceCompletedBooking({
         />
       ) : null}
       {print.pendingLog ? (
-        <AppButton
+        <Button
           title="Retry Print Log"
           loading={print.printing}
           onPress={() => void print.retryLog()}
         />
       ) : (
-        <AppButton
+        <Button
           title="Print Sticker"
           loading={print.printing}
           disabled={!print.validCopies || !print.ready}
           onPress={() => void print.print()}
         />
       )}
-      <AppButton
-        title="Back to drafts"
-        variant="plain"
-        disabled={print.printing}
-        onPress={onDone}
-      />
-    </AppCard>
+      <Button title="Back to drafts" variant="ghost" disabled={print.printing} onPress={onDone} />
+    </Card>
   );
 }

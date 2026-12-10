@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import {
   Select,
   SelectContent,
@@ -22,6 +20,7 @@ import {
   useListStockMovementsQuery,
 } from '@/features/inventory/api';
 import { UNIT_OF_MEASURE_OPTIONS } from '@/features/inventory/products/components/inventory-product-columns';
+import { FormSection, ListPage } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import { convertToBaseUnits } from '@/shared/inventory/unit-conversion';
@@ -203,96 +202,91 @@ export function StockConsumptionPage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Consume Stock</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <FieldGroup>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>Product</FieldLabel>
-                  <Select value={productId} onValueChange={setProductId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select product" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel>Consumption location</FieldLabel>
-                  <Select value={locationId} onValueChange={setLocationId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {consumptionLocations.map((location) => (
-                        <SelectItem key={location.id} value={location.id}>
-                          {location.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
+    <ListPage
+      title="Consume Stock"
+      back={{ to: '/inventory', label: 'Back to inventory dashboard' }}
+    >
+      <FormSection
+        title="Record consumption"
+        description={`Available: ${availableQuantityText}`}
+        columns={1}
+        actions={
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? 'Saving...' : 'Record consumption'}
+          </Button>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field>
+            <FieldLabel>Product</FieldLabel>
+            <Select value={productId} onValueChange={setProductId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select product" />
+              </SelectTrigger>
+              <SelectContent>
+                {products.map((product) => (
+                  <SelectItem key={product.id} value={product.id}>
+                    {product.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel>Consumption location</FieldLabel>
+            <Select value={locationId} onValueChange={setLocationId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select location" />
+              </SelectTrigger>
+              <SelectContent>
+                {consumptionLocations.map((location) => (
+                  <SelectItem key={location.id} value={location.id}>
+                    {location.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>Quantity</FieldLabel>
-                  <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-                </Field>
-                <Field>
-                  <FieldLabel>Quantity unit</FieldLabel>
-                  <Select
-                    value={String(quantityUnit)}
-                    onValueChange={(value) => setQuantityUnit(Number(value))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select unit" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {unitOptions.map((option) => (
-                        <SelectItem key={option.value} value={String(option.value)}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field>
+            <FieldLabel>Quantity</FieldLabel>
+            <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel>Quantity unit</FieldLabel>
+            <Select
+              value={String(quantityUnit)}
+              onValueChange={(value) => setQuantityUnit(Number(value))}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select unit" />
+              </SelectTrigger>
+              <SelectContent>
+                {unitOptions.map((option) => (
+                  <SelectItem key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
 
-              <Field>
-                <FieldLabel>Notes</FieldLabel>
-                <Textarea
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  placeholder="Optional reason or context"
-                />
-              </Field>
-            </FieldGroup>
-
-            <div className="text-sm text-muted-foreground">Available: {availableQuantityText}</div>
-
-            <div className="flex justify-end">
-              <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? 'Saving...' : 'Record consumption'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-        <StockConsumptionHistoryTable
-          rows={consumptionRows}
-          productConversionsById={productConversionsById}
-        />
-      </div>
-    </ScrollableWrapper>
+        <Field>
+          <FieldLabel>Notes</FieldLabel>
+          <Textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder="Optional reason or context"
+          />
+        </Field>
+      </FormSection>
+      <StockConsumptionHistoryTable
+        rows={consumptionRows}
+        productConversionsById={productConversionsById}
+      />
+    </ListPage>
   );
 }

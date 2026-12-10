@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageHeader, PageShell } from '@/shared/layout';
 import { usePostInventoryCorrectionMutation } from '@/features/inventory/api';
 
 export function InventoryCorrectionCreatePage() {
@@ -13,9 +13,13 @@ export function InventoryCorrectionCreatePage() {
   const [notes, setNotes] = useState('');
 
   return (
-    <ScrollableWrapper>
+    <PageShell width="form">
+      <PageHeader
+        title="New inventory correction"
+        back={{ to: '/inventory/audit/journal', label: 'Audit journal' }}
+      />
       <form
-        className="w-full p-4 max-w-xl space-y-4"
+        className="w-full max-w-xl space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           await postCorrection({
@@ -30,7 +34,7 @@ export function InventoryCorrectionCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Product ID</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
             required
@@ -39,7 +43,7 @@ export function InventoryCorrectionCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Location ID</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
             required
@@ -48,7 +52,7 @@ export function InventoryCorrectionCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Quantity Change (+/-)</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={quantityChange}
             onChange={(e) => setQuantityChange(e.target.value)}
             required
@@ -75,6 +79,6 @@ export function InventoryCorrectionCreatePage() {
           </Button>
         </div>
       </form>
-    </ScrollableWrapper>
+    </PageShell>
   );
 }

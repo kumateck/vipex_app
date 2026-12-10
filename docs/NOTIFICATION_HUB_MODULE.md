@@ -106,13 +106,36 @@ Call-center event send:
 
 - `/notification-hub` (overview)
 - `/notification-hub/providers` (list)
-- `/notification-hub/providers/new` (create)
+- `/notification-hub/providers/new` (create), `/notification-hub/providers/edit/:id` (edit)
 - `/notification-hub/templates` (list)
-- `/notification-hub/templates/new` (create)
+- `/notification-hub/templates/new` (create), `/notification-hub/templates/edit/:id` (edit)
 - `/notification-hub/campaigns` (list)
-- `/notification-hub/campaigns/new` (create)
+- `/notification-hub/campaigns/new` (create). `/notification-hub/campaigns/edit/:id` opens the
+  same create form; campaigns cannot be edited yet (known limitation).
 - `/notification-hub/campaigns/approvals` (approvals)
 - `/notification-hub/dispatches` (delivery logs)
+
+### Page behaviour (ERP layout, 2026-12-08)
+
+Web and desktop. Requests, payloads, permissions and toasts are unchanged unless listed.
+
+- **Lists** (campaigns, approvals, templates, providers, dispatches) use the shared list page and
+  server table with a filter bar. The APIs ignore sorting, so headers are not sortable.
+  - Campaigns: Campaign (Name, Template) · Delivery (Channel, Audience) · Status · Action;
+    filters Channel and Status.
+  - Approvals: Campaign · Delivery (Channel, Audience) · Created · Actions (Approve, Reject).
+  - Templates: Template (Name, Code) · Message (Channel, Subject) · Status · Actions; providers:
+    Provider (Name, Key) · Channel · Status (Active, Default) · Actions; both filter by Channel
+    and Status (active or inactive).
+  - Dispatches: Recipient (Name, Address, Channel) · Message · Delivery (Status, Attempts, Error) ·
+    Created · Actions (View, Retry for failed messages).
+- **Changed behaviour**: search now waits 300 ms after typing stops (was 3 seconds); the approvals
+  queue pages through every pending campaign (before: only the first 20 were shown); Reject asks
+  for the reason in a dialog instead of a browser prompt (an empty reason is refused).
+- **Forms**: the template and provider forms (shown in a dialog over their list) and the campaign
+  create page use the shared form builder. Channel and code/key are read-only when editing. The
+  campaign page has Campaign and Message sections and a fixed action bar; changing the channel
+  clears the chosen template, as before.
 
 ## Permissions
 
@@ -238,6 +261,15 @@ Adding providers:
 2. Mark one provider as default per channel.
 3. For custom SMS integrations, add send logic in:
    - [src/server/features/notification-hub/service.ts](/Users/gigisiri/Business/Employment/vipex/vipex_app/src/server/features/notification-hub/service.ts)
+
+### SMS Configuration page (`/settings/sms`)
+
+Shared page header (the "Platform Configuration" badge was removed) with tabs Provider, SMS
+Definitions and Bulk SMS. A failed settings load shows the shared error with Retry above the tabs.
+The SMS template dialog uses the shared form builder (code is read-only when editing; the message
+is limited to 2,000 characters and now shows a message instead of stopping input at the limit).
+The Bulk SMS dialog keeps its fields; its draft is held by react-hook-form. Checks, payloads and
+toasts are unchanged.
 
 ## Call Center Integration
 

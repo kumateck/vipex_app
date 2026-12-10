@@ -1,4 +1,5 @@
-import { getParcelDetails, mobileApiGet, mobileApiPatch, mobileApiPost } from '@mobile/lib/api';
+import { mobileApiGet, mobileApiPatch, mobileApiPost } from '@mobile/lib/api';
+import { getParcelDetails } from '@mobile/features/parcels/services/parcels-api';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
 import type { ReceiverOtpSession } from '@/shared/shipments/receiver-otp-session';
 import type {

@@ -2,9 +2,8 @@ import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiEr
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateProcurementGoodsReceiptMutation } from '../../api/procurement.api';
@@ -89,34 +88,40 @@ export function ProcurementGoodsReceiptsCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Goods Receipt</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Input
-              placeholder="Purchase order id"
-              value={purchaseOrderId}
-              onChange={(event) => setPurchaseOrderId(event.target.value)}
-            />
-            <Textarea
-              placeholder="Lines format: purchaseOrderItemId,receivedQuantity,locationId,batchNumber,supplierBatchNumber,manufacturedAtISO,expiryDateISO"
-              value={linesInput}
-              onChange={(event) => setLinesInput(event.target.value)}
-            />
-            <Textarea
-              placeholder="Note (optional)"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <Button onClick={onSubmit} disabled={isLoading}>
-              Create goods receipt
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Create Goods Receipt"
+      back={{ to: '/procurement/goods-receipts', label: 'Goods receipts' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/goods-receipts')}
+          submitLabel="Create goods receipt"
+        />
+      }
+    >
+      <FormSection title="Receipt" columns={1}>
+        <Input
+          placeholder="Purchase order id"
+          value={purchaseOrderId}
+          onChange={(event) => setPurchaseOrderId(event.target.value)}
+        />
+        <Textarea
+          placeholder="Lines format: purchaseOrderItemId,receivedQuantity,locationId,batchNumber,supplierBatchNumber,manufacturedAtISO,expiryDateISO"
+          value={linesInput}
+          onChange={(event) => setLinesInput(event.target.value)}
+        />
+        <Textarea
+          placeholder="Note (optional)"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </FormSection>
+    </FormPage>
   );
 }

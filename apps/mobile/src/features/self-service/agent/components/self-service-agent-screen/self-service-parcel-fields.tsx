@@ -1,18 +1,22 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppInput, AppLabel, AppSelectField } from '@mobile/components/ui/mobile';
-import type { AppSelectOption } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  Button,
+  SelectField,
+  type SelectOption,
+  TextField,
+} from '@mobile/components/ui/v2';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 type Props = {
   destination: {
     branchId: string;
     onBranchChange: (value: string) => void;
-    branchOptions: AppSelectOption[];
+    branchOptions: SelectOption[];
     isLoadingBranches: boolean;
     locationId: string;
     onLocationChange: (value: string) => void;
-    locationOptions: AppSelectOption[];
+    locationOptions: SelectOption[];
     isLoadingLocations: boolean;
     locationsFailed: boolean;
     retryLocations: () => void;
@@ -27,23 +31,24 @@ type Props = {
 };
 
 export function SelfServiceParcelFields({ destination, parcel, error }: Props) {
-  const { theme } = useAppearance();
   return (
     <View style={styles.section}>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Destination & parcel</Text>
-      <AppSelectField
+      <AppText variant="headline" style={styles.title}>
+        Destination & parcel
+      </AppText>
+      <SelectField
         label="Destination branch"
         value={destination.branchId}
         options={destination.branchOptions}
-        onValueChange={destination.onBranchChange}
+        onChange={destination.onBranchChange}
         loading={destination.isLoadingBranches}
         placeholder="Select destination branch"
       />
-      <AppSelectField
+      <SelectField
         label="Pickup location"
         value={destination.locationId}
         options={destination.locationOptions}
-        onValueChange={destination.onLocationChange}
+        onChange={destination.onLocationChange}
         loading={destination.isLoadingLocations}
         disabled={
           !destination.branchId || destination.isLoadingLocations || destination.locationsFailed
@@ -51,22 +56,31 @@ export function SelfServiceParcelFields({ destination, parcel, error }: Props) {
         placeholder={destination.branchId ? 'Select location' : 'Select destination branch first'}
       />
       {destination.locationsFailed ? (
-        <AppButton
+        <Button
           title="Retry pickup locations"
-          variant="plain"
+          variant="ghost"
           onPress={destination.retryLocations}
         />
       ) : null}
-      <AppLabel>What&apos;s inside the parcel</AppLabel>
-      <AppInput value={parcel.content} onChangeText={parcel.setContent} multiline maxLength={255} />
-      <AppLabel>Declared value (GHS)</AppLabel>
-      <AppInput
+      <TextField
+        label="What's inside the parcel"
+        value={parcel.content}
+        onChangeText={parcel.setContent}
+        multiline
+        maxLength={255}
+      />
+      <TextField
+        label="Declared value (GHS)"
         value={parcel.value}
         onChangeText={parcel.setValue}
         keyboardType="decimal-pad"
         placeholder="0.00"
       />
-      {error ? <Text style={[styles.error, { color: theme.colors.danger }]}>{error}</Text> : null}
+      {error ? (
+        <AppText variant="footnote" tone="danger" style={styles.error}>
+          {error}
+        </AppText>
+      ) : null}
     </View>
   );
 }

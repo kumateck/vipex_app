@@ -1,4 +1,5 @@
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,7 +12,6 @@ import {
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
@@ -49,14 +49,14 @@ export function CallOutcomeDialog(props: Props) {
         >
           <View style={styles.header}>
             <View style={styles.heading}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>
+              <AppText variant="title1" style={styles.title}>
                 {bulk ? 'Record bulk call outcome' : 'Record call'}
-              </Text>
+              </AppText>
               {!bulk ? (
                 <>
-                  <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+                  <AppText variant="body" tone="muted" style={styles.subtitle}>
                     Booking: {props.parcel?.bookingCode ?? ''}
-                  </Text>
+                  </AppText>
                   <PickupOfficeText
                     location={props.parcel?.pickupLocationName}
                     office={props.parcel?.receivingOfficeName}
@@ -80,7 +80,7 @@ export function CallOutcomeDialog(props: Props) {
             {bulk ? (
               <BulkCallReview {...props} />
             ) : (
-              <AppButton
+              <Button
                 title={props.parcel?.receiverPhone ? 'Call receiver' : 'Receiver phone unavailable'}
                 variant="secondary"
                 disabled={!props.parcel?.receiverPhone || props.saving}
@@ -92,7 +92,7 @@ export function CallOutcomeDialog(props: Props) {
 
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 disabled={props.saving}
@@ -100,7 +100,7 @@ export function CallOutcomeDialog(props: Props) {
               />
             </View>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title={bulk ? 'Save bulk outcome' : 'Save call'}
                 loading={props.saving}
                 disabled={!props.canSave}

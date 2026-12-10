@@ -2,9 +2,8 @@ import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiEr
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useConsolidateProcurementDemandsMutation } from '../../api/procurement.api';
@@ -46,39 +45,45 @@ export function ProcurementDemandConsolidationsCreatePage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Demand Consolidation</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea
-              placeholder="Demand IDs (comma or newline separated)"
-              value={demandIdsInput}
-              onChange={(event) => setDemandIdsInput(event.target.value)}
-            />
-            <Input
-              placeholder="Source root location id (optional)"
-              value={sourceRootLocationId}
-              onChange={(event) => setSourceRootLocationId(event.target.value)}
-            />
-            <Input
-              placeholder="Target main store location id (optional)"
-              value={targetMainStoreLocationId}
-              onChange={(event) => setTargetMainStoreLocationId(event.target.value)}
-            />
-            <Textarea
-              placeholder="Note (optional)"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <Button onClick={onSubmit} disabled={isLoading}>
-              Create consolidation
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Create Demand Consolidation"
+      back={{ to: '/procurement/demands/consolidations', label: 'Demand consolidations' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/demands/consolidations')}
+          submitLabel="Create consolidation"
+        />
+      }
+    >
+      <FormSection title="Consolidation" columns={1}>
+        <Textarea
+          placeholder="Demand IDs (comma or newline separated)"
+          value={demandIdsInput}
+          onChange={(event) => setDemandIdsInput(event.target.value)}
+        />
+        <Input
+          placeholder="Source root location id (optional)"
+          value={sourceRootLocationId}
+          onChange={(event) => setSourceRootLocationId(event.target.value)}
+        />
+        <Input
+          placeholder="Target main store location id (optional)"
+          value={targetMainStoreLocationId}
+          onChange={(event) => setTargetMainStoreLocationId(event.target.value)}
+        />
+        <Textarea
+          placeholder="Note (optional)"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </FormSection>
+    </FormPage>
   );
 }

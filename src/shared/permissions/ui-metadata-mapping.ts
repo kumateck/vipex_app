@@ -87,6 +87,11 @@ export const GROUP_DEFAULTS: Record<string, GroupDefault> = {
     subdomain: 'Reconciliation',
     module: 'Operational Reconciliation',
   },
+  Communication: {
+    domain: 'Technology',
+    subdomain: 'Service Operations',
+    module: 'Internal Communication',
+  },
   'Notification Hub': {
     domain: 'Commercial',
     subdomain: 'Customer Engagement',

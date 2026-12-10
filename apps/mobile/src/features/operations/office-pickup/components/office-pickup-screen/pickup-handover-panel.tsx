@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { Button, Card, SelectField, SkeletonCard } from '@mobile/components/ui/v2';
 import { Text, View } from 'react-native';
-import { AppButton, AppCard, AppSelectField, AppSkeletonCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { OfficePickupHandover } from '../../hooks';
 import type { PickupContext } from '../../types';
@@ -31,19 +31,19 @@ export function PickupHandoverPanel(props: Props) {
   );
   if (!parcel) return null;
   const back = (
-    <AppButton title="Back to parcels" variant="plain" onPress={handover.close} disabled={saving} />
+    <Button title="Back to parcels" variant="ghost" onPress={handover.close} disabled={saving} />
   );
 
-  if (handover.loading) return <AppSkeletonCard lines={5} />;
+  if (handover.loading) return <SkeletonCard lines={5} />;
   if (handover.loadError || !resources) {
     return (
       <>
-        <AppCard>
+        <Card>
           <Text style={[pickupStyles.title, { color: theme.colors.text }]}>
             Unable to load pickup details
           </Text>
-          <AppButton title="Try again" variant="secondary" onPress={() => void handover.retry()} />
-        </AppCard>
+          <Button title="Try again" variant="secondary" onPress={() => void handover.retry()} />
+        </Card>
         {back}
       </>
     );
@@ -60,14 +60,14 @@ export function PickupHandoverPanel(props: Props) {
     <>
       <PickupSummaryCard parcel={parcel} />
       {isPickupQueueEnabled ? <PickupQueueNotice queue={currentQueue} /> : null}
-      <AppCard>
-        <AppSelectField
+      <Card>
+        <SelectField
           label="Shelf picker staff"
           value={form.pickerStaffId}
           options={staffOptions}
           disabled={saving || assignedPicker}
           placeholder="Select staff"
-          onValueChange={form.setPickerStaffId}
+          onChange={form.setPickerStaffId}
         />
         <Text style={[pickupStyles.hint, muted]}>
           {context.locationName
@@ -82,7 +82,7 @@ export function PickupHandoverPanel(props: Props) {
           cardOptions={resources.cardOptions}
           disabled={saving}
         />
-      </AppCard>
+      </Card>
       <PickupCollectorFields
         form={form}
         hasLinkedSecondReceiver={Boolean(parcel.secondReceiverId)}

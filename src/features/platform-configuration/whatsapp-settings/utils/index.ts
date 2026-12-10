@@ -12,3 +12,4 @@ export {
   buildWhatsAppTestTemplateOptions,
   type WhatsAppTestTemplateOption,
 } from './test-template-options';
+export { secretPlaceholder } from './secret-placeholder';

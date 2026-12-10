@@ -1,24 +1,32 @@
-import type { ColumnDef } from '@tanstack/react-table';
 import { formatDateTime } from '@/lib/dates';
-import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
-import type { StockMovement } from '../types/inventory-stock.types';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { stockMovementTypeLabelByValue } from '../constants/stock-options';
+import type { StockMovement } from '../types/inventory-stock.types';
+import { formatStockQuantity, type ProductConversionsById } from '../utils/stock-quantity';
 
 export function createStockMovementColumns(
   productNameById?: ReadonlyMap<string, string>,
   locationNameById?: ReadonlyMap<string, string>,
-  productConversionsById?: ReadonlyMap<string, { unitOfMeasure: number; factorToBase: string }[]>,
-): ColumnDef<StockMovement>[] {
+  productConversionsById?: ProductConversionsById,
+): VxColumnDef<StockMovement>[] {
   return [
     {
+      // Item group (product, location): sorts by product name, as the old Product column did.
       accessorFn: (row) => productNameById?.get(row.productId) ?? 'Unknown product',
       id: 'productName',
-      header: 'Product',
-    },
-    {
-      accessorFn: (row) => locationNameById?.get(row.locationId) ?? 'Unknown location',
-      id: 'locationName',
-      header: 'Location',
+      header: 'Item',
+      enableHiding: false,
+      cell: ({ row, getValue }) => (
+        <StackedCell
+          lines={[
+            { label: 'Product', value: String(getValue()), strong: true },
+            {
+              label: 'Location',
+              value: locationNameById?.get(row.original.locationId) ?? 'Unknown location',
+            },
+          ]}
+        />
+      ),
     },
     {
       accessorFn: (row) =>
@@ -30,13 +38,7 @@ export function createStockMovementColumns(
       accessorKey: 'quantity',
       header: 'Quantity',
       cell: ({ row }) =>
-        formatBaseQuantityWithBestUnits(
-          row.original.quantity ?? '0',
-          (productConversionsById?.get(row.original.productId) ?? []).map((conversion) => ({
-            unitOfMeasure: conversion.unitOfMeasure,
-            factorToBase: Number.parseInt(conversion.factorToBase, 10),
-          })),
-        ),
+        formatStockQuantity(row.original.quantity, row.original.productId, productConversionsById),
     },
     {
       accessorKey: 'createdAt',

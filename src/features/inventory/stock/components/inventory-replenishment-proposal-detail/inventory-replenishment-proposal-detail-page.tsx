@@ -1,81 +1,92 @@
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  useDecideReplenishmentProposalMutation,
-  useGetReplenishmentProposalQuery,
-} from '@/features/inventory/api';
+import { InventoryReplenishmentProposalStatus as Status } from '@/db/schemas/enums';
+import { useGetReplenishmentProposalQuery } from '@/features/inventory/api';
+import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { DetailPage, StatusBadge } from '@/shared/layout';
+import { useProposalDecision } from '../../hooks/use-inventory-detail-actions';
+import { REPLENISHMENT_STATUS, statusOf } from '../../utils/inventory-status-labels';
 
+type Proposal = NonNullable<ReturnType<typeof useGetReplenishmentProposalQuery>['data']>;
+type Line = Proposal['lines'][number];
+
+const qty = (value: string | number) => <span className="tabular-nums">{value}</span>;
+const LINE_COLUMNS: VxColumnDef<Line>[] = [
+  {
+    accessorKey: 'productId',
+    header: 'Item',
+    cell: ({ row }) => (
+      <StackedCell
+        lines={[
+          { label: 'Product', value: row.original.productId, strong: true },
+          { label: 'Location', value: row.original.locationId },
+        ]}
+      />
+    ),
+  },
+  {
+    id: 'quantity',
+    header: 'Quantity',
+    cell: ({ row }) => (
+      <StackedCell
+        className="min-w-32"
+        lines={[
+          { label: 'Current', value: qty(row.original.currentQuantity) },
+          { label: 'Min', value: qty(row.original.minStockLevel) },
+          { label: 'Suggested', value: qty(row.original.suggestedQuantity), strong: true },
+        ]}
+      />
+    ),
+  },
+];
+
+/** Replenishment proposal (ERP detail template). Submit, Approve and Reject unchanged. */
 export function InventoryReplenishmentProposalDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
-  const { data } = useGetReplenishmentProposalQuery(id, { skip: !id });
-  const [decide, { isLoading }] = useDecideReplenishmentProposalMutation();
-
+  const query = useGetReplenishmentProposalQuery(id, { skip: !id });
+  const { decide, deciding } = useProposalDecision(id);
   if (!id) return null;
+  const proposal = query.data;
+  const status = proposal ? statusOf(REPLENISHMENT_STATUS, proposal.status) : null;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <div className="rounded border p-4 space-y-1">
-          <p className="text-sm font-medium">Proposal No</p>
-          <p>{data?.proposalNo ?? '-'}</p>
-          <p className="text-sm text-muted-foreground">Status: {data?.status ?? '-'}</p>
-        </div>
-        <div className="flex gap-2">
+    <DetailPage
+      title={proposal?.proposalNo ? `Proposal ${proposal.proposalNo}` : 'Replenishment proposal'}
+      back={{ to: '/inventory/replenishment-proposals', label: 'Replenishment proposals' }}
+      status={status ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
+      loading={query.isLoading}
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      actions={
+        <>
           <Button
             variant="outline"
-            disabled={isLoading}
-            onClick={() => void decide({ id, status: 1 })}
+            disabled={deciding}
+            onClick={() => void decide(Status.SUBMITTED)}
           >
             Submit
           </Button>
           <Button
             variant="outline"
-            disabled={isLoading}
-            onClick={() => void decide({ id, status: 2 })}
-          >
-            Approve
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isLoading}
-            onClick={() => void decide({ id, status: 3 })}
+            disabled={deciding}
+            onClick={() => void decide(Status.REJECTED)}
           >
             Reject
           </Button>
-        </div>
-        <div className="rounded border overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-2">Product</th>
-                <th className="text-left p-2">Location</th>
-                <th className="text-left p-2">Current</th>
-                <th className="text-left p-2">Min</th>
-                <th className="text-left p-2">Suggested</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.lines ?? []).map((line) => (
-                <tr key={line.id} className="border-b">
-                  <td className="p-2">{line.productId}</td>
-                  <td className="p-2">{line.locationId}</td>
-                  <td className="p-2">{line.currentQuantity}</td>
-                  <td className="p-2">{line.minStockLevel}</td>
-                  <td className="p-2">{line.suggestedQuantity}</td>
-                </tr>
-              ))}
-              {!data?.lines?.length ? (
-                <tr>
-                  <td className="p-3 text-muted-foreground" colSpan={5}>
-                    No proposal lines available.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ScrollableWrapper>
+          <Button disabled={deciding} onClick={() => void decide(Status.APPROVED)}>
+            Approve
+          </Button>
+        </>
+      }
+      summary={[{ label: 'Lines', value: proposal?.lines?.length ?? 0 }]}
+    >
+      <ClientDataTable
+        label="Proposal lines"
+        columns={LINE_COLUMNS}
+        getRowId={(line) => line.id}
+        rows={proposal?.lines}
+        emptyTitle="No proposal lines available"
+      />
+    </DetailPage>
   );
 }

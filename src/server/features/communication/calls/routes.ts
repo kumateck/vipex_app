@@ -1,4 +1,7 @@
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
+import { answerCommunicationCall } from './answer';
+import { startConferenceCall } from './conference';
+import { declineCommunicationCall } from './decline';
 import type { AuthUser } from '@/server/plugins/auth';
 import { authPlugin, requireAuth, requireModuleEnabled } from '@/server/plugins/auth';
 import {
@@ -50,6 +53,34 @@ export const CommunicationCallsRoutes = new Elysia({ name: 'calls' })
     },
   )
   .post(
+    '/conference',
+    ({ body, user }) => {
+      const auth = user as AuthUser | null;
+      return startConferenceCall({
+        companyId: auth?.companyId ?? '',
+        userId: auth?.sub ?? '',
+        actorScope: {
+          branchId: auth?.branchId,
+          locationId: auth?.locationId,
+          branchType: auth?.branchType,
+        },
+        userIds: body.userIds,
+        callType: body.callType ?? 'audio',
+      });
+    },
+    {
+      body: t.Object({
+        userIds: t.Array(t.String({ minLength: 1 }), { minItems: 1, maxItems: 12 }),
+        callType: t.Optional(t.Union([t.Literal('audio'), t.Literal('video')])),
+      }),
+      beforeHandle: [
+        requireAuth(),
+        requireModuleEnabled('communication_internal'),
+        requireModuleEnabled('communication_calls_livekit'),
+      ],
+    },
+  )
+  .post(
     '/voice/:channelId/join',
     async ({ params, user, request }) =>
       joinCommunicationVoiceChannelCtrl({
@@ -64,6 +95,34 @@ export const CommunicationCallsRoutes = new Elysia({ name: 'calls' })
     },
   )
   .post(
+    '/:id/answer',
+    ({ params, user, body }) =>
+      answerCommunicationCall({
+        companyId: (user as AuthUser | null)?.companyId ?? '',
+        userId: (user as AuthUser | null)?.sub ?? '',
+        id: params.id,
+        key: body.key,
+      }),
+    {
+      params: CommunicationCallsIdParamSchema,
+      body: t.Object({ key: t.String({ format: 'uuid' }) }),
+      beforeHandle: [requireAuth(), requireModuleEnabled('communication_calls_livekit')],
+    },
+  )
+  .post(
+    '/:id/decline',
+    ({ params, user }) =>
+      declineCommunicationCall({
+        companyId: (user as AuthUser | null)?.companyId ?? '',
+        userId: (user as AuthUser | null)?.sub ?? '',
+        id: params.id,
+      }),
+    {
+      params: CommunicationCallsIdParamSchema,
+      beforeHandle: [requireAuth(), requireModuleEnabled('communication_calls_livekit')],
+    },
+  )
+  .post(
     '/:id/livekit-token',
     async ({ params, user, request }) =>
       createCommunicationCallLivekitTokenCtrl({
@@ -71,6 +130,7 @@ export const CommunicationCallsRoutes = new Elysia({ name: 'calls' })
         userId: (user as AuthUser | null)?.sub ?? '',
         id: params.id,
         requestOrigin: request.headers.get('origin') ?? new URL(request.url).origin,
+        answerKey: request.headers.get('x-communication-answer') ?? undefined,
       }),
     {
       params: CommunicationCallsIdParamSchema,

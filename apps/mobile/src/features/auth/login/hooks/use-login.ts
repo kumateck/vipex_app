@@ -2,7 +2,10 @@ import { useCallback, useState } from 'react';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { router } from '@mobile/navigation/router-compat';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { getMobileDeviceStatus, registerMobileDevice } from '@mobile/lib/api';
+import {
+  getMobileDeviceStatus,
+  registerMobileDevice,
+} from '@mobile/features/auth/device-registration/services/device-api';
 import type { DeviceStatus } from '@mobile/lib/device-registration';
 
 export function useLogin() {

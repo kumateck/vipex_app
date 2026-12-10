@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ReportPage } from '@/shared/layout';
 import { DailyCashierSalesFilters } from './daily-cashier-sales-filters';
 import { DailyCashierSalesPrintDocument } from './daily-cashier-sales-print-document';
 import { DailyCashierSalesResultFilter } from './daily-cashier-sales-result-filter';
@@ -10,6 +10,7 @@ import { DailyCashierSalesToBePaidTable } from './daily-cashier-sales-tobepaid-t
 import { DailyCashierSalesTransactionsTable } from './daily-cashier-sales-transactions-table';
 import { useDailyCashierSales } from './use-daily-cashier-sales';
 
+/** Daily Cashier Sales on the report template: parameters, key figures, routes and payments. */
 export function DailyCashierSalesPage() {
   const sales = useDailyCashierSales();
   const printableRowCount =
@@ -18,35 +19,20 @@ export function DailyCashierSalesPage() {
       : (sales.report?.transactions.length ?? 0);
 
   return (
-    <div className="w-full space-y-4 p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Daily Cashier Sales</h1>
-          <p className="text-sm text-muted-foreground">
-            Daily sales by session with sender, receiver, and delivery cashier breakdown.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={sales.handleLoadReport}
-            disabled={
-              sales.isFetching || !sales.hasPendingFilterChanges || !sales.hasRequiredFilters
-            }
-          >
-            Load report
-          </Button>
-          <Button
-            onClick={() => void sales.handlePrintReport()}
-            disabled={!sales.report || printableRowCount === 0}
-            variant="outline"
-          >
-            Print report
-          </Button>
-        </div>
-      </div>
-
-      <ScrollableWrapper>
-        <div className="space-y-4">
+    <ReportPage
+      title="Daily Cashier Sales"
+      description="Daily sales by session with sender, receiver, and delivery cashier breakdown."
+      actions={
+        <Button
+          onClick={() => void sales.handlePrintReport()}
+          disabled={!sales.report || printableRowCount === 0}
+          variant="outline"
+        >
+          Print
+        </Button>
+      }
+      filters={
+        <div className="space-y-3">
           <DailyCashierSalesFilters
             date={sales.date}
             setDate={sales.setDate}
@@ -69,45 +55,46 @@ export function DailyCashierSalesPage() {
             cashierOptions={sales.cashierOptions}
             isCashierOptionsFetching={sales.isCashierOptionsFetching}
           />
-          {sales.report ? (
-            <DailyCashierSalesResultFilter
-              value={sales.moduleFilter}
-              onChange={sales.setModuleFilter}
-            />
-          ) : null}
-          <DailyCashierSalesSummary report={sales.report} />
-          {sales.report && sales.activeReportTab === 'payments' ? (
-            <DailyCashierSalesRouteSummaryTable routes={sales.routeSummary} />
-          ) : null}
-          <Tabs
-            value={sales.activeReportTab}
-            onValueChange={(value) =>
-              sales.setActiveReportTab(value as typeof sales.activeReportTab)
+          <Button
+            onClick={sales.handleLoadReport}
+            disabled={
+              sales.isFetching || !sales.hasPendingFilterChanges || !sales.hasRequiredFilters
             }
-            className="space-y-4"
           >
-            <TabsList>
-              <TabsTrigger value="payments">Payments</TabsTrigger>
-              <TabsTrigger value="tobepaid">To Be Paid</TabsTrigger>
-            </TabsList>
-            <TabsContent value="payments">
-              <DailyCashierSalesTransactionsTable
-                report={sales.report}
-                isFetching={sales.isFetching}
-                isUninitialized={sales.isUninitialized}
-              />
-            </TabsContent>
-            <TabsContent value="tobepaid">
-              <DailyCashierSalesToBePaidTable
-                report={sales.report}
-                isFetching={sales.isFetching}
-                isUninitialized={sales.isUninitialized}
-              />
-            </TabsContent>
-          </Tabs>
+            Load report
+          </Button>
         </div>
-      </ScrollableWrapper>
-
+      }
+      hasRun={!sales.isUninitialized}
+      error={sales.error}
+      onRetry={sales.retry}
+    >
+      {sales.report ? (
+        <DailyCashierSalesResultFilter
+          value={sales.moduleFilter}
+          onChange={sales.setModuleFilter}
+        />
+      ) : null}
+      <DailyCashierSalesSummary report={sales.report} />
+      {sales.report && sales.activeReportTab === 'payments' ? (
+        <DailyCashierSalesRouteSummaryTable routes={sales.routeSummary} />
+      ) : null}
+      <Tabs
+        value={sales.activeReportTab}
+        onValueChange={(value) => sales.setActiveReportTab(value as typeof sales.activeReportTab)}
+        className="space-y-4"
+      >
+        <TabsList>
+          <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="tobepaid">To Be Paid</TabsTrigger>
+        </TabsList>
+        <TabsContent value="payments">
+          <DailyCashierSalesTransactionsTable report={sales.report} isFetching={sales.isFetching} />
+        </TabsContent>
+        <TabsContent value="tobepaid">
+          <DailyCashierSalesToBePaidTable report={sales.report} isFetching={sales.isFetching} />
+        </TabsContent>
+      </Tabs>
       <DailyCashierSalesPrintDocument
         printRef={sales.printRef}
         companyName={sales.user?.company?.name ?? 'Company'}
@@ -117,6 +104,6 @@ export function DailyCashierSalesPage() {
         routeSummary={sales.routeSummary}
         activeTab={sales.activeReportTab}
       />
-    </div>
+    </ReportPage>
   );
 }

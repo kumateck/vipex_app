@@ -1,11 +1,13 @@
-import { DataTable } from '@/components/datatable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import type { ExpenseRequestRow } from '../../../api';
+import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
 import type { ExpensesPageView } from '../types/accounting-expenses.types';
 
+const getRowId = (row: ExpenseRequestRow) => row.id;
+
 export function ExpensesTableCard(props: {
-  columns: ColumnDef<ExpenseRequestRow>[];
+  columns: VxColumnDef<ExpenseRequestRow>[];
   isFetching: boolean;
   pageDescription: string;
   pageTitle: string;
@@ -32,22 +34,18 @@ export function ExpensesTableCard(props: {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{props.pageTitle}</CardTitle>
-        <CardDescription>{props.pageDescription}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          mode="client"
-          data={props.rows}
-          columns={props.columns}
-          loading={props.isFetching}
-          showSearch
-          searchPlaceholder="Search expense requests"
-          pageSizeOptions={[10, 20, 50]}
-        />
-      </CardContent>
-    </Card>
+    <AccountingTableSection title={props.pageTitle} description={props.pageDescription}>
+      <AccountingClientTable
+        label={props.pageTitle}
+        tableId={`expenses-${props.view}`}
+        columns={props.columns}
+        getRowId={getRowId}
+        rows={props.rows}
+        loading={props.isFetching && props.rows.length === 0}
+        refreshing={props.isFetching && props.rows.length > 0}
+        searchPlaceholder="Search expense requests"
+        emptyTitle="No expense requests"
+      />
+    </AccountingTableSection>
   );
 }

@@ -1,6 +1,6 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,12 @@ import {
 import { StatusBadge } from '../../accounting-shared';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { createEmptyBankAccountForm } from '../utils/accounting-setup-utils';
+import {
+  bankAccountFormSchema,
+  fromBankAccountValues,
+  toBankAccountValues,
+} from '../utils/setup-form-values';
+import { useEntityForm } from '@/shared/forms';
 
 export function useAccountingSetupBankAccountsTab({
   companyId,
@@ -34,9 +40,10 @@ export function useAccountingSetupBankAccountsTab({
   access: SetupAccess;
   user: AuthUser;
 }) {
-  const [bankAccountForm, setBankAccountForm] = useState(() =>
-    createEmptyBankAccountForm(companyId),
-  );
+  const form = useEntityForm({
+    schema: bankAccountFormSchema,
+    defaultValues: toBankAccountValues(createEmptyBankAccountForm(companyId)),
+  });
   const [editingBankAccountId, setEditingBankAccountId] = useState<string | null>(null);
 
   const { data: accounts = [] } = useListAccountsQuery(
@@ -68,7 +75,7 @@ export function useAccountingSetupBankAccountsTab({
 
   function resetBankAccountForm() {
     setEditingBankAccountId(null);
-    setBankAccountForm(createEmptyBankAccountForm(companyId));
+    form.reset(toBankAccountValues(createEmptyBankAccountForm(companyId)));
   }
 
   function handleEditBankAccount(account: CompanyBankAccountRow) {
@@ -78,15 +85,17 @@ export function useAccountingSetupBankAccountsTab({
     }
 
     setEditingBankAccountId(account.id);
-    setBankAccountForm({
-      companyId,
-      accountId: account.accountId,
-      name: account.name,
-      bankName: account.bankName ?? '',
-      branchName: account.branchName ?? '',
-      accountNumberMasked: account.accountNumberMasked ?? '',
-      active: account.active,
-    });
+    form.reset(
+      toBankAccountValues({
+        companyId,
+        accountId: account.accountId,
+        name: account.name,
+        bankName: account.bankName ?? '',
+        branchName: account.branchName ?? '',
+        accountNumberMasked: account.accountNumberMasked ?? '',
+        active: account.active,
+      }),
+    );
   }
 
   async function handleSaveBankAccount() {
@@ -104,6 +113,7 @@ export function useAccountingSetupBankAccountsTab({
       return;
     }
 
+    const bankAccountForm = fromBankAccountValues(form.getValues(), companyId);
     const payload: CompanyBankAccountMutationInput = {
       companyId,
       accountId: bankAccountForm.accountId,
@@ -157,15 +167,37 @@ export function useAccountingSetupBankAccountsTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<CompanyBankAccountRow>[]>(
+  const columns = useMemo<VxColumnDef<CompanyBankAccountRow>[]>(
     () => [
-      { accessorKey: 'name', header: 'Display Name' },
-      { accessorKey: 'bankName', header: 'Bank' },
-      { accessorKey: 'branchName', header: 'Bank Branch' },
-      { accessorKey: 'accountNumberMasked', header: 'Account No.' },
+      {
+        id: 'name',
+        header: 'Account',
+        accessorFn: (row) => `${row.name} ${row.accountNumberMasked ?? ''}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.name, strong: true },
+              { label: 'Account no.', value: row.original.accountNumberMasked },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'bankName',
+        header: 'Bank',
+        accessorFn: (row) => `${row.bankName ?? ''} ${row.branchName ?? ''}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Bank', value: row.original.bankName, strong: true },
+              { label: 'Branch', value: row.original.branchName },
+            ]}
+          />
+        ),
+      },
       {
         id: 'ledger',
-        header: 'Ledger Account',
+        header: 'Ledger',
         accessorFn: (row) => accountNameById.get(row.accountId) ?? row.accountId,
       },
       {
@@ -205,7 +237,7 @@ export function useAccountingSetupBankAccountsTab({
 
   return {
     access,
-    bankAccountForm,
+    form,
     columns,
     companyBankAccounts,
     editingBankAccountId,
@@ -215,7 +247,6 @@ export function useAccountingSetupBankAccountsTab({
     isUpdatingCompanyBankAccount,
     postableAssetAccounts,
     resetBankAccountForm,
-    setBankAccountForm,
     handleDeleteBankAccount,
     handleSaveBankAccount,
   };

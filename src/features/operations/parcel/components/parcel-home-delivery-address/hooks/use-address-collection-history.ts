@@ -53,5 +53,6 @@ export function useAddressCollectionHistory() {
     meta: list.currentData?.meta ?? { ...EMPTY_META, page, pageSize },
     isFetching: list.isFetching,
     isError: list.isError,
+    refetch: list.refetch,
   };
 }

@@ -1,4 +1,4 @@
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageError, PageHeader, PageShell } from '@/shared/layout';
 import { type AuthUser } from '@/stores/auth-store';
 import { ReasonDialog } from '../../accounting-shared';
 import { useAccountingExpensesData } from '../hooks/use-accounting-expenses-data';
@@ -57,60 +57,60 @@ export function AccountingExpensesContent({
               : 'Record branch and location expenses, route them for approval, and post only approved and paid amounts into the ledger.';
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{pageTitle}</h1>
-        <p className="text-sm text-muted-foreground">{pageDescription}</p>
-      </div>
+    <PageShell>
+      <PageHeader title={pageTitle} description={pageDescription} />
+      {data.expenseRequestsError ? (
+        <PageError
+          error={data.expenseRequestsError}
+          onRetry={() => void data.refetchExpenseRequests()}
+        />
+      ) : null}
+      <div className="space-y-layout">
+        <ExpensesMainStats
+          bankAccounts={data.bankAccounts}
+          pendingCount={data.pendingCount}
+          totalRequestedPsw={data.totalRequestedPsw}
+        />
 
-      <ScrollableWrapper>
-        <div className="space-y-6">
-          <ExpensesMainStats
+        {view === 'main' ? (
+          <ExpenseRequestFormCard
+            amountCedis={data.amountCedis}
             bankAccounts={data.bankAccounts}
-            pendingCount={data.pendingCount}
-            totalRequestedPsw={data.totalRequestedPsw}
+            branchId={data.branchId}
+            branchOptions={data.branchOptions}
+            companyBankAccountId={data.companyBankAccountId}
+            effectiveBranchId={data.effectiveBranchId}
+            expenseCategories={data.expenseCategories}
+            expenseCategoryId={data.expenseCategoryId}
+            fundingSource={data.fundingSource}
+            isHeadOffice={data.isHeadOffice}
+            isMutating={data.isMutating}
+            locationId={data.locationId}
+            locationOptions={data.locationOptions}
+            purpose={data.purpose}
+            referenceNo={data.referenceNo}
+            setAmountCedis={data.setAmountCedis}
+            setBranchId={data.setBranchId}
+            setCompanyBankAccountId={data.setCompanyBankAccountId}
+            setExpenseCategoryId={data.setExpenseCategoryId}
+            setFundingSource={data.setFundingSource}
+            setLocationId={data.setLocationId}
+            setPurpose={data.setPurpose}
+            setReferenceNo={data.setReferenceNo}
+            user={data.user}
+            handleCreate={data.handleCreate}
           />
+        ) : null}
 
-          {view === 'main' ? (
-            <ExpenseRequestFormCard
-              amountCedis={data.amountCedis}
-              bankAccounts={data.bankAccounts}
-              branchId={data.branchId}
-              branchOptions={data.branchOptions}
-              companyBankAccountId={data.companyBankAccountId}
-              effectiveBranchId={data.effectiveBranchId}
-              expenseCategories={data.expenseCategories}
-              expenseCategoryId={data.expenseCategoryId}
-              fundingSource={data.fundingSource}
-              isHeadOffice={data.isHeadOffice}
-              isMutating={data.isMutating}
-              locationId={data.locationId}
-              locationOptions={data.locationOptions}
-              purpose={data.purpose}
-              referenceNo={data.referenceNo}
-              setAmountCedis={data.setAmountCedis}
-              setBranchId={data.setBranchId}
-              setCompanyBankAccountId={data.setCompanyBankAccountId}
-              setExpenseCategoryId={data.setExpenseCategoryId}
-              setFundingSource={data.setFundingSource}
-              setLocationId={data.setLocationId}
-              setPurpose={data.setPurpose}
-              setReferenceNo={data.setReferenceNo}
-              user={data.user}
-              handleCreate={data.handleCreate}
-            />
-          ) : null}
-
-          <ExpensesTableCard
-            columns={columns}
-            isFetching={data.isFetching}
-            pageDescription={pageDescription}
-            pageTitle={pageTitle}
-            rows={data.tableRows}
-            view={view}
-          />
-        </div>
-      </ScrollableWrapper>
+        <ExpensesTableCard
+          columns={columns}
+          isFetching={data.isFetching}
+          pageDescription={pageDescription}
+          pageTitle={pageTitle}
+          rows={data.tableRows}
+          view={view}
+        />
+      </div>
 
       <ReasonDialog
         open={Boolean(data.rejectingRow)}
@@ -140,6 +140,6 @@ export function AccountingExpensesContent({
           data.setRejectingRow(null);
         }}
       />
-    </div>
+    </PageShell>
   );
 }
