@@ -23,7 +23,7 @@ Building blocks (also exported): `PageShell` (padding and width: `full`, `wide` 
 - Put the primary action last in `actions`; destructive actions are never primary.
 - Lists use `ServerDataTable` / `ClientDataTable` from `@/shared/datatable`, with `FilterBar` as the table `toolbar`.
 - A failed load must be visible in the page (`PageError`, or the table's own error state). The API layer's toast alone leaves the page looking empty.
-- `PageShell` does not use `ScrollableWrapper`: the layout scrolls the page, and the shell never grows wider than the screen, so a wide table scrolls inside its own card instead of pushing the header and actions off-screen (found while testing at phone width).
+- `PageShell` does not use `ScrollableWrapper`: the layout's `ContentScroller` scrolls the page (see [Page scrolling](NAVIGATION_SHELL.md#page-scrolling)), and the shell never grows wider than the screen, so a wide table scrolls inside its own card instead of pushing the header and actions off-screen (found while testing at phone width).
 - Status values are shown with `StatusBadge` and a label, not raw numbers.
 
 ## Reference page: Inventory Tasks (`/inventory/tasks`)

@@ -1,4 +1,3 @@
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { cn } from '@/lib/utils';
 
 type SubdomainEntry = {
@@ -22,7 +21,7 @@ export function PermissionSubdomainSidebar({
   return (
     <div className="border-r pr-3">
       <h3 className="mb-2 text-sm font-semibold">{domain} Subdomains</h3>
-      <ScrollableWrapper>
+      <div className="sticky top-0 max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-contain pb-6">
         <div className="space-y-2 pr-1">
           {entries.map((entry) => (
             <button
@@ -43,7 +42,7 @@ export function PermissionSubdomainSidebar({
             </button>
           ))}
         </div>
-      </ScrollableWrapper>
+      </div>
     </div>
   );
 }

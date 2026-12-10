@@ -2,7 +2,6 @@ import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiEr
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useAuthStore } from '@/stores/auth-store';
 import {
@@ -83,81 +82,83 @@ function AccountingJournalApprovalsContent({
   }
 
   return (
-    <ScrollableWrapper>
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Manual Journal Approvals</CardTitle>
-            <CardDescription>
-              Review queued manual journal entries and approve/reject before posting.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {isFetching ? (
-              <p className="text-sm text-muted-foreground">Loading pending entries...</p>
-            ) : pendingEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No pending entries. Auto-authorized entries are posted directly and can be found
-                under Reports &gt; Journal Listing.
-              </p>
-            ) : (
-              pendingEntries.map((entry) => (
-                <div key={entry.id} className="space-y-2 rounded-md border p-3">
-                  <div className="grid gap-2 text-sm md:grid-cols-2">
-                    <p>
-                      <strong>Recorded:</strong> {formatDateTime(entry.createdAt)}
-                    </p>
-                    <p>
-                      <strong>Entry date:</strong> {formatDateTime(entry.entryDate)}
-                    </p>
-                    <p>
-                      <strong>Total debit:</strong> {formatMoney(entry.totalDebitPsw)}
-                    </p>
-                    <p>
-                      <strong>Total credit:</strong> {formatMoney(entry.totalCreditPsw)}
-                    </p>
-                    <p>
-                      <strong>Policy:</strong> {entry.policyCode ?? 'N/A'}
-                    </p>
-                    <p>
-                      <strong>Threshold:</strong> {formatMoney(entry.thresholdPsw)}
-                    </p>
-                  </div>
-                  {entry.memo ? (
-                    <p className="text-sm text-muted-foreground">
-                      <strong>Memo:</strong> {entry.memo}
-                    </p>
-                  ) : null}
-
-                  {canApprove ? (
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => void handleApprove(entry.id)}
-                        disabled={isApproving || isRejecting}
-                      >
-                        Approve & Post
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void handleReject(entry.id)}
-                        disabled={isApproving || isRejecting}
-                      >
-                        Reject
-                      </Button>
+    <div className="max-w-full">
+      <div className="pb-6">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Manual Journal Approvals</CardTitle>
+              <CardDescription>
+                Review queued manual journal entries and approve/reject before posting.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {isFetching ? (
+                <p className="text-sm text-muted-foreground">Loading pending entries...</p>
+              ) : pendingEntries.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No pending entries. Auto-authorized entries are posted directly and can be found
+                  under Reports &gt; Journal Listing.
+                </p>
+              ) : (
+                pendingEntries.map((entry) => (
+                  <div key={entry.id} className="space-y-2 rounded-md border p-3">
+                    <div className="grid gap-2 text-sm md:grid-cols-2">
+                      <p>
+                        <strong>Recorded:</strong> {formatDateTime(entry.createdAt)}
+                      </p>
+                      <p>
+                        <strong>Entry date:</strong> {formatDateTime(entry.entryDate)}
+                      </p>
+                      <p>
+                        <strong>Total debit:</strong> {formatMoney(entry.totalDebitPsw)}
+                      </p>
+                      <p>
+                        <strong>Total credit:</strong> {formatMoney(entry.totalCreditPsw)}
+                      </p>
+                      <p>
+                        <strong>Policy:</strong> {entry.policyCode ?? 'N/A'}
+                      </p>
+                      <p>
+                        <strong>Threshold:</strong> {formatMoney(entry.thresholdPsw)}
+                      </p>
                     </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      You can view this queue, but only approvers can process entries.
-                    </p>
-                  )}
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+                    {entry.memo ? (
+                      <p className="text-sm text-muted-foreground">
+                        <strong>Memo:</strong> {entry.memo}
+                      </p>
+                    ) : null}
+
+                    {canApprove ? (
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => void handleApprove(entry.id)}
+                          disabled={isApproving || isRejecting}
+                        >
+                          Approve & Post
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleReject(entry.id)}
+                          disabled={isApproving || isRejecting}
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        You can view this queue, but only approvers can process entries.
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </ScrollableWrapper>
+    </div>
   );
 }

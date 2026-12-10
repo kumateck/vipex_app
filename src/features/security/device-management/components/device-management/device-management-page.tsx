@@ -1,7 +1,6 @@
 import { WacomCaptureButton } from '@/features/security/wacom-signature-pad';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDeviceManagement } from '../../hooks/use-device-management';
 import { DeviceReviewDialog } from '../../dialogs/device-review-dialog';
@@ -35,48 +34,50 @@ export function DeviceManagementPage() {
           </Button>
         </div>
       </div>
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <CardTitle>Approval queue</CardTitle>
-            <CardDescription>
-              Revoke an approved device, block it temporarily, or permanently prevent this
-              registration. Unblocked devices return to pending approval.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Tabs
-              value={management.filter}
-              onValueChange={(value) => management.setFilter(value as DeviceFilter)}
-            >
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
-                {FILTERS.map((filter) => (
-                  <TabsTrigger key={filter} value={filter}>
-                    {DEVICE_FILTER_LABELS[filter]} ({management.counts[filter]})
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-            {management.isLoading ? <p>Loading devices…</p> : null}
-            {management.isError ? <p role="alert">Could not load devices.</p> : null}
-            {!management.isLoading && !management.isError && !management.devices.length ? (
-              <p className="text-sm text-muted-foreground">
-                {management.filter === 'pending'
-                  ? 'No devices are waiting for approval.'
-                  : 'No devices in this view.'}
-              </p>
-            ) : null}
-            {management.devices.map((device) => (
-              <DeviceRow
-                key={device.id}
-                device={device}
-                currentUserId={management.userId}
-                onAction={(target, action) => management.setSelection({ device: target, action })}
-              />
-            ))}
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
+      <div className="max-w-full">
+        <div className="pb-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Approval queue</CardTitle>
+              <CardDescription>
+                Revoke an approved device, block it temporarily, or permanently prevent this
+                registration. Unblocked devices return to pending approval.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Tabs
+                value={management.filter}
+                onValueChange={(value) => management.setFilter(value as DeviceFilter)}
+              >
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+                  {FILTERS.map((filter) => (
+                    <TabsTrigger key={filter} value={filter}>
+                      {DEVICE_FILTER_LABELS[filter]} ({management.counts[filter]})
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              {management.isLoading ? <p>Loading devices…</p> : null}
+              {management.isError ? <p role="alert">Could not load devices.</p> : null}
+              {!management.isLoading && !management.isError && !management.devices.length ? (
+                <p className="text-sm text-muted-foreground">
+                  {management.filter === 'pending'
+                    ? 'No devices are waiting for approval.'
+                    : 'No devices in this view.'}
+                </p>
+              ) : null}
+              {management.devices.map((device) => (
+                <DeviceRow
+                  key={device.id}
+                  device={device}
+                  currentUserId={management.userId}
+                  onAction={(target, action) => management.setSelection({ device: target, action })}
+                />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
       {management.selection ? (
         <DeviceReviewDialog
           key={`${management.selection.device.id}:${management.selection.action}`}
