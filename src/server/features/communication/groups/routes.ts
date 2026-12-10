@@ -1,11 +1,13 @@
 import { Elysia } from 'elysia';
 import type { AuthUser } from '@/server/plugins/auth';
 import { authPlugin, requireAuth, requireModuleEnabled } from '@/server/plugins/auth';
+import { groupThreadRoutes } from './group-thread-routes';
 import { createCommunicationGroupsCtrl, listCommunicationGroupsCtrl } from './controller';
 import { CommunicationGroupsCreateBodySchema, CommunicationGroupsListQuerySchema } from './schema';
 
 export const CommunicationGroupsRoutes = new Elysia({ name: 'groups' })
   .use(authPlugin)
+  .use(groupThreadRoutes)
   .get(
     '/',
     async ({ user }) =>

@@ -1,5 +1,5 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
+import { ReportsPage } from '@/features/reporting';
 
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Consignment Manifest" />;
+export default function ReportsRoutePage() {
+  return <ReportsPage initialReport="consignments-manifest" standalone />;
 }

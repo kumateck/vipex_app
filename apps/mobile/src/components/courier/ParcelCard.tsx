@@ -3,11 +3,10 @@ import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-o
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
 import { ParcelStatus } from '@mobile/constants/parcel-status';
-import { AppButton, AppCard, AppStatusChip } from '@mobile/components/ui';
+import { AppText, Button, Card, StatusBadge } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
-import { mobileTypography } from '@mobile/theme/layout';
+import { mobileTextStyles } from '@mobile/theme/layout';
 
 type ParcelCardData = ParcelHandoverNoteIndicator & {
   id?: string;
@@ -47,30 +46,36 @@ export function ParcelCard({
     (typeof parcel.status === 'string' && parcel.status.toLowerCase().includes('cancel'));
 
   return (
-    <AppCard>
-      <Text style={[styles.bookingCode, { color: theme.colors.text }]}>{parcel.bookingCode}</Text>
-      <Text style={[styles.route, { color: theme.colors.textMuted }]}>{routeText}</Text>
-      <Text style={[styles.body, { color: theme.colors.textMuted }]}>
+    <Card>
+      <AppText variant="title3" weight="700">
+        {parcel.bookingCode}
+      </AppText>
+      <AppText variant="subhead" weight="600" tone="muted">
+        {routeText}
+      </AppText>
+      <AppText variant="subhead" tone="muted">
         Sender: {parcel.senderName ?? '-'} ({parcel.senderPhone ?? '-'})
-      </Text>
-      <Text style={[styles.body, { color: theme.colors.textMuted }]}>
+      </AppText>
+      <AppText variant="subhead" tone="muted">
         Receiver: {parcel.receiverName ?? '-'} ({parcel.receiverPhone ?? '-'})
-      </Text>
-      <Text style={[styles.body, { color: theme.colors.textSubtle }]}>{parcel.parcelDetails}</Text>
+      </AppText>
+      <AppText variant="subhead" tone="subtle">
+        {parcel.parcelDetails}
+      </AppText>
       <PickupOfficeText
         location={parcel.pickupLocationName}
         office={parcel.receivingOfficeName}
-        style={[styles.route, { color: theme.colors.textMuted }]}
+        style={[mobileTextStyles.subhead, { color: theme.colors.textMuted, fontWeight: '600' }]}
       />
-      <AppStatusChip label={parcel.status} />
+      <StatusBadge label={String(parcel.status)} />
       <ParcelInstructions
         callSender={parcel.callSender}
         homeDeliveryRequested={parcel.homeDeliveryRequested}
       />
       {parcel.pickupQueueCode ? (
-        <Text style={[styles.bookingCode, { color: theme.colors.text }]}>
+        <AppText variant="title3" weight="700">
           Queue {parcel.pickupQueueCode}
-        </Text>
+        </AppText>
       ) : null}
       {parcel.id ? (
         <ParcelHandoverNoteAction
@@ -80,21 +85,17 @@ export function ParcelCard({
         />
       ) : null}
       {isVoidStatus ? (
-        <Text style={[styles.void, { color: theme.colors.danger }]}>Void Record</Text>
+        <AppText variant="subhead" weight="700" tone="danger">
+          Void Record
+        </AppText>
       ) : null}
       {parcel.isDeleted ? (
-        <Text style={[styles.deleted, { color: theme.colors.danger }]}>Deleted Record</Text>
+        <AppText variant="subhead" weight="700" tone="danger">
+          Deleted Record
+        </AppText>
       ) : null}
-      {onPress ? <AppButton title={actionLabel} onPress={onPress} variant="secondary" /> : null}
+      {onPress ? <Button title={actionLabel} onPress={onPress} variant="secondary" /> : null}
       {children}
-    </AppCard>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  bookingCode: { fontSize: mobileTypography.sectionTitle, fontWeight: '800' },
-  route: { fontSize: mobileTypography.body, fontWeight: '600' },
-  body: { fontSize: mobileTypography.body, lineHeight: 19 },
-  void: { fontWeight: '700' },
-  deleted: { fontWeight: '700' },
-});

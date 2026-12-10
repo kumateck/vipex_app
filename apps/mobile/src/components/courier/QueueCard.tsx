@@ -2,11 +2,11 @@ import { ParcelInstructions } from './parcel-instructions';
 import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { PickupQueueCard } from '@mobile/types/parcels';
-import { mobileTypography } from '@mobile/theme/layout';
+import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 type QueueCardProps = {
   card: PickupQueueCard;
@@ -18,15 +18,17 @@ type QueueCardProps = {
 export function QueueCard({ card, onCopy, onShare, children }: QueueCardProps) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
-      <Text style={[styles.label, { color: theme.colors.textMuted }]}>Queue Code</Text>
-      <Text style={[styles.title, { color: theme.colors.secondary }]}>{card.queueCode}</Text>
-      <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+    <Card>
+      <AppText variant="eyebrow" tone="muted">
+        Queue Code
+      </AppText>
+      <AppText style={[styles.code, { color: theme.colors.secondary }]}>{card.queueCode}</AppText>
+      <AppText variant="subhead" tone="muted">
         Number: {card.queueNumber}
-      </Text>
-      <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+      </AppText>
+      <AppText variant="subhead" tone="muted">
         Booking: {card.bookingCode}
-      </Text>
+      </AppText>
       <ParcelInstructions
         callSender={card.callSender}
         homeDeliveryRequested={card.homeDeliveryRequested}
@@ -34,28 +36,32 @@ export function QueueCard({ card, onCopy, onShare, children }: QueueCardProps) {
       <PickupOfficeText
         location={card.pickupLocationName}
         office={card.receivingOfficeName}
-        style={[styles.meta, { color: theme.colors.textMuted }]}
+        style={[mobileTextStyles.subhead, { color: theme.colors.textMuted }]}
       />
       <ParcelHandoverNoteAction
         parcelId={card.parcelId}
         hasHandoverNote={card.hasHandoverNote}
         handoverNoteCritical={card.handoverNoteCritical}
       />
-      <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+      <AppText variant="subhead" tone="muted">
         Receiver: {card.receiverName ?? '-'} ({card.receiverPhone ?? '-'})
-      </Text>
-      <View style={styles.row}>
-        {onCopy ? <AppButton title="Copy" onPress={onCopy} variant="secondary" /> : null}
-        {onShare ? <AppButton title="Share" onPress={onShare} variant="secondary" /> : null}
-      </View>
+      </AppText>
+      {onCopy || onShare ? (
+        <View style={styles.row}>
+          {onCopy ? (
+            <Button title="Copy" icon="copy-outline" onPress={onCopy} variant="secondary" />
+          ) : null}
+          {onShare ? (
+            <Button title="Share" icon="share-outline" onPress={onShare} variant="secondary" />
+          ) : null}
+        </View>
+      ) : null}
       {children}
-    </AppCard>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: mobileTypography.caption, fontWeight: '700', textTransform: 'uppercase' },
-  title: { fontSize: 36, lineHeight: 40, fontWeight: '800' },
-  meta: { fontSize: mobileTypography.body, lineHeight: 19 },
-  row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  code: { fontSize: 36, lineHeight: 40, fontWeight: '800' },
+  row: { flexDirection: 'row', gap: mobileSpacing.sm, flexWrap: 'wrap' },
 });

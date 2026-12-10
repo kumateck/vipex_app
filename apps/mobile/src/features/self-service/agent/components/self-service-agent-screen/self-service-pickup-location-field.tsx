@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { AppButton, AppSelectField } from '@mobile/components/ui/mobile';
+import { Button, SelectField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import type { LocationOption } from '@mobile/types/booking';
@@ -17,11 +17,11 @@ export function SelfServicePickupLocationField(props: Props) {
   const { theme } = useAppearance();
   return (
     <>
-      <AppSelectField
+      <SelectField
         label="Pickup location"
         value={props.value}
         options={props.options.map((location) => ({ value: location.id, label: location.name }))}
-        onValueChange={props.onChange}
+        onChange={props.onChange}
         placeholder={props.failed ? 'Could not load locations' : 'Select location'}
         loading={props.loading}
         disabled={props.loading || props.failed || props.options.length === 0}
@@ -32,7 +32,7 @@ export function SelfServicePickupLocationField(props: Props) {
         </Text>
       ) : null}
       {props.failed ? (
-        <AppButton title="Retry pickup locations" variant="plain" onPress={props.onRetry} />
+        <Button title="Retry pickup locations" variant="ghost" onPress={props.onRetry} />
       ) : null}
     </>
   );

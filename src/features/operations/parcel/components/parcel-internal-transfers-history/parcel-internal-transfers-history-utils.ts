@@ -46,3 +46,15 @@ export function holderSummary(
       : (row.destinationLocationName ?? row.destinationWarehouseName);
   return name ? `${holderTypeLabel(type)}: ${name}` : holderTypeLabel(type);
 }
+
+/** Text the history search matches against (the values shown in the table). */
+export const transferHistorySearchText = (row: ParcelInternalTransferRow) =>
+  [
+    row.referenceNo,
+    holderSummary(row, 'source'),
+    holderSummary(row, 'destination'),
+    transferStatusLabel(row.status),
+    row.itemCount,
+    row.transferredByName,
+    row.transferredAt,
+  ].join(' ');

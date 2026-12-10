@@ -1,4 +1,5 @@
-import { mobileApiPost, riderReturnedToOffice } from '@mobile/lib/api';
+import { mobileApiPost } from '@mobile/lib/api';
+import { riderReturnedToOffice } from '@mobile/features/rider/services/rider-api';
 import type { DeliveryHandoverInput } from '../types';
 import { submitRiderHandover } from './submit-rider-handover';
 

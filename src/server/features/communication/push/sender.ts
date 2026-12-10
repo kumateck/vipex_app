@@ -1,4 +1,10 @@
-import { listCommunicationPushTokensForUsers } from './tokens';
+import { sendFcmPush } from './fcm-sender';
+import { deactivateCommunicationPushTokens, listCommunicationPushTokensForUsers } from './tokens';
+
+/** Expo push tokens (older app builds) go to Expo; all other tokens are FCM device tokens. */
+export function isExpoPushToken(token: string) {
+  return /^Expo(nent)?PushToken\[.+\]$/.test(token);
+}
 
 type ExpoPushMessage = {
   to: string;
@@ -43,11 +49,28 @@ export async function sendCommunicationPushToUsers(input: {
   const dedupeKey = input.dedupeKey?.trim();
   if (dedupeKey && !shouldSendByDedupe(dedupeKey)) return;
 
+  const expoTokens = tokens.filter(isExpoPushToken);
+  const fcmTokens = tokens.filter((token) => !isExpoPushToken(token));
+  const content = { title: input.title, body: input.body, data: input.data };
+
+  await Promise.all([
+    sendExpoPush(expoTokens, content),
+    sendFcmPush(fcmTokens, content)
+      .then(deactivateCommunicationPushTokens)
+      .catch(() => undefined), // Non-blocking best-effort push.
+  ]);
+}
+
+async function sendExpoPush(
+  tokens: string[],
+  content: { title: string; body: string; data?: Record<string, unknown> },
+) {
+  if (!tokens.length) return;
   const messages: ExpoPushMessage[] = tokens.map((token) => ({
     to: token,
-    title: input.title,
-    body: input.body,
-    data: input.data,
+    title: content.title,
+    body: content.body,
+    data: content.data,
     sound: 'default',
   }));
 
@@ -58,6 +81,7 @@ export async function sendCommunicationPushToUsers(input: {
         'content-type': 'application/json',
       },
       body: JSON.stringify(messages),
+      signal: AbortSignal.timeout(10_000),
     });
   } catch {
     // Non-blocking best-effort push.

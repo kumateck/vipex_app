@@ -97,10 +97,13 @@ export function useCallCenterAssignmentWorkflow() {
 
   return {
     table: {
+      query,
       setQuery,
       rows,
       meta,
       isLoading: parcelsQuery.isFetching && !parcelsQuery.currentData,
+      isRefreshing: parcelsQuery.isFetching && Boolean(parcelsQuery.currentData),
+      hasError: Boolean(parcelsError),
       senderPaid,
       changePaymentTab,
       refetch: parcelsQuery.refetch,

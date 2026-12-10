@@ -1,0 +1,163 @@
+@reference '../../../../apps/web/src/globals.css';
+
+/*
+ * VIPEX workspace style (ORYX-inspired).
+ * Layered on top of the Mira recipe: the body carries both `style-mira` and
+ * `style-vipex`, and this sheet is always loaded after Mira, so these rules win
+ * at equal specificity. Sizes come from the density tokens in ../tokens.css.
+ */
+@layer components {
+  .style-vipex {
+    --field-height: var(--control-height);
+    --field-height-sm: var(--control-height-sm);
+    background-color: var(--canvas);
+
+    /* MARK: Type scale
+       Tailwind's text sizes follow the Body and Header font size settings. Display sizes
+       (text-xl and larger, for example dashboard figures) stay fixed. */
+    --text-xs: max(10px, calc(var(--ui-font-size) - 1px));
+    --text-sm: var(--ui-font-size);
+    --text-base: calc(var(--ui-font-size) + 2px);
+    --text-lg: var(--heading-font-size);
+    font-size: var(--ui-font-size);
+    line-height: var(--ui-line-height);
+
+    :is(
+      [data-slot='card-title'],
+      [data-slot='dialog-title'],
+      [data-slot='alert-dialog-title'],
+      [data-slot='sheet-title'],
+      [data-slot='drawer-title']
+    ) {
+      font-size: var(--heading-font-size);
+      line-height: var(--heading-line-height);
+    }
+
+    /* MARK: Focus (WCAG 2.2: 2.4.7 visible, 1.4.11 at least 3:1)
+       One solid focus colour for keyboard focus on every control, in light and dark. */
+    :is(
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='checkbox'],
+      [data-slot='switch'],
+      [data-slot='radio-group-item'],
+      [data-slot='tabs-trigger'],
+      [role='combobox'],
+      [role='tab'],
+      a[href]
+    ):focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+
+    /* MARK: Button */
+    :is(.cn-button, [data-slot='button']) {
+      @apply text-ui focus-visible:ring-focus focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-background;
+    }
+
+    :is(.cn-button-size-xs, [data-slot='button-size-xs']) {
+      @apply h-control-xs px-2 text-[0.6875rem];
+    }
+
+    :is(.cn-button-size-sm, [data-slot='button-size-sm']) {
+      @apply h-control-sm px-2.5 text-ui;
+    }
+
+    :is(.cn-button-size-default, [data-slot='button-size-default']) {
+      @apply h-control gap-1.5 px-3 text-ui;
+    }
+
+    :is(.cn-button-size-lg, [data-slot='button-size-lg']) {
+      @apply h-control-lg gap-2 px-4 text-ui;
+    }
+
+    :is(.cn-button-size-icon-xs, [data-slot='button-size-icon-xs']) {
+      @apply size-control-xs;
+    }
+
+    :is(.cn-button-size-icon-sm, [data-slot='button-size-icon-sm']) {
+      @apply size-control-sm;
+    }
+
+    :is(.cn-button-size-icon, [data-slot='button-size-icon']) {
+      @apply size-control;
+    }
+
+    :is(.cn-button-size-icon-lg, [data-slot='button-size-icon-lg']) {
+      @apply size-control-lg;
+    }
+
+    /* MARK: Inputs */
+    :is(.cn-input, [data-slot='input']) {
+      @apply h-control px-2.5 text-ui md:text-ui;
+    }
+
+    :is(.cn-textarea, [data-slot='textarea']) {
+      @apply px-2.5 text-ui md:text-ui;
+    }
+
+    :is(.cn-select-trigger, [data-slot='select-trigger']) {
+      @apply px-2.5 text-ui data-[size=default]:h-control data-[size=sm]:h-control-sm;
+    }
+
+    /* MARK: Card */
+    :is(.cn-card, [data-slot='card']) {
+      @apply bg-surface border-surface-border gap-layout py-card text-ui rounded-lg border shadow-none ring-0;
+    }
+
+    :is(.cn-card-header, [data-slot='card-header']) {
+      @apply px-card;
+    }
+
+    :is(.cn-card-title, [data-slot='card-title']) {
+      @apply font-semibold;
+    }
+
+    :is(.cn-card-description, [data-slot='card-description']) {
+      @apply text-ui;
+    }
+
+    :is(.cn-card-content, [data-slot='card-content']) {
+      @apply px-card;
+    }
+
+    :is(.cn-card-footer, [data-slot='card-footer']) {
+      @apply px-card;
+    }
+
+    /* MARK: Table */
+    :is(.cn-table, [data-slot='table']) {
+      @apply text-ui;
+    }
+
+    :is(.cn-table-header, [data-slot='table-header']) {
+      @apply bg-muted/40;
+    }
+
+    :is(.cn-table-row, [data-slot='table-row']) {
+      @apply hover:bg-hover data-[state=selected]:bg-selected;
+    }
+
+    :is(.cn-table-head, [data-slot='table-head']) {
+      @apply h-table-head px-cell-x text-muted-foreground text-[0.75rem] font-semibold;
+    }
+
+    :is(.cn-table-cell, [data-slot='table-cell']) {
+      @apply px-cell-x py-cell-y;
+    }
+
+    /* MARK: Tabs */
+    :is(.cn-tabs-list, [data-slot='tabs-list']) {
+      @apply group-data-horizontal/tabs:h-control;
+    }
+
+    :is(.cn-tabs-trigger, [data-slot='tabs-trigger']) {
+      @apply text-ui px-2.5;
+    }
+
+    :is(.cn-tabs-content, [data-slot='tabs-content']) {
+      @apply text-ui;
+    }
+  }
+}

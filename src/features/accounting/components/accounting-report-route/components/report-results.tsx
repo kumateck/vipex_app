@@ -1,10 +1,13 @@
-import { DataTable } from '@/components/datatable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMoney } from '../../accounting-shared';
 import { type AccountingRouteReportKey, REPORT_META } from '../types/accounting-report-route.types';
 import { useAccountingReportRouteData } from '../hooks/use-accounting-report-route-data';
 import { ReportSummaryCards } from './report-summary-cards';
 import { StatementLinesTable } from './statement-lines-table';
+import { AccountingClientTable } from '../../accounting-table';
+
+const byAccountId = (row: { accountId: string }) => row.accountId;
+const byLineId = (row: { lineId: string }) => row.lineId;
 
 type ReportData = ReturnType<typeof useAccountingReportRouteData>;
 
@@ -24,14 +27,14 @@ export function ReportResults({
             <CardDescription>{REPORT_META[report].description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <DataTable
-              mode="client"
-              data={data.trialBalance.data?.rows ?? []}
+            <AccountingClientTable
+              label="Trial balance"
               columns={data.trialBalanceColumns}
+              getRowId={byAccountId}
+              rows={data.trialBalance.data?.rows ?? []}
               loading={data.trialBalance.isFetching}
-              showSearch
               searchPlaceholder="Search trial balance"
-              pageSizeOptions={[10, 20, 50]}
+              emptyTitle="No rows for these filters"
             />
           </CardContent>
         </Card>
@@ -53,6 +56,7 @@ export function ReportResults({
               </CardHeader>
               <CardContent>
                 <StatementLinesTable
+                  label="Income"
                   rows={
                     (data.reportMode === 'income-statement'
                       ? data.incomeStatement.data
@@ -68,6 +72,7 @@ export function ReportResults({
               </CardHeader>
               <CardContent>
                 <StatementLinesTable
+                  label="Expenses"
                   rows={
                     (data.reportMode === 'income-statement'
                       ? data.incomeStatement.data
@@ -90,7 +95,7 @@ export function ReportResults({
                 <CardTitle>Assets</CardTitle>
               </CardHeader>
               <CardContent>
-                <StatementLinesTable rows={data.balanceSheet.data?.assets ?? []} />
+                <StatementLinesTable label="Assets" rows={data.balanceSheet.data?.assets ?? []} />
               </CardContent>
             </Card>
             <Card>
@@ -98,7 +103,10 @@ export function ReportResults({
                 <CardTitle>Liabilities</CardTitle>
               </CardHeader>
               <CardContent>
-                <StatementLinesTable rows={data.balanceSheet.data?.liabilities ?? []} />
+                <StatementLinesTable
+                  label="Liabilities"
+                  rows={data.balanceSheet.data?.liabilities ?? []}
+                />
               </CardContent>
             </Card>
             <Card>
@@ -106,7 +114,7 @@ export function ReportResults({
                 <CardTitle>Equity</CardTitle>
               </CardHeader>
               <CardContent>
-                <StatementLinesTable rows={data.balanceSheet.data?.equity ?? []} />
+                <StatementLinesTable label="Equity" rows={data.balanceSheet.data?.equity ?? []} />
               </CardContent>
             </Card>
           </div>
@@ -194,14 +202,14 @@ export function ReportResults({
               <CardTitle>Income By Branch</CardTitle>
             </CardHeader>
             <CardContent>
-              <DataTable
-                mode="client"
-                data={data.monthlyBranchSummary.data?.incomeRows ?? []}
+              <AccountingClientTable
+                label="Branch income summary"
                 columns={data.monthlyColumns}
+                getRowId={byAccountId}
+                rows={data.monthlyBranchSummary.data?.incomeRows ?? []}
                 loading={data.monthlyBranchSummary.isFetching}
-                showSearch
                 searchPlaceholder="Search branch income summary"
-                pageSizeOptions={[10, 20, 50]}
+                emptyTitle="No rows for these filters"
               />
             </CardContent>
           </Card>
@@ -211,14 +219,14 @@ export function ReportResults({
               <CardTitle>Expenses By Branch</CardTitle>
             </CardHeader>
             <CardContent>
-              <DataTable
-                mode="client"
-                data={data.monthlyBranchSummary.data?.expenseRows ?? []}
+              <AccountingClientTable
+                label="Branch expense summary"
                 columns={data.monthlyColumns}
+                getRowId={byAccountId}
+                rows={data.monthlyBranchSummary.data?.expenseRows ?? []}
                 loading={data.monthlyBranchSummary.isFetching}
-                showSearch
                 searchPlaceholder="Search branch expense summary"
-                pageSizeOptions={[10, 20, 50]}
+                emptyTitle="No rows for these filters"
               />
             </CardContent>
           </Card>
@@ -232,14 +240,14 @@ export function ReportResults({
             <CardDescription>{REPORT_META[report].description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <DataTable
-              mode="client"
-              data={data.accountStatement.data?.rows ?? []}
+            <AccountingClientTable
+              label="Account statement"
               columns={data.accountStatementColumns}
+              getRowId={byLineId}
+              rows={data.accountStatement.data?.rows ?? []}
               loading={data.accountStatement.isFetching}
-              showSearch
               searchPlaceholder="Search account statement"
-              pageSizeOptions={[10, 20, 50]}
+              emptyTitle="No rows for these filters"
             />
           </CardContent>
         </Card>

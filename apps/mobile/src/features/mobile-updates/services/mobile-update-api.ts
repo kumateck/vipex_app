@@ -1,4 +1,4 @@
-import { getApiDebugInfo } from '@mobile/lib/api';
+import { getApiDebugInfo } from '@mobile/lib/api-base-url';
 import type { AndroidMobileUpdate } from '../types/mobile-update';
 
 export async function fetchLatestAndroidUpdate(accessToken: string): Promise<AndroidMobileUpdate> {

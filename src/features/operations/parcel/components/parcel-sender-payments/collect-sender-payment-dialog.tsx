@@ -169,7 +169,7 @@ export function CollectSenderPaymentDialog({
           senderDuePsw > 0 &&
           isMtnPayment(paymentMethod) &&
           mtnPaymentFlow === 'manual' ? (
-            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+            <p className="rounded-md border border-status-warning/40 bg-status-warning-surface px-3 py-2 text-sm">
               Confirm that the customer has already sent the payment to the company MTN MoMo number.
               No payment request will be initiated.
             </p>

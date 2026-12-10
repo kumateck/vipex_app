@@ -5,12 +5,12 @@ import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 
 import { ParcelStatus } from '@mobile/constants/parcel-status';
 import { PaymentResponsibility } from '@mobile/constants/payment';
+import { mobileApiPost } from '@mobile/lib/api';
+import { createBookingWithParcels } from '@mobile/features/parcel-create/services/booking-api';
 import {
-  createBookingWithParcels,
   createCustomer,
   findCustomersByTelephone,
-  mobileApiPost,
-} from '@mobile/lib/api';
+} from '@mobile/features/customers/services/customers-api';
 import { notifyError, notifySuccess } from '@mobile/lib/notify';
 import { hapticError, hapticSuccess } from '@mobile/lib/haptics';
 import { isTenDigitPhone } from '../use-customer-lookup';

@@ -1,5 +1,5 @@
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard, AppInput, AppLabel } from '@mobile/components/ui/mobile';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { useComplaintTicket } from '../hooks/use-complaint-ticket';
 
@@ -12,28 +12,28 @@ export function ComplaintTicketDialog({ state }: { state: ReturnType<typeof useC
   return (
     <Modal visible={state.open} animationType="slide" onRequestClose={close}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        <AppCard>
+        <Card>
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.colors.text }]}>
             Create complaint ticket
           </Text>
-          <AppLabel>Subject</AppLabel>
-          <AppInput
+          <TextField
+            label="Subject"
             accessibilityLabel="Subject"
             value={state.subject}
             onChangeText={state.setSubject}
             maxLength={255}
             editable={!state.busy}
           />
-          <AppLabel>Description</AppLabel>
-          <AppInput
+          <TextField
+            label="Description"
             accessibilityLabel="Description"
             value={state.description}
             onChangeText={state.setDescription}
             multiline
             editable={!state.busy}
           />
-          <AppLabel>Booking code</AppLabel>
-          <AppInput
+          <TextField
+            label="Booking code"
             accessibilityLabel="Booking code"
             value={state.bookingCode}
             onChangeText={state.setBookingCode}
@@ -41,13 +41,13 @@ export function ComplaintTicketDialog({ state }: { state: ReturnType<typeof useC
             editable={!state.busy}
           />
           <View style={styles.buttons}>
-            <AppButton
+            <Button
               title="Add photo"
               variant="secondary"
               disabled={!canAttach}
               onPress={() => void state.add('image')}
             />
-            <AppButton
+            <Button
               title="Add voice file"
               variant="secondary"
               disabled={!canAttach}
@@ -56,28 +56,28 @@ export function ComplaintTicketDialog({ state }: { state: ReturnType<typeof useC
           </View>
           {state.attachments.map((file, index) => (
             <View key={`${file.fileName}:${index}`} style={styles.buttons}>
-              <Text style={{ color: theme.colors.text }}>{file.fileName}</Text>
-              <AppButton
+              <AppText variant="subhead">{file.fileName}</AppText>
+              <Button
                 title={`Remove ${file.fileName}`}
-                variant="plain"
+                variant="ghost"
                 disabled={state.busy}
                 onPress={() => state.remove(index)}
               />
             </View>
           ))}
           {state.error ? (
-            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            <AppText accessibilityRole="alert" variant="subhead" tone="danger">
               {state.error}
-            </Text>
+            </AppText>
           ) : null}
-          <AppButton
+          <Button
             title="Submit ticket"
             disabled={!state.canSubmit || state.busy}
             loading={state.busy}
             onPress={() => void state.submit()}
           />
-          <AppButton title="Close" variant="plain" disabled={state.busy} onPress={close} />
-        </AppCard>
+          <Button title="Close" variant="ghost" disabled={state.busy} onPress={close} />
+        </Card>
       </ScrollView>
     </Modal>
   );

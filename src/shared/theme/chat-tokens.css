@@ -1,0 +1,62 @@
+/*
+ * Conversation roles for chat and calls (pattern from the Dodo workspace chat).
+ * No new colours: own bubbles use the VIPEX primary, incoming bubbles the card surface
+ * on a slightly darker canvas, so light and dark modes and every accent keep their contrast.
+ */
+:root {
+  --chat-canvas: var(--canvas);
+  --chat-panel: var(--background);
+  --chat-divider: var(--border);
+  --chat-day: var(--background);
+  --chat-day-foreground: var(--muted-foreground);
+  --bubble-incoming: var(--card);
+  --bubble-incoming-foreground: var(--card-foreground);
+  --bubble-own: var(--primary);
+  --bubble-own-foreground: var(--primary-foreground);
+  --bubble-meta: var(--muted-foreground);
+  --bubble-accent: var(--status-info);
+  --bubble-quote: color-mix(in oklch, var(--foreground) 6%, var(--bubble-incoming));
+  --bubble-own-quote: color-mix(in oklch, var(--primary-foreground) 14%, var(--bubble-own));
+  --bubble-shadow: 0 1px 0.5px rgb(0 0 0 / 13%);
+  /* Soft tint behind a message that a jump (reply, search, pin) has just landed on. */
+  --message-highlight: color-mix(in oklch, var(--primary) 14%, transparent);
+  --unread-badge: var(--primary);
+  --unread-badge-foreground: var(--primary-foreground);
+  /* Group sender names reuse the semantic hues. */
+  --sender-1: var(--status-info);
+  --sender-2: var(--status-success);
+  --sender-3: var(--status-warning);
+  --sender-4: var(--status-danger);
+  --sender-5: var(--status-accent);
+  --sender-6: var(--foreground);
+  --call-stage: color-mix(in oklch, var(--foreground) 92%, var(--background));
+  --call-stage-foreground: var(--background);
+}
+
+@theme inline {
+  --color-chat-canvas: var(--chat-canvas);
+  --color-chat-panel: var(--chat-panel);
+  --color-chat-divider: var(--chat-divider);
+  --color-chat-day: var(--chat-day);
+  --color-chat-day-foreground: var(--chat-day-foreground);
+  --color-bubble-incoming: var(--bubble-incoming);
+  --color-bubble-incoming-foreground: var(--bubble-incoming-foreground);
+  --color-bubble-own: var(--bubble-own);
+  --color-bubble-own-foreground: var(--bubble-own-foreground);
+  --color-bubble-meta: var(--bubble-meta);
+  --color-bubble-accent: var(--bubble-accent);
+  --color-bubble-quote: var(--bubble-quote);
+  --color-bubble-own-quote: var(--bubble-own-quote);
+  --color-message-highlight: var(--message-highlight);
+  --color-unread-badge: var(--unread-badge);
+  --color-unread-badge-foreground: var(--unread-badge-foreground);
+  --color-sender-1: var(--sender-1);
+  --color-sender-2: var(--sender-2);
+  --color-sender-3: var(--sender-3);
+  --color-sender-4: var(--sender-4);
+  --color-sender-5: var(--sender-5);
+  --color-sender-6: var(--sender-6);
+  --color-call-stage: var(--call-stage);
+  --color-call-stage-foreground: var(--call-stage-foreground);
+  --shadow-bubble: var(--bubble-shadow);
+}

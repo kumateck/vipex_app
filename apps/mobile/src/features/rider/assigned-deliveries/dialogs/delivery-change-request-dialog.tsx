@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppInput, AppLabel } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { RiderDeliveryChangeInput, RiderDeliveryChangeTarget } from '../types';
@@ -36,12 +36,12 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
         >
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>
+              <AppText variant="title3" style={styles.title}>
                 Request delivery change
-              </Text>
-              <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+              </AppText>
+              <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
                 {target.bookingCode} · approval required before handover
-              </Text>
+              </AppText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose}>
               <Ionicons name="close" size={24} color={theme.colors.textMuted} />
@@ -49,12 +49,17 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
             <View style={styles.field}>
-              <AppLabel>New delivery address</AppLabel>
-              <AppInput value={address} onChangeText={setAddress} editable={!busy} multiline />
+              <TextField
+                label="New delivery address"
+                value={address}
+                onChangeText={setAddress}
+                editable={!busy}
+                multiline
+              />
             </View>
             <View style={styles.field}>
-              <AppLabel>Additional delivery fee (GHS)</AppLabel>
-              <AppInput
+              <TextField
+                label="Additional delivery fee (GHS)"
                 value={fee}
                 onChangeText={setFee}
                 editable={!busy}
@@ -62,15 +67,15 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
                 keyboardType="decimal-pad"
               />
               {Number.isFinite(feeNumber) && feeNumber >= 0 ? (
-                <Text style={[styles.noteText, { color: theme.colors.textMuted }]}>
+                <AppText variant="caption1" tone="muted" style={styles.noteText}>
                   Current fee GHS {(currentFeePsw / 100).toFixed(2)} · New total GHS{' '}
                   {((currentFeePsw + Math.round(feeNumber * 100)) / 100).toFixed(2)}
-                </Text>
+                </AppText>
               ) : null}
             </View>
             <View style={styles.field}>
-              <AppLabel>Reason for change</AppLabel>
-              <AppInput
+              <TextField
+                label="Reason for change"
                 value={reason}
                 onChangeText={setReason}
                 editable={!busy}
@@ -80,17 +85,17 @@ export function DeliveryChangeRequestDialog({ target, busy, onClose, onSubmit }:
             </View>
             <View style={[styles.note, { backgroundColor: `${theme.colors.primary}12` }]}>
               <Ionicons name="information-circle-outline" size={18} color={theme.colors.primary} />
-              <Text style={[styles.noteText, { color: theme.colors.textMuted }]}>
+              <AppText variant="caption1" tone="muted" style={styles.noteText}>
                 You cannot confirm this delivery while the request is pending.
-              </Text>
+              </AppText>
             </View>
           </ScrollView>
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton title="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
+              <Button title="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
             </View>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Send request"
                 loading={busy}
                 disabled={!valid || busy}

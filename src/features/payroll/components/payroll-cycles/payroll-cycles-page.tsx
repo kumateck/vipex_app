@@ -1,215 +1,150 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { EntityAuditHistoryCard } from '@/features/audit/components/entity-audit-history-card';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  useApprovePayrollCycleMutation,
-  useJournalizePayrollCycleMutation,
-  useListPayrollCyclesQuery,
-  useReopenPayrollCycleMutation,
-  useReversePayrollCycleMutation,
-  useRunPayrollCycleMutation,
-} from '../../api/payroll.api';
+import { EntityAuditHistoryCard } from '@/features/audit/components/entity-audit-history-card';
+import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
+import type { PayrollCycle } from '../../api/payroll.api';
+import { usePayrollCycles } from '../../hooks/use-payroll-cycles';
+import { cycleStatus, runStatus } from '../../utils/payroll-status';
+import { ConfirmCycleActionDialog } from './confirm-cycle-action-dialog';
 import { CreatePayrollCycleDialog } from './create-payroll-cycle-dialog';
+import { PayrollCycleActions } from './payroll-cycle-actions';
 import { PayrollPayslipsTab } from './payroll-payslips-tab';
 
-function statusLabel(status: number) {
-  switch (status) {
-    case 1:
-      return 'Open';
-    case 2:
-      return 'Processing';
-    case 3:
-      return 'Approved';
-    case 4:
-      return 'Posted';
-    default:
-      return 'Draft';
-  }
-}
+const getRowId = (row: PayrollCycle) => row.id;
 
-function runStatusLabel(status?: number | null) {
-  if (status === null || status === undefined) return 'Not run';
-  switch (status) {
-    case 1:
-      return 'Processing';
-    case 2:
-      return 'Completed';
-    case 3:
-      return 'Approved';
-    case 4:
-      return 'Posted';
-    case 5:
-      return 'Failed';
-    default:
-      return 'Draft';
-  }
-}
-
+/** Payroll cycles (ERP list template) with the payslips tab and the run audit trail. */
 export function PayrollCyclesPage() {
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [selectedCycleId, setSelectedCycleId] = useState('');
-  const { data, isLoading } = useListPayrollCyclesQuery({ pageSize: 100 });
-  const [runPayrollCycle, { isLoading: isRunning }] = useRunPayrollCycleMutation();
-  const [approvePayrollCycle, { isLoading: isApproving }] = useApprovePayrollCycleMutation();
-  const [journalizePayrollCycle, { isLoading: isJournalizing }] =
-    useJournalizePayrollCycleMutation();
-  const [reopenPayrollCycle, { isLoading: isReopening }] = useReopenPayrollCycleMutation();
-  const [reversePayrollCycle, { isLoading: isReversing }] = useReversePayrollCycleMutation();
+  const [createOpen, setCreateOpen] = useState(false);
+  const page = usePayrollCycles();
+  const { busy, request, setSelectedCycleId } = page;
 
-  const rows = data?.data ?? [];
+  const columns = useMemo<VxColumnDef<PayrollCycle>[]>(
+    () => [
+      {
+        // Cycle group: sorts by name, as the old Name column did.
+        accessorKey: 'name',
+        header: 'Cycle',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: row.original.name, strong: true },
+              { label: 'Group', value: row.original.payrollGroupName },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'period',
+        header: 'Period',
+        cell: ({ row }) => (
+          <StackedCell
+            className="min-w-32"
+            lines={[
+              { label: 'Start', value: row.original.periodStart?.slice(0, 10) },
+              { label: 'End', value: row.original.periodEnd?.slice(0, 10) },
+            ]}
+          />
+        ),
+      },
+      {
+        // Status group: cycle status, latest run and journal posting.
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const cycle = cycleStatus(row.original.status);
+          const run = runStatus(row.original.latestRunStatus);
+          return (
+            <StackedCell
+              className="min-w-40"
+              lines={[
+                {
+                  label: 'Cycle',
+                  value: <StatusBadge tone={cycle.tone}>{cycle.label}</StatusBadge>,
+                },
+                { label: 'Run', value: <StatusBadge tone={run.tone}>{run.label}</StatusBadge> },
+                { label: 'Journal', value: row.original.journalBatchId ? 'Posted' : null },
+              ]}
+            />
+          );
+        },
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <PayrollCycleActions
+            cycle={row.original}
+            busy={busy}
+            onAction={request}
+            onViewPayslips={setSelectedCycleId}
+          />
+        ),
+      },
+    ],
+    [busy, request, setSelectedCycleId],
+  );
 
   return (
-    <div className="w-full space-y-4 p-4">
-      <ScrollableWrapper>
-        <Tabs defaultValue="cycles" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="cycles">Cycles</TabsTrigger>
-            <TabsTrigger value="payslips">Payslips</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="cycles">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Payroll Cycles</CardTitle>
-                <Button onClick={() => setIsCreateDialogOpen(true)}>Create cycle</Button>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Group</TableHead>
-                      <TableHead>Period</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Run</TableHead>
-                      <TableHead>Journal</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={7}>Loading payroll cycles...</TableCell>
-                      </TableRow>
-                    ) : rows.length ? (
-                      rows.map((row) => (
-                        <TableRow key={row.id}>
-                          <TableCell>{row.name}</TableCell>
-                          <TableCell>{row.payrollGroupName ?? '-'}</TableCell>
-                          <TableCell>
-                            {row.periodStart?.slice(0, 10)} to {row.periodEnd?.slice(0, 10)}
-                          </TableCell>
-                          <TableCell>{statusLabel(row.status)}</TableCell>
-                          <TableCell>{runStatusLabel(row.latestRunStatus)}</TableCell>
-                          <TableCell>{row.journalBatchId ? 'Posted' : '-'}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isRunning || row.status >= 3}
-                                onClick={async () => {
-                                  await runPayrollCycle(row.id).unwrap();
-                                  setSelectedCycleId(row.id);
-                                }}
-                              >
-                                Run
-                              </Button>
-                              <Button
-                                size="sm"
-                                disabled={isApproving || row.status >= 3}
-                                onClick={async () => {
-                                  await approvePayrollCycle({ id: row.id }).unwrap();
-                                  setSelectedCycleId(row.id);
-                                }}
-                              >
-                                Approve
-                              </Button>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={isJournalizing || row.status !== 3}
-                                onClick={async () => {
-                                  await journalizePayrollCycle(row.id).unwrap();
-                                  setSelectedCycleId(row.id);
-                                }}
-                              >
-                                Journalize
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isReversing || !row.journalBatchId}
-                                onClick={async () => {
-                                  await reversePayrollCycle(row.id).unwrap();
-                                  setSelectedCycleId(row.id);
-                                }}
-                              >
-                                Reverse
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isReopening || row.status === 4}
-                                onClick={async () => {
-                                  await reopenPayrollCycle(row.id).unwrap();
-                                  setSelectedCycleId(row.id);
-                                }}
-                              >
-                                Reopen
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSelectedCycleId(row.id)}
-                              >
-                                View payslips
-                              </Button>
-                              <Button variant="ghost" size="sm" asChild>
-                                <Link to={`/payroll/inputs?cycleId=${row.id}`}>Inputs</Link>
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={7}>No payroll cycles found.</TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="payslips">
-            <PayrollPayslipsTab
-              cycles={rows}
-              selectedCycleId={selectedCycleId}
-              onSelectCycle={setSelectedCycleId}
-            />
-          </TabsContent>
-        </Tabs>
-      </ScrollableWrapper>
-      <CreatePayrollCycleDialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
+    <ListPage
+      title="Payroll cycles"
+      description="Pay periods: run payroll, approve it, post it to the ledger, and review payslips."
+      actions={<Button onClick={() => setCreateOpen(true)}>Create cycle</Button>}
+    >
+      <Tabs defaultValue="cycles" className="space-y-layout">
+        <TabsList>
+          <TabsTrigger value="cycles">Cycles</TabsTrigger>
+          <TabsTrigger value="payslips">Payslips</TabsTrigger>
+        </TabsList>
+        <TabsContent value="cycles">
+          <ClientDataTable
+            label="Payroll cycles"
+            tableId="payroll-cycles"
+            columns={columns}
+            getRowId={getRowId}
+            rows={page.search.rows}
+            loading={page.query.isLoading}
+            refreshing={page.query.isFetching && !page.query.isLoading}
+            error={page.query.error ? 'Payroll cycles could not be loaded.' : null}
+            onRetry={page.query.refetch}
+            columnToggle
+            emptyTitle={
+              page.search.searching ? 'No cycles match this search' : 'No payroll cycles yet'
+            }
+            toolbar={
+              <FilterBar
+                search={{
+                  value: page.search.search,
+                  onChange: page.search.setSearch,
+                  placeholder: 'Search cycles or groups',
+                }}
+                active={page.search.searching}
+                onReset={() => page.search.setSearch('')}
+              />
+            }
+          />
+        </TabsContent>
+        <TabsContent value="payslips">
+          <PayrollPayslipsTab
+            cycles={page.cycles}
+            selectedCycleId={page.selectedCycleId}
+            onSelectCycle={setSelectedCycleId}
+          />
+        </TabsContent>
+      </Tabs>
       <EntityAuditHistoryCard
-        title="Payroll Run History"
+        title="Payroll run history"
         entityType="payroll_run"
-        entityId={rows.find((row) => row.id === selectedCycleId)?.latestRunId ?? null}
+        entityId={page.selectedRunId}
       />
-    </div>
+      <CreatePayrollCycleDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <ConfirmCycleActionDialog
+        pending={page.pendingConfirm}
+        onCancel={page.cancelConfirm}
+        onConfirm={() => void page.confirm()}
+      />
+    </ListPage>
   );
 }

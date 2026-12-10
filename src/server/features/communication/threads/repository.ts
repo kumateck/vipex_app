@@ -1,6 +1,7 @@
-import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { commThreadParticipants, commThreads } from '@/db/schemas';
+import { listLastMessagesRepo } from './last-message.repository';
 import type {
   CommunicationThreadsCreateInput,
   CommunicationThreadsItem,
@@ -13,10 +14,14 @@ export async function listCommunicationThreadsRepo(
   const where = [
     eq(commThreads.companyId, input.companyId),
     eq(commThreadParticipants.userId, input.userId),
+    eq(commThreadParticipants.isDeleted, false),
+    isNull(commThreadParticipants.leftAt),
     eq(commThreads.isDeleted, false),
   ];
   if (input.threadType) {
     where.push(eq(commThreads.threadType, input.threadType));
+  } else if (!input.includeConference) {
+    where.push(ne(commThreads.threadType, 'conference'));
   }
 
   const rows = await db
@@ -78,8 +83,10 @@ export async function listCommunicationThreadsRepo(
     );
   }
 
+  const lastMessages = await listLastMessagesRepo(ids);
   return rows.map((row) => ({
     ...row,
+    lastMessage: lastMessages.get(row.id) ?? null,
     lastMessageAt: row.lastMessageAt ? row.lastMessageAt.toISOString() : null,
     createdAt: row.createdAt ? row.createdAt.toISOString() : null,
     participantCount: countMap.get(row.id) ?? 0,
@@ -91,30 +98,34 @@ export async function listCommunicationThreadsRepo(
 export async function createCommunicationThreadRepo(
   input: CommunicationThreadsCreateInput,
 ): Promise<{ id: string }> {
-  const [created] = await db
-    .insert(commThreads)
-    .values({
-      companyId: input.companyId,
-      branchId: input.branchId ?? null,
-      locationId: input.locationId ?? null,
-      threadType: input.threadType,
-      title: input.title ?? null,
-      isPrivate: input.threadType !== 'channel',
-      createdBy: input.userId,
-    })
-    .returning({ id: commThreads.id });
-  if (!created) throw new Error('Failed to create thread');
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(commThreads)
+      .values({
+        companyId: input.companyId,
+        branchId: input.branchId ?? null,
+        locationId: input.locationId ?? null,
+        threadType: input.threadType,
+        title: input.title ?? null,
+        groupDescription: input.threadType === 'group' ? input.description?.trim() || null : null,
+        groupPhoto: input.threadType === 'group' ? (input.photo ?? null) : null,
+        isPrivate: input.threadType !== 'channel',
+        createdBy: input.userId,
+      })
+      .returning({ id: commThreads.id });
+    if (!created) throw new Error('Failed to create thread');
 
-  const participants = input.participantUserIds.map((userId) => ({
-    threadId: created.id,
-    userId,
-    roleInThread: userId === input.userId ? 'owner' : 'member',
-  }));
-  if (participants.length) {
-    await db.insert(commThreadParticipants).values(participants);
-  }
+    const participants = input.participantUserIds.map((userId) => ({
+      threadId: created.id,
+      userId,
+      roleInThread: userId === input.userId ? 'owner' : 'member',
+    }));
+    if (participants.length) {
+      await tx.insert(commThreadParticipants).values(participants);
+    }
 
-  return created;
+    return created;
+  });
 }
 
 export async function findExistingDirectThreadRepo(input: {

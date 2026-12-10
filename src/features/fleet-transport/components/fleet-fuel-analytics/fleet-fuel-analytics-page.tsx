@@ -1,172 +1,98 @@
-import { formatDateTime as sharedFormatDateTime } from '@/lib/dates';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select-searchable';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  useGetFleetFuelAnalyticsQuery,
-  useListFleetVehicleOptionsQuery,
-} from '../../api/fleet-transport.api';
-import { useMemo, useState } from 'react';
+import { ClientDataTable } from '@/shared/datatable';
+import { FilterBar, FilterSelect, ListPage, SummaryStrip } from '@/shared/layout';
+import type { FleetFuelAnalyticsRow } from '../../api/fleet-transport.api';
+import { useFleetFuelAnalytics } from '../../hooks/use-fleet-fuel-analytics';
+import { fmtNumber } from '../../utils/fleet-format';
+import { FleetPicker } from '../fleet-shared';
+import { FUEL_ANALYTICS_COLUMNS } from './fuel-analytics-columns';
 
-function formatNumber(value: number, digits = 2) {
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits });
-}
+const tripId = (row: FleetFuelAnalyticsRow) => row.tripId;
+const LIMIT = [50, 100, 200, 300].map((value) => ({
+  value: String(value),
+  label: `Up to ${value} trips`,
+}));
 
-function formatDateTime(value: string) {
-  return sharedFormatDateTime(value);
-}
-
+/** Trip-level fuel use against expected consumption, with anomaly flags. */
 export function FleetFuelAnalyticsPage() {
-  const [vehicleId, setVehicleId] = useState('__all__');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [thresholdPct, setThresholdPct] = useState('20');
-  const [baselineKmPerLiter, setBaselineKmPerLiter] = useState('6');
-  const [limit, setLimit] = useState('100');
-
-  const { data: vehicles = [] } = useListFleetVehicleOptionsQuery();
-  const query = useMemo(
-    () => ({
-      vehicleId: vehicleId === '__all__' ? undefined : vehicleId,
-      dateFrom: dateFrom ? new Date(dateFrom).toISOString() : undefined,
-      dateTo: dateTo ? new Date(dateTo).toISOString() : undefined,
-      expectedOveruseThresholdPct: thresholdPct.trim() ? Number(thresholdPct) : 20,
-      defaultExpectedKmPerLiter: baselineKmPerLiter.trim() ? Number(baselineKmPerLiter) : 6,
-      limit: limit.trim() ? Number(limit) : 100,
-    }),
-    [baselineKmPerLiter, dateFrom, dateTo, limit, thresholdPct, vehicleId],
-  );
-
-  const { data, isLoading, refetch } = useGetFleetFuelAnalyticsQuery(query);
+  const { filters, active, reset, vehicleOptions, query } = useFleetFuelAnalytics();
+  const summary = query.data?.summary;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Fuel Analytics</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <Select value={vehicleId} onValueChange={setVehicleId}>
-              <SelectTrigger>
-                <SelectValue placeholder="All vehicles" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All vehicles</SelectItem>
-                {vehicles.map((vehicle) => (
-                  <SelectItem key={vehicle.id} value={vehicle.id}>
-                    {vehicle.plateNumber}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <ListPage
+      title="Fuel analytics"
+      description="Completed trips: expected and actual litres, cost per km and anomalies."
+      error={query.error}
+      onRetry={query.refetch}
+      aboveTable={
+        <SummaryStrip
+          items={[
+            { label: 'Trips analyzed', value: summary?.tripsAnalyzed ?? 0 },
+            { label: 'Anomalies', value: summary?.anomalyCount ?? 0, tone: 'danger' },
+            { label: 'Expected liters', value: fmtNumber(summary?.totalExpectedLiters ?? 0) },
+            { label: 'Actual liters', value: fmtNumber(summary?.totalActualLiters ?? 0) },
+            { label: 'Variance liters', value: fmtNumber(summary?.totalVarianceLiters ?? 0) },
+            { label: 'Fuel cost', value: (summary?.totalFuelCostPsw ?? 0).toLocaleString() },
+            { label: 'Avg cost/km', value: fmtNumber(summary?.averageCostPerKm) },
+          ]}
+        />
+      }
+    >
+      <ClientDataTable
+        label="Trip-level analysis"
+        tableId="fleet-fuel-analytics"
+        columns={FUEL_ANALYTICS_COLUMNS}
+        getRowId={tripId}
+        rows={query.data?.data}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        emptyTitle="No completed trips for selected filter"
+        toolbar={
+          <FilterBar active={active} onReset={reset}>
+            <FilterSelect
+              label="Vehicle"
+              allLabel="All vehicles"
+              value={filters.vehicleId}
+              onChange={filters.setVehicleId}
+              options={vehicleOptions}
+            />
             <DateTimePicker
-              value={dateFrom ? new Date(dateFrom) : undefined}
-              onChange={(value) => setDateFrom(value ? value.toISOString() : '')}
+              value={filters.dateFrom}
+              onChange={filters.setDateFrom}
               placeholder="From"
             />
-            <DateTimePicker
-              value={dateTo ? new Date(dateTo) : undefined}
-              onChange={(value) => setDateTo(value ? value.toISOString() : '')}
-              placeholder="To"
-            />
+            <DateTimePicker value={filters.dateTo} onChange={filters.setDateTo} placeholder="To" />
             <Input
+              aria-label="Anomaly threshold %"
+              placeholder="Anomaly threshold %"
+              className="w-36"
               type="number"
               min={0}
-              value={thresholdPct}
-              onChange={(event) => setThresholdPct(event.target.value)}
-              placeholder="Anomaly threshold %"
+              value={filters.thresholdPct}
+              onChange={(event) => filters.setThresholdPct(event.target.value)}
             />
             <Input
+              aria-label="Default expected KM/L"
+              placeholder="Default expected KM/L"
+              className="w-40"
               type="number"
               min={0.1}
               step="0.1"
-              value={baselineKmPerLiter}
-              onChange={(event) => setBaselineKmPerLiter(event.target.value)}
-              placeholder="Default expected KM/L"
+              value={filters.baselineKmPerLiter}
+              onChange={(event) => filters.setBaselineKmPerLiter(event.target.value)}
             />
-            <Input
-              type="number"
-              min={1}
-              max={300}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
+            <FleetPicker
+              label="Limit"
               placeholder="Limit"
+              className="w-40"
+              value={filters.limit}
+              onChange={filters.setLimit}
+              options={LIMIT}
             />
-            <div>
-              <Button variant="outline" onClick={() => refetch()}>
-                Refresh
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {isLoading ? <p>Loading analytics...</p> : null}
-            <p>Trips analyzed: {data?.summary.tripsAnalyzed ?? 0}</p>
-            <p>Anomalies: {data?.summary.anomalyCount ?? 0}</p>
-            <p>Expected liters: {formatNumber(data?.summary.totalExpectedLiters ?? 0)}</p>
-            <p>Actual liters: {formatNumber(data?.summary.totalActualLiters ?? 0)}</p>
-            <p>Variance liters: {formatNumber(data?.summary.totalVarianceLiters ?? 0)}</p>
-            <p>Fuel cost: {(data?.summary.totalFuelCostPsw ?? 0).toLocaleString()}</p>
-            <p>
-              Avg cost/km:{' '}
-              {typeof data?.summary.averageCostPerKm === 'number'
-                ? formatNumber(data.summary.averageCostPerKm)
-                : '-'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Trip-Level Analysis</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(data?.data.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No completed trips for selected filter.
-              </p>
-            ) : null}
-            {data?.data.map((row) => (
-              <div key={row.tripId} className="rounded border p-3 text-sm">
-                <p className="font-medium">
-                  {row.tripNo} - {row.vehiclePlateNumber ?? row.vehicleId}
-                </p>
-                <p className="text-muted-foreground">
-                  Distance: {formatNumber(row.distanceKm)} km | Expected:{' '}
-                  {formatNumber(row.expectedLiters)} L | Actual: {formatNumber(row.actualLiters)} L
-                  | Variance: {formatNumber(row.varianceLiters)} L ({formatNumber(row.variancePct)}
-                  %)
-                </p>
-                <p className="text-muted-foreground">
-                  Cost: {row.fuelCostPsw.toLocaleString()} | Cost/KM:{' '}
-                  {typeof row.costPerKm === 'number' ? formatNumber(row.costPerKm) : '-'} | Fuel
-                  logs: {row.approvedFuelLogCount}
-                </p>
-                <p className="text-muted-foreground">
-                  Window: {formatDateTime(row.startedAt)} - {formatDateTime(row.endedAt)} |
-                  Benchmark: {formatNumber(row.benchmarkKmPerLiter)} km/l
-                </p>
-                {row.anomaly ? <p className="font-medium text-red-600">Anomaly flagged</p> : null}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+          </FilterBar>
+        }
+      />
+    </ListPage>
   );
 }

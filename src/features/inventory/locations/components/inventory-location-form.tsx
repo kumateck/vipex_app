@@ -1,13 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Spinner } from '@/components/ui';
 import { normalizeOptionalFields } from '@/lib/optional-fields';
 import { useAuthStore } from '@/stores/auth-store';
 import { useListBranchOptionsQuery } from '@/features/branches';
@@ -20,12 +16,17 @@ import {
   type EditInventoryLocationFormValues,
 } from '../schemas/inventory-location-form.schema';
 import type { InventoryLocation } from '../types/inventory-location.types';
+import { FormSection } from '@/shared/layout';
+import { InventoryFormPage } from '../../shared';
 
 interface InventoryLocationFormBaseProps {
   initialData?: Partial<InventoryLocation>;
   isSubmitting: boolean;
   title: string;
   submitButtonText: string;
+  loading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
 }
 
 interface CreateInventoryLocationFormProps extends InventoryLocationFormBaseProps {
@@ -61,8 +62,10 @@ export function InventoryLocationForm({
   isSubmitting,
   title,
   submitButtonText,
+  loading,
+  error,
+  onRetry,
 }: InventoryLocationFormProps) {
-  const navigate = useNavigate();
   const schema = mode === 'create' ? createInventoryLocationSchema : editInventoryLocationSchema;
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
   const { data: branchesData, isLoading: isLoadingBranches } = useListBranchOptionsQuery(
@@ -155,136 +158,122 @@ export function InventoryLocationForm({
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto p-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(submit)} className="space-y-4">
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input
-                  id="name"
-                  placeholder="Location name"
-                  aria-invalid={!!errors.name}
-                  {...register('name')}
+    <InventoryFormPage
+      title={title}
+      back={{ to: '/inventory/locations', label: 'Back to locations' }}
+      onSubmit={handleSubmit(submit)}
+      submitLabel={submitButtonText}
+      submittingLabel={mode === 'create' ? 'Creating...' : 'Saving...'}
+      isSubmitting={isSubmitting}
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+    >
+      <FormSection title="Location" columns={1}>
+        <Field>
+          <FieldLabel htmlFor="name">Name</FieldLabel>
+          <Input
+            id="name"
+            placeholder="Location name"
+            aria-invalid={!!errors.name}
+            {...register('name')}
+          />
+          {errors.name?.message ? (
+            <p className="text-sm text-destructive">{errors.name.message}</p>
+          ) : null}
+        </Field>
+        {mode === 'create' ? (
+          <Field>
+            <FieldLabel htmlFor="branchId">Branch</FieldLabel>
+            <Controller
+              control={control}
+              name="branchId"
+              render={({ field }) => (
+                <SearchableSelect
+                  options={(branchesData ?? []).map((branch) => ({
+                    value: branch.id,
+                    label: branch.name,
+                    searchText: branch.name,
+                  }))}
+                  value={field.value ?? ''}
+                  onValueChange={field.onChange}
+                  placeholder={isLoadingBranches ? 'Loading branches...' : 'Select branch'}
+                  disabled={isLoadingBranches}
+                  isLoading={isLoadingBranches}
                 />
-                {errors.name?.message ? (
-                  <p className="text-sm text-destructive">{errors.name.message}</p>
-                ) : null}
-              </Field>
-              {mode === 'create' ? (
-                <Field>
-                  <FieldLabel htmlFor="branchId">Branch</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="branchId"
-                    render={({ field }) => (
-                      <SearchableSelect
-                        options={(branchesData ?? []).map((branch) => ({
-                          value: branch.id,
-                          label: branch.name,
-                          searchText: branch.name,
-                        }))}
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                        placeholder={isLoadingBranches ? 'Loading branches...' : 'Select branch'}
-                        disabled={isLoadingBranches}
-                        isLoading={isLoadingBranches}
-                      />
-                    )}
-                  />
-                  {errors.branchId?.message ? (
-                    <p className="text-sm text-destructive">{errors.branchId.message}</p>
-                  ) : null}
-                </Field>
-              ) : null}
-              <Field>
-                <FieldLabel htmlFor="locationType">Location Type</FieldLabel>
-                <Controller
-                  control={control}
-                  name="locationType"
-                  render={({ field }) => (
-                    <SearchableSelect
-                      options={INVENTORY_LOCATION_TYPE_OPTIONS.map((option) => ({
-                        value: String(option.value),
-                        label: option.label,
-                      }))}
-                      value={String(field.value ?? InventoryLocationType.MAIN_STORE)}
-                      onValueChange={(value) => field.onChange(Number(value))}
-                      placeholder="Select location type"
-                    />
-                  )}
-                />
-                {errors.locationType?.message ? (
-                  <p className="text-sm text-destructive">{errors.locationType.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="parentLocationId">Parent Location (Optional)</FieldLabel>
-                <Controller
-                  control={control}
-                  name="parentLocationId"
-                  render={({ field }) => (
-                    <SearchableSelect
-                      options={[
-                        { value: NO_PARENT_VALUE, label: 'No parent' },
-                        ...((locationOptionsData ?? [])
-                          .filter((location) => location.id !== initialData?.id)
-                          .map((location) => ({
-                            value: location.id,
-                            label: location.name,
-                          })) ?? []),
-                      ]}
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                      disabled={isLoadingLocationOptions}
-                      isLoading={isLoadingLocationOptions}
-                      placeholder={
-                        isLoadingLocationOptions
-                          ? 'Loading parent locations...'
-                          : 'Select parent location'
-                      }
-                    />
-                  )}
-                />
-                {errors.parentLocationId?.message ? (
-                  <p className="text-sm text-destructive">{errors.parentLocationId.message}</p>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="description">Description</FieldLabel>
-                <Input
-                  id="description"
-                  placeholder="Optional"
-                  aria-invalid={!!errors.description}
-                  {...register('description')}
-                />
-                {errors.description?.message ? (
-                  <p className="text-sm text-destructive">{errors.description.message}</p>
-                ) : null}
-              </Field>
-              <div className="flex gap-2 pt-2">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? <Spinner /> : null}
-                  {isSubmitting
-                    ? `${mode === 'create' ? 'Creating...' : 'Saving...'}`
-                    : submitButtonText}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate('/inventory/locations')}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+              )}
+            />
+            {errors.branchId?.message ? (
+              <p className="text-sm text-destructive">{errors.branchId.message}</p>
+            ) : null}
+          </Field>
+        ) : null}
+        <Field>
+          <FieldLabel htmlFor="locationType">Location Type</FieldLabel>
+          <Controller
+            control={control}
+            name="locationType"
+            render={({ field }) => (
+              <SearchableSelect
+                options={INVENTORY_LOCATION_TYPE_OPTIONS.map((option) => ({
+                  value: String(option.value),
+                  label: option.label,
+                }))}
+                value={String(field.value ?? InventoryLocationType.MAIN_STORE)}
+                onValueChange={(value) => field.onChange(Number(value))}
+                placeholder="Select location type"
+              />
+            )}
+          />
+          {errors.locationType?.message ? (
+            <p className="text-sm text-destructive">{errors.locationType.message}</p>
+          ) : null}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="parentLocationId">Parent Location (Optional)</FieldLabel>
+          <Controller
+            control={control}
+            name="parentLocationId"
+            render={({ field }) => (
+              <SearchableSelect
+                options={[
+                  { value: NO_PARENT_VALUE, label: 'No parent' },
+                  ...((locationOptionsData ?? [])
+                    .filter((location) => location.id !== initialData?.id)
+                    .map((location) => ({
+                      value: location.id,
+                      label: location.name,
+                    })) ?? []),
+                ]}
+                value={field.value ?? ''}
+                onValueChange={field.onChange}
+                disabled={isLoadingLocationOptions}
+                isLoading={isLoadingLocationOptions}
+                placeholder={
+                  isLoadingLocationOptions
+                    ? 'Loading parent locations...'
+                    : 'Select parent location'
+                }
+              />
+            )}
+          />
+          {errors.parentLocationId?.message ? (
+            <p className="text-sm text-destructive">{errors.parentLocationId.message}</p>
+          ) : null}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="description">Description</FieldLabel>
+          <Input
+            id="description"
+            placeholder="Optional"
+            aria-invalid={!!errors.description}
+            {...register('description')}
+          />
+          {errors.description?.message ? (
+            <p className="text-sm text-destructive">{errors.description.message}</p>
+          ) : null}
+        </Field>
+      </FormSection>
+    </InventoryFormPage>
   );
 }

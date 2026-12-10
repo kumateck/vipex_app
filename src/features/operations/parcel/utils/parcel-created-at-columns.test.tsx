@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import type { ParcelSearchRow } from '../api/parcel.api';
 import { useCallCenterAssignmentColumns } from '../components/parcel-call-center-assignment/use-call-center-assignment-columns';
 import { useParcelReceiverCashierColumns } from '../components/parcel-receiver-cashier/use-parcel-receiver-cashier-columns';
@@ -24,14 +24,10 @@ test('all four parcel operation tables keep one combined date column', () => {
     onOpenAssignDialog: () => {},
     onEditSecondReceiver: () => {},
     canManageSecondReceiver: false,
-    selectedParcelIds: new Set(),
-    onToggleParcel: () => {},
-    rows: [],
-    onToggleAll: () => {},
   });
-  let shelfPickerColumns: ColumnDef<ParcelRow>[] = [];
-  let waitingColumns: ColumnDef<ParcelSearchRow>[] = [];
-  let cashierColumns: ColumnDef<ParcelSearchRow>[] = [];
+  let shelfPickerColumns: VxColumnDef<ParcelRow>[] = [];
+  let waitingColumns: VxColumnDef<ParcelSearchRow>[] = [];
+  let cashierColumns: VxColumnDef<ParcelSearchRow>[] = [];
   function DateColumnsProbe() {
     shelfPickerColumns = useShelfPickerUpdateColumns({
       ...shelfPickerOptions,
@@ -75,7 +71,7 @@ test('all four parcel operation tables keep one combined date column', () => {
 
 test('Shelf Picker Update shows a queue number column only with branch queues enabled', () => {
   const getColumn = (isPickupQueueEnabled: boolean) => {
-    let columns: ColumnDef<ParcelRow>[] = [];
+    let columns: VxColumnDef<ParcelRow>[] = [];
     function QueueColumnProbe() {
       columns = useShelfPickerUpdateColumns({ ...shelfPickerOptions, isPickupQueueEnabled });
       return null;

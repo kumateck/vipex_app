@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard, AppInput } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -17,19 +17,21 @@ type QueueSearchPanelProps = {
 export function QueueSearchPanel(props: QueueSearchPanelProps) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.titleRow}>
         <View style={[styles.icon, { backgroundColor: `${theme.colors.primary}18` }]}>
           <Ionicons name="search-outline" size={18} color={theme.colors.primary} />
         </View>
         <View style={styles.heading}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Find a parcel</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+          <AppText variant="headline" style={styles.title}>
+            Find a parcel
+          </AppText>
+          <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
             Search by queue code, booking code, customer, or phone
-          </Text>
+          </AppText>
         </View>
       </View>
-      <AppInput
+      <TextField
         value={props.search}
         onChangeText={props.onChangeSearch}
         onSubmitEditing={props.onSearch}
@@ -39,13 +41,13 @@ export function QueueSearchPanel(props: QueueSearchPanelProps) {
       />
       <View style={styles.actions}>
         <View style={styles.primaryAction}>
-          <AppButton
+          <Button
             title={props.loading ? 'Searching…' : 'Search'}
             onPress={props.onSearch}
             disabled={!props.canSearch || props.loading || !props.search.trim()}
           />
         </View>
-        <AppButton
+        <Button
           title={props.loadingBoards ? 'Refreshing…' : 'Refresh'}
           onPress={props.onRefresh}
           disabled={props.loadingBoards}
@@ -53,11 +55,11 @@ export function QueueSearchPanel(props: QueueSearchPanelProps) {
         />
       </View>
       {!props.canSearch ? (
-        <Text style={[styles.permission, { color: theme.colors.textSubtle }]}>
+        <AppText variant="caption1" tone="subtle" style={styles.permission}>
           Parcel search is unavailable for your current permissions.
-        </Text>
+        </AppText>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

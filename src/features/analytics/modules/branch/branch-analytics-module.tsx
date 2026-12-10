@@ -1,53 +1,51 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatPercent } from '@/features/dashboard/utils/formatters';
 import { AnalyticsBarChartCard } from '../../components/chart-card';
 import { MetricCard } from '../../components/metric-card';
+import { ModuleNotice, NO_PARCEL_REPORT } from '../../components/module-notice';
 import { AnalyticsSection } from '../../components/section';
-import type { BranchAnalyticsData } from '../../api/mock-data';
-import { formatPercent } from '@/features/dashboard/utils/formatters';
+import type { AnalyticsSource, ParcelAnalyticsData } from '../../types/analytics-data.types';
 
-export function BranchAnalyticsModule({ data }: { data: BranchAnalyticsData }) {
+export function BranchAnalyticsModule({
+  source,
+}: {
+  source: AnalyticsSource<ParcelAnalyticsData>;
+}) {
+  const data = source.data;
   return (
     <AnalyticsSection
       title="Branch Analytics"
-      description="Branch-level parcel throughput and delivery performance indicators."
+      description="Branch-level parcel throughput and delivery completion."
     >
-      <div className="grid gap-3 md:grid-cols-3">
-        <MetricCard
-          label="Delivery Success Rate"
-          value={formatPercent(data.successRatePercent / 100)}
-        />
-        <MetricCard
-          label="Branch Count"
-          value={data.branchPerformance.length ? data.branchPerformance.length : 0}
-        />
-        <MetricCard
-          label="Parcel Throughput"
-          value={data.sentVsReceived.reduce((acc, item) => acc + item.value, 0)}
-        />
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <AnalyticsBarChartCard
-          title="Branch Performance"
-          description="Relative branch performance score."
-          seriesName="Score"
-          data={data.branchPerformance}
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Parcels Sent vs Received</CardTitle>
-            <CardDescription>Operational flow parity by selected scope.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AnalyticsBarChartCard
-              title="Sent vs Received"
-              description="Dispatch vs receiving volume."
-              seriesName="Parcels"
-              data={data.sentVsReceived}
+      {!source.allowed ? <ModuleNotice>{NO_PARCEL_REPORT}</ModuleNotice> : null}
+      {source.allowed && data ? (
+        <>
+          <div className="grid gap-3 md:grid-cols-3">
+            <MetricCard
+              label="Delivery Completion"
+              value={formatPercent(data.completionRatePercent / 100)}
             />
-          </CardContent>
-        </Card>
-      </div>
+            <MetricCard label="Branches" value={data.branchCount} />
+            <MetricCard label="Parcel Throughput" value={data.booked + (data.received ?? 0)} />
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <AnalyticsBarChartCard
+              title="Branch Completion Rate"
+              description="Share of booked parcels delivered (%), top five branches."
+              seriesName="Completion %"
+              data={data.branchCompletion}
+            />
+            <AnalyticsBarChartCard
+              title="Booked vs Received"
+              description="Parcels booked from and received at the scope."
+              seriesName="Parcels"
+              data={[
+                { label: 'Booked', value: data.booked },
+                { label: 'Received', value: data.received ?? 0 },
+              ]}
+            />
+          </div>
+        </>
+      ) : null}
     </AnalyticsSection>
   );
 }

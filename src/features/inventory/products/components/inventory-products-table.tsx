@@ -1,64 +1,58 @@
-import { useCallback, useMemo, useState } from 'react';
-import { DataTable } from '@/components/datatable';
-import type { PaginationMeta } from '@/server/types/pagination.types';
+import { useMemo } from 'react';
+import { ServerDataTable, serverListProps, useServerTable } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   useListInventoryProductCategoryOptionsQuery,
   useListInventoryProductsQuery,
 } from '../api/inventory-products.api';
+import type { InventoryProduct } from '../types/inventory-product.types';
 import { createInventoryProductColumns } from './inventory-product-columns';
-import type { InventoryProductListQuery } from '../types/inventory-product.types';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: InventoryProduct) => row.id;
 
+/** Inventory products: server search, paging and sorting with the company filter, as before. */
 export function InventoryProductsTable() {
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const serverFilters = useMemo(() => ({ companyId }), [companyId]);
-  const [query, setQuery] = useState<InventoryProductListQuery>({
-    page: 1,
-    pageSize: 20,
-    filters: serverFilters,
-  });
-
-  const {
-    data: productsData,
-    isLoading: isLoadingProducts,
-    isFetching: isFetchingProducts,
-    isUninitialized: isProductsUninitialized,
-  } = useListInventoryProductsQuery(query, {
-    skip: !companyId,
-  });
-  const { data: categoryOptions } = useListInventoryProductCategoryOptionsQuery({ companyId }, { skip: !companyId });
-
+  const filters = useMemo(() => ({ companyId }), [companyId]);
+  const table = useServerTable({ filters });
+  const result = useListInventoryProductsQuery(table.request, { skip: !companyId });
+  const { data: categoryOptions } = useListInventoryProductCategoryOptionsQuery(
+    { companyId },
+    { skip: !companyId },
+  );
   const categoryNameById = useMemo(
     () => new Map((categoryOptions ?? []).map((item) => [item.id, item.name] as const)),
     [categoryOptions],
   );
-  const columns = useMemo(() => createInventoryProductColumns(categoryNameById), [categoryNameById]);
-  const rows = useMemo(() => productsData?.data ?? [], [productsData]);
-
-  const handleRequestChange = useCallback((request: InventoryProductListQuery) => {
-    setQuery(request);
-  }, []);
+  const columns = useMemo(
+    () => createInventoryProductColumns(categoryNameById),
+    [categoryNameById],
+  );
+  const searching = table.search.trim() !== '';
 
   return (
-    <DataTable
-      mode="server"
-      data={rows}
+    <ServerDataTable
+      label="Inventory products"
+      tableId="inventory-products"
       columns={columns}
-      meta={productsData?.meta ?? EMPTY_META}
-      loading={isLoadingProducts || isFetchingProducts || isProductsUninitialized}
-      serverFilters={serverFilters}
-      onRequestChange={handleRequestChange}
-      searchPlaceholder="Search inventory products..."
-      enableVirtualization={false}
+      getRowId={getRowId}
+      sorting={table.sorting}
+      onSortingChange={table.onSortingChange}
+      columnToggle
+      emptyTitle={searching ? 'No products match this search' : 'No products yet'}
+      toolbar={
+        <FilterBar
+          search={{
+            value: table.search,
+            onChange: table.setSearch,
+            placeholder: 'Search products',
+          }}
+          active={searching}
+          onReset={() => table.setSearch('')}
+        />
+      }
+      {...serverListProps(table, result, 'Inventory products could not be loaded.')}
     />
   );
 }

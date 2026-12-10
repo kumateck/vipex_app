@@ -90,6 +90,33 @@ export const uploadsRoutes = new Elysia({ prefix: '' })
       detail: { tags: ['Uploads'], summary: 'Upload a file for a model record' },
     },
   )
+  .post(
+    '/file',
+    async ({ body, user, serializeUpload }) =>
+      serializeUpload(
+        await createUploadSvc({
+          companyId: (user as AuthUser).companyId ?? '',
+          uploadedBy: (user as AuthUser).sub,
+          modelType: body.modelType,
+          modelId: body.modelId,
+          fileName: body.fileName,
+          file: body.file,
+        }),
+      ),
+    {
+      beforeHandle: [requireAuth()],
+      body: t.Object({
+        modelType: t.String({ minLength: 1, maxLength: 80 }),
+        modelId: t.String({ minLength: 1, maxLength: 80 }),
+        fileName: t.String({ minLength: 1, maxLength: 255 }),
+        file: t.File({ maxSize: '10m' }),
+      }),
+      detail: {
+        tags: ['Uploads'],
+        summary: 'Upload a file as multipart form data (no base64)',
+      },
+    },
+  )
   .delete(
     '/:id',
     async ({ params, user }) =>

@@ -1,10 +1,10 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ReceivingConsignmentItem } from '../../services';
-import { AppCard } from '@/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -16,15 +16,19 @@ type ConsignmentChecklistCardProps = {
 export function ConsignmentChecklistCard({ items, loading }: ConsignmentChecklistCardProps) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Checklist</Text>
+    <Card>
+      <AppText variant="headline" style={styles.title}>
+        Checklist
+      </AppText>
       {loading ? (
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>Loading...</Text>
+        <AppText variant="subhead" tone="subtle" style={styles.helper}>
+          Loading...
+        </AppText>
       ) : null}
       {!loading && items.length === 0 ? (
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.helper}>
           No parcels in this consignment.
-        </Text>
+        </AppText>
       ) : null}
       {!loading && items.length > 0 ? (
         <View style={styles.list}>
@@ -34,20 +38,22 @@ export function ConsignmentChecklistCard({ items, loading }: ConsignmentChecklis
               style={[styles.row, { borderTopColor: theme.colors.separator }]}
             >
               <View style={styles.itemText}>
-                <Text style={[styles.code, { color: theme.colors.text }]}>{item.bookingCode}</Text>
+                <AppText variant="subhead" style={styles.code}>
+                  {item.bookingCode}
+                </AppText>
                 <ParcelInstructions callSender={item.callSender} />
                 <ParcelHandoverNoteAction
                   parcelId={item.parcelId}
                   hasHandoverNote={item.hasHandoverNote}
                   handoverNoteCritical={item.handoverNoteCritical}
                 />
-                <Text style={[styles.meta, { color: theme.colors.textSubtle }]}>
+                <AppText variant="caption1" tone="subtle" style={styles.meta}>
                   {item.receiverName}
-                </Text>
+                </AppText>
                 {item.receivingOfficeName ? (
-                  <Text style={[styles.meta, { color: theme.colors.text }]}>
+                  <AppText variant="caption1" style={styles.meta}>
                     {pickupOfficeLabel(item.pickupLocationName, item.receivingOfficeName)}
-                  </Text>
+                  </AppText>
                 ) : null}
               </View>
               <Text
@@ -62,7 +68,7 @@ export function ConsignmentChecklistCard({ items, loading }: ConsignmentChecklis
           ))}
         </View>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

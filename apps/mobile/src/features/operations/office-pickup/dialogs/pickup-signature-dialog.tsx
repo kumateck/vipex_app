@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { MAX_HANDOVER_SIGNATURE_LENGTH } from '@/shared/shipments/handover-signature';
 import { CustomerSignaturePad } from '@mobile/components/courier';
-import { AppButton } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -24,7 +24,9 @@ export function PickupSignatureDialog({ collector, onClose, onSave }: Props) {
           accessibilityViewIsModal
           style={[styles.dialog, { backgroundColor: theme.colors.bgElevated }]}
         >
-          <Text style={[styles.title, { color: theme.colors.text }]}>{collector} signature</Text>
+          <AppText variant="title3" style={styles.title}>
+            {collector} signature
+          </AppText>
           <CustomerSignaturePad onChange={setDraft} />
           {tooLarge ? (
             <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
@@ -32,8 +34,8 @@ export function PickupSignatureDialog({ collector, onClose, onSave }: Props) {
             </Text>
           ) : null}
           <View style={styles.actions}>
-            <AppButton title="Cancel" variant="secondary" onPress={onClose} />
-            <AppButton
+            <Button title="Cancel" variant="secondary" onPress={onClose} />
+            <Button
               title="Save signature"
               disabled={!draft || tooLarge}
               onPress={() => onSave(draft)}

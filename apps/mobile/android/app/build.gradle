@@ -2,6 +2,12 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+// Push notifications need the Firebase project file for com.vipex.mobile. Without it the app
+// still builds and runs; push stays off (see docs/modernization/14-mobile-rebuild.md).
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
+
 project.ext.vectoricons = [
     iconFontsDir: "../../../../node_modules/react-native-vector-icons/Fonts",
     iconFontNames: ["Ionicons.ttf"]

@@ -1,6 +1,6 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,8 @@ import {
   toApprovalPolicyPayload,
   toPolicyCodeLabel,
 } from '../utils/accounting-setup-utils';
+import { fromPolicyValues, policyFormSchema, toPolicyValues } from '../utils/setup-form-values';
+import { useEntityForm } from '@/shared/forms';
 
 export function useAccountingSetupPoliciesTab({
   companyId,
@@ -38,9 +40,10 @@ export function useAccountingSetupPoliciesTab({
   access: SetupAccess;
   user: AuthUser;
 }) {
-  const [approvalPolicyForm, setApprovalPolicyForm] = useState(() =>
-    createEmptyApprovalPolicyForm(companyId),
-  );
+  const form = useEntityForm({
+    schema: policyFormSchema,
+    defaultValues: toPolicyValues(createEmptyApprovalPolicyForm(companyId)),
+  });
   const [editingApprovalPolicyId, setEditingApprovalPolicyId] = useState<string | null>(null);
   const [policyCodeOptions, setPolicyCodeOptions] = useState(APPROVAL_POLICY_CODE_OPTIONS);
 
@@ -59,7 +62,7 @@ export function useAccountingSetupPoliciesTab({
 
   function resetApprovalPolicyForm() {
     setEditingApprovalPolicyId(null);
-    setApprovalPolicyForm(createEmptyApprovalPolicyForm(companyId));
+    form.reset(toPolicyValues(createEmptyApprovalPolicyForm(companyId)));
   }
 
   function handleEditApprovalPolicy(policy: ApprovalPolicyRow) {
@@ -69,19 +72,20 @@ export function useAccountingSetupPoliciesTab({
     }
 
     setEditingApprovalPolicyId(policy.id);
-    setApprovalPolicyForm({
-      companyId,
-      policyCode: policy.policyCode,
-      name: policy.name,
-      amountLimitCedis: ((policy.amountLimitPsw ?? 0) / 100).toFixed(2),
-      autoAuthorizeBelowThreshold: policy.autoAuthorizeBelowThreshold,
-      requiresHeadOfficeApproval: policy.requiresHeadOfficeApproval,
-      appliesToFundingSource:
-        policy.appliesToFundingSource == null
-          ? ALL_FUNDING_SOURCES
-          : String(policy.appliesToFundingSource),
-      active: policy.active,
-    });
+    form.reset(
+      toPolicyValues({
+        policyCode: policy.policyCode,
+        name: policy.name,
+        amountLimitCedis: ((policy.amountLimitPsw ?? 0) / 100).toFixed(2),
+        autoAuthorizeBelowThreshold: policy.autoAuthorizeBelowThreshold,
+        requiresHeadOfficeApproval: policy.requiresHeadOfficeApproval,
+        appliesToFundingSource:
+          policy.appliesToFundingSource == null
+            ? ALL_FUNDING_SOURCES
+            : String(policy.appliesToFundingSource),
+        active: policy.active,
+      }),
+    );
   }
 
   async function handleSaveApprovalPolicy() {
@@ -99,7 +103,7 @@ export function useAccountingSetupPoliciesTab({
       return;
     }
 
-    const payload = toApprovalPolicyPayload({ ...approvalPolicyForm, companyId });
+    const payload = toApprovalPolicyPayload(fromPolicyValues(form.getValues(), companyId));
     if (!payload) {
       toast.error('Enter a valid amount limit');
       return;
@@ -148,36 +152,61 @@ export function useAccountingSetupPoliciesTab({
     }
   }
 
-  const columns = useMemo<ColumnDef<ApprovalPolicyRow>[]>(
+  const columns = useMemo<VxColumnDef<ApprovalPolicyRow>[]>(
     () => [
-      { accessorKey: 'policyCode', header: 'Code' },
-      { accessorKey: 'name', header: 'Policy' },
+      {
+        id: 'policyCode',
+        header: 'Policy',
+        accessorFn: (row) => `${row.policyCode} ${row.name}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Code', value: row.original.policyCode, strong: true },
+              { label: 'Name', value: row.original.name },
+            ]}
+          />
+        ),
+      },
       { id: 'amountLimit', header: 'Limit', accessorFn: (row) => formatMoney(row.amountLimitPsw) },
       {
         id: 'fundingSource',
-        header: 'Funding Scope',
+        header: 'Rules',
         accessorFn: (row) =>
           row.appliesToFundingSource == null
             ? 'All funding sources'
             : fundingSourceLabel(row.appliesToFundingSource),
-      },
-      {
-        id: 'approval',
-        header: 'Approval',
         cell: ({ row }) => (
-          <StatusBadge
-            label={row.original.requiresHeadOfficeApproval ? 'Head Office' : 'Branch Allowed'}
-            tone="outline"
-          />
-        ),
-      },
-      {
-        id: 'autoAuthorize',
-        header: 'Auto Authorize',
-        cell: ({ row }) => (
-          <StatusBadge
-            label={row.original.autoAuthorizeBelowThreshold ? 'Enabled' : 'Disabled'}
-            tone={row.original.autoAuthorizeBelowThreshold ? 'secondary' : 'outline'}
+          <StackedCell
+            lines={[
+              {
+                label: 'Funding',
+                value:
+                  row.original.appliesToFundingSource == null
+                    ? 'All funding sources'
+                    : fundingSourceLabel(row.original.appliesToFundingSource),
+                strong: true,
+              },
+              {
+                label: 'Approval',
+                value: (
+                  <StatusBadge
+                    label={
+                      row.original.requiresHeadOfficeApproval ? 'Head Office' : 'Branch Allowed'
+                    }
+                    tone="outline"
+                  />
+                ),
+              },
+              {
+                label: 'Auto authorize',
+                value: (
+                  <StatusBadge
+                    label={row.original.autoAuthorizeBelowThreshold ? 'Enabled' : 'Disabled'}
+                    tone={row.original.autoAuthorizeBelowThreshold ? 'secondary' : 'outline'}
+                  />
+                ),
+              },
+            ]}
           />
         ),
       },
@@ -235,7 +264,7 @@ export function useAccountingSetupPoliciesTab({
   return {
     access,
     approvalPolicies,
-    approvalPolicyForm,
+    form,
     columns,
     editingApprovalPolicyId,
     isCreatingApprovalPolicy,
@@ -244,7 +273,6 @@ export function useAccountingSetupPoliciesTab({
     isUpdatingApprovalPolicy,
     policyCodeOptions,
     resetApprovalPolicyForm,
-    setApprovalPolicyForm,
     handleDeleteApprovalPolicy,
     handleSaveApprovalPolicy,
     createPolicyCodeOption,

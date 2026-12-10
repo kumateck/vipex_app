@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getParcelHistory } from '@mobile/lib/api';
+import { getParcelHistory } from '@mobile/features/parcels/services/parcels-api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import type { ParcelHistoryEvent } from '@mobile/types/parcels';
 

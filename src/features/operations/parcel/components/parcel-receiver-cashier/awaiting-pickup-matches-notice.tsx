@@ -24,7 +24,7 @@ export const AwaitingPickupMatchesNotice = memo(function AwaitingPickupMatchesNo
     <section
       role="status"
       aria-label="Matching parcels awaiting pickup"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-status-warning/50 bg-status-warning-surface p-4 text-sm text-foreground"
     >
       <p>
         {single ? '1 parcel' : `${formatRecordTotal(count, isLowerBound)} parcels`} matching “

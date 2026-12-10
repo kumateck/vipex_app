@@ -1,16 +1,16 @@
 import * as React from 'react';
 import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  useTable,
+  vxFeatures,
   type ColumnFiltersState,
   type PaginationState,
   type RowSelectionState,
   type SortingState,
   type VisibilityState,
-  useReactTable,
-} from '@tanstack/react-table';
+  type VxColumnDef,
+  type VxRow,
+  type VxTable,
+} from '@/shared/datatable';
 import type { PaginationRequestDto, SortField } from '@/server/types/pagination.types';
 import type { DataTableProps, DataTableStateHandlers } from './types';
 
@@ -20,8 +20,8 @@ function toSortFields(sorting: SortingState): SortField[] {
   return sorting.map((s) => ({ field: s.id, direction: s.desc ? 'desc' : 'asc' }));
 }
 
-type UseDataTableReturn<TData, TFilters> = {
-  table: ReturnType<typeof useReactTable<TData>>;
+type UseDataTableReturn<TData extends VxRow, TFilters> = {
+  table: VxTable<TData>;
   state: DataTableStateHandlers;
   serverRequest?: PaginationRequestDto<TFilters>;
 };
@@ -43,7 +43,7 @@ function isSameRequest<TFilters>(
   );
 }
 
-export function useDataTable<TData, TValue, TFilters = Record<string, unknown>>(
+export function useDataTable<TData extends VxRow, TValue, TFilters = Record<string, unknown>>(
   props: DataTableProps<TData, TValue, TFilters>,
 ): UseDataTableReturn<TData, TFilters> {
   const serverProps = props.mode === 'server' ? props : null;
@@ -144,9 +144,13 @@ export function useDataTable<TData, TValue, TFilters = Record<string, unknown>>(
     sorting,
   ]);
 
-  const table = useReactTable({
+  // TanStack 9: features (and their row models) come from vxFeatures; manual* flags skip the
+  // client row models for server tables, as the omitted getXRowModel options did in v8.
+  const table = useTable({
+    features: vxFeatures,
     data: props.data,
-    columns: props.columns,
+    // Columns of one table hold different value types; the engine takes them as VxColumnDef<TData>.
+    columns: props.columns as VxColumnDef<TData>[],
     getRowId: props.getRowId,
     pageCount: serverTotalPages,
     state: {
@@ -167,10 +171,6 @@ export function useDataTable<TData, TValue, TFilters = Record<string, unknown>>(
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: !isServer ? getFilteredRowModel() : undefined,
-    getPaginationRowModel: !isServer && !isGrid ? getPaginationRowModel() : undefined,
-    getSortedRowModel: !isServer ? getSortedRowModel() : undefined,
     manualPagination: isServer || isGrid,
     manualSorting: isServer,
     manualFiltering: isServer,

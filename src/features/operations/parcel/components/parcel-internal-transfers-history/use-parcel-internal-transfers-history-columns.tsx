@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,23 +18,27 @@ type UseParcelInternalTransfersHistoryColumnsOptions = {
   onCancelTransfer: (transferId: string) => void;
 };
 
+/** Columns: Reference, Route (From, To), Status, Parcels, Transferred (At, By), Action. */
 export function useParcelInternalTransfersHistoryColumns({
   canCancel,
   onViewTransfer,
   onCancelTransfer,
 }: UseParcelInternalTransfersHistoryColumnsOptions) {
-  return useMemo<ColumnDef<ParcelInternalTransferRow>[]>(
+  return useMemo<VxColumnDef<ParcelInternalTransferRow>[]>(
     () => [
       { accessorKey: 'referenceNo', header: 'Reference' },
       {
-        id: 'source',
-        header: 'From',
-        accessorFn: (row) => holderSummary(row, 'source'),
-      },
-      {
-        id: 'destination',
-        header: 'To',
-        accessorFn: (row) => holderSummary(row, 'destination'),
+        id: 'route',
+        header: 'Route',
+        accessorFn: (row) => `${holderSummary(row, 'source')} ${holderSummary(row, 'destination')}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'From', value: holderSummary(row.original, 'source'), strong: true },
+              { label: 'To', value: holderSummary(row.original, 'destination'), strong: true },
+            ]}
+          />
+        ),
       },
       {
         id: 'status',
@@ -42,15 +46,31 @@ export function useParcelInternalTransfersHistoryColumns({
         accessorFn: (row) => transferStatusLabel(row.status),
       },
       { accessorKey: 'itemCount', header: 'Parcels' },
-      { accessorKey: 'transferredByName', header: 'Transferred By' },
-      { accessorKey: 'transferredAt', header: 'Transferred At' },
+      {
+        accessorKey: 'transferredAt',
+        header: 'Transferred',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'At', value: row.original.transferredAt, strong: true },
+              { label: 'By', value: row.original.transferredByName },
+            ]}
+          />
+        ),
+      },
       {
         id: 'action',
         header: 'Action',
+        enableSorting: false,
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="outline" className="h-8 w-8">
+              <Button
+                size="icon"
+                variant="outline"
+                className="h-8 w-8"
+                aria-label="Transfer actions"
+              >
                 <EllipsisVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

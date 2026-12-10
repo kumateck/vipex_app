@@ -11,6 +11,12 @@ import {
 } from './repository';
 import { emitCommunicationThreadCreated } from '../realtime';
 import {
+  canInviteToGroup,
+  groupScopeFromActor,
+  listActiveScopes,
+  resolveGroupActorScope,
+} from '../groups/group-thread-scope';
+import {
   hasApprovedEngagementAccessRepo,
   requiresRequestForDirectThreadRepo,
 } from '../engagement-requests/repository';
@@ -34,6 +40,9 @@ export async function createCommunicationThreadsSvc(
   if (input.threadType === 'direct') {
     const peerUserId = participantUserIds.find((id) => id !== input.userId);
     if (!peerUserId) throw BadRequest('Direct thread requires a peer user');
+    if (!(await listActiveScopes(input.companyId, [peerUserId])).length) {
+      throw Forbidden('The selected colleague is unavailable');
+    }
     const needsApproval = await requiresRequestForDirectThreadRepo({
       companyId: input.companyId,
       requesterUserId: input.userId,
@@ -63,7 +72,26 @@ export async function createCommunicationThreadsSvc(
     throw BadRequest('Group or channel thread requires at least 2 participants');
   }
 
-  const created = await createCommunicationThreadRepo({ ...input, participantUserIds });
+  let threadInput = { ...input, participantUserIds };
+  if (input.threadType === 'group') {
+    const title = input.title?.trim();
+    if (!title) throw BadRequest('Group name is required');
+    const peers = participantUserIds.filter((userId) => userId !== input.userId);
+    const [actor, people] = await Promise.all([
+      resolveGroupActorScope({ ...input, ...input.actorScope }),
+      listActiveScopes(input.companyId, peers),
+    ]);
+    const groupScope = groupScopeFromActor(actor);
+    if (
+      people.length !== peers.length ||
+      people.some((person) => !canInviteToGroup(actor, person, groupScope))
+    ) {
+      throw Forbidden('Every group member must be within your group invitation scope');
+    }
+    threadInput = { ...threadInput, ...groupScope, title };
+  }
+
+  const created = await createCommunicationThreadRepo(threadInput);
   emitCommunicationThreadCreated({
     companyId: input.companyId,
     id: created.id,

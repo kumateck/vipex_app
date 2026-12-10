@@ -1,16 +1,17 @@
 import { useDeliveryCollectionSummary } from '../../hooks';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSalesReport } from '../../types';
 import { formatReportMoney } from '../../utils';
 
 function Total({ label, value, accent }: { label: string; value: string; accent: string }) {
-  const { theme } = useAppearance();
   return (
     <View style={styles.total}>
-      <Text style={[styles.label, { color: theme.colors.textMuted }]}>{label}</Text>
+      <AppText variant="caption1" tone="muted" style={styles.label}>
+        {label}
+      </AppText>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, { color: accent }]}>
         {value}
       </Text>
@@ -22,12 +23,14 @@ export function CashierReportSummary({ report }: { report: CashierSalesReport | 
   const collections = useDeliveryCollectionSummary(report);
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.heading}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Report totals</Text>
-        <Text style={[styles.count, { color: theme.colors.textMuted }]}>
+        <AppText variant="subhead" style={styles.title}>
+          Report totals
+        </AppText>
+        <AppText variant="caption2" tone="muted" style={styles.count}>
           {report?.totals.sessions ?? 0} session · {report?.totals.transactions ?? 0} payments
-        </Text>
+        </AppText>
       </View>
       <View style={styles.grid}>
         <Total
@@ -70,7 +73,7 @@ export function CashierReportSummary({ report }: { report: CashierSalesReport | 
           </View>
         </>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

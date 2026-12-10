@@ -1,7 +1,7 @@
 import { memo } from 'react';
+import { Button, Card } from '@mobile/components/ui/v2';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { CompletedPickup } from '../../hooks';
 import { pickupStyles } from './office-pickup.styles';
@@ -16,7 +16,7 @@ export const PickupSuccessCard = memo(function PickupSuccessCard({
 }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.center}>
         <Ionicons name="checkmark-circle" size={48} color={theme.colors.success} />
         <Text style={[pickupStyles.title, { color: theme.colors.text }]}>Parcel delivered</Text>
@@ -25,8 +25,8 @@ export const PickupSuccessCard = memo(function PickupSuccessCard({
           {completed.collectedBy.toLowerCase()}.
         </Text>
       </View>
-      <AppButton title="Deliver another parcel" onPress={onDone} />
-    </AppCard>
+      <Button title="Deliver another parcel" onPress={onDone} />
+    </Card>
   );
 });
 

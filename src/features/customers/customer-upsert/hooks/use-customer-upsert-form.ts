@@ -1,133 +1,82 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { PHONE_DIGITS, isOptionalTenDigitPhone, normalizePhoneDigits } from '@/lib/phone';
+import { useEntityForm, useFormServerError } from '@/shared/forms';
 import {
-  CustomerType,
-  type Customer,
   useCreateCustomerCrmMutation,
+  useGetCustomerByIdQuery,
   useUpdateCustomerCrmMutation,
 } from '@/features/customers/api';
-type Mode = 'create' | 'edit';
+import {
+  BUSINESS_CUSTOMER_TYPE,
+  CUSTOMER_FIELD_NAMES,
+  EMPTY_CUSTOMER,
+  customerToFormValues,
+  customerUpsertSchema,
+  toCustomerPayload,
+} from '../utils/customer-upsert-form';
 
-type FormState = {
-  fullname: string;
-  telephone: string;
-  telephone2: string;
-  address: string;
-  email: string;
-  customerType: CustomerType;
-  creditEligible: boolean;
-  creditLimitCedis: string;
-  paymentTermsDays: string;
-};
-
-const EMPTY_FORM: FormState = {
-  fullname: '',
-  telephone: '',
-  telephone2: '',
-  address: '',
-  email: '',
-  customerType: CustomerType.Individual,
-  creditEligible: false,
-  creditLimitCedis: '0',
-  paymentTermsDays: '0',
-};
-
-function toNumber(value: string, fallback = 0) {
-  const n = Number(value);
-  if (Number.isNaN(n)) return fallback;
-  return n;
-}
-
-export interface CustomerUpsertFormProps {
-  mode: Mode;
-  customerId?: string;
-  initialData?: Customer | null;
-}
-
-export function useCustomerUpsertForm({ mode, customerId, initialData }: CustomerUpsertFormProps) {
+/** Create (`/customers/new`) or edit (`/customers/edit/:id`) a customer, then open its profile. */
+export function useCustomerUpsertForm() {
   const navigate = useNavigate();
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [createCustomer, { isLoading: isCreating }] = useCreateCustomerCrmMutation();
-  const [updateCustomer, { isLoading: isUpdating }] = useUpdateCustomerCrmMutation();
+  const { id = '' } = useParams<{ id: string }>();
+  const isEdit = Boolean(id);
+  const customerQuery = useGetCustomerByIdQuery(id, { skip: !isEdit });
+  const values = useMemo(
+    () => (customerQuery.data ? customerToFormValues(customerQuery.data) : undefined),
+    [customerQuery.data],
+  );
+  const form = useEntityForm({
+    schema: customerUpsertSchema,
+    defaultValues: EMPTY_CUSTOMER,
+    values,
+  });
+  const [createCustomer] = useCreateCustomerCrmMutation();
+  const [updateCustomer] = useUpdateCustomerCrmMutation();
+  const { serverError, handleServerError, clearServerError } = useFormServerError(
+    form,
+    CUSTOMER_FIELD_NAMES,
+    'Failed to save customer',
+  );
 
+  // As before: a customer that stops being a business is no longer credit eligible.
+  const customerType = form.watch('customerType');
   useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        fullname: initialData.fullname ?? '',
-        telephone: initialData.telephone ?? '',
-        telephone2: initialData.telephone2 ?? '',
-        address: initialData.address ?? '',
-        email: initialData.email ?? '',
-        customerType: initialData.customerType,
-        creditEligible: initialData.creditEligible,
-        creditLimitCedis: String((initialData.creditLimitPsw ?? 0) / 100),
-        paymentTermsDays: String(initialData.paymentTermsDays ?? 0),
-      });
-      return;
-    }
-    setForm(EMPTY_FORM);
-  }, [initialData, mode]);
+    if (customerType === BUSINESS_CUSTOMER_TYPE) return;
+    if (form.getValues('creditEligible') !== 'yes') return;
+    form.setValue('creditEligible', 'no', { shouldDirty: true });
+  }, [customerType, form]);
 
-  const isBusy = isCreating || isUpdating;
+  const cancel = useCallback(() => navigate('/customers'), [navigate]);
 
-  const submit = async () => {
-    if (!form.fullname.trim()) {
-      toast.error('Customer name is required');
-      return;
-    }
-
-    const primaryPhone = normalizePhoneDigits(form.telephone);
-    const secondaryPhone = normalizePhoneDigits(form.telephone2);
-
-    if (!isOptionalTenDigitPhone(form.telephone)) {
-      toast.error(`Telephone must be exactly ${PHONE_DIGITS} digits`);
-      return;
-    }
-
-    if (!isOptionalTenDigitPhone(form.telephone2)) {
-      toast.error(`Telephone 2 must be exactly ${PHONE_DIGITS} digits`);
-      return;
-    }
-
-    if (primaryPhone && secondaryPhone && primaryPhone === secondaryPhone) {
-      toast.error('Primary and secondary telephone cannot be the same');
-      return;
-    }
-
-    const payload = {
-      fullname: form.fullname.trim(),
-      telephone: primaryPhone || null,
-      telephone2: secondaryPhone || null,
-      address: form.address.trim() || null,
-      email: form.email.trim() || null,
-      customerType: form.customerType,
-      creditEligible: form.creditEligible,
-      creditLimitPsw: Math.max(Math.round(toNumber(form.creditLimitCedis) * 100), 0),
-      paymentTermsDays: Math.max(Math.trunc(toNumber(form.paymentTermsDays)), 0),
-    };
-
+  const onSubmit = form.handleSubmit(async (formValues) => {
+    clearServerError();
+    const payload = toCustomerPayload(formValues);
     try {
-      if (mode === 'edit') {
-        if (!customerId) {
-          toast.error('Missing customer id');
-          return;
-        }
-        await updateCustomer({ id: customerId, ...payload }).unwrap();
+      if (isEdit) {
+        await updateCustomer({ id, ...payload }).unwrap();
         toast.success('Customer updated');
-        navigate(`/customers/${customerId}`);
+        navigate(`/customers/${id}`);
         return;
       }
-
       const created = await createCustomer(payload).unwrap();
       toast.success('Customer created');
       navigate(`/customers/${created.id}`);
     } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to save customer');
+      toast.error(handleServerError(error));
     }
-  };
+  });
 
-  return { form, setForm, submit, isBusy, navigate };
+  const notFound = isEdit && !customerQuery.isFetching && !customerQuery.data;
+  return {
+    form,
+    onSubmit,
+    cancel,
+    isEdit,
+    serverError,
+    clearServerError,
+    isLoading: isEdit && customerQuery.isLoading,
+    loadError: notFound ? (customerQuery.error ?? new Error('Customer not found.')) : undefined,
+    retry: customerQuery.refetch,
+  };
 }

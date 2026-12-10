@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-import { AppButton } from '@mobile/components/ui';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { View } from 'react-native';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import type { useQueueManagement } from '../../hooks';
 import { QueueResultsSection } from './queue-results-section';
 import { QueueSearchPanel } from './queue-search-panel';
@@ -14,7 +13,6 @@ export function QueueParcelSearch({
   onRefresh: () => void;
   loadingBoards: boolean;
 }) {
-  const { theme } = useAppearance();
   const { search, access } = queue;
   const { results } = search;
   return (
@@ -29,9 +27,9 @@ export function QueueParcelSearch({
         onRefresh={onRefresh}
       />
       {results?.error ? (
-        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+        <AppText accessibilityRole="alert" variant="subhead" tone="danger">
           {results.error}
-        </Text>
+        </AppText>
       ) : (
         <QueueResultsSection
           canSearch={access.canReadParcels}
@@ -48,16 +46,16 @@ export function QueueParcelSearch({
       )}
       {results && results.totalPages > 1 ? (
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <AppButton
+          <Button
             title="Previous"
             variant="secondary"
             disabled={results.loading || results.page <= 1}
             onPress={() => void search.changePage(results.page - 1)}
           />
-          <Text style={{ color: theme.colors.text }}>
+          <AppText variant="subhead">
             Page {results.page} of {results.totalPages}
-          </Text>
-          <AppButton
+          </AppText>
+          <Button
             title="Next"
             variant="secondary"
             disabled={results.loading || results.page >= results.totalPages}

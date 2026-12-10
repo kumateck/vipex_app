@@ -1,43 +1,28 @@
-import { useCallback, useMemo, useState } from 'react';
-import { DataTable } from '@/components/datatable';
-import type { PaginationMeta } from '@/server/types/pagination.types';
-import { useAuthStore } from '@/stores/auth-store';
+import { useMemo } from 'react';
 import { useListBranchOptionsQuery } from '@/features/branches';
-import { useListInventoryLocationOptionsQuery } from '../api/inventory-locations.api';
-import { useListInventoryLocationsQuery } from '../api/inventory-locations.api';
+import { ServerDataTable, serverListProps, useServerTable } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
+import { useAuthStore } from '@/stores/auth-store';
+import {
+  useListInventoryLocationOptionsQuery,
+  useListInventoryLocationsQuery,
+} from '../api/inventory-locations.api';
+import type { InventoryLocation } from '../types/inventory-location.types';
 import { createInventoryLocationColumns } from './inventory-location-columns';
-import type { InventoryLocationListQuery } from '../types/inventory-location.types';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (row: InventoryLocation) => row.id;
 
+/** Inventory locations: server search, paging and sorting with the company filter, as before. */
 export function InventoryLocationsTable() {
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const serverFilters = useMemo(() => ({ companyId }), [companyId]);
-  const [query, setQuery] = useState<InventoryLocationListQuery>({
-    page: 1,
-    pageSize: 20,
-    filters: serverFilters,
-  });
-
-  const { data: locationsData, isLoading: isLoadingLocations } = useListInventoryLocationsQuery(
-    query,
-    {
-      skip: !companyId,
-    },
-  );
+  const filters = useMemo(() => ({ companyId }), [companyId]);
+  const table = useServerTable({ filters });
+  const result = useListInventoryLocationsQuery(table.request, { skip: !companyId });
   const { data: branchesData } = useListBranchOptionsQuery({ companyId }, { skip: !companyId });
   const { data: locationOptionsData = [] } = useListInventoryLocationOptionsQuery(
     { companyId },
     { skip: !companyId },
   );
-
   const branchNameById = useMemo(
     () => new Map((branchesData ?? []).map((branch) => [branch.id, branch.name] as const)),
     [branchesData],
@@ -50,23 +35,30 @@ export function InventoryLocationsTable() {
     () => createInventoryLocationColumns(branchNameById, parentLocationNameById),
     [branchNameById, parentLocationNameById],
   );
-  const rows = useMemo(() => locationsData?.data ?? [], [locationsData]);
-
-  const handleRequestChange = useCallback((request: InventoryLocationListQuery) => {
-    setQuery(request);
-  }, []);
+  const searching = table.search.trim() !== '';
 
   return (
-    <DataTable
-      mode="server"
-      data={rows}
+    <ServerDataTable
+      label="Inventory locations"
+      tableId="inventory-locations"
       columns={columns}
-      meta={locationsData?.meta ?? EMPTY_META}
-      loading={isLoadingLocations}
-      serverFilters={serverFilters}
-      onRequestChange={handleRequestChange}
-      searchPlaceholder="Search inventory locations..."
-      enableVirtualization={false}
+      getRowId={getRowId}
+      sorting={table.sorting}
+      onSortingChange={table.onSortingChange}
+      columnToggle
+      emptyTitle={searching ? 'No locations match this search' : 'No locations yet'}
+      toolbar={
+        <FilterBar
+          search={{
+            value: table.search,
+            onChange: table.setSearch,
+            placeholder: 'Search locations',
+          }}
+          active={searching}
+          onReset={() => table.setSearch('')}
+        />
+      }
+      {...serverListProps(table, result, 'Inventory locations could not be loaded.')}
     />
   );
 }

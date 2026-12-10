@@ -1,64 +1,40 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { PageError, PageHeader, PageShell } from '@/shared/layout';
 import { useGetBranchQuery } from '../api/branches.api';
 import { BranchForm } from '../components/branch-form';
 import { BranchFormSkeleton } from '../components/branch-form-skeleton';
-import { BranchLoadError } from '../components/branch-load-error';
 import { useUpdateBranchAction } from '../hooks/use-branch-actions';
-import { getErrorMessage } from '../utils/branch-error';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+
+const BACK = { to: '/branches', label: 'Branches' };
 
 export function BranchesEditPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const handleBack = () => navigate('/branches');
-  const { data: branch, isLoading, isError, error } = useGetBranchQuery(id ?? '', { skip: !id });
+  const { data: branch, isLoading, error, refetch } = useGetBranchQuery(id ?? '', { skip: !id });
   const { onSubmit, isSubmitting } = useUpdateBranchAction(id ?? '');
 
-  if (isError) {
+  if (!id || error || isLoading || !branch) {
     return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <BranchLoadError
-            message={getErrorMessage(error, 'Failed to load branch')}
-            onBack={handleBack}
-          />
-        </div>
-      </ScrollableWrapper>
-    );
-  }
-
-  if (!id) {
-    return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <BranchLoadError message="Invalid branch id" onBack={handleBack} />
-        </div>
-      </ScrollableWrapper>
-    );
-  }
-
-  if (isLoading || !branch) {
-    return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
+      <PageShell width="form">
+        <PageHeader title="Edit branch" back={BACK} />
+        {!id ? (
+          <PageError error={new Error('Invalid branch id')} title="Branch not found" />
+        ) : error ? (
+          <PageError error={error} onRetry={() => void refetch()} />
+        ) : (
           <BranchFormSkeleton />
-        </div>
-      </ScrollableWrapper>
+        )}
+      </PageShell>
     );
   }
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <BranchForm
-          mode="edit"
-          initialData={branch}
-          onSubmit={onSubmit}
-          isSubmitting={isSubmitting}
-          title="Edit branch"
-          submitButtonText="Save changes"
-        />
-      </div>
-    </ScrollableWrapper>
+    <BranchForm
+      mode="edit"
+      initialData={branch}
+      onSubmit={onSubmit}
+      isSubmitting={isSubmitting}
+      title="Edit branch"
+      submitButtonText="Save changes"
+    />
   );
 }

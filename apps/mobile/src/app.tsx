@@ -6,7 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { installGlobalMobileErrorHandlers } from '@mobile/lib/mobile-error-reporter';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
-import { MobileAppDrawer, MobileProviders } from '@mobile/features/app-shell';
+import { AppStack, MobileProviders } from '@mobile/features/app-shell';
 import { navigationRef } from '@mobile/navigation/navigation-service';
 import LoginScreen from '../app/(auth)/login';
 import ForgotPasswordScreen from '../app/(auth)/forgot-password';
@@ -69,7 +69,7 @@ function RootNavigator() {
         <RootStack.Screen
           navigationKey={sessionBranchKey(session.user)}
           name="AppRoot"
-          component={MobileAppDrawer}
+          component={AppStack}
         />
       ) : (
         <RootStack.Screen name="AuthRoot" component={AuthNavigator} />
@@ -81,9 +81,6 @@ function RootNavigator() {
 function AppShell() {
   const { theme } = useAppearance();
   useEffect(() => installGlobalMobileErrorHandlers(), []);
-  useEffect(() => {
-    void import('@livekit/react-native').then((mod) => mod.registerGlobals()).catch(() => {});
-  }, []);
   return (
     <NavigationContainer ref={navigationRef}>
       <StatusBar barStyle={theme.statusBarStyle === 'light' ? 'light-content' : 'dark-content'} />

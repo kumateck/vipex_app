@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -22,42 +22,44 @@ const locationTypeLabelByValue = new Map<number, string>([
 export function createInventoryLocationColumns(
   branchNameById?: ReadonlyMap<string, string>,
   parentLocationNameById?: ReadonlyMap<string, string>,
-): ColumnDef<InventoryLocation>[] {
+): VxColumnDef<InventoryLocation>[] {
   return [
     {
+      // Location group: sorts by name, as the old Name column did.
       accessorKey: 'name',
       id: 'locationName',
-      header: 'Name',
-    },
-    {
-      accessorFn: (row) =>
-        row.branch?.name ?? branchNameById?.get(row.branchId) ?? 'Unknown branch',
-      id: 'branchName',
-      header: 'Branch',
-      cell: ({ row }) =>
-        row.original.branch?.name ?? branchNameById?.get(row.original.branchId) ?? 'Unknown branch',
-    },
-    {
-      accessorFn: (row) =>
-        locationTypeLabelByValue.get(row.locationType) ?? String(row.locationType),
-      id: 'locationType',
-      header: 'Type',
-      cell: ({ row }) =>
-        locationTypeLabelByValue.get(row.original.locationType) ??
-        String(row.original.locationType),
-    },
-    {
-      accessorFn: (row) =>
-        row.parentLocationId
-          ? (parentLocationNameById?.get(row.parentLocationId) ?? row.parentLocationId)
-          : '-',
-      id: 'parentLocationName',
-      header: 'Parent',
-      cell: ({ row }) =>
-        row.original.parentLocationId
-          ? (parentLocationNameById?.get(row.original.parentLocationId) ??
-            row.original.parentLocationId)
-          : '-',
+      header: 'Location',
+      enableHiding: false,
+      cell: ({ row }) => {
+        const location = row.original;
+        return (
+          <StackedCell
+            lines={[
+              { label: 'Name', value: location.name, strong: true },
+              {
+                label: 'Type',
+                value:
+                  locationTypeLabelByValue.get(location.locationType) ??
+                  String(location.locationType),
+              },
+              {
+                label: 'Branch',
+                value:
+                  location.branch?.name ??
+                  branchNameById?.get(location.branchId) ??
+                  'Unknown branch',
+              },
+              {
+                label: 'Parent',
+                value: location.parentLocationId
+                  ? (parentLocationNameById?.get(location.parentLocationId) ??
+                    location.parentLocationId)
+                  : null,
+              },
+            ]}
+          />
+        );
+      },
     },
     {
       accessorKey: 'description',

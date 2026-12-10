@@ -1,69 +1,140 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ServerDataTable, serverListProps, type VxColumnDef } from '@/shared/datatable';
+import { FilterBar, FilterSelect, ListPage } from '@/shared/layout';
 import { PermissionKeys } from '@/shared/permissions/constants';
-import { EmployeesFilters } from './employees-filters';
+import type { Employee } from '../../api/hr.api';
+import {
+  EmployeeAccountBadge,
+  EmployeeActionsCell,
+  EmployeeAssignmentCell,
+  EmployeeIdentityCell,
+  EmployeePositionCell,
+} from './employee-table-cells';
 import { EmployeesLinkUserDialog } from './employees-link-user-dialog';
-import { EmployeesPagination } from './employees-pagination';
-import { EmployeesTable } from './employees-table';
 import { useEmployeeAccountLink } from './hooks/use-employee-account-link';
 import { useEmployeesPage } from './hooks/use-employees-page';
 
+const getRowId = (row: Employee) => row.id;
+
+/** Employees (ERP list template): search, four filters, paging, and linking a user account. */
 export function EmployeesPage() {
-  const employeeList = useEmployeesPage();
+  const list = useEmployeesPage();
   const accountLink = useEmployeeAccountLink();
+  const { filters, options, reportingTitleById } = list;
+  const openAccountLink = accountLink.open;
+
+  const columns = useMemo<VxColumnDef<Employee>[]>(
+    () => [
+      {
+        id: 'employee',
+        header: 'Employee',
+        cell: ({ row }) => <EmployeeIdentityCell employee={row.original} />,
+      },
+      {
+        id: 'position',
+        header: 'Position',
+        cell: ({ row }) => <EmployeePositionCell employee={row.original} />,
+      },
+      {
+        id: 'assignment',
+        header: 'Assignment',
+        cell: ({ row }) => {
+          const titleId = row.original.reportingOfficerTitleId;
+          const reportingTitle = titleId
+            ? (reportingTitleById.get(titleId) ?? 'Not assigned')
+            : 'Not assigned';
+          return <EmployeeAssignmentCell employee={row.original} reportingTitle={reportingTitle} />;
+        },
+      },
+      {
+        id: 'account',
+        header: 'User account',
+        cell: ({ row }) => <EmployeeAccountBadge linked={row.original.hasUserAccount} />,
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <div className="flex justify-end">
+            <EmployeeActionsCell employee={row.original} onCreateUser={openAccountLink} />
+          </div>
+        ),
+      },
+    ],
+    [openAccountLink, reportingTitleById],
+  );
 
   return (
-    <div className="w-full space-y-4 p-4">
-      <ScrollableWrapper>
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <CardTitle>Employees</CardTitle>
-              <PermissionGuard permissionKey={PermissionKeys.CanCreateEmployee}>
-                <Button asChild>
-                  <Link to="/hr/employees/new">Add employee</Link>
-                </Button>
-              </PermissionGuard>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <EmployeesFilters
-              {...employeeList.filters}
-              {...employeeList.options}
-              onSearchChange={employeeList.actions.setSearchInput}
-              onBranchChange={employeeList.actions.setBranchId}
-              onDepartmentChange={employeeList.actions.setDepartmentId}
-              onJobTitleChange={employeeList.actions.setJobTitleId}
-              onReportingOfficerChange={employeeList.actions.setReportingOfficerId}
-              onReset={employeeList.actions.resetFilters}
+    <ListPage
+      title="Employees"
+      description="Staff records with their position, branch, reporting officer and user account."
+      actions={
+        <PermissionGuard permissionKey={PermissionKeys.CanCreateEmployee}>
+          <Button asChild>
+            <Link to="/hr/employees/new">Add employee</Link>
+          </Button>
+        </PermissionGuard>
+      }
+    >
+      <ServerDataTable
+        label="Employees"
+        tableId="hr-employees"
+        columns={columns}
+        getRowId={getRowId}
+        columnToggle
+        emptyTitle={list.filtered ? 'No employees match these filters' : 'No employees yet'}
+        toolbar={
+          <FilterBar
+            search={{
+              value: list.table.search,
+              onChange: list.table.setSearch,
+              placeholder: 'Search employees',
+            }}
+            active={list.filtered}
+            onReset={list.reset}
+          >
+            <FilterSelect
+              label="Branch"
+              allLabel="All branches"
+              value={filters.branchId}
+              onChange={filters.setBranchId}
+              options={options.branches}
             />
-
-            <EmployeesTable
-              rows={employeeList.rows}
-              isLoading={employeeList.isLoading}
-              reportingTitleById={employeeList.reportingTitleById}
-              onCreateUser={accountLink.open}
+            <FilterSelect
+              label="Department"
+              allLabel="All departments"
+              value={filters.departmentId}
+              onChange={filters.setDepartmentId}
+              options={options.departments}
             />
-
-            <EmployeesPagination
-              meta={employeeList.meta}
-              pageSize={employeeList.pageSize}
-              onPageSizeChange={employeeList.actions.changePageSize}
-              onPrevious={() => employeeList.actions.setPage((current) => Math.max(1, current - 1))}
-              onNext={() => employeeList.actions.setPage((current) => current + 1)}
+            <FilterSelect
+              label="Job title"
+              allLabel="All job titles"
+              value={filters.jobTitleId}
+              onChange={filters.setJobTitleId}
+              options={options.jobTitles}
             />
-          </CardContent>
-        </Card>
-      </ScrollableWrapper>
-
+            <FilterSelect
+              label="Reporting officer"
+              allLabel="All reporting officers"
+              value={filters.reportingOfficerId}
+              onChange={filters.setReportingOfficerId}
+              options={options.officers}
+              className="w-56"
+            />
+          </FilterBar>
+        }
+        {...serverListProps(list.table, list.result, 'Employees could not be loaded.')}
+      />
       <EmployeesLinkUserDialog
         open={Boolean(accountLink.employee)}
         employee={accountLink.employee}
         roleOptions={accountLink.roleOptions}
-        branchOptions={employeeList.options.branchOptions}
+        branchOptions={list.branchOptions}
         locationOptions={accountLink.locationOptions}
         userRoleId={accountLink.roleId}
         userBranchId={accountLink.branchId}
@@ -76,6 +147,6 @@ export function EmployeesPage() {
         onClose={accountLink.close}
         onSubmit={accountLink.submit}
       />
-    </div>
+    </ListPage>
   );
 }

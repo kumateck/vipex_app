@@ -1,26 +1,28 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
 export function CashierReportLinkCard({ onPress }: { onPress: () => void }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.heading}>
         <View style={[styles.icon, { backgroundColor: `${theme.colors.secondary}18` }]}>
           <Ionicons name="document-text-outline" size={23} color={theme.colors.secondary} />
         </View>
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Detailed cashier report</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+          <AppText variant="headline" style={styles.title}>
+            Detailed cashier report
+          </AppText>
+          <AppText variant="caption1" tone="muted" style={styles.subtitle}>
             Review sender and receiver payments, payment methods, and To Be Paid parcels.
-          </Text>
+          </AppText>
         </View>
       </View>
-      <AppButton title="View Detailed Report" variant="tinted" onPress={onPress} />
-    </AppCard>
+      <Button title="View Detailed Report" variant="secondary" onPress={onPress} />
+    </Card>
   );
 }
 

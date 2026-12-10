@@ -21,8 +21,11 @@
 1. Search by customer name/phone/email.
 2. Filter by credit status (enabled/blocked).
 3. Toggle overdue-only filter.
-4. Confirm pagination next/previous works.
+4. Confirm the pager moves between pages and the page size can be changed.
 5. Verify outstanding/balance and overdue days look correct.
+6. Columns read Customer (Name, Telephone, Email), Credit (Status, Signal), Amounts
+   (Outstanding, Balance), Ageing (Overdue days, Open items).
+7. Reset clears search, credit status and overdue only.
 
 ## Payment Create
 
@@ -91,6 +94,8 @@ trigger, request/approval API, locks, audit rollback and payment labels. Debt se
 2. For `BLOCK_RECOMMENDED`, click `Block credit` and verify success.
 3. For `UNBLOCK_RECOMMENDED`, click `Enable credit` and verify success.
 4. Confirm row state updates after action.
+5. Columns read Customer (Name, Telephone), Outstanding, Ageing (Overdue days, Signal), Action.
+6. With more than 20 actionable rows, the pager shows page 2.
 
 ## Module Gate
 
@@ -98,3 +103,10 @@ trigger, request/approval API, locks, audit rollback and payment labels. Debt se
 2. Confirm `/customer-wallet-credit/*` pages are blocked in private layout.
 3. Confirm customer wallet links are hidden in sidebar.
 4. Confirm `/v1/customer-wallet-credit/*` returns module-disabled error.
+
+## Payment page layout (2026-12-08)
+
+1. Open New payment: the header shows "Accounts" as a back link; Cancel at the bottom returns to
+   the accounts list.
+2. Search and select a customer in the Customer section; the settlement panel loads their debts and
+   a payment saves exactly as before.

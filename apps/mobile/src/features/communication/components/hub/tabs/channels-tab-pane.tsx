@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard } from '@/components/ui/mobile';
+import { Button, Card } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { CommunicationCallSession, CommunicationChannel } from '@mobile/types/communication';
 import type { ChannelNotificationMode } from '@mobile/lib/communication-local';
@@ -82,7 +82,7 @@ export function ChannelsTabPane({
           const unread = voiceUnreadById.get(channel.id);
           const occupancy = activeCall ? (callOccupancyByCallId[activeCall.id] ?? 0) : 0;
           return (
-            <AppCard key={channel.id}>
+            <Card key={channel.id}>
               <View style={hubStyles.voiceHeader}>
                 <View style={hubStyles.rowMain}>
                   <Text style={[hubStyles.rowTitle, { color: theme.colors.text }]}>
@@ -101,7 +101,7 @@ export function ChannelsTabPane({
               </View>
 
               <View style={hubStyles.voiceButtonWrap}>
-                <AppButton
+                <Button
                   title="Join Voice"
                   onPress={() => onJoinVoice(channel)}
                   disabled={joiningChannelId === channel.id}
@@ -110,13 +110,13 @@ export function ChannelsTabPane({
               </View>
 
               <View style={hubStyles.controlsRow}>
-                <AppButton
+                <Button
                   title={`Notif: ${channelNotifModes[channel.id] ?? 'all'}`}
                   onPress={() => onCycleNotificationMode(channel.id)}
                   variant="secondary"
                 />
               </View>
-            </AppCard>
+            </Card>
           );
         })
       ) : (

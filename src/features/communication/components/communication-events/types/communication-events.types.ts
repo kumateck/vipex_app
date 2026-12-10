@@ -14,4 +14,6 @@ export type CommunicationEventItem = CommunicationMeeting & {
   participantUserIds: string[];
   participants: string[];
   reminderMinutes: number;
+  /** Set for a ViPex meeting (Meetings page); such events open there instead of being edited here. */
+  meetingId?: string;
 };

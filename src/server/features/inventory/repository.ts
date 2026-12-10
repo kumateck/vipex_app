@@ -22,6 +22,7 @@ import {
   stockLotMovements,
 } from '@/db/schemas';
 import type { SortField } from '@/server/types/pagination.types';
+import { stockLotsSearch, stockReservationsSearch } from './inventory-list-search';
 
 // Product Categories
 export type ListProductCategoriesParams = {
@@ -581,6 +582,7 @@ export type ListStockLotsParams = {
   locationType?: number | null;
   status?: number | null;
   batchNumber?: string | null;
+  search?: string | null;
   sort?: SortField[] | null;
 };
 
@@ -606,6 +608,8 @@ export async function listStockLotsRepo(p: ListStockLotsParams) {
   }
   if (p.status !== undefined && p.status !== null) where.push(eq(stockLots.status, p.status));
   if (p.batchNumber) where.push(sql`${stockLots.batchNumber} ILIKE ${`%${p.batchNumber}%`}`);
+  const search = stockLotsSearch(p.companyId, p.search);
+  if (search) where.push(search);
   const sort = p.sort ?? [];
   const orderBy = sort.length
     ? sort
@@ -1304,6 +1308,7 @@ export type ListStockReservationsParams = {
   status?: number | null;
   requestId?: string | null;
   productId?: string | null;
+  search?: string | null;
   sort?: SortField[] | null;
 };
 
@@ -1313,6 +1318,8 @@ export async function listStockReservationsRepo(p: ListStockReservationsParams) 
     where.push(eq(stockReservations.status, p.status));
   if (p.requestId) where.push(eq(stockReservations.requestId, p.requestId));
   if (p.productId) where.push(eq(stockReservations.productId, p.productId));
+  const search = stockReservationsSearch(p.companyId, p.search);
+  if (search) where.push(search);
   const sort = p.sort ?? [];
   const orderBy = sort.length
     ? sort

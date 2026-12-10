@@ -1,9 +1,9 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, StatusBadge } from '@mobile/components/ui/v2';
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppStatusChip } from '@mobile/components/ui/mobile';
 import { ParcelStatus, getParcelRiderLine } from '@mobile/constants/parcel-status';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -27,7 +27,9 @@ export function ParcelSearchResultCard({
     <View style={[styles.card, mobileShadow.card, { backgroundColor: theme.colors.card }]}>
       <View style={styles.topRow}>
         <View style={styles.bookingWrap}>
-          <Text style={[styles.eyebrow, { color: theme.colors.textSubtle }]}>BOOKING</Text>
+          <AppText variant="caption2" tone="subtle" style={styles.eyebrow}>
+            BOOKING
+          </AppText>
           <Text numberOfLines={1} style={[styles.booking, { color: theme.colors.text }]}>
             {parcel.bookingCode}
           </Text>
@@ -38,7 +40,7 @@ export function ParcelSearchResultCard({
           />
         </View>
         <View style={styles.statusWrap}>
-          <AppStatusChip label={parcel.status} />
+          <StatusBadge label={String(parcel.status)} />
           {rider ? (
             <Text numberOfLines={2} style={[styles.rider, { color: theme.colors.textMuted }]}>
               {rider.label}: {rider.name}
@@ -63,32 +65,38 @@ export function ParcelSearchResultCard({
       </View>
 
       {pickup ? (
-        <Text style={[styles.routeText, { color: theme.colors.text }]}>Pickup: {pickup}</Text>
+        <AppText variant="subhead" style={styles.routeText}>
+          Pickup: {pickup}
+        </AppText>
       ) : null}
 
       <View style={styles.personRow}>
         <Ionicons name="arrow-up-circle-outline" size={18} color={theme.colors.primary} />
         <View style={styles.personCopy}>
-          <Text style={[styles.personLabel, { color: theme.colors.textSubtle }]}>Sender</Text>
+          <AppText variant="caption2" tone="subtle" style={styles.personLabel}>
+            Sender
+          </AppText>
           <Text numberOfLines={1} style={[styles.personName, { color: theme.colors.text }]}>
             {parcel.senderName ?? '—'}
           </Text>
         </View>
-        <Text style={[styles.phone, { color: theme.colors.textMuted }]}>
+        <AppText variant="caption1" tone="muted" style={styles.phone}>
           {[parcel.senderPhone, parcel.senderPhone2].filter(Boolean).join(' / ') || '—'}
-        </Text>
+        </AppText>
       </View>
       <View style={styles.personRow}>
         <Ionicons name="arrow-down-circle-outline" size={18} color={theme.colors.secondary} />
         <View style={styles.personCopy}>
-          <Text style={[styles.personLabel, { color: theme.colors.textSubtle }]}>Receiver</Text>
+          <AppText variant="caption2" tone="subtle" style={styles.personLabel}>
+            Receiver
+          </AppText>
           <Text numberOfLines={1} style={[styles.personName, { color: theme.colors.text }]}>
             {parcel.receiverName ?? '—'}
           </Text>
         </View>
-        <Text style={[styles.phone, { color: theme.colors.textMuted }]}>
+        <AppText variant="caption1" tone="muted" style={styles.phone}>
           {[parcel.receiverPhone, parcel.receiverPhone2].filter(Boolean).join(' / ') || '—'}
-        </Text>
+        </AppText>
       </View>
 
       <View style={{ gap: 4 }}>
@@ -101,36 +109,36 @@ export function ParcelSearchResultCard({
           </Text>
         ) : null}
         {parcel.consignmentCode ? (
-          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+          <AppText variant="caption1" tone="muted" style={styles.meta}>
             Consignment {parcel.consignmentCode}
-          </Text>
+          </AppText>
         ) : null}
         {parcel.currentHolderWarehouseName ||
         parcel.currentHolderLocationName ||
         parcel.currentHolderBranchName ? (
-          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+          <AppText variant="caption1" tone="muted" style={styles.meta}>
             Current holder{' '}
             {parcel.currentHolderWarehouseName ??
               parcel.currentHolderLocationName ??
               parcel.currentHolderBranchName}
-          </Text>
+          </AppText>
         ) : null}
         {typeof parcel.outstandingPrincipalPsw === 'number' &&
         parcel.outstandingPrincipalPsw > 0 ? (
-          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+          <AppText variant="caption1" tone="muted" style={styles.meta}>
             Outstanding principal GHS {(parcel.outstandingPrincipalPsw / 100).toFixed(2)}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       <View style={styles.metaRow}>
         <Ionicons name="cube-outline" size={16} color={theme.colors.textSubtle} />
-        <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+        <AppText variant="caption1" tone="muted" style={styles.meta}>
           {parcel.parcelDetails || 'No parcel description'}
-        </Text>
+        </AppText>
         {cancelled || parcel.isDeleted ? (
-          <Text style={[styles.alert, { color: theme.colors.danger }]}>
+          <AppText variant="caption1" tone="danger" style={styles.alert}>
             {parcel.isDeleted ? 'Deleted' : 'Void'}
-          </Text>
+          </AppText>
         ) : null}
         <StorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
       </View>

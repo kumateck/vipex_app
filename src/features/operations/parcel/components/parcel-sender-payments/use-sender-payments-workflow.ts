@@ -1,9 +1,10 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ParcelReconciliationCaseType, ParcelStatus } from '@/db/schemas/enums';
 import { useUploadImageMutation } from '@/features/uploads/api/uploads.api';
 import type { PaginationRequestDto } from '@/server/types/pagination.types';
+import { useServerTable } from '@/shared/datatable';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { useAuthStore } from '@/stores/auth-store';
 import {
@@ -13,6 +14,11 @@ import {
   useSoftDeleteParcelMutation,
 } from '../../api/parcel.api';
 import { SENDER_PAYMENTS_DEFAULT_SORT, SENDER_PAYMENTS_REFRESH_INTERVAL_MS } from './constants';
+
+const DEFAULT_SORTING = SENDER_PAYMENTS_DEFAULT_SORT.map((item) => ({
+  id: item.field,
+  desc: item.direction === 'desc',
+}));
 import { useReconciliationRequestState } from './use-reconciliation-request-state';
 import { useSenderPaymentCollection } from './use-sender-payment-collection';
 import { toDataUrl } from './utils';
@@ -33,26 +39,27 @@ export function useSenderPaymentsWorkflow() {
   const canRequestReconciliation = (user?.permissions ?? []).includes(
     PermissionKeys.CanRequestParcelReconciliation,
   );
-  const [query, setQuery] = useState<SenderPaymentsQuery>({
-    page: 1,
-    pageSize: 20,
-    sort: SENDER_PAYMENTS_DEFAULT_SORT,
-    filters: { companyId, sourceId: branchId, status: ParcelStatus.CREATED },
+  // Sender payments search runs on the parcel heavy-read pool: send it on Enter / Search only.
+  const table = useServerTable({
+    resetKey: `${companyId}|${branchId}`,
+    sorting: DEFAULT_SORTING,
+    searchMode: 'submit',
   });
+  const query = useMemo<SenderPaymentsQuery>(
+    () => ({
+      page: table.page,
+      pageSize: table.pageSize,
+      search: table.request.search,
+      sort: table.request.sort,
+      filters: { companyId, sourceId: branchId, status: ParcelStatus.CREATED },
+    }),
+    [branchId, companyId, table.page, table.pageSize, table.request.search, table.request.sort],
+  );
   const [deleteTargetParcel, setDeleteTargetParcel] = useState<SenderCashierParcel | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
   const reconciliation = useReconciliationRequestState();
 
-  useEffect(() => {
-    setQuery((previous) => ({
-      ...previous,
-      page: 1,
-      sort: SENDER_PAYMENTS_DEFAULT_SORT,
-      filters: { companyId, sourceId: branchId, status: ParcelStatus.CREATED },
-    }));
-  }, [branchId, companyId]);
-
-  const { data, isLoading, isFetching, refetch } = useListSenderCashierParcelsQuery(query, {
+  const { data, isLoading, isFetching, error, refetch } = useListSenderCashierParcelsQuery(query, {
     skip: !companyId || !branchId,
     pollingInterval: SENDER_PAYMENTS_REFRESH_INTERVAL_MS,
   });
@@ -144,8 +151,8 @@ export function useSenderPaymentsWorkflow() {
   };
 
   return {
+    table,
     query,
-    setQuery,
     companyId,
     branchId,
     canDeleteParcel,
@@ -153,6 +160,7 @@ export function useSenderPaymentsWorkflow() {
     data,
     isLoading,
     isRefreshing: isFetching,
+    error,
     refresh: refetch,
     ...collection,
     deleteTargetParcel,

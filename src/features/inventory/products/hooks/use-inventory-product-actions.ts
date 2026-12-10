@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useCreateInventoryProductMutation, useUpdateInventoryProductMutation } from '../api/inventory-products.api';
+import {
+  useCreateInventoryProductMutation,
+  useUpdateInventoryProductMutation,
+} from '../api/inventory-products.api';
 import type {
   CreateInventoryProductFormValues,
   EditInventoryProductFormValues,

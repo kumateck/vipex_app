@@ -1,6 +1,6 @@
 import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppCard, AppStatusChip } from '@/components/ui/mobile';
+import { AppText, Card, StatusBadge } from '@mobile/components/ui/v2';
+import { StyleSheet, View } from 'react-native';
 import { getParcelRiderLine } from '@mobile/constants/parcel-status';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { ParcelFullDetails, ParcelSearchRow } from '@mobile/types/parcels';
@@ -19,18 +19,23 @@ function DetailRow({ label, value, first }: { label: string; value: string; firs
         },
       ]}
     >
-      <Text style={[styles.detailLabel, { color: theme.colors.textSubtle }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.colors.text }]}>{value}</Text>
+      <AppText variant="subhead" tone="subtle" style={styles.detailLabel}>
+        {label}
+      </AppText>
+      <AppText variant="subhead" style={styles.detailValue}>
+        {value}
+      </AppText>
     </View>
   );
 }
 
 function SectionHead({ title, statusLabel }: { title: string; statusLabel?: string | number }) {
-  const { theme } = useAppearance();
   return (
     <View style={styles.sectionHead}>
-      <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>
-      {statusLabel !== undefined ? <AppStatusChip label={statusLabel} /> : null}
+      <AppText variant="title3" style={styles.title}>
+        {title}
+      </AppText>
+      {statusLabel !== undefined ? <StatusBadge label={String(statusLabel)} /> : null}
     </View>
   );
 }
@@ -53,7 +58,7 @@ export function ParcelSummarySections({
 
   return (
     <>
-      <AppCard>
+      <Card>
         <SectionHead title="Parcel" statusLabel={details.parcel.status} />
         <View style={styles.detailList}>
           {rider ? <DetailRow first label={rider.label} value={rider.name} /> : null}
@@ -99,10 +104,10 @@ export function ParcelSummarySections({
           <DetailRow label="To Be Paid" value={formatCedis(details.parcel.plannedToBePaidPsw)} />
           <DetailRow label="Created" value={formatDate(details.parcel.createdAt)} />
         </View>
-      </AppCard>
+      </Card>
 
       {details.internalHolder ? (
-        <AppCard>
+        <Card>
           <SectionHead title="Current Holder" />
           <View style={styles.detailList}>
             <DetailRow first label="Branch" value={details.internalHolder.branchName ?? '-'} />
@@ -110,18 +115,18 @@ export function ParcelSummarySections({
             <DetailRow label="Warehouse" value={details.internalHolder.warehouseName ?? '-'} />
             <DetailRow label="Updated" value={formatDate(details.internalHolder.updatedAt)} />
           </View>
-        </AppCard>
+        </Card>
       ) : null}
 
       {details.pickupQueue ? (
-        <AppCard>
+        <Card>
           <SectionHead title="Pickup Queue" />
           <View style={styles.detailList}>
             <DetailRow first label="Queue Code" value={details.pickupQueue.queueCode} />
             <DetailRow label="Queue Number" value={String(details.pickupQueue.queueNumber)} />
             <DetailRow label="Queued At" value={formatDate(details.pickupQueue.queuedAt)} />
           </View>
-        </AppCard>
+        </Card>
       ) : null}
     </>
   );

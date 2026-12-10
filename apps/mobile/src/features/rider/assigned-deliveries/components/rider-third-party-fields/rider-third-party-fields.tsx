@@ -1,5 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
-import { AppLabel } from '@mobile/components/ui';
+import { Pressable, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { useDeliveryHandoverForm } from '../../hooks';
 
@@ -13,7 +13,9 @@ export function RiderThirdPartyFields({
   const { theme } = useAppearance();
   return (
     <View style={{ gap: 10 }}>
-      <AppLabel>Who is receiving the parcel?</AppLabel>
+      <AppText variant="footnote" weight="600" tone="muted">
+        Who is receiving the parcel?
+      </AppText>
       {(['main', 'second'] as const).map((target) => {
         const unavailable = target === 'second' && !receiver.hasSecondReceiver;
         const selected = receiver.target === target;
@@ -32,23 +34,27 @@ export function RiderThirdPartyFields({
               opacity: unavailable ? 0.5 : 1,
             }}
           >
-            <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+            <AppText variant="subhead" weight="600">
               {target === 'main'
                 ? `Main receiver: ${receiver.mainName}`
                 : `Second receiver: ${receiver.secondName}`}
-            </Text>
-            <Text style={{ color: theme.colors.textMuted }}>
+            </AppText>
+            <AppText variant="subhead" tone="muted">
               {target === 'main' ? receiver.mainPhone : receiver.secondPhone}
-            </Text>
+            </AppText>
           </Pressable>
         );
       })}
-      <Text style={{ color: theme.colors.textMuted }}>
+      <AppText variant="subhead" tone="muted">
         {receiver.hasSecondReceiver
           ? 'Ask the selected receiver to sign below.'
           : 'For third-party delivery, ask the delivery cashier to add a second receiver, then refresh.'}
-      </Text>
-      {receiver.error ? <Text style={{ color: theme.colors.danger }}>{receiver.error}</Text> : null}
+      </AppText>
+      {receiver.error ? (
+        <AppText variant="subhead" tone="danger">
+          {receiver.error}
+        </AppText>
+      ) : null}
     </View>
   );
 }

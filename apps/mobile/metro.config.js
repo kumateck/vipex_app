@@ -7,9 +7,13 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 const mobileSrcRoot = path.resolve(projectRoot, 'src');
 const workspaceSrcRoot = path.resolve(workspaceRoot, 'src');
 
+const defaults = getDefaultConfig(projectRoot);
+
 const config = {
   watchFolders: [workspaceRoot],
   resolver: {
+    // livekit-client's package exports point dynamic imports at its .mjs build.
+    sourceExts: [...defaults.resolver.sourceExts, 'mjs'],
     disableHierarchicalLookup: false,
     extraNodeModules: {
       '@mobile': mobileSrcRoot,
@@ -40,4 +44,4 @@ const config = {
   },
 };
 
-module.exports = mergeConfig(getDefaultConfig(projectRoot), config);
+module.exports = mergeConfig(defaults, config);

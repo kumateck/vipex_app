@@ -66,7 +66,8 @@ export function useParcelStatus() {
     });
   }, []);
 
-  const loading = arrivedQuery.isFetching;
+  const hasPage = Boolean(arrivedQuery.currentData);
+  const loading = arrivedQuery.isFetching && !hasPage;
   async function refreshQueues() {
     setSelectedIds(emptySelection);
     await arrivedQuery.refetch();
@@ -118,6 +119,13 @@ export function useParcelStatus() {
       },
       meta: arrivedQuery.currentData?.meta ?? { ...EMPTY_META, page, pageSize },
       onRequestChange: handleTableRequestChange,
+      page,
+      pageSize,
+      onPageChange: (next: number) => handleTableRequestChange({ page: next, pageSize }),
+      onPageSizeChange: (size: number) => handleTableRequestChange({ page: 1, pageSize: size }),
+      refreshing: arrivedQuery.isFetching && hasPage,
+      error: arrivedQuery.isError ? 'Parcels could not be loaded.' : null,
+      onRetry: () => void arrivedQuery.refetch(),
       paymentType,
       parcelStatus,
       onParcelStatusChange: (value: number | undefined) => {

@@ -1,64 +1,59 @@
-import { CallSenderBadge } from '../../call-sender-badge';
-import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
-import { Button } from '@/components/ui/button';
-import { ParcelStorageFeeBadge } from '../../parcel-storage-fee-badge';
+import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
+import { useShelfPickupReassignmentColumns, type useShelfPickupReassignment } from '../hooks';
 import type { ShelfPickupParcel } from '../types';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+
+const PAGE_SIZE = 20;
+const PAGE_SIZES = [PAGE_SIZE];
+const NONE: ShelfPickupParcel[] = [];
+const getRowId = (row: ShelfPickupParcel) => row.id;
 
 export function ShelfPickupReassignmentTable({
-  rows,
-  loading,
-  onSelect,
+  state,
 }: {
-  rows: ShelfPickupParcel[];
-  loading: boolean;
-  onSelect: (parcel: ShelfPickupParcel) => void;
+  state: ReturnType<typeof useShelfPickupReassignment>;
 }) {
+  const { result, page } = state;
+  const rows = result.currentData?.data ?? NONE;
+  const columns = useShelfPickupReassignmentColumns(result.isFetching, state.setSelected);
+  const meta = pageMetaFromServer(
+    result.currentData?.meta,
+    { page, pageSize: PAGE_SIZE },
+    rows.length,
+  );
+  // A lower-bound total must still leave Next enabled while the server reports more pages.
+  const seen =
+    (page - 1) * PAGE_SIZE + rows.length + (result.currentData?.meta.hasNextPage ? 1 : 0);
+
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="p-3">Parcel</th>
-            <th className="p-3">Receiver</th>
-            <th className="p-3">Details</th>
-            <th className="p-3">Current Shelf Picker</th>
-            <th className="p-3">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((parcel) => (
-            <tr key={parcel.id} className="border-b last:border-0">
-              <td className="p-3">
-                <p className="font-medium">{parcel.bookingCode}</p>
-                <p className="text-xs text-muted-foreground">{parcel.trackingCode}</p>
-                <ParcelPickupOffice parcel={parcel} className="text-xs text-muted-foreground" />
-                <CallSenderBadge callSender={parcel.callSender} />
-                <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
-              </td>
-              <td className="p-3">
-                {parcel.receiverName ?? '-'}
-                <p className="text-muted-foreground">{parcel.receiverPhone ?? '-'}</p>
-              </td>
-              <td className="p-3">{parcel.parcelDetails}</td>
-              <td className="p-3">{parcel.pickerStaffName ?? 'Assigned staff'}</td>
-              <td className="p-3">
-                <div className="flex flex-wrap gap-2">
-                  <ViewParcelDetailsButton parcelId={parcel.id} />
-                  <Button size="sm" disabled={loading} onClick={() => onSelect(parcel)}>
-                    Reassign
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!rows.length ? (
-        <p className="p-6 text-center text-muted-foreground">
-          {loading ? 'Loading assigned parcels…' : 'No assigned parcels awaiting pickup found.'}
-        </p>
-      ) : null}
-    </div>
+    <ServerDataTable
+      label="Assigned parcels awaiting pickup"
+      tableId="parcel-shelf-pickup-reassignment"
+      columns={columns}
+      getRowId={getRowId}
+      rows={rows}
+      page={page}
+      pageSize={PAGE_SIZE}
+      pageSizes={PAGE_SIZES}
+      totalRows={Math.max(meta.totalRows, seen)}
+      onPageChange={state.setPage}
+      onPageSizeChange={() => undefined}
+      loading={result.isFetching && !result.currentData}
+      refreshing={result.isFetching && Boolean(result.currentData)}
+      error={result.isError ? 'Unable to load assigned parcels.' : null}
+      onRetry={() => void result.refetch()}
+      emptyTitle="No assigned parcels awaiting pickup found."
+      toolbar={
+        <FilterBar
+          search={{
+            value: state.searchInput,
+            onChange: (value) => state.setSearchInput(value.slice(0, 255)),
+            onSubmit: state.submitSearch,
+            placeholder: 'Booking, tracking, telephone, or receiver',
+            label: 'Search assigned parcels',
+          }}
+        />
+      }
+    />
   );
 }

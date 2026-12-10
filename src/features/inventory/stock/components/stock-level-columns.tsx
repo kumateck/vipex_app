@@ -1,4 +1,3 @@
-import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -10,38 +9,43 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { formatDateTime } from '@/lib/dates';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { PermissionKeys } from '@/shared/permissions/constants';
-import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import type { StockLevel } from '../types/inventory-stock.types';
+import { formatStockQuantity, type ProductConversionsById } from '../utils/stock-quantity';
 
 export function createStockLevelColumns(
   productNameById?: ReadonlyMap<string, string>,
   locationNameById?: ReadonlyMap<string, string>,
-  productConversionsById?: ReadonlyMap<string, { unitOfMeasure: number; factorToBase: string }[]>,
-): ColumnDef<StockLevel>[] {
+  productConversionsById?: ProductConversionsById,
+): VxColumnDef<StockLevel>[] {
   return [
     {
+      // Item group (product, location): sorts by product name, as the old Product column did.
       accessorFn: (row) => productNameById?.get(row.productId) ?? row.productName ?? row.productId,
       id: 'productName',
-      header: 'Product',
-    },
-    {
-      accessorFn: (row) =>
-        locationNameById?.get(row.locationId) ?? row.locationName ?? row.locationId,
-      id: 'locationName',
-      header: 'Location',
+      header: 'Item',
+      enableHiding: false,
+      cell: ({ row, getValue }) => (
+        <StackedCell
+          lines={[
+            { label: 'Product', value: String(getValue()), strong: true },
+            {
+              label: 'Location',
+              value:
+                locationNameById?.get(row.original.locationId) ??
+                row.original.locationName ??
+                row.original.locationId,
+            },
+          ]}
+        />
+      ),
     },
     {
       accessorKey: 'quantity',
       header: 'Quantity',
       cell: ({ row }) =>
-        formatBaseQuantityWithBestUnits(
-          row.original.quantity ?? '0',
-          (productConversionsById?.get(row.original.productId) ?? []).map((conversion) => ({
-            unitOfMeasure: conversion.unitOfMeasure,
-            factorToBase: Number.parseInt(conversion.factorToBase, 10),
-          })),
-        ),
+        formatStockQuantity(row.original.quantity, row.original.productId, productConversionsById),
     },
     {
       accessorKey: 'updatedAt',
@@ -53,11 +57,17 @@ export function createStockLevelColumns(
       header: 'Action',
       size: 70,
       enableSorting: false,
+      enableHiding: false,
       cell: ({ row }) => (
         <PermissionGuard permissionKey={PermissionKeys.CanGetStockLevel}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="h-8 w-8">
+              <Button
+                aria-label="Stock level actions"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+              >
                 <EllipsisVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

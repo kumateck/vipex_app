@@ -5,7 +5,6 @@ export * from './schemas/user-form.schema';
 export * from './components/user-columns';
 export * from './components/user-form';
 export * from './components/user-form-skeleton';
-export * from './components/user-load-error';
 export * from './components/users-table';
 export * from './components/user-employee-existing-form';
 export * from './components/user-employee-name-fields';

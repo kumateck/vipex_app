@@ -1,255 +1,128 @@
 import { Link } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ClientDataTable, StackedCell, tableDate, type VxColumnDef } from '@/shared/datatable';
+import { ListPage, StatusBadge } from '@/shared/layout';
 import {
   useListFleetDriverComplianceAlertsQuery,
   useListFleetVehicleComplianceAlertsQuery,
+  type FleetDriverComplianceAlert,
+  type FleetVehicleComplianceAlert,
 } from '../../api/fleet-transport.api';
+import { ALERT_COLUMNS } from '../fleet-driver-compliance/driver-compliance-columns';
+import { FleetTableHeading } from '../fleet-shared';
+import { FLEET_HOME_LINKS } from './fleet-home-links';
 
+const vehicleAlertId = (row: FleetVehicleComplianceAlert) => `${row.source}-${row.sourceRef}`;
+const driverAlertId = (row: FleetDriverComplianceAlert) => row.id;
+
+const VEHICLE_ALERT_COLUMNS: VxColumnDef<FleetVehicleComplianceAlert>[] = [
+  {
+    id: 'vehicle',
+    accessorKey: 'plateNumber',
+    header: 'Vehicle',
+    enableHiding: false,
+    cell: ({ row }) => (
+      <StackedCell
+        lines={[
+          { label: 'Plate', value: row.original.plateNumber, strong: true },
+          { label: 'Model', value: row.original.model },
+        ]}
+      />
+    ),
+  },
+  { id: 'label', accessorKey: 'label', header: 'Requirement' },
+  {
+    id: 'due',
+    accessorKey: 'dueAt',
+    header: 'Due',
+    cell: ({ row }) => (
+      <StackedCell
+        lines={[
+          { label: 'Date', value: tableDate(row.original.dueAt) },
+          {
+            label: 'Status',
+            value:
+              row.original.severity === 'expired' ? (
+                <StatusBadge tone="danger">Expired</StatusBadge>
+              ) : (
+                <StatusBadge tone="warning">
+                  Due in {Math.max(row.original.daysUntilDue, 0)} day(s)
+                </StatusBadge>
+              ),
+          },
+        ]}
+      />
+    ),
+  },
+];
+
+const counts = (summary?: { total: number; expired: number; dueSoon: number }) =>
+  `Total ${summary?.total ?? 0} · Expired ${summary?.expired ?? 0} · Due soon ${summary?.dueSoon ?? 0}`;
+
+/** Fleet home: shortcuts by area and the next five vehicle and driver compliance alerts (30 days). */
 export function FleetTransportHomePage() {
-  const { data: complianceAlerts, isLoading: loadingComplianceAlerts } =
-    useListFleetVehicleComplianceAlertsQuery({ horizonDays: 30, limit: 5 });
-  const { data: driverComplianceAlerts, isLoading: loadingDriverComplianceAlerts } =
-    useListFleetDriverComplianceAlertsQuery({ horizonDays: 30, limit: 5 });
+  const vehicleAlerts = useListFleetVehicleComplianceAlertsQuery({ horizonDays: 30, limit: 5 });
+  const driverAlerts = useListFleetDriverComplianceAlertsQuery({ horizonDays: 30, limit: 5 });
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Fleet & Transport</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/vehicles">Vehicles</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/trips">Trips</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/routes/plans">Route Plans</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/routes/plans/new">Create Route Plan</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/fuel-logs">Fuel Logs</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/fuel-analytics">Fuel Analytics</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/fuel-analytics/fraud-signals">Fuel Fraud Signals</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/fuel-logs/approvals">Fuel Approvals</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/compliance">Driver Compliance</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/compliance/new">Add Driver Compliance Record</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/training">Training Records</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/training/new">Add Training Record</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/incidents/history">Driver Incident History</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/drivers/rosters/history">Driver Roster History</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/rosters">Shift Rosters</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/rosters/new">Create Shift Roster</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance">Compliance Dashboard</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance/kpis">Compliance KPIs</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance/ops">Compliance Ops</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance/escalation-policy">
-                Compliance Escalation Policy
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance/ops/incidents/new">Record Incident</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/compliance/ops/policy-acks/new">
-                Policy Acknowledgment
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance">Maintenance</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/plans/new">Create Preventive Plan</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/work-orders/new">Create Work Order</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/work-orders">Work Orders List</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/downtime">Downtime Events</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/downtime/workflows">
-                Downtime RCA Workflows
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/parts/movements">Stock Movement History</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/work-orders/part-movements">
-                Work Order Part Movements
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/reliability/trends">Reliability Trends</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/kpis">Maintenance KPIs</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/procurement/traceability">
-                Maintenance Traceability
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/maintenance/procurement/reorder">
-                Run Maintenance Reorder
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/board">Dispatch Board</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/route-assignments">Route Assignment</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/load-matching">Load Matching</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/load-matching/new">Assign Load</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/load-matching/audit">Load Audit Trail</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/check-in">Check-In Operator</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/check-out">Check-Out Operator</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/live-status">Live Status</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/ops-performance">Dispatch Ops Performance</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/dispatch/exception-queue">Dispatch Exception Queue</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/decision-support">Decision Support</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/decision-support/executive-scorecard">
-                Executive Scorecard
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/fleet-transport/decision-support/unit-economics">Unit Economics</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Fleet Compliance Alerts (Next 30 Days)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {loadingComplianceAlerts ? (
-              <p className="text-sm text-muted-foreground">Loading alerts...</p>
-            ) : (
-              <>
-                <p className="text-sm">
-                  Total: {complianceAlerts?.summary.total ?? 0} | Expired:{' '}
-                  {complianceAlerts?.summary.expired ?? 0} | Due soon:{' '}
-                  {complianceAlerts?.summary.dueSoon ?? 0}
-                </p>
-                {(complianceAlerts?.data.length ?? 0) === 0 ? (
-                  <p className="text-sm text-muted-foreground">No compliance alerts.</p>
-                ) : (
-                  <div className="space-y-1">
-                    {complianceAlerts?.data.map((alert) => (
-                      <div key={`${alert.source}-${alert.sourceRef}`} className="text-sm">
-                        <span className="font-medium">{alert.plateNumber}</span> - {alert.label} (
-                        {alert.severity === 'expired'
-                          ? 'Expired'
-                          : `Due in ${Math.max(alert.daysUntilDue, 0)} day(s)`}
-                        )
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Driver Compliance Alerts (Next 30 Days)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {loadingDriverComplianceAlerts ? (
-              <p className="text-sm text-muted-foreground">Loading alerts...</p>
-            ) : (
-              <>
-                <p className="text-sm">
-                  Total: {driverComplianceAlerts?.summary.total ?? 0} | Expired:{' '}
-                  {driverComplianceAlerts?.summary.expired ?? 0} | Due soon:{' '}
-                  {driverComplianceAlerts?.summary.dueSoon ?? 0}
-                </p>
-                {(driverComplianceAlerts?.data.length ?? 0) === 0 ? (
-                  <p className="text-sm text-muted-foreground">No driver compliance alerts.</p>
-                ) : (
-                  <div className="space-y-1">
-                    {driverComplianceAlerts?.data.map((alert) => (
-                      <div key={alert.id} className="text-sm">
-                        <span className="font-medium">
-                          {alert.employeeNumber} - {alert.employeeName}
-                        </span>{' '}
-                        - {alert.label} (
-                        {alert.severity === 'expired'
-                          ? 'Expired'
-                          : `Due in ${Math.max(alert.daysUntilDue, 0)} day(s)`}
-                        )
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Fleet & transport"
+      description="Vehicles, trips, fuel, drivers, maintenance and dispatch."
+      aboveTable={
+        <div className="grid gap-3 lg:grid-cols-2">
+          {FLEET_HOME_LINKS.map((group) => (
+            <nav
+              key={group.title}
+              aria-label={group.title}
+              className="border-surface-border bg-card space-y-2 rounded-lg border p-card"
+            >
+              <h2 className="text-sm font-semibold">{group.title}</h2>
+              <div className="flex flex-wrap gap-2">
+                {group.links.map(([to, label]) => (
+                  <Button key={to} asChild size="sm" variant="outline">
+                    <Link to={to}>{label}</Link>
+                  </Button>
+                ))}
+              </div>
+            </nav>
+          ))}
+        </div>
+      }
+    >
+      <ClientDataTable
+        label="Fleet compliance alerts (next 30 days)"
+        toolbar={
+          <FleetTableHeading
+            title="Fleet compliance alerts (next 30 days)"
+            hint={counts(vehicleAlerts.data?.summary)}
+          />
+        }
+        tableId="fleet-home-vehicle-alerts"
+        columns={VEHICLE_ALERT_COLUMNS}
+        getRowId={vehicleAlertId}
+        rows={vehicleAlerts.data?.data}
+        loading={vehicleAlerts.isLoading}
+        error={vehicleAlerts.error ? 'Fleet compliance alerts could not be loaded.' : null}
+        onRetry={vehicleAlerts.refetch}
+        emptyTitle="No compliance alerts"
+      />
+      <ClientDataTable
+        label="Driver compliance alerts (next 30 days)"
+        toolbar={
+          <FleetTableHeading
+            title="Driver compliance alerts (next 30 days)"
+            hint={counts(driverAlerts.data?.summary)}
+          />
+        }
+        tableId="fleet-home-driver-alerts"
+        columns={ALERT_COLUMNS}
+        getRowId={driverAlertId}
+        rows={driverAlerts.data?.data}
+        loading={driverAlerts.isLoading}
+        error={driverAlerts.error ? 'Driver compliance alerts could not be loaded.' : null}
+        onRetry={driverAlerts.refetch}
+        emptyTitle="No driver compliance alerts"
+      />
+    </ListPage>
   );
 }

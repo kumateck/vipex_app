@@ -1,14 +1,6 @@
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { AppButton, AppInput, AppLabel, PasswordInput } from '@mobile/components/ui/mobile';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -40,15 +32,19 @@ export function RegisterDeviceDialog({ email, registering, onRegister, onClose }
         <View
           style={[styles.sheet, mobileShadow.modal, { backgroundColor: theme.colors.bgElevated }]}
         >
-          <Text style={[styles.title, { color: theme.colors.text }]}>Register this device</Text>
-          <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+          <AppText variant="title3" style={styles.title}>
+            Register this device
+          </AppText>
+          <AppText variant="footnote" tone="subtle" style={styles.text}>
             Confirm your password to register this phone for approval. It does not change how you
             sign in until your company turns on device verification.
-          </Text>
-          <AppLabel>Email</AppLabel>
-          <AppInput value={email} editable={false} />
-          <AppLabel>Password</AppLabel>
-          <PasswordInput
+          </AppText>
+          <TextField label="Email" value={email} editable={false} />
+          <AppText variant="footnote" weight="600" tone="muted">
+            Password
+          </AppText>
+          <TextField
+            secureToggle
             value={password}
             onChangeText={setPassword}
             autoFocus
@@ -56,13 +52,13 @@ export function RegisterDeviceDialog({ email, registering, onRegister, onClose }
             returnKeyType="go"
             onSubmitEditing={() => void submit()}
           />
-          <AppButton
+          <Button
             title="Register device"
             loading={registering}
             disabled={!password}
             onPress={() => void submit()}
           />
-          <AppButton title="Cancel" variant="plain" disabled={registering} onPress={close} />
+          <Button title="Cancel" variant="ghost" disabled={registering} onPress={close} />
         </View>
       </KeyboardAvoidingView>
     </Modal>

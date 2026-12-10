@@ -1,4 +1,4 @@
-import { type Table } from '@tanstack/react-table';
+import type { VxRow, VxTable } from '@/shared/datatable';
 import { X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,8 @@ import {
 import { DataTableViewOptions } from './view';
 import type { TableSize } from '../types';
 
-interface DataTableToolbarProps<TData> {
-  table: Table<TData>;
+interface DataTableToolbarProps<TData extends VxRow> {
+  table: VxTable<TData>;
   tableSize: TableSize;
   setTableSize: (size: TableSize) => void;
   globalFilter: string;
@@ -25,7 +25,7 @@ interface DataTableToolbarProps<TData> {
   showSearch?: boolean;
 }
 
-export function DataTableToolbar<TData>({
+export function DataTableToolbar<TData extends VxRow>({
   table,
   tableSize,
   setTableSize,
@@ -35,7 +35,7 @@ export function DataTableToolbar<TData>({
   searchColumn,
   showSearch = true,
 }: DataTableToolbarProps<TData>) {
-  const isFiltered = table.getState().columnFilters.length > 0 || globalFilter.length > 0;
+  const isFiltered = table.state.columnFilters.length > 0 || globalFilter.length > 0;
   const useColumnSearch = Boolean(searchColumn) && !table.options.manualFiltering;
   const canSearch = showSearch && (Boolean(searchColumn) || table.getAllLeafColumns().length > 0);
 
@@ -47,7 +47,9 @@ export function DataTableToolbar<TData>({
             <Input
               placeholder={searchPlaceholder ?? `Filter ${searchColumn}...`}
               value={(table.getColumn(searchColumn)?.getFilterValue() as string) ?? ''}
-              onChange={(event) => table.getColumn(searchColumn)?.setFilterValue(event.target.value)}
+              onChange={(event) =>
+                table.getColumn(searchColumn)?.setFilterValue(event.target.value)
+              }
               className="h-8 w-[150px] lg:w-[250px]"
             />
           ) : (

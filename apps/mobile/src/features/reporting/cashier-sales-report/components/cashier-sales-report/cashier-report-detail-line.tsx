@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 
@@ -10,7 +11,9 @@ export function CashierReportDetailLine(props: {
   const { theme } = useAppearance();
   return (
     <View style={styles.row}>
-      <Text style={[styles.label, { color: theme.colors.textSubtle }]}>{props.label}</Text>
+      <AppText variant="caption1" tone="subtle" style={styles.label}>
+        {props.label}
+      </AppText>
       <View style={styles.valueWrap}>
         <Text selectable style={[styles.value, { color: theme.colors.text }]}>
           {props.value || '—'}

@@ -15,7 +15,8 @@ import {
   getCommunicationCallByIdRepo,
   updateCommunicationCallStatusRepo,
 } from './calls/repository';
-import { canTransitionCommunicationCallStatus } from './calls/status';
+import { canTransitionCommunicationCallStatus, shouldActivateCallOnJoin } from './calls/status';
+import { HttpError } from '@/server/utils/http-error';
 import {
   canUserAccessCallAccessRepo,
   listChannelVisibleUserIdsAccessRepo,
@@ -23,6 +24,7 @@ import {
   isThreadParticipantAccessRepo,
 } from './access/repository';
 import { sendCommunicationPushToUsers } from './push/sender';
+import { getThreadTypeRepo } from './messages/message-actions.repository';
 
 export type CommunicationSocketData = {
   kind: 'communication';
@@ -70,6 +72,22 @@ type CommunicationRealtimeEvent =
       payload: { threadId: string; userId: string; isTyping: boolean; at: string };
     }
   | {
+      type: 'communication.message.updated';
+      payload: CommunicationMessagesItem;
+    }
+  | {
+      type: 'communication.thread.read';
+      payload: { threadId: string; userId: string; lastReadMessageAt: string | null };
+    }
+  | {
+      type: 'communication.meeting.updated';
+      payload: { meetingId: string };
+    }
+  | {
+      type: 'communication.meeting.lobby';
+      payload: { meetingId: string; waiting: number };
+    }
+  | {
       type: 'communication.pong';
       payload: { at: string };
     }
@@ -88,7 +106,10 @@ type IncomingSocketMessage =
       payload: { status: 'online' | 'away' | 'busy' | 'offline' };
     }
   | { type: 'communication.typing.set'; payload: { threadId: string; isTyping: boolean } }
-  | { type: 'communication.call.join'; payload: { callId: string } }
+  | {
+      type: 'communication.call.join';
+      payload: { callId: string; isMuted?: boolean; isVideoOff?: boolean };
+    }
   | { type: 'communication.call.leave'; payload: { callId: string } }
   | {
       type: 'communication.call.media.set';
@@ -140,7 +161,7 @@ function broadcast(companyId: string, event: CommunicationRealtimeEvent) {
   }
 }
 
-function broadcastToUserIds(
+export function broadcastToUserIds(
   companyId: string,
   userIds: Iterable<string>,
   event: CommunicationRealtimeEvent,
@@ -199,11 +220,12 @@ function emitCallParticipants(companyId: string, callId: string) {
   }
 }
 
-async function transitionCallStatusIfAllowed(params: {
-  companyId: string;
-  callId: string;
-  nextStatus: 'active' | 'ended';
-}) {
+async function transitionCallStatusIfAllowed(
+  params: {
+    companyId: string;
+    callId: string;
+  } & ({ nextStatus: 'active'; joiningUserId: string } | { nextStatus: 'ended' }),
+) {
   const call = await getCommunicationCallByIdRepo({
     companyId: params.companyId,
     id: params.callId,
@@ -211,12 +233,20 @@ async function transitionCallStatusIfAllowed(params: {
   if (!call) return;
   if (!canTransitionCommunicationCallStatus(call.status, params.nextStatus)) return;
   if (call.status === params.nextStatus) return;
-  const updated = await updateCommunicationCallStatusRepo({
-    companyId: params.companyId,
-    id: params.callId,
-    status: params.nextStatus,
-  });
-  emitCommunicationCallUpdated(params.companyId, updated);
+  if (params.nextStatus === 'active' && !shouldActivateCallOnJoin(call, params.joiningUserId))
+    return;
+
+  try {
+    const updated = await updateCommunicationCallStatusRepo({
+      companyId: params.companyId,
+      id: params.callId,
+      status: params.nextStatus,
+      expectedStatus: call.status,
+    });
+    emitCommunicationCallUpdated(params.companyId, updated);
+  } catch (error) {
+    if (!(error instanceof HttpError) || error.status !== 409) throw error;
+  }
 }
 
 function removeUserFromCall(
@@ -394,21 +424,27 @@ export const communicationSocketHandlers = {
             isMuted: false,
             isVideoOff: false,
           } satisfies CallParticipantState);
-        callMap.set(data.userId, current);
+        callMap.set(data.userId, {
+          ...current,
+          isMuted:
+            typeof parsed.payload.isMuted === 'boolean' ? parsed.payload.isMuted : current.isMuted,
+          isVideoOff:
+            typeof parsed.payload.isVideoOff === 'boolean'
+              ? parsed.payload.isVideoOff
+              : current.isVideoOff,
+        });
 
         const joined = socketJoinedCalls.get(ws) ?? new Set<string>();
         joined.add(callId);
         socketJoinedCalls.set(ws, joined);
 
         emitCallParticipants(data.companyId, callId);
-        const count = getParticipantsMap(data.companyId, callId).size;
-        if (count === 1) {
-          await transitionCallStatusIfAllowed({
-            companyId: data.companyId,
-            callId,
-            nextStatus: 'active',
-          });
-        }
+        await transitionCallStatusIfAllowed({
+          companyId: data.companyId,
+          callId,
+          nextStatus: 'active',
+          joiningUserId: data.userId,
+        });
         return;
       }
 
@@ -525,6 +561,17 @@ export function emitCommunicationThreadCreated(params: {
   })();
 }
 
+export function emitCommunicationGroupMemberRemoved(
+  companyId: string,
+  threadId: string,
+  userId: string,
+) {
+  broadcastToUserIds(companyId, [userId], {
+    type: 'communication.thread.created',
+    payload: { id: threadId, threadType: 'group', userId },
+  });
+}
+
 export function emitCommunicationMessageCreated(
   companyId: string,
   payload: CommunicationMessagesItem,
@@ -586,16 +633,30 @@ export function emitCommunicationCallCreated(companyId: string, payload: Communi
       broadcastToUserIds(companyId, audience, { type: 'communication.call.created', payload });
       const recipients = audience.filter((userId) => userId !== payload.initiatorUserId);
       if (recipients.length) {
+        const caller = payload.initiatorUserId
+          ? await getUserByIdRepo(payload.initiatorUserId).catch(() => null)
+          : null;
+        const callerName = caller?.fullname?.trim() || 'Someone';
+        const threadType = await getThreadTypeRepo({ companyId, threadId: payload.threadId }).catch(
+          () => null,
+        );
+        const isGroup = threadType !== 'direct';
         await sendCommunicationPushToUsers({
           companyId,
           userIds: recipients,
-          title: 'Incoming call',
-          body: 'A call has started in your chat.',
+          title: isGroup ? 'Incoming group call' : 'Incoming call',
+          body: isGroup ? `${callerName} is calling the group.` : `${callerName} is calling you.`,
           data: {
             type: 'communication.call',
+            // Rings the phone: the app shows its own full-screen call notification.
+            ring: true,
             callId: payload.id,
             threadId: payload.threadId,
             channelId: payload.channelId,
+            callType: payload.callType,
+            callerName,
+            isGroup,
+            createdAt: payload.createdAt,
           },
           dedupeKey: `call-created:${payload.id}`,
         });
@@ -705,4 +766,25 @@ export function emitRiderAssignmentsCreated(params: {
       assignedAt: new Date().toISOString(),
     },
   });
+}
+
+/** Tells the host and invitees that a meeting changed, so their lists refresh. */
+export function emitCommunicationMeetingUpdated(
+  companyId: string,
+  userIds: Iterable<string>,
+  meetingId: string,
+) {
+  broadcastToUserIds(companyId, userIds, {
+    type: 'communication.meeting.updated',
+    payload: { meetingId },
+  });
+}
+
+/** Tells the host someone is waiting in the meeting lobby. */
+export function emitCommunicationMeetingLobby(
+  companyId: string,
+  hostUserId: string,
+  payload: { meetingId: string; waiting: number },
+) {
+  broadcastToUserIds(companyId, [hostUserId], { type: 'communication.meeting.lobby', payload });
 }

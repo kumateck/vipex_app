@@ -1,13 +1,6 @@
 import { ParcelExemptionFields } from '@mobile/features/parcel-create/components/parcel-create-screen/parcel-exemption-fields';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppLabel,
-  AppSelectField,
-} from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button, Card, SelectField, TextField } from '@mobile/components/ui/v2';
+import { StyleSheet, Switch, View } from 'react-native';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type {
   CompleteSelfServiceDraftInput,
@@ -48,7 +41,6 @@ export function SelfServiceCompletionForm({
   onComplete,
   onUpdateDraft,
 }: Props) {
-  const { theme } = useAppearance();
   const {
     parcelDetails,
     setParcelDetails,
@@ -85,30 +77,30 @@ export function SelfServiceCompletionForm({
       />
 
       {!canComplete ? (
-        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.text}>
           Read-only. `CanCompleteSelfServiceBookings` is required to claim or complete this draft.
-        </Text>
+        </AppText>
       ) : !draft.claimedBy ? (
-        <AppCard>
-          <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+        <Card>
+          <AppText variant="subhead" tone="muted" style={styles.text}>
             Claim this draft before entering the authoritative charge and payment responsibility.
-          </Text>
-          <AppButton title="Claim draft" loading={saving} onPress={() => void onClaim()} />
-        </AppCard>
+          </AppText>
+          <Button title="Claim draft" loading={saving} onPress={() => void onClaim()} />
+        </Card>
       ) : !ownsClaim ? (
-        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.text}>
           Another agent is working on this booking.
-        </Text>
+        </AppText>
       ) : (
-        <AppCard>
-          <AppButton
+        <Card>
+          <Button
             title="Unclaim draft"
-            variant="plain"
+            variant="ghost"
             disabled={saving}
             onPress={() => void onRelease()}
           />
-          <AppLabel>Parcel details</AppLabel>
-          <AppInput
+          <TextField
+            label="Parcel details"
             value={parcelDetails}
             onChangeText={setParcelDetails}
             placeholder="Enter parcel details recorded by the completing officer"
@@ -118,8 +110,8 @@ export function SelfServiceCompletionForm({
           <ParcelExemptionFields exemption={exemption} />
           {exemption.exemptionType == null ? (
             <>
-              <AppLabel>Charge (GHS)</AppLabel>
-              <AppInput
+              <TextField
+                label="Charge (GHS)"
                 value={chargeCedis}
                 onChangeText={setChargeCedis}
                 keyboardType="decimal-pad"
@@ -139,17 +131,21 @@ export function SelfServiceCompletionForm({
           {exemption.exemptionType == null ? <ParcelChargeAgentField {...chargeAgent} /> : null}
           <View style={styles.callSenderRow}>
             <View style={styles.callSenderText}>
-              <AppLabel>CS — Call Sender before deliver to Receiver</AppLabel>
-              <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+              <AppText variant="footnote" weight="600" tone="muted">
+                CS — Call Sender before deliver to Receiver
+              </AppText>
+              <AppText variant="subhead" tone="muted" style={styles.text}>
                 Turn on if the sender asked to be called before the receiver gets the parcel. CS is
                 marked on the sticker.
-              </Text>
+              </AppText>
             </View>
             <Switch value={callSender} onValueChange={setCallSender} />
           </View>
           <View style={styles.callSenderRow}>
             <View style={styles.callSenderText}>
-              <AppLabel>Home delivery</AppLabel>
+              <AppText variant="footnote" weight="600" tone="muted">
+                Home delivery
+              </AppText>
             </View>
             <Switch
               accessibilityLabel="Home delivery"
@@ -158,19 +154,17 @@ export function SelfServiceCompletionForm({
             />
           </View>
           {exemption.exemptionType == null ? (
-            <AppSelectField
+            <SelectField
               label="Payment responsibility"
               value={paymentResponsibility}
               options={PAYMENT_OPTIONS}
-              onValueChange={(value) =>
-                setPaymentResponsibility(value as typeof paymentResponsibility)
-              }
+              onChange={(value) => setPaymentResponsibility(value as typeof paymentResponsibility)}
             />
           ) : null}
           {exemption.exemptionType == null && paymentResponsibility === 'SPLIT' ? (
             <View>
-              <AppLabel>Sender partial payment (GHS)</AppLabel>
-              <AppInput
+              <TextField
+                label="Sender partial payment (GHS)"
                 value={senderPartialPaymentCedis}
                 onChangeText={setSenderPartialPaymentCedis}
                 keyboardType="decimal-pad"
@@ -178,22 +172,21 @@ export function SelfServiceCompletionForm({
               />
             </View>
           ) : null}
-          <AppButton
+          <Button
             title="Complete booking"
             loading={saving}
             disabled={!valid}
             onPress={() => void submit()}
           />
-        </AppCard>
+        </Card>
       )}
-      <AppButton title="Back to drafts" variant="plain" onPress={onBack} />
+      <Button title="Back to drafts" variant="ghost" onPress={onBack} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   text: { ...mobileTextStyles.subhead },
-  spacer: { marginTop: mobileSpacing.xs },
   callSenderRow: { flexDirection: 'row', alignItems: 'center', gap: mobileSpacing.sm },
   callSenderText: { flex: 1 },
 });

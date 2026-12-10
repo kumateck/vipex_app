@@ -314,3 +314,28 @@ Recommended location:
 4. Group and channel creation respects location/branch/head-office scope
 5. Messages are real-time across two active clients
 6. All key actions are permission-guarded and audit-logged
+
+## Workplace v2 QA
+
+Run the [chat, group and call scenarios](COMMUNICATION_SUITE_SPEC.md#qa-scenarios) against a local or staging database after migrations 0107 and 0108.
+
+### Chat list and conversation (Dodo pattern), 2026-12-06
+
+- [x] Workplace directory header, segments, tools, search and conversation rows
+- [x] Conversation header, chat canvas, clustered bubbles, all bubble variants, typing indicator
+- [x] Read ticks from `GET /communication/messages/read-state`
+- [x] Hover actions and More menu; personal pin/star with pinned bar and panels
+      (`GET /communication/messages/flagged`)
+- [x] Select messages bar; forward to up to 10 conversations (`POST /communication/messages/:id/forward`)
+- [x] Deleted messages stay in the web transcript (`includeDeleted=true`)
+- [x] Flags and reactions update metadata under a row lock and no longer set `editedAt`
+- [x] Server emits `communication.message.updated` and `communication.thread.read`
+- [ ] Client socket hook dispatches `communication.message.updated` and `communication.thread.read`
+      (until then: transcript refresh and a 20-second read-state poll)
+- [ ] Report message (needs a moderation backend)
+
+Tests: `src/server/features/communication/messages/message-metadata.test.ts`,
+`message-actions.service.test.ts` (membership checks for flags, reactions, forward and read state),
+`src/features/communication/components/communication-chat-thread-detail/utils/transcript-rows.test.ts`,
+`components/chat-message-item.test.tsx` (bubble variants, ticks, selection) and
+`src/features/communication/components/communication-sidebar/utils/workplace-time.test.ts`.

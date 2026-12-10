@@ -1,0 +1,120 @@
+import { useMemo } from 'react';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { Button } from '@/components/ui/button';
+import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import type { ParcelReconciliationCaseRow } from '../../api/parcel.api';
+import { ACTION_OPTIONS, CASE_STATUS_LABEL, CASE_TYPE_OPTIONS } from './constants';
+import { formatMoneyPsw, formatReconciliationDate } from './utils';
+
+function caseTypeLabel(caseType: number) {
+  return CASE_TYPE_OPTIONS.find((option) => option.value === caseType)?.label ?? `Type ${caseType}`;
+}
+
+function actionLabel(actionType: number | null | undefined) {
+  if (actionType == null) return '-';
+  return (
+    ACTION_OPTIONS.find((option) => option.value === actionType)?.label ?? `Action ${actionType}`
+  );
+}
+
+type Input = {
+  canApprove: boolean;
+  canExecute: boolean;
+  onApproveCase: (reconciliationCase: ParcelReconciliationCaseRow) => void;
+  onExecuteCase: (reconciliationCase: ParcelReconciliationCaseRow) => void;
+};
+
+/** Booking | Case (type, action) | Status | Correction | Requested (at, by) | Action. */
+export function useReconciliationColumns({
+  canApprove,
+  canExecute,
+  onApproveCase,
+  onExecuteCase,
+}: Input) {
+  return useMemo<VxColumnDef<ParcelReconciliationCaseRow>[]>(
+    () => [
+      { accessorKey: 'bookingCode', header: 'Booking' },
+      {
+        accessorKey: 'caseType',
+        header: 'Case',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Type', value: caseTypeLabel(row.original.caseType), strong: true },
+              { label: 'Action', value: actionLabel(row.original.actionType) },
+            ]}
+          />
+        ),
+      },
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row }) =>
+          CASE_STATUS_LABEL[row.original.status] ?? `Unknown (${row.original.status})`,
+      },
+      {
+        id: 'correction',
+        header: 'Correction',
+        enableSorting: false,
+        cell: ({ row }) =>
+          row.original.proposedChargePsw == null ? (
+            '-'
+          ) : (
+            <StackedCell
+              lines={[
+                {
+                  label: 'Charge',
+                  value: (
+                    <>
+                      {formatMoneyPsw(row.original.originalChargePsw)} →{' '}
+                      <strong>{formatMoneyPsw(row.original.proposedChargePsw)}</strong>
+                    </>
+                  ),
+                },
+                { label: 'Cashier', value: row.original.sessionCashierName ?? 'Cashier' },
+                {
+                  label: 'Effective',
+                  value: formatReconciliationDate(
+                    row.original.effectiveAt ?? row.original.sessionScheduledStartTime,
+                  ),
+                },
+              ]}
+            />
+          ),
+      },
+      {
+        accessorKey: 'requestedAt',
+        header: 'Requested',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'At', value: formatReconciliationDate(row.original.requestedAt) },
+              { label: 'By', value: row.original.requestedByName ?? row.original.requestedBy },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Action',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="flex flex-wrap justify-end gap-2">
+            <ViewParcelDetailsButton parcelId={row.original.parcelId} label="Parcel" />
+            {canApprove && row.original.status === 0 ? (
+              <Button size="sm" onClick={() => onApproveCase(row.original)}>
+                Approve
+              </Button>
+            ) : null}
+            {canExecute && row.original.status === 1 ? (
+              <Button size="sm" variant="secondary" onClick={() => onExecuteCase(row.original)}>
+                Execute
+              </Button>
+            ) : null}
+          </div>
+        ),
+      },
+    ],
+    [canApprove, canExecute, onApproveCase, onExecuteCase],
+  );
+}

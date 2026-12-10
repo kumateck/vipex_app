@@ -138,6 +138,7 @@ import {
   type ListStockReservationsParams,
 } from './repository';
 import { sendMail } from '@/server/services/mail/mailer';
+import { stockCountSessionsSearch } from './inventory-list-search';
 
 function isInventoryLocationType(value: number): value is InventoryLocationType {
   return (
@@ -1309,9 +1310,11 @@ export async function listStockCountSessionsSvc(input: {
   offset: number;
   locationId?: string | null;
   status?: number | null;
+  search?: string | null;
 }) {
   const where = [
     eq(stockCountSessions.companyId, input.companyId),
+    stockCountSessionsSearch(input.companyId, input.search) ?? sql`true`,
     input.locationId ? eq(stockCountSessions.locationId, input.locationId) : sql`true`,
     input.status !== undefined && input.status !== null
       ? eq(stockCountSessions.status, input.status)

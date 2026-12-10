@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { FormActions } from '@/shared/forms';
+import { FormPage, FormSection } from '@/shared/layout';
 import { useCreateProcurementDemandsFromFleetLowStockMutation } from '../../api/procurement.api';
 
 export function ProcurementDemandsFleetLowStockPage() {
@@ -33,61 +33,60 @@ export function ProcurementDemandsFleetLowStockPage() {
   };
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Fleet Low-Stock Intake</CardTitle>
-            <Button asChild variant="outline">
-              <Link to="/procurement/demands">Back to demands</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              This creates procurement demands from fleet maintenance low-stock candidates.
-            </p>
-            <div className="flex items-center justify-between rounded border p-3 text-sm">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={usePolicyRules}
-                  onChange={(event) => setUsePolicyRules(event.target.checked)}
-                />
-                Apply branch/global fleet procurement policy rules
-              </label>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/procurement/fleet-policies">Manage policy rules</Link>
-              </Button>
-            </div>
-            <div className="grid gap-3 md:grid-cols-3">
-              <Input
-                type="number"
-                min={1}
-                max={500}
-                value={limit}
-                onChange={(event) => setLimit(event.target.value)}
-                placeholder="Candidate limit"
-              />
-              <Input
-                type="number"
-                min={1}
-                max={5}
-                value={replenishMultiplier}
-                onChange={(event) => setReplenishMultiplier(event.target.value)}
-                placeholder="Replenish multiplier"
-              />
-              <div className="flex gap-2">
-                <Button onClick={onCreateDemands} disabled={isLoading}>
-                  Create demands
-                </Button>
-                <Button variant="outline" onClick={() => navigate('/procurement/demands')}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <FormPage
+      title="Fleet Low-Stock Intake"
+      description="This creates procurement demands from fleet maintenance low-stock candidates."
+      back={{ to: '/procurement/demands', label: 'Back to demands' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onCreateDemands();
+      }}
+      width="form"
+      footerActions={
+        <FormActions
+          mode="create"
+          isSubmitting={isLoading}
+          onCancel={() => navigate('/procurement/demands')}
+          submitLabel="Create demands"
+        />
+      }
+    >
+      <FormSection
+        title="Intake rules"
+        columns={1}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/procurement/fleet-policies">Manage policy rules</Link>
+          </Button>
+        }
+      >
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={usePolicyRules}
+            onChange={(event) => setUsePolicyRules(event.target.checked)}
+          />
+          Apply branch/global fleet procurement policy rules
+        </label>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Input
+            type="number"
+            min={1}
+            max={500}
+            value={limit}
+            onChange={(event) => setLimit(event.target.value)}
+            placeholder="Candidate limit"
+          />
+          <Input
+            type="number"
+            min={1}
+            max={5}
+            value={replenishMultiplier}
+            onChange={(event) => setReplenishMultiplier(event.target.value)}
+            placeholder="Replenish multiplier"
+          />
+        </div>
+      </FormSection>
+    </FormPage>
   );
 }

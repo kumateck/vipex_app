@@ -1,41 +1,48 @@
+import { cn } from '@/lib/utils';
+
 type ChatMessageReactionsProps = {
   isOwnMessage: boolean;
   reactions: Array<{ emoji: string; count: number }>;
-  isActive: boolean;
-  onOpenPicker: () => void;
+  ownEmoji: string | null;
+  onToggle: (emoji: string) => void;
 };
 
+/** Reaction chips under a bubble; pressing your own reaction removes it. */
 export function ChatMessageReactions({
   isOwnMessage,
   reactions,
-  isActive,
-  onOpenPicker,
+  ownEmoji,
+  onToggle,
 }: ChatMessageReactionsProps) {
   if (!reactions.length) return null;
-  const visible = reactions.slice(0, 3);
-  const totalCount = reactions.reduce((acc, item) => acc + item.count, 0);
-
   return (
-    <button
-      type="button"
-      onClick={onOpenPicker}
-      className={`absolute -bottom-3 z-20 inline-flex items-center gap-1 rounded-full bg-white px-2 py-[2px] text-sm shadow-sm transition-all duration-75 hover:scale-105 hover:shadow-md dark:bg-[#1f2c34] ${
-        isActive ? 'bg-sky-50 dark:bg-[#27363f]' : ''
-      } ${isOwnMessage ? 'right-2' : 'left-2'}`}
+    <div
+      className={cn('-mt-1.5 flex flex-wrap gap-1 px-2', isOwnMessage && 'justify-end')}
+      role="group"
+      aria-label="Reactions"
     >
-      {visible.map((reaction) => (
-        <span key={`reaction-pill-${reaction.emoji}`} className="inline-flex items-center gap-0.5">
-          <span>{reaction.emoji}</span>
-          {reaction.count > 1 ? (
-            <span className="text-[10px] text-muted-foreground">{reaction.count}</span>
-          ) : null}
-        </span>
-      ))}
-      {totalCount > visible.length ? (
-        <span className="ml-1 rounded-full bg-black/5 px-1 text-[10px] text-muted-foreground dark:bg-white/10">
-          {totalCount}
-        </span>
-      ) : null}
-    </button>
+      {reactions.map((reaction) => {
+        const mine = reaction.emoji === ownEmoji;
+        return (
+          <button
+            key={reaction.emoji}
+            type="button"
+            aria-pressed={mine}
+            aria-label={`${reaction.emoji} ${reaction.count}${mine ? ', your reaction' : ''}`}
+            onClick={() => onToggle(reaction.emoji)}
+            className={cn(
+              'bg-popover border-surface-border shadow-bubble inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-sm',
+              'focus-visible:ring-ring hover:bg-muted focus-visible:outline-none focus-visible:ring-2',
+              mine && 'border-primary/50 bg-message-highlight',
+            )}
+          >
+            <span aria-hidden="true">{reaction.emoji}</span>
+            {reaction.count > 1 ? (
+              <span className="text-muted-foreground text-[11px]">{reaction.count}</span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
   );
 }

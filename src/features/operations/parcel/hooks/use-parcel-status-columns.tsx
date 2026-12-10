@@ -1,16 +1,20 @@
-import { Checkbox } from '@/components/ui/checkbox';
 import { CALL_RESULT_LABELS } from '@/shared/shipments/call-center-attempt';
 import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
-import { pickupOfficeLabel } from '@/shared/shipments/receiving-office';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StatusBadge } from '@/shared/layout';
 import type { ParcelSearchRow } from '../api/parcel.api';
 import type { ParcelStatusTableProps } from '../types';
 import { Badge } from '@/components/ui/badge';
-import { CallSenderBadge } from '../components/call-sender-badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  ParcelContentCell,
+  ParcelCustomerCell,
+  ParcelRouteCell,
+} from '../components/parcel-party-route-cells';
 import { ParcelStorageFeeBadge } from '../components/parcel-storage-fee-badge';
-import { formatCurrency, formatPhones, formatReceivedAt } from '../components/parcel-status/utils';
+import { formatCurrency, formatReceivedAt } from '../components/parcel-status/utils';
 import { ParcelStatusRowActions } from '../components/parcel-status/parcel-status-row-actions';
 
 type Props = Pick<
@@ -38,10 +42,10 @@ export function useParcelStatusColumns({
 }: Props & { selectedCount: number }) {
   const pageChecked =
     selectedCount > 0 && (selectedCount === eligibleCount ? true : 'indeterminate');
-  return useMemo<ColumnDef<ParcelSearchRow>[]>(
+  return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
       {
-        id: 'selection',
+        id: 'select',
         header: () => (
           <Checkbox
             aria-label="Select all open calls on this page"
@@ -91,109 +95,81 @@ export function useParcelStatusColumns({
         id: 'parcel',
         header: 'Parcel',
         accessorFn: (row) => `${row.parcelDetails} ${row.parcelContent}`,
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.parcelDetails || '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.parcelContent || '-'}</p>
-          </div>
-        ),
+        cell: ({ row }) => <ParcelContentCell parcel={row.original} />,
       },
       {
-        id: 'receiver',
-        header: 'Receiver',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <p className="font-medium">{row.original.receiverName ?? '-'}</p>
-              <CallSenderBadge
-                callSender={row.original.callSender}
-                className="h-5 px-1.5 text-[10px]"
-              />
-            </div>
-            {row.original.relatedStaffNameSnapshot ? (
-              <p className="text-xs">Receiving staff: {row.original.relatedStaffNameSnapshot}</p>
-            ) : null}
-            <p className="text-muted-foreground text-xs">
-              {formatPhones(row.original.receiverPhone, row.original.receiverPhone2)}
-            </p>
-          </div>
-        ),
+        id: 'customer',
+        header: 'Customer',
+        cell: ({ row }) => <ParcelCustomerCell parcel={row.original} />,
       },
       {
-        id: 'source',
-        header: 'Source',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">{row.original.sourceLocationName ?? '-'}</p>
-            <p className="text-muted-foreground text-xs">{row.original.sourceName ?? '-'}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'destination',
-        header: 'Destination',
-        cell: ({ row }) => (
-          <div className="leading-tight">
-            <p className="font-medium">
-              {pickupOfficeLabel(
-                row.original.pickupLocationName,
-                row.original.receivingOfficeName,
-              ) || '-'}
-            </p>
-            <p className="text-muted-foreground text-xs">{row.original.destinationName ?? '-'}</p>
-          </div>
-        ),
+        id: 'route',
+        header: 'Route',
+        cell: ({ row }) => <ParcelRouteCell parcel={row.original} />,
       },
       {
         id: 'receiverPayment',
-        header: 'Receiver Pays',
-        cell: ({ row }) =>
-          row.original.plannedToBePaidPsw > 0 ? (
-            <div className="space-y-1">
-              <Badge variant="secondary">Yes</Badge>
-              <p className="text-xs text-muted-foreground">
-                {formatCurrency(row.original.plannedToBePaidPsw)}
-              </p>
-            </div>
-          ) : (
-            <Badge variant="outline">No</Badge>
-          ),
+        header: 'Payment',
+        cell: ({ row }) => {
+          const due = row.original.plannedToBePaidPsw > 0;
+          return (
+            <StackedCell
+              lines={[
+                {
+                  label: 'Receiver pays',
+                  value: due ? (
+                    <Badge variant="secondary">Yes</Badge>
+                  ) : (
+                    <Badge variant="outline">No</Badge>
+                  ),
+                },
+                due
+                  ? { label: 'Amount', value: formatCurrency(row.original.plannedToBePaidPsw) }
+                  : null,
+              ]}
+            />
+          );
+        },
       },
       {
         id: 'status',
-        header: 'Parcel status',
+        header: 'Status',
         accessorFn: (row) => parcelStatusLabel(row.status),
         cell: ({ row }) => {
           const { callCenterCalledAt, callCenterAttempt } = row.original;
           const contacted = callCenterAttempt
             ? callCenterAttempt.result === 'picked'
             : Boolean(callCenterCalledAt);
+          const callLabel = callCenterAttempt
+            ? CALL_RESULT_LABELS[callCenterAttempt.result]
+            : contacted
+              ? 'Called'
+              : 'Not called';
           return (
-            <div className="space-y-1">
-              <Badge
-                variant="outline"
-                className={
-                  contacted ? 'border-green-600 text-green-600' : 'border-amber-500 text-amber-600'
-                }
-              >
-                {callCenterAttempt
-                  ? CALL_RESULT_LABELS[callCenterAttempt.result]
-                  : contacted
-                    ? 'Called'
-                    : 'Not called'}
-              </Badge>
-              <p className="text-xs text-muted-foreground">
-                {parcelStatusLabel(row.original.status)}
-              </p>
-              {callCenterAttempt && !callCenterCalledAt ? (
-                <p className="text-xs text-muted-foreground">Follow-up needed</p>
-              ) : null}
-              {callCenterAttempt?.note ? (
-                <p className="max-w-xs whitespace-pre-wrap break-words text-xs">
-                  {callCenterAttempt.note}
-                </p>
-              ) : null}
-            </div>
+            <StackedCell
+              lines={[
+                {
+                  label: 'Call',
+                  value: (
+                    <StatusBadge tone={contacted ? 'success' : 'warning'}>{callLabel}</StatusBadge>
+                  ),
+                },
+                { label: 'Parcel', value: parcelStatusLabel(row.original.status) },
+                callCenterAttempt && !callCenterCalledAt
+                  ? { label: 'Next', value: 'Follow-up needed' }
+                  : null,
+                callCenterAttempt?.note
+                  ? {
+                      label: 'Note',
+                      value: (
+                        <span className="max-w-xs whitespace-pre-wrap break-words">
+                          {callCenterAttempt.note}
+                        </span>
+                      ),
+                    }
+                  : null,
+              ]}
+            />
           );
         },
       },

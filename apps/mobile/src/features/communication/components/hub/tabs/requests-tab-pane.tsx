@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Button, Card, TextField } from '@mobile/components/ui/v2';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard, AppInput } from '@/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CommunicationEngagementRequest } from '@mobile/types/communication';
@@ -54,7 +54,7 @@ export function RequestsTabPane({
   return (
     <>
       <SectionTitle title="New Request" />
-      <AppCard>
+      <Card>
         <Text style={[hubStyles.rowSub, { color: theme.colors.textSubtle }]}>
           Bottom-up chat needs approval. Select one user and send request.
         </Text>
@@ -152,7 +152,7 @@ export function RequestsTabPane({
             </View>
           ) : null}
         </View>
-        <AppInput
+        <TextField
           value={requestReasonNote}
           onChangeText={onChangeReason}
           placeholder={
@@ -161,17 +161,17 @@ export function RequestsTabPane({
               : 'Select one user to request'
           }
         />
-        <AppButton
+        <Button
           title={isSubmittingRequest ? 'Sending...' : 'Send Request'}
           onPress={onSubmitRequest}
           disabled={!selectedRequestTarget || isSubmittingRequest}
         />
-      </AppCard>
+      </Card>
 
       <SectionTitle title="Incoming Requests" />
       {incomingRequests.length ? (
         incomingRequests.map((request) => (
-          <AppCard key={request.id}>
+          <Card key={request.id}>
             <Text style={[hubStyles.rowTitle, { color: theme.colors.text }]}>
               {request.requesterFullname ?? 'Requester'}
             </Text>
@@ -188,19 +188,19 @@ export function RequestsTabPane({
               {request.reasonNote?.trim() ? request.reasonNote : 'No reason provided'}
             </Text>
             <View style={hubStyles.controlsRow}>
-              <AppButton
+              <Button
                 title={decidingRequestId === request.id ? 'Approving...' : 'Approve'}
                 onPress={() => onDecideRequest(request.id, true)}
                 disabled={decidingRequestId === request.id}
               />
-              <AppButton
+              <Button
                 title={decidingRequestId === request.id ? 'Declining...' : 'Decline'}
                 onPress={() => onDecideRequest(request.id, false)}
                 disabled={decidingRequestId === request.id}
                 variant="secondary"
               />
             </View>
-          </AppCard>
+          </Card>
         ))
       ) : (
         <EmptyText value="No incoming requests." />
@@ -209,7 +209,7 @@ export function RequestsTabPane({
       <SectionTitle title="Outgoing Requests" />
       {outgoingRequests.length ? (
         outgoingRequests.map((request) => (
-          <AppCard key={request.id}>
+          <Card key={request.id}>
             <Text style={[hubStyles.rowTitle, { color: theme.colors.text }]}>
               {request.targetFullname ?? 'Target user'}
             </Text>
@@ -221,7 +221,7 @@ export function RequestsTabPane({
             <Text style={[hubStyles.rowSub, { color: theme.colors.textSubtle }]}>
               Sent {formatTime(request.createdAt)}
             </Text>
-          </AppCard>
+          </Card>
         ))
       ) : (
         <EmptyText value="No outgoing requests." />

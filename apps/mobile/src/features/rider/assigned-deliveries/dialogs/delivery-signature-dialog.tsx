@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -6,11 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -49,12 +48,12 @@ export function DeliverySignatureDialog(props: Props) {
               <Ionicons name="create-outline" size={22} color={theme.colors.primary} />
             </View>
             <View style={styles.headerCopy}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>
+              <AppText variant="title3" style={styles.title}>
                 Confirm customer handover
-              </Text>
-              <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]} numberOfLines={1}>
+              </AppText>
+              <AppText variant="caption1" tone="subtle" style={styles.subtitle} numberOfLines={1}>
                 {props.delivery.bookingCode} · {props.delivery.receiverName || 'Receiver'}
-              </Text>
+              </AppText>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -97,12 +96,12 @@ export function DeliverySignatureDialog(props: Props) {
               />
             ) : (
               <View style={[styles.notice, { borderColor: theme.colors.warning }]}>
-                <Text style={[styles.noticeTitle, { color: theme.colors.text }]}>
+                <AppText variant="subhead" style={styles.noticeTitle}>
                   Receiver OTP is disabled for this branch
-                </Text>
-                <Text style={[styles.noticeHint, { color: theme.colors.textSubtle }]}>
+                </AppText>
+                <AppText variant="caption1" tone="subtle" style={styles.noticeHint}>
                   Capture the receiver's signature to confirm handover.
-                </Text>
+                </AppText>
               </View>
             )}
             {form.canSign ? (
@@ -114,15 +113,15 @@ export function DeliverySignatureDialog(props: Props) {
               />
             ) : null}
             {!form.amountsValid ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
+              <AppText variant="footnote" tone="danger" style={styles.error}>
                 Enter valid payment amounts.
-              </Text>
+              </AppText>
             ) : null}
           </ScrollView>
 
           <View style={styles.actions}>
             <View style={styles.actionSecondary}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={props.onClose}
@@ -130,7 +129,7 @@ export function DeliverySignatureDialog(props: Props) {
               />
             </View>
             <View style={styles.actionPrimary}>
-              <AppButton
+              <Button
                 title="Confirm handover"
                 onPress={form.confirm}
                 loading={props.busy}

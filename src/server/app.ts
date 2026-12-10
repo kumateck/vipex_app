@@ -38,6 +38,8 @@ import { shiftsRoutes } from './features/shifts/routes';
 import { reportingRoutes } from './features/reporting/routes';
 import { customerPerformanceRoutes } from './features/reporting/customer-performance/routes';
 import { parcelAnalyticsRoutes } from './features/reporting/parcel-analytics';
+import { personalAnalyticsRoutes } from './features/reporting/personal-analytics';
+import { reportCatalogRoutes } from './features/reporting/report-catalog';
 import { auditReportRoutes } from './features/reporting/audit';
 import { auditEvidenceRoutes } from './features/reporting/audit/evidence';
 import { auditOperationsRoutes } from './features/reporting/audit/operations';
@@ -161,6 +163,8 @@ export const app = new Elysia()
         r
           .use(reportingRoutes)
           .use(parcelAnalyticsRoutes)
+          .use(personalAnalyticsRoutes)
+          .use(reportCatalogRoutes)
           .use(customerPerformanceRoutes)
           .use(auditReportRoutes)
           .use(auditEvidenceRoutes)

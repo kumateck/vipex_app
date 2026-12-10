@@ -55,9 +55,12 @@ export function useCustomerProfile() {
   const cardModel = useCustomerCards(id, activeTab === 'cards');
   const shouldLoadBranches = shouldLoadTransactions;
 
-  const { data: customer, isLoading: isLoadingCustomer } = useGetCustomerByIdQuery(id ?? '', {
-    skip: !id,
-  });
+  const {
+    data: customer,
+    isLoading: isLoadingCustomer,
+    error: customerError,
+    refetch: refetchCustomer,
+  } = useGetCustomerByIdQuery(id ?? '', { skip: !id });
 
   const { data: branchOptions = [] } = useListBranchOptionsQuery(
     { companyId: customer?.companyId },
@@ -141,6 +144,8 @@ export function useCustomerProfile() {
     id,
     customer,
     isLoadingCustomer,
+    customerError,
+    refetchCustomer,
     txPage,
     setTxPage,
     paymentsPage,
@@ -177,3 +182,5 @@ export function useCustomerProfile() {
     ...cardModel,
   };
 }
+
+export type CustomerProfileModel = ReturnType<typeof useCustomerProfile>;

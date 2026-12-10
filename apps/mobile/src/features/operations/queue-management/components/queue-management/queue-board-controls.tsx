@@ -1,6 +1,4 @@
-import { Text } from 'react-native';
-import { AppSelectField } from '@mobile/components/ui';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, SelectField } from '@mobile/components/ui/v2';
 import type { useQueueManagement } from '../../hooks';
 import { QueueOverview } from './queue-overview';
 
@@ -15,35 +13,34 @@ export function QueueBoardControls({
   access: Queue['access'];
   onLocationChange: () => void;
 }) {
-  const { theme } = useAppearance();
   const showBoards = access.canReadReceiverBoard || access.canReadSenderBoard;
   return (
     <>
       {boards.locationOptions?.length ? (
-        <AppSelectField
+        <SelectField
           label="Pickup location"
           value={boards.locationValue}
           options={[
             { value: 'all', label: 'All pickup locations' },
             ...boards.locationOptions.map(({ id, name }) => ({ value: id, label: name })),
           ]}
-          onValueChange={(id) => {
+          onChange={(id) => {
             onLocationChange();
             boards.selectLocation(id);
           }}
         />
       ) : null}
       {showBoards ? (
-        <Text style={{ color: theme.colors.textMuted }}>
+        <AppText variant="subhead" tone="muted">
           {boards.connected
             ? 'Live updates on'
             : 'Reconnecting. The boards refresh every 15 seconds.'}
-        </Text>
+        </AppText>
       ) : null}
       {boards.locationError ? (
-        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+        <AppText accessibilityRole="alert" variant="subhead" tone="danger">
           {boards.locationError}
-        </Text>
+        </AppText>
       ) : null}
       {showBoards ? (
         <QueueOverview

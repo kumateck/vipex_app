@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Button, Card } from '@mobile/components/ui/v2';
 import { Keyboard, Text } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { PickupSignatureDialog } from '../../dialogs';
 import { pickupStyles } from './office-pickup.styles';
@@ -17,14 +17,14 @@ export function PickupSignatureSection({ collector, signed, disabled, onSign }: 
   const [signing, setSigning] = useState(false);
   return (
     <>
-      <AppCard>
+      <Card>
         <Text style={[pickupStyles.title, { color: theme.colors.text }]}>
           {collector} signature
         </Text>
         <Text style={[pickupStyles.hint, { color: theme.colors.textMuted }]}>
           {signed ? 'Signature captured' : 'Ask the collector to sign before handover.'}
         </Text>
-        <AppButton
+        <Button
           title={signed ? 'Sign again' : 'Capture signature'}
           variant="secondary"
           disabled={disabled}
@@ -33,7 +33,7 @@ export function PickupSignatureSection({ collector, signed, disabled, onSign }: 
             setSigning(true);
           }}
         />
-      </AppCard>
+      </Card>
       {signing ? (
         <PickupSignatureDialog
           collector={collector}

@@ -1,105 +1,126 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { ListPage } from '@/shared/layout';
 import {
   useListFleetMaintenanceWorkOrdersQuery,
   useUpdateFleetMaintenanceWorkOrderMutation,
+  type FleetMaintenanceWorkOrder,
 } from '../../api/fleet-transport.api';
+import { useFleetAction } from '../../hooks/use-fleet-action';
+import { workOrderStatusLabel } from '../../utils/fleet-labels';
 
-function workOrderStatusLabel(value: number) {
-  if (value === 0) return 'Open';
-  if (value === 1) return 'In Progress';
-  if (value === 2) return 'Completed';
-  if (value === 3) return 'Cancelled';
-  return 'Unknown';
-}
+const getRowId = (row: FleetMaintenanceWorkOrder) => row.id;
+const inProgress = (id: string) => ({ id, body: { status: 1 } });
+const completed = (id: string) => ({ id, body: { status: 2 } });
 
+/** Work orders (ERP list template): same list, Mark In Progress and Mark Completed as before. */
 export function FleetMaintenanceWorkOrdersPage() {
-  const { data: workOrders = [] } = useListFleetMaintenanceWorkOrdersQuery();
-  const [updateWorkOrder, { isLoading: updatingWorkOrder }] =
-    useUpdateFleetMaintenanceWorkOrderMutation();
+  const query = useListFleetMaintenanceWorkOrdersQuery();
+  const [updateWorkOrder, { isLoading: updating }] = useUpdateFleetMaintenanceWorkOrderMutation();
+  const markInProgress = useFleetAction(
+    (id: string) => updateWorkOrder(inProgress(id)),
+    'Work order set to in progress',
+    'Failed to update work order',
+  );
+  const markCompleted = useFleetAction(
+    (id: string) => updateWorkOrder(completed(id)),
+    'Work order completed',
+    'Failed to complete work order',
+  );
 
-  const onMarkInProgress = async (id: string) => {
-    try {
-      await updateWorkOrder({ id, body: { status: 1 } }).unwrap();
-      toast.success('Work order set to in progress');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to update work order');
-    }
-  };
-
-  const onMarkCompleted = async (id: string) => {
-    try {
-      await updateWorkOrder({ id, body: { status: 2 } }).unwrap();
-      toast.success('Work order completed');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to complete work order');
-    }
-  };
+  const columns = useMemo<VxColumnDef<FleetMaintenanceWorkOrder>[]>(
+    () => [
+      { accessorKey: 'workOrderNo', header: 'Work order no.', enableHiding: false },
+      {
+        id: 'job',
+        accessorKey: 'title',
+        header: 'Job',
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              { label: 'Title', value: row.original.title, strong: true },
+              {
+                label: 'Vehicle',
+                value: row.original.vehiclePlateNumber ?? row.original.vehicleId,
+              },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        accessorFn: (row) => workOrderStatusLabel(row.status),
+        header: 'Status',
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        enableHiding: false,
+        cell: ({ row }) => {
+          const { id, status } = row.original;
+          return (
+            <div className="flex gap-2">
+              {status === 0 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={updating}
+                  onClick={() => void markInProgress(id)}
+                >
+                  Mark In Progress
+                </Button>
+              ) : null}
+              {status === 0 || status === 1 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={updating}
+                  onClick={() => void markCompleted(id)}
+                >
+                  Mark Completed
+                </Button>
+              ) : null}
+            </div>
+          );
+        },
+      },
+    ],
+    [updating, markInProgress, markCompleted],
+  );
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Work Orders</CardTitle>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance/work-orders/new">Create Work Order</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance/work-orders/part-movements">
-                  Work Order Part Movements
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/fleet-transport/maintenance">Back to dashboard</Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {workOrders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No work orders.</p>
-            ) : null}
-            {workOrders.map((workOrder) => (
-              <div key={workOrder.id} className="rounded border p-3 space-y-1">
-                <p className="font-medium">
-                  {workOrder.workOrderNo} - {workOrder.title}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Vehicle: {workOrder.vehiclePlateNumber ?? workOrder.vehicleId} | Status:{' '}
-                  {workOrderStatusLabel(workOrder.status)}
-                </p>
-                <div className="flex gap-2">
-                  {workOrder.status === 0 ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onMarkInProgress(workOrder.id)}
-                      disabled={updatingWorkOrder}
-                    >
-                      Mark In Progress
-                    </Button>
-                  ) : null}
-                  {workOrder.status === 0 || workOrder.status === 1 ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onMarkCompleted(workOrder.id)}
-                      disabled={updatingWorkOrder}
-                    >
-                      Mark Completed
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Work orders"
+      description="Maintenance jobs on fleet vehicles."
+      back={{ to: '/fleet-transport/maintenance', label: 'Maintenance dashboard' }}
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link to="/fleet-transport/maintenance/work-orders/part-movements">
+              Work Order Part Movements
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to="/fleet-transport/maintenance/work-orders/new">Create Work Order</Link>
+          </Button>
+        </>
+      }
+    >
+      <ClientDataTable
+        label="Work orders"
+        tableId="fleet-work-orders"
+        columns={columns}
+        getRowId={getRowId}
+        rows={query.data}
+        loading={query.isLoading}
+        refreshing={query.isFetching && !query.isLoading}
+        error={query.error ? 'Work orders could not be loaded.' : null}
+        onRetry={query.refetch}
+        emptyTitle="No work orders"
+      />
+    </ListPage>
   );
 }

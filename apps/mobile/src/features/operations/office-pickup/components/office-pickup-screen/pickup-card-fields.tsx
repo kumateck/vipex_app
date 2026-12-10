@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
+import { SelectField, TextField } from '@mobile/components/ui/v2';
 import { Text } from 'react-native';
-import { AppInput, AppSelectField } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { CardMode, CardSelection, PickupCardOption, PickupCustomerCard } from '../../types';
 import { PickupChoiceChips } from './pickup-choice-chips';
@@ -60,26 +60,26 @@ export const PickupCardFields = memo(function PickupCardFields({
         onChange={(mode) => onChange({ ...value, mode })}
       />
       {value.mode === 'existing' ? (
-        <AppSelectField
+        <SelectField
           label="Card on file"
           value={value.existingRecordId}
           options={existingOptions}
           disabled={disabled}
           placeholder="Select card"
-          onValueChange={(existingRecordId) => onChange({ ...value, existingRecordId })}
+          onChange={(existingRecordId) => onChange({ ...value, existingRecordId })}
         />
       ) : null}
       {value.mode === 'new' ? (
         <>
-          <AppSelectField
+          <SelectField
             label="Card type"
             value={value.newCardTypeId}
             options={typeOptions}
             disabled={disabled}
             placeholder="Select card type"
-            onValueChange={(newCardTypeId) => onChange({ ...value, newCardTypeId })}
+            onChange={(newCardTypeId) => onChange({ ...value, newCardTypeId })}
           />
-          <AppInput
+          <TextField
             value={value.newCardNumber}
             editable={!disabled}
             autoCapitalize="characters"

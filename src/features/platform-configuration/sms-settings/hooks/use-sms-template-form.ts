@@ -1,6 +1,7 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useCallback, useReducer } from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
+import { useEntityForm } from '@/shared/forms';
 import {
   useCreateCompanySmsTemplateMutation,
   useUpdateCompanySmsTemplateMutation,
@@ -12,9 +13,15 @@ import {
   getUnsupportedBulkSmsVariables,
 } from '../utils';
 
-type TemplateDraft = Omit<SmsTemplateFormValues, 'variables'>;
+const templateDraftSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  body: z.string().max(2000, 'Message must be 2000 characters or fewer'),
+  isActive: z.boolean(),
+});
+export type SmsTemplateDraft = z.infer<typeof templateDraftSchema>;
 
-function getInitialDraft(template?: CompanySmsTemplate | null): TemplateDraft {
+function getInitialDraft(template?: CompanySmsTemplate | null): SmsTemplateDraft {
   return {
     code: template?.code ?? '',
     name: template?.name ?? '',
@@ -23,20 +30,20 @@ function getInitialDraft(template?: CompanySmsTemplate | null): TemplateDraft {
   };
 }
 
+/** SMS template add/edit; same checks, payload and toasts as before. */
 export function useSmsTemplateForm(
   template: CompanySmsTemplate | null | undefined,
   onSaved: () => void,
 ) {
-  const [draft, updateDraft] = useReducer(
-    (current: TemplateDraft, patch: Partial<TemplateDraft>) => ({ ...current, ...patch }),
-    template,
-    getInitialDraft,
-  );
-  const [createTemplate, createState] = useCreateCompanySmsTemplateMutation();
-  const [updateTemplate, updateState] = useUpdateCompanySmsTemplateMutation();
+  const form = useEntityForm({
+    schema: templateDraftSchema,
+    defaultValues: getInitialDraft(template),
+  });
+  const [createTemplate] = useCreateCompanySmsTemplateMutation();
+  const [updateTemplate] = useUpdateCompanySmsTemplateMutation();
   const isEditing = Boolean(template);
 
-  const save = useCallback(async () => {
+  const save = async (draft: SmsTemplateDraft) => {
     if (!draft.name.trim() || !draft.code.trim() || !draft.body.trim()) {
       toast.error('Template name, code, and message are required');
       return;
@@ -66,15 +73,16 @@ export function useSmsTemplateForm(
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save SMS template');
     }
-  }, [createTemplate, draft, onSaved, template, updateTemplate]);
+  };
 
   return {
-    draft,
+    form,
     isEditing,
-    isSaving: createState.isLoading || updateState.isLoading,
+    isSaving: form.formState.isSubmitting,
     insertVariable: (variable: string) =>
-      updateDraft({ body: appendSmsVariable(draft.body, variable) }),
-    save,
-    updateDraft,
+      form.setValue('body', appendSmsVariable(form.getValues('body'), variable), {
+        shouldDirty: true,
+      }),
+    onSubmit: (event?: React.BaseSyntheticEvent) => void form.handleSubmit(save)(event),
   };
 }

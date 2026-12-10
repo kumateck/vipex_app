@@ -1,4 +1,4 @@
-import { listRiderParcels } from '@mobile/lib/api';
+import { listRiderParcels } from '@mobile/features/rider/services/rider-api';
 import type { RiderAssignmentSignal } from '../types';
 
 type AssignmentListener = (signal: RiderAssignmentSignal) => void;

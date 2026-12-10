@@ -72,7 +72,8 @@ const server = serve<SocketData>({
   async fetch(req, server) {
     const { pathname, searchParams } = new URL(req.url);
 
-    if (pathname === '/v1/communication/ws') {
+    // Mobile builds up to 2026-12 open the socket with a trailing slash.
+    if (pathname === '/v1/communication/ws' || pathname === '/v1/communication/ws/') {
       return searchParams.get('channel') === 'pickup-queues'
         ? upgradePickupQueueSocket(req, server)
         : upgradeCommunicationSocket(req, server);

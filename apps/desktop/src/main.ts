@@ -1,16 +1,9 @@
-import {
-  app,
-  BrowserWindow,
-  desktopCapturer,
-  dialog,
-  ipcMain,
-  net,
-  session,
-  shell,
-} from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, session, shell } from 'electron';
 import { lookup } from 'node:dns/promises';
 import { registerTopazCaptureHandler } from './signature/topaz-signature';
 import { registerWacomCaptureHandler } from './signature/wacom-signature';
+import { configureScreenShareHandler, registerScreenShareHandlers } from './screen-share';
+import { allowAppCloseWithoutConfirmation, attachCloseConfirmation } from './close-confirmation';
 import { getPrintOptions } from './printing/print-options';
 import { prepareReceiptPaper } from './printing/receipt-paper';
 import { preparePrintAssets } from './printing/print-assets';
@@ -479,6 +472,7 @@ function configureAutoUpdater() {
     });
 
     if (response.response === 0) {
+      allowAppCloseWithoutConfirmation();
       autoUpdater.quitAndInstall();
     }
   });
@@ -722,6 +716,10 @@ function registerIpcHandlers() {
     () => mainWindow,
     () => activeDesktopBaseUrl ?? (!app.isPackaged ? DEV_WEB_BASE_URL : null),
   );
+  registerScreenShareHandlers(
+    () => mainWindow,
+    () => activeDesktopBaseUrl ?? (!app.isPackaged ? DEV_WEB_BASE_URL : null),
+  );
   ipcMain.handle('device:status', () =>
     getDesktopDeviceStatus(activeDesktopBaseUrl ?? getWebBaseUrl()),
   );
@@ -867,6 +865,7 @@ function registerIpcHandlers() {
       return { ok: false, reason: 'No downloaded update available.' };
     }
 
+    allowAppCloseWithoutConfirmation();
     autoUpdater.quitAndInstall();
     return { ok: true };
   });
@@ -884,6 +883,7 @@ function createWindow() {
       sandbox: true,
     },
   });
+  attachCloseConfirmation(mainWindow);
 
   if (!app.isPackaged) {
     void mainWindow.webContents.session.clearCache();
@@ -958,33 +958,7 @@ function configureDesktopCapturePermissions() {
     callback(false);
   });
 
-  ses.setDisplayMediaRequestHandler(
-    async (_request, callback) => {
-      try {
-        const sources = await desktopCapturer.getSources({
-          types: ['screen', 'window'],
-          fetchWindowIcons: true,
-          thumbnailSize: { width: 320, height: 180 },
-        });
-
-        const preferred =
-          sources.find((source) => source.id.startsWith('screen:')) ?? sources[0] ?? null;
-
-        if (!preferred) {
-          callback({ video: undefined, audio: undefined });
-          return;
-        }
-
-        callback({
-          video: preferred,
-          audio: 'loopback',
-        });
-      } catch {
-        callback({ video: undefined, audio: undefined });
-      }
-    },
-    { useSystemPicker: true },
-  );
+  configureScreenShareHandler();
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();

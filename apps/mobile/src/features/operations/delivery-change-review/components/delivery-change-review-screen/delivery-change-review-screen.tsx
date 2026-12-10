@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
 import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppLabel,
-  AppPageHeader,
-  AppSkeletonCard,
-  MobileNoAccess,
-} from '@mobile/components/ui/mobile';
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  SkeletonCard,
+  TextField,
+} from '@mobile/components/ui/v2';
+import { Pressable, StyleSheet } from 'react-native';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { canReviewDeliveryChanges } from '@mobile/lib/permissions';
 import { mobileTextStyles } from '@mobile/theme/layout';
 import { useDeliveryChangeReview } from '../../hooks';
@@ -20,16 +19,19 @@ const money = (psw: number | null) => `GHS ${((psw ?? 0) / 100).toFixed(2)}`;
 
 export function DeliveryChangeReviewScreen() {
   const { session } = useAuth();
-  const { theme } = useAppearance();
   const canReview = canReviewDeliveryChanges(session.user?.permissions ?? []);
   const workflow = useDeliveryChangeReview(canReview);
   const [note, setNote] = useState('');
 
   if (!canReview)
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to review delivery address and fee changes." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to review delivery address and fee changes."
+        />
+      </Screen>
     );
 
   const close = () => {
@@ -38,81 +40,90 @@ export function DeliveryChangeReviewScreen() {
   };
 
   return (
-    <AppScreen>
-      <AppPageHeader
+    <Screen>
+      <PageHeader
         title="Delivery Change Reviews"
         subtitle="Approve or reject rider-requested address and delivery-fee changes for your branch."
-        rightSlot={
-          <AppButton title="Refresh" variant="plain" onPress={() => void workflow.load()} />
-        }
+        actions={<Button title="Refresh" variant="ghost" onPress={() => void workflow.load()} />}
       />
       {workflow.selected ? (
         <>
-          <AppCard>
-            <Text style={[styles.title, { color: theme.colors.text }]}>
+          <Card>
+            <AppText variant="headline" style={styles.title}>
               {workflow.selected.bookingCode}
-            </Text>
-            <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+            </AppText>
+            <AppText variant="subhead" tone="muted" style={styles.text}>
               Rider: {workflow.selected.riderName ?? '-'}
-            </Text>
-            <AppLabel>Current</AppLabel>
-            <Text style={[styles.text, { color: theme.colors.text }]}>
+            </AppText>
+            <AppText variant="footnote" weight="600" tone="muted">
+              Current
+            </AppText>
+            <AppText variant="subhead" style={styles.text}>
               {workflow.selected.currentDropoffAddress ?? 'No address'} ·{' '}
               {money(workflow.selected.currentChargePsw)}
-            </Text>
-            <AppLabel>Requested</AppLabel>
-            <Text style={[styles.text, { color: theme.colors.text }]}>
+            </AppText>
+            <AppText variant="footnote" weight="600" tone="muted">
+              Requested
+            </AppText>
+            <AppText variant="subhead" style={styles.text}>
               {workflow.selected.requestedDropoffAddress ?? 'No address'} ·{' '}
               {money(workflow.selected.requestedChargePsw)}
-            </Text>
-            <AppLabel>Rider reason</AppLabel>
-            <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+            </AppText>
+            <AppText variant="footnote" weight="600" tone="muted">
+              Rider reason
+            </AppText>
+            <AppText variant="subhead" tone="muted" style={styles.text}>
               {workflow.selected.reason ?? '-'}
-            </Text>
-            <AppLabel>Review note (optional)</AppLabel>
-            <AppInput value={note} onChangeText={setNote} multiline maxLength={500} />
-            <AppButton
+            </AppText>
+            <TextField
+              label="Review note (optional)"
+              value={note}
+              onChangeText={setNote}
+              multiline
+              maxLength={500}
+            />
+            <Button
               title="Approve change"
               loading={workflow.saving}
               onPress={() => void workflow.decide('APPROVED', note)}
             />
-            <AppButton
+            <Button
               title="Reject change"
               variant="secondary"
               disabled={workflow.saving}
               onPress={() => void workflow.decide('REJECTED', note)}
             />
-          </AppCard>
-          <AppButton title="Back to requests" variant="plain" onPress={close} />
+          </Card>
+          <Button title="Back to requests" variant="ghost" onPress={close} />
         </>
       ) : workflow.loading ? (
-        <AppSkeletonCard />
+        <SkeletonCard />
       ) : workflow.requests.length ? (
         workflow.requests.map((request) => (
           <Pressable key={request.deliveryId} onPress={() => workflow.setSelected(request)}>
-            <AppCard>
-              <Text style={[styles.title, { color: theme.colors.text }]}>
+            <Card>
+              <AppText variant="headline" style={styles.title}>
                 {request.bookingCode}
-              </Text>
-              <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+              </AppText>
+              <AppText variant="subhead" tone="muted" style={styles.text}>
                 Rider: {request.riderName ?? '-'}
-              </Text>
-              <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+              </AppText>
+              <AppText variant="subhead" tone="subtle" style={styles.text}>
                 {request.currentDropoffAddress ?? 'No current address'} →{' '}
                 {request.requestedDropoffAddress ?? 'No requested address'}
-              </Text>
-              <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+              </AppText>
+              <AppText variant="subhead" tone="subtle" style={styles.text}>
                 {money(request.currentChargePsw)} → {money(request.requestedChargePsw)}
-              </Text>
-            </AppCard>
+              </AppText>
+            </Card>
           </Pressable>
         ))
       ) : (
-        <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.text}>
           No delivery changes are awaiting review.
-        </Text>
+        </AppText>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

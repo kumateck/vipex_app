@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ListPage } from '@/shared/layout';
 import { DeliveryCashierSecondReceivers } from '../../delivery-cashier-second-receivers';
 import { ParcelSessionGuard } from '../parcel-session-guard';
 import { DeliveryCashierTable } from './delivery-cashier-table';
@@ -8,12 +10,11 @@ import { useDeliveryCashier } from './hooks';
 export function ParcelDeliveryCashier() {
   const {
     canManageSecondReceivers,
-    companyId,
-    branchId,
     searchInput,
     setSearchInput,
     onSearch,
     onRequestChange,
+    query,
     listQuery,
     selectedParcel,
     setSelectedParcel,
@@ -39,10 +40,18 @@ export function ParcelDeliveryCashier() {
     onReturnToPickup,
     isReturningToPickup,
   } = useDeliveryCashier();
+  const [tab, setTab] = useState('finalization');
   return (
-    <div className="w-full space-y-4 p-4">
+    <ListPage
+      title="Delivery Cashier"
+      description={
+        tab === 'upcoming-handovers'
+          ? 'Add a second receiver before the rider completes delivery. The rider can select this person on mobile after refreshing.'
+          : 'Receive rider money for successful handovers and finalize to delivered at home. Return mistaken handovers to the main office for pickup.'
+      }
+    >
       <ParcelSessionGuard>
-        <Tabs defaultValue="finalization" className="gap-4">
+        <Tabs value={tab} onValueChange={setTab} className="gap-4">
           <TabsList aria-label="Delivery cashier workflows" className="w-full sm:w-fit">
             <TabsTrigger value="finalization">Finalization</TabsTrigger>
             {canManageSecondReceivers ? (
@@ -51,14 +60,16 @@ export function ParcelDeliveryCashier() {
           </TabsList>
           <TabsContent value="finalization">
             <DeliveryCashierTable
-              companyId={companyId}
-              branchId={branchId}
               searchInput={searchInput}
               onSearchInputChange={setSearchInput}
               onSearchSubmit={onSearch}
+              query={query}
               data={listQuery.data?.data ?? []}
               meta={listQuery.data?.meta}
               loading={listQuery.isLoading}
+              refreshing={listQuery.isFetching && !listQuery.isLoading}
+              error={Boolean(listQuery.error)}
+              onRetry={() => void listQuery.refetch()}
               onRequestChange={onRequestChange}
               onFinalize={setSelectedParcel}
               onReturnToPickup={onReturnToPickup}
@@ -95,6 +106,6 @@ export function ParcelDeliveryCashier() {
           onFinalize={onFinalize}
         />
       </ParcelSessionGuard>
-    </div>
+    </ListPage>
   );
 }

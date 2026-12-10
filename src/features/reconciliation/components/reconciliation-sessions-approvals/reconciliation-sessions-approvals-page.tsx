@@ -1,146 +1,156 @@
-import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useMemo, useState } from 'react';
-import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
-import { toast } from 'sonner';
+import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { formatDateTime } from '@/lib/dates';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import {
-  useApproveReconciliationSessionMutation,
-  useFinalizeReconciliationSessionMutation,
-  useListReconciliationSessionsQuery,
-} from '../../api/reconciliation.api';
+  ServerDataTable,
+  serverListProps,
+  StackedCell,
+  type VxColumnDef,
+} from '@/shared/datatable';
+import { ConfirmDialog, FilterBar, ListPage } from '@/shared/layout';
+import type { ReconciliationSession } from '../../api/reconciliation.api';
+import { useSessionApprovals } from '../../hooks/use-session-approvals';
+import { SESSION_STATUS, formatMoneyPsw } from '../../utils/reconciliation-format';
+import { ReconciliationStatus } from '../reconciliation-shared/status-cell';
 
-function formatMoneyPsw(amountPsw: number) {
-  return new Intl.NumberFormat('en-GH', {
-    style: 'currency',
-    currency: 'GHS',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amountPsw / 100);
-}
+const getRowId = (row: ReconciliationSession) => row.id;
 
-function statusLabel(status: number) {
-  if (status === 0) return 'Draft';
-  if (status === 1) return 'Confirmed';
-  if (status === 2) return 'Posted';
-  return `Status ${status}`;
-}
+const COPY = {
+  approve: {
+    title: 'Approve this cash session?',
+    body: 'The counted cash is accepted as confirmed. It can then be finalized.',
+    confirm: 'Approve',
+  },
+  finalize: {
+    title: 'Finalize and post this session?',
+    body: 'This posts the daily cash confirmation to accounting.',
+    confirm: 'Finalize',
+  },
+} as const;
 
+/** Sessions waiting for approval (Draft → Confirmed) or finalizing (Confirmed → Posted). */
 export function ReconciliationSessionsApprovalsPage() {
-  const [search, setSearch] = useState('');
-  const query = useMemo(
-    () => ({
-      page: 1,
-      pageSize: 20,
-      search: search.trim() || undefined,
-      filters: { pendingOnly: true },
-    }),
-    [search],
+  const page = useSessionApprovals();
+  const { busy, request } = page;
+
+  const columns = useMemo<VxColumnDef<ReconciliationSession>[]>(
+    () => [
+      {
+        id: 'date',
+        header: 'Date',
+        cell: ({ row }) => formatDateTime(row.original.confirmationDate),
+      },
+      { id: 'branch', header: 'Branch', cell: ({ row }) => row.original.branchName ?? '-' },
+      {
+        // Amounts group: expected, then actual, then the variance.
+        id: 'expected',
+        header: 'Amounts',
+        cell: ({ row }) => (
+          <StackedCell
+            className="min-w-44"
+            lines={[
+              {
+                label: 'Expected',
+                value: (
+                  <span className="tabular-nums">
+                    {formatMoneyPsw(row.original.expectedCashPsw)}
+                  </span>
+                ),
+              },
+              {
+                label: 'Counted',
+                value: (
+                  <span className="tabular-nums">
+                    {formatMoneyPsw(row.original.countedCashPsw)}
+                  </span>
+                ),
+                strong: true,
+              },
+            ]}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => (
+          <ReconciliationStatus map={SESSION_STATUS} status={row.original.status} />
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <div className="flex justify-end">
+            {row.original.status === 0 ? (
+              <Button size="sm" disabled={busy} onClick={() => request('approve', row.original)}>
+                Approve
+              </Button>
+            ) : row.original.status === 1 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => request('finalize', row.original)}
+              >
+                Finalize
+              </Button>
+            ) : (
+              <span className="text-muted-foreground text-xs">No action</span>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [busy, request],
   );
 
-  const { data, isLoading } = useListReconciliationSessionsQuery(query);
-  const [approveSession, { isLoading: isApproving }] = useApproveReconciliationSessionMutation();
-  const [finalizeSession, { isLoading: isFinalizing }] = useFinalizeReconciliationSessionMutation();
-  const rows = data?.data ?? [];
-
-  const onApprove = async (id: string) => {
-    try {
-      await approveSession({ id }).unwrap();
-      toast.success('Session approved');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to approve session');
-    }
-  };
-
-  const onFinalize = async (id: string) => {
-    try {
-      await finalizeSession({ id }).unwrap();
-      toast.success('Session finalized');
-    } catch (error) {
-      toast.error(getApplicationErrorMessage(error, '') || 'Failed to finalize session');
-    }
-  };
-
+  const copy = page.pending ? COPY[page.pending.action] : null;
+  const searching = page.table.search.trim() !== '';
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Reconciliation Session Approvals</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Input
-              placeholder="Search pending sessions"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Branch</TableHead>
-                  <TableHead>Expected</TableHead>
-                  <TableHead>Counted</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>Loading pending approvals...</TableCell>
-                  </TableRow>
-                ) : rows.length ? (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{formatDateTimeShared(row.confirmationDate)}</TableCell>
-                      <TableCell>{row.branchName ?? '-'}</TableCell>
-                      <TableCell>{formatMoneyPsw(row.expectedCashPsw)}</TableCell>
-                      <TableCell>{formatMoneyPsw(row.countedCashPsw)}</TableCell>
-                      <TableCell>{statusLabel(row.status)}</TableCell>
-                      <TableCell className="text-right">
-                        {row.status === 0 ? (
-                          <Button
-                            disabled={isApproving || isFinalizing}
-                            onClick={() => onApprove(row.id)}
-                          >
-                            Approve
-                          </Button>
-                        ) : row.status === 1 ? (
-                          <Button
-                            variant="outline"
-                            disabled={isApproving || isFinalizing}
-                            onClick={() => onFinalize(row.id)}
-                          >
-                            Finalize
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">No action</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6}>No sessions pending approval.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-    </ScrollableWrapper>
+    <ListPage
+      title="Reconciliation session approvals"
+      description="Approve counted cash sessions, then finalize them to post the daily cash confirmation."
+    >
+      <ServerDataTable
+        label="Sessions pending approval"
+        tableId="reconciliation-session-approvals"
+        columns={columns}
+        getRowId={getRowId}
+        emptyTitle={
+          searching ? 'No pending sessions match this search' : 'No sessions pending approval'
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: page.table.search,
+              onChange: page.table.setSearch,
+              placeholder: 'Search pending sessions',
+            }}
+            active={searching}
+            onReset={() => page.table.setSearch('')}
+          />
+        }
+        {...serverListProps(page.table, page.result, 'Pending sessions could not be loaded.')}
+      />
+      <ConfirmDialog
+        open={Boolean(copy)}
+        title={copy?.title ?? ''}
+        description={
+          page.pending ? (
+            <>
+              {page.pending.row.branchName ?? 'Branch'},{' '}
+              {formatDateTime(page.pending.row.confirmationDate)}: counted{' '}
+              {formatMoneyPsw(page.pending.row.countedCashPsw)} against expected{' '}
+              {formatMoneyPsw(page.pending.row.expectedCashPsw)}. {copy?.body}
+            </>
+          ) : null
+        }
+        confirmLabel={copy?.confirm ?? ''}
+        onCancel={page.cancel}
+        onConfirm={() => void page.confirm()}
+      />
+    </ListPage>
   );
 }

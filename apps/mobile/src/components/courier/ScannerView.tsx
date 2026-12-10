@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppText, Button, TextField } from '@mobile/components/ui/v2';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -11,7 +12,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
-import { AppButton, AppInput } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing } from '@mobile/theme/layout';
 import { useLockedCodeScanner } from './use-locked-code-scanner';
@@ -88,10 +88,10 @@ export function ScannerView({ onCodeScanned, processing = false }: ScannerViewPr
     <View>
       {!hasPermission ? (
         <View style={styles.permissionPanel}>
-          <Text style={{ color: theme.colors.textSubtle }}>
+          <AppText variant="subhead" tone="subtle">
             Camera access is required to scan parcel QR codes.
-          </Text>
-          <AppButton
+          </AppText>
+          <Button
             title={permissionStatus === 'denied' ? 'Open Camera Settings' : 'Enable Camera Access'}
             onPress={() =>
               void (permissionStatus === 'denied'
@@ -162,7 +162,7 @@ export function ScannerView({ onCodeScanned, processing = false }: ScannerViewPr
               <Text style={styles.processingText}>
                 Restart the camera. If this repeats, update or reinstall Vipex Mobile.
               </Text>
-              <AppButton title="Restart Camera" onPress={restartCamera} />
+              <Button title="Restart Camera" onPress={restartCamera} />
             </View>
           ) : null}
         </View>
@@ -170,22 +170,22 @@ export function ScannerView({ onCodeScanned, processing = false }: ScannerViewPr
       {hasPermission && device && isFocused && !processing && !cameraError ? (
         <View style={styles.scannerStatus} accessibilityLiveRegion="polite">
           <View style={[styles.statusDot, { backgroundColor: theme.colors.success }]} />
-          <Text style={{ color: theme.colors.textSubtle }}>
+          <AppText variant="subhead" tone="subtle">
             Scanner active — looking for a QR code
-          </Text>
+          </AppText>
         </View>
       ) : null}
-      <Text style={{ color: theme.colors.textSubtle }}>
+      <AppText variant="subhead" tone="subtle">
         Align the QR inside the frame. For dark labels, avoid plastic glare and use Light if needed.
-      </Text>
+      </AppText>
       <View style={styles.manualEntry}>
         <Text style={[styles.manualEntryTitle, { color: theme.colors.text }]}>
           Camera not reading?
         </Text>
-        <Text style={[styles.manualEntryHint, { color: theme.colors.textSubtle }]}>
+        <AppText variant="body" tone="subtle" style={styles.manualEntryHint}>
           Enter the booking or tracking code printed below the QR.
-        </Text>
-        <AppInput
+        </AppText>
+        <TextField
           value={manualCode}
           onChangeText={setManualCode}
           onSubmitEditing={submitManualCode}
@@ -195,7 +195,7 @@ export function ScannerView({ onCodeScanned, processing = false }: ScannerViewPr
           returnKeyType="done"
           editable={!processing}
         />
-        <AppButton
+        <Button
           title="Use Code"
           onPress={submitManualCode}
           disabled={processing || manualCode.trim().length === 0}

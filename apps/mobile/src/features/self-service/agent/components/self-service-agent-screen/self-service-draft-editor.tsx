@@ -1,6 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { useSelfServiceDraftEditor } from '../../hooks';
 import type { SelfServiceDraft, UpdateSelfServiceDraftInput } from '../../types';
@@ -15,16 +14,17 @@ type Props = {
 };
 
 export function SelfServiceDraftEditor({ draft, saving, onSave, onClose }: Props) {
-  const { theme } = useAppearance();
   const editor = useSelfServiceDraftEditor(draft, onSave, onClose);
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Edit booking details</Text>
-      <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+    <Card>
+      <AppText variant="title3" style={styles.title}>
+        Edit booking details
+      </AppText>
+      <AppText variant="subhead" tone="muted" style={styles.text}>
         Correct anything the customer entered. Changing a saved customer&apos;s record needs
         customer update permission.
-      </Text>
+      </AppText>
       <SelfServiceContactFields
         title="Sender"
         contact={editor.contacts.sender}
@@ -43,15 +43,15 @@ export function SelfServiceDraftEditor({ draft, saving, onSave, onClose }: Props
         error={editor.errors.parcel}
       />
       <View style={styles.actions}>
-        <AppButton
+        <Button
           title="Save booking details"
           loading={saving}
           disabled={!editor.valid}
           onPress={() => void editor.save()}
         />
-        <AppButton title="Cancel" variant="plain" disabled={saving} onPress={onClose} />
+        <Button title="Cancel" variant="ghost" disabled={saving} onPress={onClose} />
       </View>
-    </AppCard>
+    </Card>
   );
 }
 

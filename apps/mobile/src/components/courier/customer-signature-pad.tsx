@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { AppText } from '@mobile/components/ui/v2';
 import {
   encodeHandoverSignature,
   type SignaturePoint,
@@ -112,7 +113,9 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
   return (
     <View style={styles.wrap}>
       <View style={styles.heading}>
-        <Text style={[styles.label, { color: theme.colors.text }]}>Customer signature</Text>
+        <AppText variant="subhead" style={styles.label}>
+          Customer signature
+        </AppText>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear signature"
@@ -121,7 +124,9 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
           style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.55 : 1 }]}
         >
           <Ionicons name="refresh-outline" size={16} color={theme.colors.primary} />
-          <Text style={[styles.clearText, { color: theme.colors.primary }]}>Clear</Text>
+          <AppText variant="footnote" tone="primary" style={styles.clearText}>
+            Clear
+          </AppText>
         </Pressable>
       </View>
       <View
@@ -148,9 +153,9 @@ export const CustomerSignaturePad = memo(function CustomerSignaturePad(props: Pr
         )}
         <View pointerEvents="none" style={styles.guide} />
       </View>
-      <Text style={[styles.hint, { color: theme.colors.textSubtle }]}>
+      <AppText variant="caption1" tone="subtle" style={styles.hint}>
         Required before handover
-      </Text>
+      </AppText>
     </View>
   );
 });

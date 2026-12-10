@@ -1,5 +1,5 @@
-import { AppSelectField } from '@mobile/components/ui/mobile';
 import type { BatchHandoverChannel } from '@/shared/shipments/parcel-batch-handover';
+import { SelectField } from '@mobile/components/ui/v2';
 
 const CHANNELS = [
   { value: 'sms', label: 'SMS' },
@@ -18,12 +18,12 @@ export function MobileBatchChannel({
   onChange: (channel: BatchHandoverChannel) => void;
 }) {
   return available ? (
-    <AppSelectField
+    <SelectField
       label="Send the OTP by"
       value={channel}
       options={CHANNELS}
       disabled={disabled}
-      onValueChange={(value) => onChange(value === 'whatsapp' ? 'whatsapp' : 'sms')}
+      onChange={(value) => onChange(value === 'whatsapp' ? 'whatsapp' : 'sms')}
     />
   ) : null;
 }

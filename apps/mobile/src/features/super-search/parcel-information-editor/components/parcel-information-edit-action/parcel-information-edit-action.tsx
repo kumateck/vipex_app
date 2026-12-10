@@ -1,5 +1,5 @@
-import { AppButton } from '@mobile/components/ui/mobile';
 import { useParcelInformationEditor } from '../../hooks';
+import { Button } from '@mobile/components/ui/v2';
 import { ParcelInformationEditorDialog } from '../../dialogs';
 import type { ParcelInformationActionProps } from '../../types';
 
@@ -9,7 +9,7 @@ export function ParcelInformationEditAction(props: ParcelInformationActionProps)
   return (
     <>
       {editor.canEdit ? (
-        <AppButton title="Edit parcel details" variant="secondary" onPress={editor.begin} />
+        <Button title="Edit parcel details" variant="secondary" onPress={editor.begin} />
       ) : null}
       {editor.open ? <ParcelInformationEditorDialog editor={editor} /> : null}
     </>

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
+import { AppText, Card } from '@mobile/components/ui/v2';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { formatMoneyPsw } from '../../utils';
@@ -20,8 +20,12 @@ function PaymentRow(props: {
         <Ionicons name={props.icon} size={19} color={props.color} />
       </View>
       <View style={styles.copy}>
-        <Text style={[styles.label, { color: theme.colors.text }]}>{props.label}</Text>
-        <Text style={[styles.detail, { color: theme.colors.textSubtle }]}>{props.detail}</Text>
+        <AppText variant="subhead" style={styles.label}>
+          {props.label}
+        </AppText>
+        <AppText variant="caption2" tone="subtle" style={styles.detail}>
+          {props.detail}
+        </AppText>
       </View>
       <Text
         numberOfLines={1}
@@ -40,13 +44,15 @@ export function RiderPaymentBreakdown(props: {
 }) {
   const { theme } = useAppearance();
   return (
-    <AppCard>
+    <Card>
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Collection breakdown</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>
+          <AppText variant="headline" style={styles.title}>
+            Collection breakdown
+          </AppText>
+          <AppText variant="caption1" tone="subtle" style={styles.subtitle}>
             Cash held by rider today
-          </Text>
+          </AppText>
         </View>
         <View style={[styles.receiptIcon, { backgroundColor: theme.colors.cardMuted }]}>
           <Ionicons name="receipt-outline" size={20} color={theme.colors.primary} />
@@ -67,7 +73,7 @@ export function RiderPaymentBreakdown(props: {
         amountPsw={props.deliveryFeeReceivedPsw}
         color={theme.colors.success}
       />
-    </AppCard>
+    </Card>
   );
 }
 

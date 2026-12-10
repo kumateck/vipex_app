@@ -38,6 +38,18 @@ type DesktopNetworkDiagnostics = {
   lastLoadError: string | null;
 };
 
+// Close or quit requests from the main process: the page answers with its own dialog, or the main
+// process falls back to a native one when no page handler is listening.
+const appCloseHandlers = new Set<() => void>();
+ipcRenderer.on('app-close:requested', () => {
+  if (appCloseHandlers.size === 0) {
+    ipcRenderer.send('app-close:reply', 'unhandled');
+    return;
+  }
+  ipcRenderer.send('app-close:ack');
+  appCloseHandlers.forEach((handler) => handler());
+});
+
 contextBridge.exposeInMainWorld('api', {
   device: {
     status: async () => ipcRenderer.invoke('device:status'),
@@ -54,6 +66,19 @@ contextBridge.exposeInMainWorld('api', {
     process.platform === 'win32'
       ? async () => ipcRenderer.invoke('receiver-signature:capture')
       : undefined,
+  screenShare: {
+    listSources: async () =>
+      ipcRenderer.invoke('screen-share:list-sources') as Promise<
+        Array<{
+          id: string;
+          name: string;
+          kind: 'screen' | 'window';
+          thumbnail: string;
+          icon: string | null;
+        }>
+      >,
+    chooseSource: async (id: string) => ipcRenderer.invoke('screen-share:choose-source', id),
+  },
   retryDesktopLoad: async () => ipcRenderer.invoke('app:retry-load'),
   getNetworkDiagnostics: async () =>
     ipcRenderer.invoke('app:get-network-diagnostics') as Promise<DesktopNetworkDiagnostics>,
@@ -89,6 +114,17 @@ contextBridge.exposeInMainWorld('api', {
     }>;
   }) => ipcRenderer.invoke('print:parallel', request),
   listPrinters: async () => ipcRenderer.invoke('print:list-printers'),
+  appClose: {
+    onRequest: (handler: () => void) => {
+      appCloseHandlers.add(handler);
+      return () => {
+        appCloseHandlers.delete(handler);
+      };
+    },
+    respond: (decision: 'close' | 'cancel') => {
+      ipcRenderer.send('app-close:reply', decision);
+    },
+  },
   updates: {
     getStatus: async () => ipcRenderer.invoke('updates:get-status') as Promise<UpdateStatus>,
     check: async (request?: UpdateAuthRequest) =>

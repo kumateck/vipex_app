@@ -1,15 +1,13 @@
 import { QueueParcelActions } from '@mobile/features/operations/queue-management';
+import { AppText, Card, EmptyState, Screen } from '@mobile/components/ui/v2';
 import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
 import { ParcelInstructions } from '@mobile/components/courier';
 import { ParcelOfficeEditor } from '@mobile/features/operations/parcel-receiving-office';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { ParcelInformationEditAction } from '@mobile/features/super-search/parcel-information-editor';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
-import { AppScreen } from '@mobile/components/screen';
-import { AppCard, MobileNoAccess } from '@/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { canViewParcelSearch } from '@mobile/lib/permissions';
@@ -22,7 +20,6 @@ import { ParcelDetailTabs, type ParcelDetailTab } from '../parcel-detail-tabs';
 import { ParcelTabContent } from './parcel-tab-content';
 
 export function ParcelRecordDetailsScreen() {
-  const { theme } = useAppearance();
   const { session, withAuth } = useAuth();
   const companyId = session.user?.company?.id ?? session.user?.companyId;
   const branchId = session.user?.branch?.id ?? session.user?.branchId;
@@ -52,39 +49,45 @@ export function ParcelRecordDetailsScreen() {
 
   if (!canView) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to view parcel records." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to view parcel records."
+        />
+      </Screen>
     );
   }
 
   if (loading) {
     return (
-      <AppScreen>
+      <Screen>
         <ParcelDetailsHeader bookingCode={bookingCode} />
-        <AppCard>
+        <Card>
           <View style={styles.loadingRow}>
             <ActivityIndicator />
-            <Text style={{ color: theme.colors.textSubtle }}>Loading record details...</Text>
+            <AppText variant="subhead" tone="subtle">
+              Loading record details...
+            </AppText>
           </View>
-        </AppCard>
-      </AppScreen>
+        </Card>
+      </Screen>
     );
   }
 
   if (!details) {
     return (
-      <AppScreen>
+      <Screen>
         <ParcelDetailsHeader bookingCode={bookingCode} />
-        <Text style={[styles.empty, { color: theme.colors.textSubtle }]}>
+        <AppText variant="subhead" tone="subtle" style={styles.empty}>
           {loadError ? `Unable to load details: ${loadError}` : 'Record not found.'}
-        </Text>
-      </AppScreen>
+        </AppText>
+      </Screen>
     );
   }
 
   return (
-    <AppScreen
+    <Screen
       refreshing={loading}
       onRefresh={() => {
         void load();
@@ -170,7 +173,7 @@ export function ParcelRecordDetailsScreen() {
         branchNameById={branchNameById}
         history={history}
       />
-    </AppScreen>
+    </Screen>
   );
 }
 

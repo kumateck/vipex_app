@@ -1,13 +1,14 @@
 import type {
-  ColumnDef,
   ColumnFiltersState,
   OnChangeFn,
   PaginationState,
   RowSelectionState,
   SortingState,
-  Table,
   VisibilityState,
-} from '@tanstack/react-table';
+  VxColumnDef,
+  VxRow,
+  VxTable,
+} from '@/shared/datatable';
 import type {
   PaginatedResponseDto,
   PaginationMeta,
@@ -18,9 +19,9 @@ import type {
 export type DataTableMode = 'server' | 'client' | 'grid';
 export type TableSize = 'small' | 'medium' | 'large';
 
-export interface DataTableCommonProps<TData, TValue> {
+export interface DataTableCommonProps<TData extends VxRow, TValue> {
   data: TData[];
-  columns: ColumnDef<TData, TValue>[];
+  columns: VxColumnDef<TData, TValue>[];
   getRowId?: (row: TData) => string;
   className?: string;
   tableSize?: TableSize;
@@ -39,8 +40,11 @@ export interface DataTableCommonProps<TData, TValue> {
   showSearch?: boolean;
 }
 
-export interface DataTableServerProps<TData, TValue, TFilters = Record<string, unknown>>
-  extends DataTableCommonProps<TData, TValue> {
+export interface DataTableServerProps<
+  TData extends VxRow,
+  TValue,
+  TFilters = Record<string, unknown>,
+> extends DataTableCommonProps<TData, TValue> {
   mode: 'server';
   meta: PaginationMeta;
   serverFilters?: TFilters;
@@ -49,22 +53,24 @@ export interface DataTableServerProps<TData, TValue, TFilters = Record<string, u
   onRequestChange?: (request: PaginationRequestDto<TFilters>) => void;
 }
 
-export interface DataTableClientProps<TData, TValue> extends DataTableCommonProps<TData, TValue> {
+export interface DataTableClientProps<TData extends VxRow, TValue>
+  extends DataTableCommonProps<TData, TValue> {
   mode: 'client';
   initialPageSize?: number;
 }
 
-export interface DataTableGridProps<TData, TValue> extends DataTableCommonProps<TData, TValue> {
+export interface DataTableGridProps<TData extends VxRow, TValue>
+  extends DataTableCommonProps<TData, TValue> {
   mode: 'grid';
 }
 
-export type DataTableProps<TData, TValue, TFilters = Record<string, unknown>> =
+export type DataTableProps<TData extends VxRow, TValue, TFilters = Record<string, unknown>> =
   | DataTableServerProps<TData, TValue, TFilters>
   | DataTableClientProps<TData, TValue>
   | DataTableGridProps<TData, TValue>;
 
-export interface DataTableContextProps<TData> {
-  table: Table<TData>;
+export interface DataTableContextProps<TData extends VxRow> {
+  table: VxTable<TData>;
   tableSize: TableSize;
   enableVirtualization: boolean;
   loading: boolean;

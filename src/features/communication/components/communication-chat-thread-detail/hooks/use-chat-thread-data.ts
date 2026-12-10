@@ -1,6 +1,8 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useListUserOptionsQuery } from '@/features/users/api/users.api';
+import { useAppDispatch } from '@/hooks/redux';
+import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   useListCommunicationMessagesQuery,
@@ -24,8 +26,6 @@ export function useChatThreadData({
   const [messageLimit, setMessageLimit] = useState(60);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [typingUserIdsByThread, setTypingUserIdsByThread] = useState<Record<string, string[]>>({});
-  const [reactionMenuMessageId, setReactionMenuMessageId] = useState<string | null>(null);
-  const [actionsMenuMessageId, setActionsMenuMessageId] = useState<string | null>(null);
   const [nowTs, setNowTs] = useState(() => Date.now());
 
   const typingPresenceTimerByUserRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -40,9 +40,12 @@ export function useChatThreadData({
   const {
     data: messages = [],
     isLoading: isLoadingMessages,
+    error: messagesError,
     refetch: refetchMessages,
   } = useListCommunicationMessagesQuery(
-    normalizedThreadId ? { threadId: normalizedThreadId, limit: messageLimit } : skipToken,
+    normalizedThreadId
+      ? { threadId: normalizedThreadId, limit: messageLimit, includeDeleted: true }
+      : skipToken,
   );
   const { data: threadCalls = [] } = useListCommunicationCallsQuery(
     normalizedThreadId ? { threadId: normalizedThreadId } : skipToken,
@@ -79,12 +82,25 @@ export function useChatThreadData({
     userOptions,
   ]);
 
+  const dispatch = useAppDispatch();
   const { isConnected: isSocketConnected, setTyping } = useCommunicationSocket({
     onMessageCreated: (payload) => {
       refetchThreads();
       if (payload.threadId === normalizedThreadId) {
         refetchMessages();
       }
+    },
+    // Edits, deletes, pins, stars and reactions by other members, and their read positions,
+    // refresh the open conversation without waiting for the 20 s read-state poll.
+    onMessageUpdated: ({ threadId: updatedThreadId }) => {
+      dispatch(
+        api.util.invalidateTags([{ type: 'Communication', id: `MESSAGES:${updatedThreadId}` }]),
+      );
+    },
+    onThreadRead: ({ threadId: readThreadId }) => {
+      dispatch(
+        api.util.invalidateTags([{ type: 'Communication', id: `READ_STATE:${readThreadId}` }]),
+      );
     },
     onTypingUpdated: ({ threadId: updatedThreadId, userId, isTyping }) => {
       const normalizedUserId = normalizeIdentity(userId);
@@ -210,10 +226,12 @@ export function useChatThreadData({
 
   return {
     userOptions,
+    threads,
     selectedThread,
     usersById,
     messages,
     isLoadingMessages,
+    messagesError,
     refetchMessages,
     threadCalls,
     isSocketConnected,
@@ -223,9 +241,6 @@ export function useChatThreadData({
     onMessagesScroll,
     isLoadingOlder,
     nowTs,
-    reactionMenuMessageId,
-    setReactionMenuMessageId,
-    actionsMenuMessageId,
-    setActionsMenuMessageId,
+    hasMoreOlder: messages.length >= messageLimit,
   };
 }

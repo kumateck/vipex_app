@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { PageHeader, PageShell } from '@/shared/layout';
 import { useGenerateReplenishmentProposalMutation } from '@/features/inventory/api';
 
 export function InventoryReplenishmentProposalCreatePage() {
@@ -13,9 +13,13 @@ export function InventoryReplenishmentProposalCreatePage() {
   const [notes, setNotes] = useState('');
 
   return (
-    <ScrollableWrapper>
+    <PageShell width="form">
+      <PageHeader
+        title="Generate replenishment proposal"
+        back={{ to: '/inventory/replenishment-proposals', label: 'Replenishment proposals' }}
+      />
       <form
-        className="w-full p-4 max-w-xl space-y-4"
+        className="w-full max-w-xl space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           const created = await createProposal({
@@ -30,7 +34,7 @@ export function InventoryReplenishmentProposalCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Scope Location (optional)</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={scopeLocationId}
             onChange={(e) => setScopeLocationId(e.target.value)}
           />
@@ -38,7 +42,7 @@ export function InventoryReplenishmentProposalCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Lead Time Days</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={leadTimeDays}
             onChange={(e) => setLeadTimeDays(e.target.value)}
             required
@@ -47,7 +51,7 @@ export function InventoryReplenishmentProposalCreatePage() {
         <div className="space-y-1">
           <p className="text-sm font-medium">Coverage Days</p>
           <input
-            className="h-9 w-full rounded border px-3"
+            className="h-field w-full rounded border px-3"
             value={coverageDays}
             onChange={(e) => setCoverageDays(e.target.value)}
             required
@@ -74,6 +78,6 @@ export function InventoryReplenishmentProposalCreatePage() {
           </Button>
         </div>
       </form>
-    </ScrollableWrapper>
+    </PageShell>
   );
 }

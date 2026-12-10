@@ -1,6 +1,6 @@
 import { ParcelInstructions } from '@mobile/components/courier';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
 import { Text } from 'react-native';
-import { AppButton, AppCard } from '@mobile/components/ui/mobile';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import { useBatchSignatures } from '../../hooks';
@@ -28,61 +28,65 @@ export function BatchSignatureQueue({
         </Text>
       ) : null}
       {state.error ? (
-        <AppCard>
-          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+        <Card>
+          <AppText accessibilityRole="alert" variant="subhead" tone="danger">
             {state.error}
-          </Text>
-          <AppButton title="Retry batch signatures" onPress={state.refresh} />
-        </AppCard>
+          </AppText>
+          <Button title="Retry batch signatures" onPress={state.refresh} />
+        </Card>
       ) : null}
       {!state.page && !state.error ? (
-        <Text style={{ color: theme.colors.textMuted }}>Loading batch requests…</Text>
+        <AppText variant="subhead" tone="muted">
+          Loading batch requests…
+        </AppText>
       ) : null}
       {state.page?.rows.length === 0 ? (
-        <Text style={{ color: theme.colors.textMuted }}>No matching batch signature requests.</Text>
+        <AppText variant="subhead" tone="muted">
+          No matching batch signature requests.
+        </AppText>
       ) : null}
       {state.page?.rows.map((row) => (
-        <AppCard key={row.requestId}>
-          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+        <Card key={row.requestId}>
+          <AppText variant="subhead" weight="600">
             {row.parcels[0]?.receiverName} · {row.parcels.length} parcels
-          </Text>
-          <Text style={{ color: theme.colors.textMuted }}>
+          </AppText>
+          <AppText variant="subhead" tone="muted">
             {row.workflow === 'office-pickup' ? 'Waiting for Pickup' : 'Receiver Cashier'} ·{' '}
             {row.telephone}
-          </Text>
+          </AppText>
           {row.parcels.map((parcel) => (
-            <AppCard key={parcel.id}>
-              <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
+            <Card key={parcel.id}>
+              <AppText variant="subhead" weight="600">
                 {parcel.bookingCode}
-              </Text>
-              <Text style={{ color: theme.colors.textMuted }}>{parcel.parcelDetails}</Text>
+              </AppText>
+              <AppText variant="subhead" tone="muted">
+                {parcel.parcelDetails}
+              </AppText>
               <ParcelInstructions callSender={parcel.callSender} />
               <ParcelHandoverNoteAction
                 parcelId={parcel.id}
                 hasHandoverNote={parcel.hasHandoverNote}
                 handoverNoteCritical={parcel.handoverNoteCritical}
               />
-            </AppCard>
+            </Card>
           ))}
           {row.signedAt ? (
-            <Text style={{ color: theme.colors.success }}>Signed · Awaiting confirmation</Text>
+            <AppText variant="subhead" tone="success">
+              Signed · Awaiting confirmation
+            </AppText>
           ) : (
-            <AppButton
+            <Button
               title={`Sign for ${row.parcels.length} parcels`}
               onPress={() => state.select(row)}
             />
           )}
-        </AppCard>
+        </Card>
       ))}
       {state.hasPrevious ? (
-        <AppButton
-          title="First batch page"
-          variant="secondary"
-          onPress={() => state.changePage()}
-        />
+        <Button title="First batch page" variant="secondary" onPress={() => state.changePage()} />
       ) : null}
       {state.page?.next ? (
-        <AppButton
+        <Button
           title="Next batch page"
           variant="secondary"
           onPress={() => state.changePage(state.page?.next ?? undefined)}

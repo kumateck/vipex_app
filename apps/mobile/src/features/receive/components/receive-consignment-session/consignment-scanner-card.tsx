@@ -1,7 +1,6 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AppText, Button, Card, TextField } from '@mobile/components/ui/v2';
 import { ScannerView } from '@mobile/components/courier';
-import { AppButton, AppCard, AppInput, AppLabel } from '@/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileTextStyles } from '@mobile/theme/layout';
 
 type ConsignmentScannerCardProps = {
@@ -17,7 +16,6 @@ export function ConsignmentScannerCard({
   onChangeManualCode,
   onReceive,
 }: ConsignmentScannerCardProps) {
-  const { theme } = useAppearance();
   const submit = () => {
     const code = manualCode.trim();
     if (!code) return;
@@ -26,25 +24,29 @@ export function ConsignmentScannerCard({
   };
 
   return (
-    <AppCard>
-      <Text style={[styles.title, { color: theme.colors.text }]}>Scanner</Text>
+    <Card>
+      <AppText variant="headline" style={styles.title}>
+        Scanner
+      </AppText>
       <ScannerView onCodeScanned={onReceive} processing={scanBusy} />
       {scanBusy ? (
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>Processing scan...</Text>
+        <AppText variant="subhead" tone="subtle" style={styles.helper}>
+          Processing scan...
+        </AppText>
       ) : null}
-      <AppLabel>Or type booking code</AppLabel>
-      <AppInput
+      <TextField
+        label="Or type booking code"
         value={manualCode}
         onChangeText={onChangeManualCode}
         placeholder="Booking code"
         autoCapitalize="characters"
       />
-      <AppButton
+      <Button
         title="Receive"
         onPress={submit}
         disabled={scanBusy || manualCode.trim().length === 0}
       />
-    </AppCard>
+    </Card>
   );
 }
 

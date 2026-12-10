@@ -1,51 +1,39 @@
-import { useCallback, useMemo, useState } from 'react';
-import { DataTable } from '@/components/datatable';
-import type { PaginationMeta } from '@/server/types/pagination.types';
-import { useAuthStore } from '@/stores/auth-store';
-import { useListLocationsQuery } from '../api/locations.api';
+import { useMemo } from 'react';
+import { ServerDataTable } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
+import { useLocationsList } from '../hooks/use-locations-list';
+import type { Location } from '../types/location.types';
 import { createLocationColumns } from './location-columns';
-import type { LocationListQuery } from '../types/location.types';
 
-const EMPTY_META: PaginationMeta = {
-  totalRecords: 0,
-  totalPages: 1,
-  page: 1,
-  pageSize: 20,
-  hasNextPage: false,
-  hasPreviousPage: false,
-};
+const getRowId = (location: Location) => location.id;
 
 export function LocationsTable() {
-  const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
-  const serverFilters = useMemo(() => ({ companyId }), [companyId]);
-  const [query, setQuery] = useState<LocationListQuery>({
-    page: 1,
-    pageSize: 20,
-    filters: serverFilters,
-  });
-
-  const { data: locationsData, isLoading: isLoadingLocations } = useListLocationsQuery(query, {
-    skip: !companyId,
-  });
-
+  const list = useLocationsList();
   const columns = useMemo(() => createLocationColumns(), []);
-  const rows = useMemo(() => locationsData?.data ?? [], [locationsData]);
-
-  const handleRequestChange = useCallback((request: LocationListQuery) => {
-    setQuery(request);
-  }, []);
+  const { table } = list;
 
   return (
-    <DataTable
-      mode="server"
-      data={rows}
+    <ServerDataTable
+      label="Locations"
+      tableId="locations"
       columns={columns}
-      meta={locationsData?.meta ?? EMPTY_META}
-      loading={isLoadingLocations}
-      serverFilters={serverFilters}
-      onRequestChange={handleRequestChange}
-      searchPlaceholder="Search locations..."
-      enableVirtualization={false}
+      getRowId={getRowId}
+      sorting={table.sorting}
+      onSortingChange={table.onSortingChange}
+      columnToggle
+      emptyTitle={list.filtered ? 'No locations match this search' : 'No locations yet'}
+      toolbar={
+        <FilterBar
+          search={{
+            value: table.search,
+            onChange: table.setSearch,
+            placeholder: 'Search locations',
+          }}
+          active={list.filtered}
+          onReset={() => table.setSearch('')}
+        />
+      }
+      {...list.tableProps}
     />
   );
 }

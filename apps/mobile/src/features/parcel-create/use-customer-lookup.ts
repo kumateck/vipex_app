@@ -1,7 +1,7 @@
 import { isNonIndividualCustomerType } from '@/shared/customers/customer-types';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { findCustomersByTelephone } from '@mobile/lib/api';
+import { findCustomersByTelephone } from '@mobile/features/customers/services/customers-api';
 import { notifyError } from '@mobile/lib/notify';
 import type { CustomerLookupResult } from '@mobile/types/booking';
 import { findNonIndividualSenders } from './services';

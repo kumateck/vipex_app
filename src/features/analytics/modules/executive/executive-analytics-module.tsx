@@ -1,39 +1,61 @@
+import { formatMoneyPsw, formatPercent } from '@/features/dashboard/utils/formatters';
+import { gated } from '@/features/dashboard/utils/dashboard-queries';
 import { AnalyticsBarChartCard, AnalyticsDonutChartCard } from '../../components/chart-card';
 import { MetricCard } from '../../components/metric-card';
 import { AnalyticsSection } from '../../components/section';
-import type { ExecutiveAnalyticsData } from '../../api/mock-data';
-import { formatMoneyPsw, formatPercent } from '@/features/dashboard/utils/formatters';
+import type {
+  AnalyticsSource,
+  CashAnalyticsData,
+  ParcelAnalyticsData,
+  ProfitAnalyticsData,
+} from '../../types/analytics-data.types';
 
-export function ExecutiveAnalyticsModule({ data }: { data: ExecutiveAnalyticsData }) {
+type Props = {
+  profit: AnalyticsSource<ProfitAnalyticsData>;
+  parcels: AnalyticsSource<ParcelAnalyticsData>;
+  cash: AnalyticsSource<CashAnalyticsData>;
+};
+
+function growth(value: number | null | undefined) {
+  return value === null || value === undefined ? '-' : formatPercent(value / 100);
+}
+
+/** Income, profit, parcel growth and payment mix; each figure needs its report permission. */
+export function ExecutiveAnalyticsModule({ profit, parcels, cash }: Props) {
   return (
     <AnalyticsSection
       title="Executive Analytics"
-      description="Global-level strategic financial indicators and distribution trends."
+      description="Income, profit and growth across the selected scope. Figures you lack the report permission for show a dash."
     >
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="Gross Revenue"
-          value={formatMoneyPsw(data.revenueCards.grossRevenuePsw)}
+          label="Income"
+          value={gated(profit.allowed, formatMoneyPsw(profit.data?.incomePsw))}
         />
-        <MetricCard label="Net Revenue" value={formatMoneyPsw(data.revenueCards.netRevenuePsw)} />
-        <MetricCard label="Growth" value={formatPercent(data.revenueCards.growthPercent / 100)} />
         <MetricCard
-          label="Revenue Spread"
-          value={data.revenueByBranch.length ? `${data.revenueByBranch.length} branches` : '0'}
+          label="Net Profit"
+          value={gated(profit.allowed, formatMoneyPsw(profit.data?.netProfitPsw))}
+        />
+        <MetricCard
+          label="Parcel Volume Growth"
+          value={gated(parcels.allowed, growth(parcels.data?.volumeGrowthPercent))}
+        />
+        <MetricCard
+          label="Parcels Booked"
+          value={gated(parcels.allowed, parcels.data?.booked ?? 0)}
         />
       </div>
-
       <div className="grid gap-3 lg:grid-cols-2">
         <AnalyticsBarChartCard
-          title="Revenue by Branch"
-          description="Branch-level revenue contribution."
-          seriesName="Revenue"
-          data={data.revenueByBranch}
+          title="Income by Branch"
+          description="Top five branches by income (GH₵)."
+          seriesName="Income"
+          data={profit.data?.revenueByBranch ?? []}
         />
         <AnalyticsDonutChartCard
-          title="Payment Distribution"
-          description="Share of payment channels."
-          data={data.paymentDistribution}
+          title="Payment Mix"
+          description="Cash, mobile money and credit takings (GH₵)."
+          data={cash.data?.paymentSplit ?? []}
         />
       </div>
     </AnalyticsSection>

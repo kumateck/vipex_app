@@ -1,7 +1,6 @@
 export { ACTIVE_TAB_TRIGGER_CLASS } from './customer-details.constants';
 export { CustomerCardsTab } from './customer-cards-tab';
 export { CustomerCreditsTab } from './customer-credits-tab';
-export { CustomerDetailsHeader } from './customer-details-header';
 export { CustomerPaymentsTab } from './customer-payments-tab';
 export { CustomerStatementsTab } from './customer-statements-tab';
 export { CustomerTabRangeFilter, type CustomerDetailsTabKey } from './customer-tab-range-filter';

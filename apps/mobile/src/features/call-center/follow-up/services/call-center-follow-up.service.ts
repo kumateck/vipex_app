@@ -3,7 +3,8 @@ import type {
   CallCenterAttempt,
 } from '@/shared/shipments/call-center-attempt';
 import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
-import { resolveSecondReceiver, mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { mobileApiGet, mobileApiPost } from '@mobile/lib/api';
+import { resolveSecondReceiver } from '@mobile/features/customers/services/customers-api';
 import type { ParcelSearchRow } from '@mobile/types/parcels';
 import type { SaveCallOutcomeInput } from '../types';
 

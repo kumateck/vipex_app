@@ -4,8 +4,6 @@ export * from './schemas/inventory-product-form.schema';
 export * from './components/inventory-product-columns';
 export * from './components/inventory-products-table';
 export * from './components/inventory-product-form';
-export * from './components/inventory-product-form-skeleton';
-export * from './components/inventory-product-load-error';
 export * from './hooks/use-inventory-product-actions';
 export * from './pages/inventory-products-list-page';
 export * from './pages/inventory-products-create-page';

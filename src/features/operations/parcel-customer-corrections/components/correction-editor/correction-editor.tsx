@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,12 +18,26 @@ type Props = {
   parcel: CorrectionParcel;
   party: CorrectionParty;
   onSaved: (parcel: CorrectionParcel) => void;
+  /** The page's fixed action bar; Save renders there and submits this form by id. */
+  footerSlot?: HTMLElement | null;
 };
 
-export function CorrectionEditor({ parcel, party, onSaved }: Props) {
+const FORM_ID = 'parcel-customer-correction-form';
+
+export function CorrectionEditor({ parcel, party, onSaved, footerSlot }: Props) {
   const editor = useCorrectionEditor(parcel, party, onSaved);
+  const save = (
+    <Button
+      type="submit"
+      form={FORM_ID}
+      disabled={!editor.canSave || editor.isSaving || editor.isFetching}
+    >
+      {editor.isSaving ? 'Saving correction…' : 'Save correction'}
+    </Button>
+  );
   return (
     <form
+      id={FORM_ID}
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
@@ -128,9 +143,7 @@ export function CorrectionEditor({ parcel, party, onSaved }: Props) {
           {editor.error}
         </p>
       ) : null}
-      <Button type="submit" disabled={!editor.canSave || editor.isSaving || editor.isFetching}>
-        {editor.isSaving ? 'Saving correction…' : 'Save correction'}
-      </Button>
+      {footerSlot ? createPortal(save, footerSlot) : save}
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
@@ -26,30 +26,37 @@ export const UNIT_OF_MEASURE_OPTIONS = [
 
 export function createInventoryProductColumns(
   categoryNameById?: ReadonlyMap<string, string>,
-): ColumnDef<InventoryProduct>[] {
+): VxColumnDef<InventoryProduct>[] {
   const uomNameByValue = new Map<number, string>(
     UNIT_OF_MEASURE_OPTIONS.map((item) => [item.value, item.label] as const),
   );
 
   return [
     {
-      accessorKey: 'sku',
-      header: 'SKU',
-    },
-    {
+      // Product group: sorts by name, as the old Name column did.
       accessorKey: 'name',
-      header: 'Name',
-    },
-    {
-      accessorFn: (row) =>
-        row.categoryId ? (categoryNameById?.get(row.categoryId) ?? 'Unknown category') : '-',
-      id: 'categoryName',
-      header: 'Category',
-    },
-    {
-      accessorFn: (row) => uomNameByValue.get(row.unitOfMeasure) ?? String(row.unitOfMeasure),
-      id: 'unitOfMeasure',
-      header: 'Unit',
+      header: 'Product',
+      enableHiding: false,
+      cell: ({ row }) => (
+        <StackedCell
+          lines={[
+            { label: 'Name', value: row.original.name, strong: true },
+            { label: 'SKU', value: row.original.sku },
+            {
+              label: 'Category',
+              value: row.original.categoryId
+                ? (categoryNameById?.get(row.original.categoryId) ?? 'Unknown category')
+                : null,
+            },
+            {
+              label: 'Unit',
+              value:
+                uomNameByValue.get(row.original.unitOfMeasure) ??
+                String(row.original.unitOfMeasure),
+            },
+          ]}
+        />
+      ),
     },
     {
       accessorFn: (row) => (row.isRecoverable ? 'Recoverable' : 'Consumable'),
@@ -58,7 +65,7 @@ export function createInventoryProductColumns(
     },
     {
       accessorKey: 'minStockLevel',
-      header: 'Min Stock',
+      header: 'Min stock',
       cell: ({ row }) => row.original.minStockLevel || '0',
     },
     {

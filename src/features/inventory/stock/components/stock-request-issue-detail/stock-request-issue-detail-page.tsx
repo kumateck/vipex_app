@@ -1,11 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { StockRequestStatus } from '@/db/schemas/enums';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
-import { Spinner } from '@/components/ui/spinner';
 import {
   useFulfillStockRequestLineMutation,
   useGetStockRequestQuery,
@@ -13,25 +9,21 @@ import {
 } from '@/features/inventory/api';
 import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
 import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
-import { formatDateTime } from '@/lib/date';
+import { DetailPage, StatusBadge } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
-import {
-  stockRequestStatusLabelByValue,
-  stockRequestTypeLabelByValue,
-} from '../../constants/stock-options';
+import { stockRequestStatusLabelByValue } from '../../constants/stock-options';
 import { getInventoryStockErrorMessage } from '../../utils/inventory-stock-error';
-import { StockLoadError } from '../stock-load-error';
+import { StockRequestFieldList } from '../stock-request-detail/stock-request-field-list';
 import { StockRequestIssueLinesTable } from './stock-request-issue-lines-table';
 import { StockRequestIssueQuantityDialog } from './stock-request-issue-quantity-dialog';
 
 export function StockRequestIssueDetailPage() {
-  const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
   const [dialogLineId, setDialogLineId] = useState<string | null>(null);
   const [issueBaseByLineId, setIssueBaseByLineId] = useState<Record<string, number>>({});
   const [fulfillLine, { isLoading: isSubmitting }] = useFulfillStockRequestLineMutation();
-  const { data: request, isLoading, error } = useGetStockRequestQuery(id, { skip: !id });
+  const { data: request, isLoading, error, refetch } = useGetStockRequestQuery(id, { skip: !id });
 
   const { data: locations = [] } = useListInventoryLocationOptionsQuery(
     { companyId },
@@ -133,83 +125,39 @@ export function StockRequestIssueDetailPage() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <ScrollableWrapper>
-        <div className="w-full p-4">
-          <Spinner />
-        </div>
-      </ScrollableWrapper>
-    );
-  }
-
-  if (error || !request) {
-    return (
-      <ScrollableWrapper>
-        <StockLoadError onBack={() => navigate('/inventory/stock-requests/issue')} />
-      </ScrollableWrapper>
-    );
-  }
-
   const canFulfill =
-    request.status === StockRequestStatus.SUBMITTED ||
-    request.status === StockRequestStatus.APPROVED ||
-    request.status === StockRequestStatus.PARTIALLY_FULFILLED;
+    request?.status === StockRequestStatus.SUBMITTED ||
+    request?.status === StockRequestStatus.APPROVED ||
+    request?.status === StockRequestStatus.PARTIALLY_FULFILLED;
+  const status = request
+    ? (stockRequestStatusLabelByValue.get(request.status) ?? String(request.status))
+    : null;
 
   return (
-    <ScrollableWrapper>
-      <div className="w-full p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Issue stock request</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>
-              <span className="font-medium">Status:</span>{' '}
-              {stockRequestStatusLabelByValue.get(request.status) ?? String(request.status)}
-            </p>
-            <p>
-              <span className="font-medium">Request type:</span>{' '}
-              {stockRequestTypeLabelByValue.get(request.requestType) ?? String(request.requestType)}
-            </p>
-            <p>
-              <span className="font-medium">Requester location:</span>{' '}
-              {locationNameById.get(request.requesterLocationId) ?? request.requesterLocationId}
-            </p>
-            <p>
-              <span className="font-medium">Requested to:</span>{' '}
-              {request.requestedToLocationId
-                ? (locationNameById.get(request.requestedToLocationId) ??
-                  request.requestedToLocationId)
-                : '-'}
-            </p>
-            <p>
-              <span className="font-medium">Requested on:</span>{' '}
-              {request.createdAt ? formatDateTime(request.createdAt) : '-'}
-            </p>
-            <p>
-              <span className="font-medium">Notes:</span> {request.notes ?? '-'}
-            </p>
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" asChild>
-                <Link to="/inventory/stock-requests/issue">Back to issue queue</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <StockRequestIssueLinesTable
-          lines={lines}
-          productById={productById}
-          issueBaseByLineId={issueBaseByLineId}
-          getAvailableBaseForLine={getAvailableBaseForLine}
-          canFulfill={canFulfill}
-          canSubmit={canSubmit}
-          isSubmitting={isSubmitting}
-          onOpenFulfillDialog={setDialogLineId}
-          onSubmitIssue={handleSubmitIssue}
-        />
-      </div>
+    <DetailPage
+      title="Issue stock request"
+      back={{ to: '/inventory/stock-requests/issue', label: 'Back to issue queue' }}
+      status={status ? <StatusBadge tone="neutral">{status}</StatusBadge> : undefined}
+      loading={isLoading}
+      error={error ?? (!isLoading && !request ? 'Stock request could not be loaded.' : undefined)}
+      onRetry={() => void refetch()}
+    >
+      {request ? (
+        <>
+          <StockRequestFieldList request={request} locationNameById={locationNameById} />
+          <StockRequestIssueLinesTable
+            lines={lines}
+            productById={productById}
+            issueBaseByLineId={issueBaseByLineId}
+            getAvailableBaseForLine={getAvailableBaseForLine}
+            canFulfill={canFulfill}
+            canSubmit={canSubmit}
+            isSubmitting={isSubmitting}
+            onOpenFulfillDialog={setDialogLineId}
+            onSubmitIssue={handleSubmitIssue}
+          />
+        </>
+      ) : null}
       <StockRequestIssueQuantityDialog
         open={Boolean(selectedLine)}
         onOpenChange={(open) => {
@@ -229,6 +177,6 @@ export function StockRequestIssueDetailPage() {
           }));
         }}
       />
-    </ScrollableWrapper>
+    </DetailPage>
   );
 }

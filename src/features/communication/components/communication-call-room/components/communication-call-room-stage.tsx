@@ -1,276 +1,127 @@
-import type { RefObject } from 'react';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { LocalVideoTrack } from 'livekit-client';
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CommunicationCallParticipantTile } from './communication-call-participant-tile';
+import { cn } from '@/lib/utils';
+import type { StageTile } from '../hooks/use-call-stage-tiles';
 import type { RemoteMediaTrack } from '../types/communication-call-room.types';
-import { getParticipantLabel } from '../utils/communication-call-room-utils';
+import { CommunicationCallParticipantTile } from './communication-call-participant-tile';
 import { TrackRenderer } from './track-renderer';
 
-type CommunicationCallRoomStageProps = {
-  stageRef: RefObject<HTMLDivElement | null>;
-  isPseudoFullscreen: boolean;
-  isExpandedStage: boolean;
-  isStageFullscreen: boolean;
-  onToggleStageFullscreen: () => void;
-  focusedTrackKey: string | null;
-  setFocusedTrackKey: (value: string | null) => void;
-  focusedLabel: string | null;
-  hasFocusedLocal: boolean;
-  focusedRemoteTrack: RemoteMediaTrack | null;
-  localVideoTrack: Parameters<typeof TrackRenderer>[0]['track'] | null;
+type Props = {
+  tiles: StageTile[];
+  screenShare: RemoteMediaTrack | null;
+  sharerLabel: string | null;
   isScreenShareLayout: boolean;
-  primaryScreenShareTrack: RemoteMediaTrack | null;
-  isVideoOff: boolean;
-  orderedRemoteVideoTracks: RemoteMediaTrack[];
+  localVideoTrack: LocalVideoTrack | null;
   remoteAudioTracks: RemoteMediaTrack[];
-  participants: Array<{
-    userId: string;
-    displayName?: string;
-    joinedAt: string;
-    isMuted: boolean;
-    isVideoOff: boolean;
-  }>;
-  activeSpeakerUserIds: string[];
-  dominantSpeakerUserId: string | null;
-  participantNameById: Map<string, string>;
-  userLabelById: Map<string, string>;
-  currentUserId: string;
+  focusedTile: StageTile | null;
+  setFocusedTrackKey: (key: string | null) => void;
+  overlay?: ReactNode;
 };
 
+/** Dark call stage: tile grid, a shared screen with a side strip, or one focused person. */
 export function CommunicationCallRoomStage({
-  stageRef,
-  isPseudoFullscreen,
-  isExpandedStage,
-  isStageFullscreen,
-  onToggleStageFullscreen,
-  focusedTrackKey,
-  setFocusedTrackKey,
-  focusedLabel,
-  hasFocusedLocal,
-  focusedRemoteTrack,
-  localVideoTrack,
+  tiles,
+  screenShare,
+  sharerLabel,
   isScreenShareLayout,
-  primaryScreenShareTrack,
-  isVideoOff,
-  orderedRemoteVideoTracks,
+  localVideoTrack,
   remoteAudioTracks,
-  participants,
-  activeSpeakerUserIds,
-  dominantSpeakerUserId,
-  participantNameById,
-  userLabelById,
-  currentUserId,
-}: CommunicationCallRoomStageProps) {
-  const remoteVideoByUserId = new Map<string, RemoteMediaTrack>();
-  for (const track of orderedRemoteVideoTracks) {
-    if (!remoteVideoByUserId.has(track.userId)) {
-      remoteVideoByUserId.set(track.userId, track);
-    }
-  }
-
-  const participantByUserId = new Map<
-    string,
-    {
-      userId: string;
-      displayName?: string;
-      joinedAt: string;
-      isMuted: boolean;
-      isVideoOff: boolean;
-    }
-  >();
-  for (const participant of participants) {
-    if (!participantByUserId.has(participant.userId)) {
-      participantByUserId.set(participant.userId, participant);
-    }
-  }
-  if (!participantByUserId.has(currentUserId)) {
-    participantByUserId.set(currentUserId, {
-      userId: currentUserId,
-      displayName: userLabelById.get(currentUserId) ?? 'You',
-      joinedAt: new Date().toISOString(),
-      isMuted: false,
-      isVideoOff,
-    });
-  }
-  const participantTiles = [...participantByUserId.values()].sort((a, b) =>
-    a.userId === currentUserId
-      ? -1
-      : b.userId === currentUserId
-        ? 1
-        : a.joinedAt.localeCompare(b.joinedAt),
-  );
-  const currentSharerUserId = primaryScreenShareTrack?.userId ?? currentUserId;
-
+  focusedTile,
+  setFocusedTrackKey,
+  overlay,
+}: Props) {
+  const strip = isScreenShareLayout || focusedTile;
+  const visible = strip
+    ? tiles.filter((tile) => tile.userId !== (focusedTile?.userId ?? screenShare?.userId))
+    : tiles;
   return (
-    <div
-      ref={stageRef}
-      className={`relative flex-1 overflow-hidden rounded-xl border bg-muted/20 p-3 ${
-        isPseudoFullscreen
-          ? 'fixed inset-0 z-50 rounded-none border-0 bg-background p-4 shadow-2xl'
-          : ''
-      }`}
-    >
-      <div className="mb-2 flex items-center justify-end">
-        <Button size="sm" variant="outline" onClick={onToggleStageFullscreen}>
-          {isStageFullscreen || isPseudoFullscreen ? (
-            <>
-              <Minimize2 className="mr-2 h-4 w-4" /> Exit Fullscreen
-            </>
+    <div className="bg-call-stage text-call-stage-foreground relative flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2 sm:flex-row sm:p-3">
+      {focusedTile?.track ? (
+        <StageMain
+          label={`Focused on ${focusedTile.label}`}
+          onClear={() => setFocusedTrackKey(null)}
+        >
+          <TrackRenderer
+            track={focusedTile.track}
+            muted
+            className="absolute inset-0 size-full object-contain"
+          />
+        </StageMain>
+      ) : isScreenShareLayout ? (
+        <StageMain
+          label={screenShare ? `${sharerLabel} is sharing` : 'You are sharing your screen'}
+        >
+          {screenShare || localVideoTrack ? (
+            <TrackRenderer
+              track={screenShare?.track ?? (localVideoTrack as LocalVideoTrack)}
+              muted
+              className="absolute inset-0 size-full object-contain"
+            />
           ) : (
-            <>
-              <Maximize2 className="mr-2 h-4 w-4" /> Fullscreen
-            </>
+            <p className="text-sm opacity-80">Screen share is starting…</p>
           )}
-        </Button>
-      </div>
-
-      <div className={`${isExpandedStage ? 'h-[calc(100%-2.5rem)] min-h-0' : ''}`}>
-        {focusedTrackKey ? (
-          <div className="mb-3 rounded-xl border border-primary/60 p-2">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="truncate text-xs font-medium">Focus: {focusedLabel}</p>
-              <Button size="sm" variant="ghost" onClick={() => setFocusedTrackKey(null)}>
-                Clear Focus
-              </Button>
-            </div>
-            {hasFocusedLocal && localVideoTrack ? (
-              <TrackRenderer
-                track={localVideoTrack}
-                muted
-                className={`${isExpandedStage ? 'h-[calc(100vh-10rem)] min-h-[260px]' : 'h-[360px]'} w-full rounded-lg bg-black object-cover`}
-              />
-            ) : focusedRemoteTrack ? (
-              <TrackRenderer
-                track={focusedRemoteTrack.track}
-                className={`${isExpandedStage ? 'h-[calc(100vh-10rem)] min-h-[260px]' : 'h-[360px]'} w-full rounded-lg bg-black object-cover`}
-              />
-            ) : (
-              <div
-                className={`grid ${isExpandedStage ? 'h-[calc(100vh-10rem)] min-h-[260px]' : 'h-[360px]'} place-content-center rounded-lg bg-muted text-xs text-muted-foreground`}
-              >
-                Focused track unavailable
-              </div>
-            )}
-          </div>
-        ) : null}
-
-        {isScreenShareLayout ? (
-          <div
-            className={`grid min-h-0 gap-3 ${isExpandedStage ? 'h-full' : ''} xl:grid-cols-[minmax(0,1fr)_260px]`}
-          >
-            <div className="flex min-h-0 flex-col rounded-xl border p-2">
-              <p className="mb-2 truncate text-xs font-medium">
-                {primaryScreenShareTrack
-                  ? `${getParticipantLabel({
-                      userId: primaryScreenShareTrack.userId,
-                      displayName: participantNameById.get(primaryScreenShareTrack.userId),
-                      userLabelById,
-                      currentUserId,
-                    })} is sharing`
-                  : 'You are sharing'}
-              </p>
-              {primaryScreenShareTrack || localVideoTrack ? (
-                <TrackRenderer
-                  track={primaryScreenShareTrack?.track ?? localVideoTrack!}
-                  className={`${isExpandedStage ? 'h-full min-h-0' : 'h-[min(62vh,760px)]'} w-full rounded-lg bg-black object-contain`}
-                />
-              ) : (
-                <div
-                  className={`grid ${isExpandedStage ? 'h-full min-h-0' : 'h-[min(62vh,760px)]'} place-content-center rounded-lg bg-muted text-sm text-muted-foreground`}
-                >
-                  Screen share is starting...
-                </div>
-              )}
-            </div>
-            <div
-              className={`grid min-h-0 gap-2 overflow-y-auto pr-1 ${isExpandedStage ? 'h-full' : 'max-h-[min(62vh,760px)]'}`}
-            >
-              {participantTiles
-                .filter((participant) => participant.userId !== currentSharerUserId)
-                .map((item) => {
-                  const label = getParticipantLabel({
-                    userId: item.userId,
-                    displayName: item.displayName ?? participantNameById.get(item.userId),
-                    userLabelById,
-                    currentUserId,
-                  });
-                  const remoteVideo = remoteVideoByUserId.get(item.userId);
-                  const tileTrack =
-                    item.userId === currentUserId ? localVideoTrack : (remoteVideo?.track ?? null);
-                  const isSpeaking = activeSpeakerUserIds.includes(item.userId);
-                  const onFocus =
-                    !item.isVideoOff && tileTrack
-                      ? () =>
-                          setFocusedTrackKey(
-                            item.userId === currentUserId
-                              ? 'local'
-                              : `remote:${remoteVideo?.id ?? ''}`,
-                          )
-                      : null;
-                  return (
-                    <CommunicationCallParticipantTile
-                      key={item.userId}
-                      label={label}
-                      isMuted={item.isMuted}
-                      isVideoOff={item.isVideoOff}
-                      isSpeaking={isSpeaking}
-                      isDominant={false}
-                      compact
-                      track={tileTrack}
-                      onFocus={onFocus}
-                    />
-                  );
-                })}
-            </div>
-          </div>
-        ) : (
-          <div
-            className={`grid gap-3 ${isExpandedStage ? 'h-full min-h-0 auto-rows-min overflow-y-auto pr-1' : ''} md:grid-cols-2 2xl:grid-cols-3`}
-          >
-            {participantTiles.map((item) => {
-              const label = getParticipantLabel({
-                userId: item.userId,
-                displayName: item.displayName ?? participantNameById.get(item.userId),
-                userLabelById,
-                currentUserId,
-              });
-              const isSpeaking = activeSpeakerUserIds.includes(item.userId);
-              const isDominant = item.userId === dominantSpeakerUserId;
-              const remoteVideo = remoteVideoByUserId.get(item.userId);
-              const tileTrack =
-                item.userId === currentUserId ? localVideoTrack : (remoteVideo?.track ?? null);
-              const onFocus =
-                !item.isVideoOff && tileTrack
-                  ? () =>
-                      setFocusedTrackKey(
-                        item.userId === currentUserId ? 'local' : `remote:${remoteVideo?.id ?? ''}`,
-                      )
-                  : null;
-              return (
-                <CommunicationCallParticipantTile
-                  key={item.userId}
-                  label={label}
-                  isMuted={item.isMuted}
-                  isVideoOff={item.isVideoOff}
-                  isSpeaking={isSpeaking}
-                  isDominant={isDominant && participantTiles.length > 1}
-                  track={tileTrack}
-                  onFocus={onFocus}
-                />
-              );
-            })}
-            {!participantTiles.length ? (
-              <div className="grid h-[min(58vh,680px)] place-content-center rounded-xl border border-dashed text-sm text-muted-foreground md:col-span-2 2xl:col-span-3">
-                Waiting for participants to join
-              </div>
-            ) : null}
-          </div>
+        </StageMain>
+      ) : null}
+      <div
+        className={cn(
+          'grid min-h-0 gap-2 overflow-y-auto',
+          strip
+            ? 'grid-flow-col auto-cols-[10rem] sm:w-48 sm:grid-flow-row sm:auto-cols-auto sm:auto-rows-min'
+            : tiles.length <= 1
+              ? 'flex-1 grid-cols-1'
+              : tiles.length <= 4
+                ? 'flex-1 grid-cols-1 sm:grid-cols-2'
+                : 'flex-1 grid-cols-2 lg:grid-cols-3',
         )}
+      >
+        {visible.map((tile) => (
+          <CommunicationCallParticipantTile
+            key={tile.userId}
+            tile={tile}
+            compact={Boolean(strip)}
+            onFocus={setFocusedTrackKey}
+          />
+        ))}
       </div>
-
       {remoteAudioTracks.map((item) => (
         <TrackRenderer key={item.id} track={item.track} className="hidden" />
       ))}
+      {overlay}
     </div>
+  );
+}
+
+function StageMain({
+  label,
+  onClear,
+  children,
+}: {
+  label: string;
+  onClear?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <figure
+      aria-label={label}
+      className="relative grid min-h-48 flex-1 place-items-center overflow-hidden rounded-xl bg-black"
+    >
+      {children}
+      <figcaption className="bg-call-stage/70 absolute top-2 left-2 flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium">
+        {label}
+        {onClear ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="text-call-stage-foreground hover:bg-call-stage-foreground/15 hover:text-call-stage-foreground"
+            aria-label="Back to all participants"
+            onClick={onClear}
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </Button>
+        ) : null}
+      </figcaption>
+    </figure>
   );
 }

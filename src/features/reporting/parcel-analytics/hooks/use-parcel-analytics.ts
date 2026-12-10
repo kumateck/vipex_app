@@ -132,6 +132,10 @@ export function useParcelAnalytics() {
     branchName: user?.branch?.name ?? 'My branch',
     isFetching: result.isFetching,
     isError: result.isError,
+    error: result.error,
+    retry: () => {
+      void result.refetch();
+    },
     applied,
     exportCsv,
     drilldown,

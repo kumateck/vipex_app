@@ -1,4 +1,5 @@
 import { Bell, Calendar as CalendarIcon, Clock3, Pencil, Trash2, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { CommunicationEventItem } from '../types/communication-events.types';
@@ -67,23 +68,31 @@ export function CommunicationEventCard({
               Join
             </a>
           ) : null}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            onClick={() => onEditEvent(event)}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            onClick={() => onDeleteEvent(event)}
-            disabled={isDeletingEvent}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+          {event.meetingId ? (
+            <Link to={`/communication/meetings/${event.meetingId}`} className="text-xs underline">
+              Open
+            </Link>
+          ) : (
+            <>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={() => onEditEvent(event)}
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={() => onDeleteEvent(event)}
+                disabled={isDeletingEvent}
+              >
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

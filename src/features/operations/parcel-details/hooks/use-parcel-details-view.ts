@@ -25,6 +25,7 @@ export function useParcelDetailsView(parcelId: string | null) {
     details,
     isLoading: !details && !detailsQuery.isError,
     isError: detailsQuery.isError,
+    error: detailsQuery.error,
     retry: detailsQuery.refetch,
     history: historyQuery.data?.events ?? [],
     isHistoryLoading: historyQuery.isFetching && !historyQuery.data,

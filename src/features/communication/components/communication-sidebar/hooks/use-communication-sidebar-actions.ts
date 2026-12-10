@@ -5,18 +5,12 @@ import type { Dispatch, SetStateAction } from 'react';
 export function createCommunicationSidebarActions(input: {
   navigate: (path: string, options?: { state?: Record<string, unknown> }) => void;
   directThreadByUserId: Map<string, { id: string; title?: string | null }>;
-  activeCalls: Array<{ id: string; channelId: string | null }>;
   setStartingUserId: Dispatch<SetStateAction<string | null>>;
-  setJoiningVoiceChannelId: Dispatch<SetStateAction<string | null>>;
   createThread: (payload: {
     threadType: 'direct';
     participantUserIds: string[];
     title: string | null;
   }) => { unwrap: () => Promise<{ id: string }> };
-  joinVoiceChannel: (payload: { channelId: string }) => {
-    unwrap: () => Promise<{ call: { id: string } }>;
-  };
-  markChannelRead: (payload: { id: string }) => { unwrap: () => Promise<unknown> };
   createEngagementRequest: (payload: { targetUserId: string; reasonNote?: string | null }) => {
     unwrap: () => Promise<unknown>;
   };
@@ -90,45 +84,10 @@ export function createCommunicationSidebarActions(input: {
     }
   };
 
-  const openTextChannel = (threadId: string | null) => {
-    if (!threadId) {
-      input.navigate('/communication/chat');
-      return;
-    }
-    input.navigate(`/communication/chat/${threadId}`);
-  };
-
-  const openVoiceChannel = async (channelId: string) => {
-    input.setJoiningVoiceChannelId(channelId);
-    try {
-      const activeCall = input.activeCalls.find((call) => call.channelId === channelId);
-      if (activeCall) {
-        await input.markChannelRead({ id: channelId }).unwrap();
-        input.navigate(`/communication/calls/${activeCall.id}`);
-        return;
-      }
-      const joined = await input.joinVoiceChannel({ channelId }).unwrap();
-      await input.markChannelRead({ id: channelId }).unwrap();
-      input.navigate(`/communication/calls/${joined.call.id}`);
-    } catch (error) {
-      const message = getApplicationErrorMessage(error, '') || 'Failed to join voice channel.';
-      toast.error(message);
-    } finally {
-      input.setJoiningVoiceChannelId(null);
-    }
-  };
-
-  const openCreateChannel = (channelType: 'text' | 'voice') => {
-    input.navigate(`/communication/chat/create?target=channel&channelType=${channelType}`);
-  };
-
   return {
     startDirectChat,
     requestDirectChat,
     approveChatRequest,
     declineChatRequest,
-    openTextChannel,
-    openVoiceChannel,
-    openCreateChannel,
   };
 }

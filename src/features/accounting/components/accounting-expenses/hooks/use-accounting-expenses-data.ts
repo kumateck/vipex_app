@@ -69,6 +69,7 @@ export function useAccountingExpensesData({
   const {
     data: expenseRequests = [],
     isFetching,
+    error: expenseRequestsError,
     refetch,
   } = useListExpenseRequestsQuery(
     { companyId, branchId: effectiveBranchId || undefined },
@@ -170,6 +171,8 @@ export function useAccountingExpensesData({
               : [];
 
   return {
+    expenseRequestsError,
+    refetchExpenseRequests: refetch,
     amountCedis,
     bankAccounts,
     bankNameById,

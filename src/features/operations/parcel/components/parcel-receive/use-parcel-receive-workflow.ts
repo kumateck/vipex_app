@@ -1,16 +1,15 @@
 import { getErrorMessage as getApplicationErrorMessage } from '@/lib/TheAduseiErrorResponse';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ParcelStatus } from '@/db/schemas/enums';
-import type { ServerListQuery } from '@/services/rtk-query';
 import { useReceivingOfficeChoice } from '@/features/operations/parcel-receiving-office';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   type ParcelSearchRow,
   useLazySearchParcelsQuery,
   useMarkParcelReceivedMutation,
-  useSearchParcelsQuery,
 } from '../../api/parcel.api';
+import { useManualReceiveList } from './use-manual-receive-list';
 import { useScanSuccessFeedback } from './use-scan-success-feedback';
 import { extractScannedCode } from '../../utils/scan-code';
 
@@ -31,68 +30,17 @@ export function useParcelReceiveWorkflow() {
   const scanVersion = useRef(0);
   const activeScanCode = useRef<string | null>(null);
   const [lastScannedCode, setLastScannedCode] = useState<string | null>(null);
-  const [manualSearchInput, setManualSearchInput] = useState('');
   const [countdown, setCountdown] = useState<number | null>(null);
   const { scanSuccessFlash, triggerScanSuccessFeedback } = useScanSuccessFeedback();
-  const manualServerFilters = useMemo(
-    () => ({
-      companyId,
-      destinationId: branchId,
-      status: ParcelStatus.IN_TRANSIT,
-    }),
-    [branchId, companyId],
-  );
-  const [manualQuery, setManualQuery] = useState<
-    ServerListQuery<{
-      companyId?: string | null;
-      destinationId?: string | null;
-      status?: number | null;
-    }>
-  >({
-    page: 1,
-    pageSize: 20,
-    filters: manualServerFilters,
-  });
+  const manual = useManualReceiveList(companyId, branchId);
+  const { search: manualSearch, result: manualResult } = manual;
+  const refetchManual = manualResult.refetch;
 
   const autoReceiveTimerRef = useRef<number | null>(null);
   const autoReceiveCountdownIntervalRef = useRef<number | null>(null);
 
   const [searchParcelsTrigger] = useLazySearchParcelsQuery();
   const [markParcelReceived, { isLoading: isUpdating }] = useMarkParcelReceivedMutation();
-
-  useEffect(() => {
-    setManualQuery((prev) => ({
-      ...prev,
-      filters: manualServerFilters,
-    }));
-  }, [manualServerFilters]);
-
-  const handleManualRequestChange = useCallback(
-    (
-      nextRequest: ServerListQuery<{
-        companyId?: string | null;
-        destinationId?: string | null;
-        status?: number | null;
-      }>,
-    ) => {
-      setManualQuery((prev) => ({
-        ...prev,
-        ...nextRequest,
-        search: prev.search,
-        filters: manualServerFilters,
-      }));
-    },
-    [manualServerFilters],
-  );
-
-  const {
-    data: manualResults,
-    isLoading: isManualLoading,
-    refetch: refetchManual,
-  } = useSearchParcelsQuery(manualQuery, {
-    skip: !companyId || !branchId || !manualQuery.search || manualQuery.search.trim().length === 0,
-    refetchOnMountOrArgChange: true,
-  });
 
   useEffect(() => {
     return () => {
@@ -148,11 +96,11 @@ export function useParcelReceiveWorkflow() {
           : `Received ${parcel.bookingCode}`,
       );
 
-      if (manualQuery.search && manualQuery.search.trim().length > 0) {
+      if (manualSearch) {
         await refetchManual();
       }
     },
-    [manualQuery.search, markParcelReceived, officeId, refetchManual, user?.id],
+    [manualSearch, markParcelReceived, officeId, refetchManual, user?.id],
   );
 
   const handleDetectedByScanner = useCallback(
@@ -207,8 +155,6 @@ export function useParcelReceiveWorkflow() {
     [confirmReceive, findIncomingInTransitParcel, triggerScanSuccessFeedback],
   );
 
-  const manualRows = manualResults?.data ?? [];
-
   const dismissCriticalParcel = () => {
     reviewRequired.current = false;
     setCriticalParcel(null);
@@ -223,20 +169,6 @@ export function useParcelReceiveWorkflow() {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to receive scanned parcel');
     }
   };
-  const submitManualSearch = (event: React.FormEvent) => {
-    event.preventDefault();
-    const term = manualSearchInput.trim();
-    if (companyId && branchId && term && term === manualQuery.search && manualQuery.page === 1) {
-      void refetchManual();
-      return;
-    }
-    setManualQuery((prev) => ({
-      ...prev,
-      page: 1,
-      search: term || undefined,
-      filters: manualServerFilters,
-    }));
-  };
   return {
     branchName,
     office,
@@ -245,17 +177,9 @@ export function useParcelReceiveWorkflow() {
     lastScannedCode,
     countdown,
     scanSuccessFlash,
-    manualSearchInput,
-    setManualSearchInput,
-    manualQuery,
-    manualResults,
-    manualRows,
-    manualServerFilters,
-    isManualLoading,
+    manual,
     isUpdating,
-    handleManualRequestChange,
     handleDetectedByScanner,
-    submitManualSearch,
     confirmReceive,
     triggerScanSuccessFeedback,
     criticalParcel,

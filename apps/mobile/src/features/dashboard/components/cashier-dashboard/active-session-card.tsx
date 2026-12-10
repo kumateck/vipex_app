@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { CashierSession, CashierSessionSummary } from '../../types';
@@ -34,14 +34,16 @@ export function ActiveSessionCard({ session, summary, action }: ActiveSessionCar
           <Ionicons name="time-outline" size={23} color={theme.colors.primary} />
         </View>
         <View style={styles.emptyCopy}>
-          <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>No active session</Text>
-          <Text style={[styles.emptyBody, { color: theme.colors.textMuted }]}>
+          <AppText variant="headline" style={styles.emptyTitle}>
+            No active session
+          </AppText>
+          <AppText variant="footnote" tone="muted" style={styles.emptyBody}>
             Your live totals will appear here when a cashier session is opened.
-          </Text>
+          </AppText>
         </View>
         {action ? (
           <View style={styles.emptyAction}>
-            <AppButton title={action.title} onPress={action.onPress} />
+            <Button title={action.title} onPress={action.onPress} />
           </View>
         ) : null}
       </View>

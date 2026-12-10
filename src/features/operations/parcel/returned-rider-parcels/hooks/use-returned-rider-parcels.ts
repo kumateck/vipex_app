@@ -2,6 +2,7 @@ import { useHomeDeliveryPickup } from '../../home-delivery-pickup';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/TheAduseiErrorResponse';
+import { useServerTable } from '@/shared/datatable';
 import { useAuthStore } from '@/stores/auth-store';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import {
@@ -15,14 +16,12 @@ export function useReturnedRiderParcels() {
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id;
   const branchId = user?.branch?.id;
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const table = useServerTable({ pageSize: 20, searchMode: 'submit' });
   const [riderUserId, setRiderUserId] = useState('');
   const [busyParcelId, setBusyParcelId] = useState<string | null>(null);
   const [selectedParcelIds, setSelectedParcelIds] = useState<string[]>([]);
   const list = useListReturnedRiderParcelsQuery(
-    { page, pageSize: 20, search: search || undefined },
+    { page: table.page, pageSize: table.pageSize, search: table.request.search },
     { skip: !companyId || !branchId },
   );
   const { data: riders = [] } = useListReturnRedispatchRidersQuery(undefined, {
@@ -64,25 +63,6 @@ export function useReturnedRiderParcels() {
     }
   }
 
-  function toggleParcelSelected(parcelId: string, selected: boolean) {
-    setSelectedParcelIds((current) =>
-      selected
-        ? current.includes(parcelId)
-          ? current
-          : [...current, parcelId]
-        : current.filter((id) => id !== parcelId),
-    );
-  }
-
-  function setPageSelected(selected: boolean) {
-    const pageIds = rows.map((row) => row.id);
-    setSelectedParcelIds((current) =>
-      selected
-        ? [...new Set([...current, ...pageIds])]
-        : current.filter((id) => !pageIds.includes(id)),
-    );
-  }
-
   async function bulkRedispatch() {
     if (isBulkRedispatching || selectedRows.length === 0) return;
     if (!riderUserId) {
@@ -113,20 +93,27 @@ export function useReturnedRiderParcels() {
 
   return {
     rows,
-    meta: list.data?.meta,
-    isFetching: list.isFetching,
-    error: list.error,
-    searchInput,
-    setSearchInput,
-    submitSearch: () => {
-      setSelectedParcelIds([]);
-      setSearch(searchInput.trim());
-      setPage(1);
-    },
-    page,
-    setPage: (nextPage: number) => {
-      setSelectedParcelIds([]);
-      setPage(nextPage);
+    /** RTK result for `serverListProps`. */
+    list,
+    /** Paging and submit search; a new page or search clears the selection, as before. */
+    table: {
+      ...table,
+      setSearch: (value: string) => {
+        if (!value.trim()) setSelectedParcelIds([]);
+        table.setSearch(value);
+      },
+      submitSearch: () => {
+        setSelectedParcelIds([]);
+        table.submitSearch();
+      },
+      onPageChange: (nextPage: number) => {
+        setSelectedParcelIds([]);
+        table.onPageChange(nextPage);
+      },
+      onPageSizeChange: (size: number) => {
+        setSelectedParcelIds([]);
+        table.onPageSizeChange(size);
+      },
     },
     riders,
     riderUserId,
@@ -134,8 +121,7 @@ export function useReturnedRiderParcels() {
     busyParcelId,
     reprocess,
     selectedParcelIds,
-    toggleParcelSelected,
-    setPageSelected,
+    setSelectedParcelIds,
     clearSelection: () => setSelectedParcelIds([]),
     bulkRedispatch,
     isBulkRedispatching,

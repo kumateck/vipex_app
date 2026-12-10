@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withQuery } from '@mobile/lib/socket-url';
 import { loadDeviceCredential, type DeviceCredential } from '@mobile/lib/device-registration';
 import {
   handleSocketMessage,
@@ -28,14 +29,12 @@ export function useCommunicationSocket(
 
   const socketUrls = useMemo(() => {
     if (!accessToken?.trim() || !deviceCredential) return [];
-    return resolveSocketCandidates().map((base) => {
-      const url = new URL(base);
-      url.searchParams.delete('token');
-      url.searchParams.delete('access_token');
-      url.searchParams.set('token', accessToken.trim());
-      if (pickupQueue) url.searchParams.set('channel', 'pickup-queues');
-      return url.toString();
-    });
+    return resolveSocketCandidates().map((base) =>
+      withQuery(base, {
+        token: accessToken.trim(),
+        ...(pickupQueue ? { channel: 'pickup-queues' } : {}),
+      }),
+    );
   }, [accessToken, deviceCredential, pickupQueue]);
 
   useEffect(() => {
@@ -120,13 +119,20 @@ export function useCommunicationSocket(
     };
   }, [socketUrls, deviceCredential]);
 
-  const joinCall = useCallback((callId: string) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN || !callId.trim()) return;
-    socket.send(
-      JSON.stringify({ type: 'communication.call.join', payload: { callId: callId.trim() } }),
-    );
-  }, []);
+  const joinCall = useCallback(
+    (callId: string, media?: { isMuted?: boolean; isVideoOff?: boolean }) => {
+      const socket = socketRef.current;
+      if (!socket || socket.readyState !== WebSocket.OPEN || !callId.trim()) return false;
+      socket.send(
+        JSON.stringify({
+          type: 'communication.call.join',
+          payload: { callId: callId.trim(), ...media },
+        }),
+      );
+      return true;
+    },
+    [],
+  );
 
   const leaveCall = useCallback((callId: string) => {
     const socket = socketRef.current;

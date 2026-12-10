@@ -1,5 +1,5 @@
-import { ComingSoonPage } from '@/components/coming-soon-page';
+import { ReportsPage } from '@/features/reporting';
 
-export default function ReportsPlaceholderPage() {
-  return <ComingSoonPage title="Cash Payment Schedule" />;
+export default function ReportsRoutePage() {
+  return <ReportsPage initialReport="payroll-cash-schedule" standalone />;
 }

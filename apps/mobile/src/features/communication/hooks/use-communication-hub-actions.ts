@@ -10,7 +10,7 @@ import {
   joinCommunicationVoiceChannel,
   markCommunicationChannelRead,
   updateCommunicationChannel,
-} from '@mobile/lib/api';
+} from '@mobile/features/communication/services';
 import {
   saveChannelNotificationPrefs,
   type ChannelNotificationMode,

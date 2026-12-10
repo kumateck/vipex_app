@@ -8,7 +8,7 @@ import {
   type CallResult,
 } from '@/shared/shipments/call-center-attempt';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { AppInput, AppLabel } from '@mobile/components/ui';
+import { TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { ContactOutcome } from '../types';
@@ -52,8 +52,8 @@ export function CallOutcomeFields(props: CallOutcomeFieldsProps & { isBulk: bool
       />
       {picked ? (
         <View style={styles.fields}>
-          <AppLabel>What did the customer say?</AppLabel>
-          <AppInput
+          <TextField
+            label="What did the customer say?"
             accessibilityLabel="Customer response"
             value={props.responseNote}
             onChangeText={props.onResponseNoteChange}
@@ -105,16 +105,16 @@ function SecondReceiverFields(props: CallOutcomeFieldsProps) {
       />
       {props.useSecondReceiver ? (
         <View style={styles.fields}>
-          <AppLabel>Second receiver name</AppLabel>
-          <AppInput
+          <TextField
+            label="Second receiver name"
             accessibilityLabel="Second receiver name"
             value={props.secondReceiverName}
             onChangeText={props.onSecondReceiverNameChange}
             placeholder="Full name"
             editable={!props.saving}
           />
-          <AppLabel>Second receiver telephone</AppLabel>
-          <AppInput
+          <TextField
+            label="Second receiver telephone"
             accessibilityLabel="Second receiver telephone"
             value={props.secondReceiverPhone}
             onChangeText={props.onSecondReceiverPhoneChange}

@@ -19,7 +19,7 @@ describe('ParcelSuperSearchPaymentCell', () => {
 
     expect(markup).toContain('Paid:');
     expect(markup).not.toContain('To be paid:');
-    expect(markup).toContain('bg-emerald-500');
+    expect(markup).toContain('bg-status-success-solid');
   });
 
   test('shows only To be paid for a fully unpaid parcel', () => {
@@ -29,7 +29,7 @@ describe('ParcelSuperSearchPaymentCell', () => {
 
     expect(markup).not.toContain('Paid:');
     expect(markup).toContain('To be paid:');
-    expect(markup).toContain('bg-amber-500');
+    expect(markup).toContain('bg-status-warning-solid');
   });
 
   test('shows Paid and To be paid for a partial parcel', () => {
@@ -41,7 +41,7 @@ describe('ParcelSuperSearchPaymentCell', () => {
 
     expect(markup).toContain('Paid:');
     expect(markup).toContain('To be paid:');
-    expect(markup).toContain('bg-sky-500');
+    expect(markup).toContain('bg-status-info-solid');
   });
 
   test('shows a blue S badge for a delivered parcel paid by the sender', () => {
@@ -57,7 +57,7 @@ describe('ParcelSuperSearchPaymentCell', () => {
     );
 
     expect(markup).toContain('Paid by:');
-    expect(markup).toContain('bg-blue-600');
+    expect(markup).toContain('bg-status-info-solid');
     expect(markup).toContain('aria-label="Sender paid">S</span>');
     expect(markup).not.toContain('title="Receiver paid"');
   });
@@ -74,7 +74,7 @@ describe('ParcelSuperSearchPaymentCell', () => {
       />,
     );
 
-    expect(markup).toContain('bg-red-600');
+    expect(markup).toContain('bg-status-danger-solid');
     expect(markup).toContain('aria-label="Receiver paid">R</span>');
     expect(markup).not.toContain('title="Sender paid"');
   });

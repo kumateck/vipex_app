@@ -4,5 +4,5 @@ import { CommunicationChatThreadDetailPage } from './communication-chat-thread-d
 export function CommunicationChatThreadPage() {
   const params = useParams<{ threadId: string }>();
   if (!params.threadId) return null;
-  return <CommunicationChatThreadDetailPage threadId={params.threadId} />;
+  return <CommunicationChatThreadDetailPage key={params.threadId} threadId={params.threadId} />;
 }

@@ -1,3 +1,5 @@
+import { assertAnswerDevice } from './answer';
+import { isExpiredCallOffer } from './status';
 import { SignJWT } from 'jose';
 import type {
   CommunicationCallsCreateLivekitTokenInput,
@@ -33,7 +35,7 @@ function toLivekitClientSocketOrigin(rawUrl: string) {
   return parsed.origin;
 }
 
-function resolveLivekitClientUrl(requestOrigin?: string | null) {
+export function resolveLivekitClientUrl(requestOrigin?: string | null) {
   if (env.LIVEKIT_PUBLIC_URL) {
     return toLivekitClientSocketOrigin(env.LIVEKIT_PUBLIC_URL);
   }
@@ -129,6 +131,7 @@ export async function createCommunicationCallsSvc(
   const created = await createCommunicationCallsRepo({
     ...input,
     threadId: resolvedThreadId,
+    livekitRoomName: null,
   });
   emitCommunicationCallCreated(input.companyId, created);
   return created;
@@ -150,7 +153,13 @@ export async function updateCommunicationCallStatusSvc(
     throw BadRequest(`Invalid call status transition from ${call.status} to ${input.status}`);
   }
 
-  const updated = await updateCommunicationCallStatusRepo(input);
+  if (input.status === 'active' && isExpiredCallOffer(call))
+    throw BadRequest('This call has expired');
+  if (call.status === input.status) return call;
+  const updated = await updateCommunicationCallStatusRepo({
+    ...input,
+    expectedStatus: call.status,
+  });
   emitCommunicationCallUpdated(input.companyId, updated);
   return updated;
 }
@@ -175,6 +184,11 @@ export async function createCommunicationCallLivekitTokenSvc(
     channelId: call.channelId,
   });
   if (!canAccess) throw Forbidden('You do not have access to this call');
+
+  if (call.status === 'ended' || call.status === 'cancelled' || isExpiredCallOffer(call)) {
+    throw BadRequest('This call has ended');
+  }
+  await assertAnswerDevice(input);
 
   const roomName = (call.livekitRoomName ?? '').trim() || `call-${call.id}`;
   const now = Math.floor(Date.now() / 1000);

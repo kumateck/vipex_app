@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { AppButton, AppCard, AppInput, AppStatusChip } from '@mobile/components/ui/mobile';
+import { Button, Card, StatusBadge, TextField } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { useOtpCountdown, type PickupOtp } from '../../hooks';
 import type { OtpChannel, PhoneSlot } from '../../types';
@@ -34,19 +34,19 @@ export function PickupOtpSection(props: Props) {
   const muted = { color: theme.colors.textMuted };
 
   return (
-    <AppCard>
+    <Card>
       <View style={pickupStyles.row}>
         <Text style={[pickupStyles.title, pickupStyles.flex, { color: theme.colors.text }]}>
           Customer at premises
         </Text>
-        {otp.verified ? <AppStatusChip label="Verified" /> : null}
+        {otp.verified ? <StatusBadge label="Verified" tone="success" /> : null}
       </View>
       {otp.restoreError ? (
         <View accessibilityRole="alert">
           <Text style={[pickupStyles.hint, { color: theme.colors.danger }]}>
             {otp.restoreError}
           </Text>
-          <AppButton
+          <Button
             title="Retry OTP recovery"
             onPress={() => void otp.retryRestore()}
             disabled={otp.restoring}
@@ -83,7 +83,7 @@ export function PickupOtpSection(props: Props) {
               onChange={otp.setChannel}
             />
           ) : null}
-          <AppButton
+          <Button
             title={
               otp.restoring
                 ? 'Restoring OTP…'
@@ -108,7 +108,7 @@ export function PickupOtpSection(props: Props) {
           </Text>
           {otp.sentAt && !isExpired ? (
             <>
-              <AppInput
+              <TextField
                 value={otp.code}
                 onChangeText={otp.setCode}
                 placeholder="Enter 6-digit OTP"
@@ -118,7 +118,7 @@ export function PickupOtpSection(props: Props) {
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
               />
-              <AppButton
+              <Button
                 title={otp.verifyPending ? 'Verifying…' : 'Verify customer'}
                 loading={otp.verifyPending}
                 disabled={busy || !isCompleteOtp(otp.code)}
@@ -128,6 +128,6 @@ export function PickupOtpSection(props: Props) {
           ) : null}
         </>
       )}
-    </AppCard>
+    </Card>
   );
 }

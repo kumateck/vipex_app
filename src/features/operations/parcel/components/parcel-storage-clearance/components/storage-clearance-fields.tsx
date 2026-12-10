@@ -49,7 +49,7 @@ export function StorageClearanceFields({
         Requested amount: {formatStorageMoney(form.requestedAmountPsw || 0)}
       </p>
       {form.requestedAmountPsw > form.outstandingPsw ? (
-        <p className="text-sm text-amber-700">
+        <p className="text-sm text-status-warning">
           The requested days exceed the current unpaid accrual. Finance can return the request for
           review.
         </p>

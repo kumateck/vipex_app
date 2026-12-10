@@ -60,7 +60,7 @@ export function HelpGuideDetail({ guide, onSelectGuide }: Props) {
           <ul className="mt-3 space-y-2">
             {guide.beforeYouStart.map((item) => (
               <li key={item} className="flex gap-2 text-sm leading-relaxed">
-                <Icon name="Check" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <Icon name="Check" className="mt-0.5 h-4 w-4 shrink-0 text-status-success" />
                 <span>{item}</span>
               </li>
             ))}
@@ -85,8 +85,8 @@ export function HelpGuideDetail({ guide, onSelectGuide }: Props) {
                     {step.description}
                   </p>
                   {step.note ? (
-                    <div className="mt-2 flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-                      <Icon name="Info" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <div className="mt-2 flex gap-2 rounded-md border border-status-warning/30 bg-status-warning-surface p-3 text-sm">
+                      <Icon name="Info" className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
                       <span>{step.note}</span>
                     </div>
                   ) : null}
@@ -96,9 +96,10 @@ export function HelpGuideDetail({ guide, onSelectGuide }: Props) {
           </ol>
         </section>
 
-        <section className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <section className="rounded-lg border border-status-success/30 bg-status-success-surface p-4">
           <h3 className="flex items-center gap-2 font-semibold">
-            <Icon name="CircleCheckBig" className="h-5 w-5 text-emerald-600" /> What should happen
+            <Icon name="CircleCheckBig" className="h-5 w-5 text-status-success" /> What should
+            happen
           </h3>
           <p className="mt-2 text-sm leading-relaxed">{guide.expectedResult}</p>
         </section>

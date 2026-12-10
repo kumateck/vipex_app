@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { formatMoneyPsw } from '../utils';
@@ -27,16 +27,18 @@ export function CloseCashierSessionDialog(props: Props) {
             <Ionicons name="stop-circle-outline" size={28} color={theme.colors.danger} />
           </View>
           <View style={styles.heading}>
-            <Text style={[styles.title, { color: theme.colors.text }]}>Close cashier session?</Text>
-            <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+            <AppText variant="title2" style={styles.title}>
+              Close cashier session?
+            </AppText>
+            <AppText variant="subhead" tone="muted" style={styles.subtitle}>
               This ends the active session. The expected amount is calculated from the same live
               totals used on desktop.
-            </Text>
+            </AppText>
           </View>
           <View style={[styles.total, { backgroundColor: theme.colors.cardMuted }]}>
-            <Text style={[styles.totalLabel, { color: theme.colors.textMuted }]}>
+            <AppText variant="eyebrow" tone="muted" style={styles.totalLabel}>
               EXPECTED TOTAL RECEIVED
-            </Text>
+            </AppText>
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -46,11 +48,13 @@ export function CloseCashierSessionDialog(props: Props) {
             </Text>
           </View>
           {props.error ? (
-            <Text style={[styles.error, { color: theme.colors.danger }]}>{props.error}</Text>
+            <AppText variant="footnote" tone="danger" style={styles.error}>
+              {props.error}
+            </AppText>
           ) : null}
           <View style={styles.actions}>
             <View style={styles.action}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={props.onClose}
@@ -58,7 +62,7 @@ export function CloseCashierSessionDialog(props: Props) {
               />
             </View>
             <View style={styles.action}>
-              <AppButton title="Close Session" onPress={props.onConfirm} loading={props.busy} />
+              <Button title="Close Session" onPress={props.onConfirm} loading={props.busy} />
             </View>
           </View>
         </View>

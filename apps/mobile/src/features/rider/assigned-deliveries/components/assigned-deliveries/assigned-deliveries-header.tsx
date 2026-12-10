@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { router } from '@mobile/navigation/router-compat';
 import { useAppearance } from '@mobile/providers/appearance-provider';
@@ -21,8 +22,12 @@ export function AssignedDeliveriesHeader() {
         <Ionicons name="chevron-back" size={23} color={theme.colors.text} />
       </Pressable>
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Assigned Deliveries</Text>
-        <Text style={[styles.subtitle, { color: theme.colors.textSubtle }]}>Your active route</Text>
+        <AppText variant="title1" style={styles.title}>
+          Assigned Deliveries
+        </AppText>
+        <AppText variant="subhead" tone="subtle" style={styles.subtitle}>
+          Your active route
+        </AppText>
       </View>
     </View>
   );

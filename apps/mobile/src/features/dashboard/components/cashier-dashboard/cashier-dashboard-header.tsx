@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { formatDashboardDate } from '../../utils';
-import { DashboardMenuButton } from '../dashboard-screen';
+import { DashboardHeaderActions } from '../dashboard-screen';
 
 function firstName(fullname?: string | null): string {
   return fullname?.trim().split(/\s+/)[0] || 'Cashier';
@@ -19,15 +20,17 @@ export function CashierDashboardHeader() {
     <View style={styles.header}>
       <View style={styles.topRow}>
         <View style={styles.copy}>
-          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>CASHIER WORKSPACE</Text>
+          <AppText variant="eyebrow" tone="primary" style={styles.eyebrow}>
+            CASHIER WORKSPACE
+          </AppText>
           <Text numberOfLines={1} style={[styles.title, { color: theme.colors.text }]}>
             Hello, {firstName(user?.fullname)}
           </Text>
-          <Text style={[styles.date, { color: theme.colors.textMuted }]}>
+          <AppText variant="subhead" tone="muted" style={styles.date}>
             {formatDashboardDate()} · Live overview
-          </Text>
+          </AppText>
         </View>
-        <DashboardMenuButton />
+        <DashboardHeaderActions />
       </View>
 
       <View style={styles.chips}>

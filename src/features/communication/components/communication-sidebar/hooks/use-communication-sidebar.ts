@@ -8,15 +8,11 @@ import {
   useCreateCommunicationEngagementRequestMutation,
   useDeclineCommunicationEngagementRequestMutation,
   useCreateCommunicationThreadMutation,
-  useJoinVoiceChannelMutation,
-  useListCommunicationCallsQuery,
-  useListCommunicationChannelsQuery,
   useListCommunicationEngagementRequestsQuery,
   useListCommunicationEngagementTargetsQuery,
   useListCommunicationPresenceQuery,
   useListCommunicationThreadsQuery,
   useListCommunicationUnreadCountsQuery,
-  useMarkCommunicationChannelReadMutation,
 } from '../../../api/communication.api';
 import { useCommunicationActivityState } from './use-communication-activity-state';
 import { createCommunicationSidebarActions } from './use-communication-sidebar-actions';
@@ -26,6 +22,7 @@ import {
   toInitials,
 } from './use-communication-sidebar-helpers';
 import type { ChatContact } from '../types/communication-sidebar.types';
+import { lastMessageLine } from '../utils/last-message-line';
 
 export function useCommunicationSidebar() {
   const navigate = useNavigate();
@@ -42,17 +39,11 @@ export function useCommunicationSidebar() {
     [currentUser?.email, currentUser?.employeeId, currentUser?.fullname, currentUser?.id],
   );
   const [startingUserId, setStartingUserId] = useState<string | null>(null);
-  const [joiningVoiceChannelId, setJoiningVoiceChannelId] = useState<string | null>(null);
   const { typingUserIdsByThread, draftByThreadId } = useCommunicationActivityState({
     currentUserIdentitySet,
   });
   const { data: userOptions = [], isLoading: isLoadingUsers } = useListUserOptionsQuery();
   const { data: directThreads = [] } = useListCommunicationThreadsQuery({ threadType: 'direct' });
-  const { data: textChannels = [], isLoading: isLoadingTextChannels } =
-    useListCommunicationChannelsQuery({ channelType: 'text' });
-  const { data: voiceChannels = [], isLoading: isLoadingVoiceChannels } =
-    useListCommunicationChannelsQuery({ channelType: 'voice' });
-  const { data: activeCalls = [] } = useListCommunicationCallsQuery({ status: 'active' });
   const { data: presenceRows = [] } = useListCommunicationPresenceQuery();
   const { data: unreadCounts = [] } = useListCommunicationUnreadCountsQuery();
   const { data: requestTargets = [], isLoading: isLoadingRequestTargets } =
@@ -62,8 +53,6 @@ export function useCommunicationSidebar() {
   const { data: outgoingRequests = [], isLoading: isLoadingOutgoingRequests } =
     useListCommunicationEngagementRequestsQuery({ view: 'outgoing', status: 'pending' });
   const [createThread] = useCreateCommunicationThreadMutation();
-  const [joinVoiceChannel] = useJoinVoiceChannelMutation();
-  const [markChannelRead] = useMarkCommunicationChannelReadMutation();
   const [createEngagementRequest, { isLoading: isCreatingRequest }] =
     useCreateCommunicationEngagementRequestMutation();
   const [approveEngagementRequest, { isLoading: isApprovingRequest }] =
@@ -130,6 +119,7 @@ export function useCommunicationSidebar() {
             locationName: userOption?.locationName ?? null,
             threadId: thread.id,
             lastMessageAt: thread.lastMessageAt ?? null,
+            lastMessageLine: lastMessageLine(thread.lastMessage, { currentUserId }),
             draftMessage: draftByThreadId[thread.id] ?? null,
             unreadCount: unreadByThreadId.get(thread.id) ?? 0,
             mentionCount: mentionsByThreadId.get(thread.id) ?? 0,
@@ -180,6 +170,7 @@ export function useCommunicationSidebar() {
             locationName: userOption.locationName ?? null,
             threadId: null,
             lastMessageAt: null,
+            lastMessageLine: null,
             draftMessage: null,
             unreadCount: 0,
             mentionCount: 0,
@@ -205,12 +196,8 @@ export function useCommunicationSidebar() {
       string,
       { id: string; title?: string | null }
     >,
-    activeCalls,
     setStartingUserId,
-    setJoiningVoiceChannelId,
     createThread,
-    joinVoiceChannel,
-    markChannelRead,
     createEngagementRequest,
     approveEngagementRequest,
     declineEngagementRequest,
@@ -221,16 +208,10 @@ export function useCommunicationSidebar() {
     requestTargets,
     incomingRequests,
     outgoingRequests,
-    textChannels,
-    voiceChannels,
-    activeCalls,
     isLoadingUsers,
     isLoadingRequestTargets,
     isLoadingIncomingRequests,
     isLoadingOutgoingRequests,
-    isLoadingTextChannels,
-    isLoadingVoiceChannels,
-    joiningVoiceChannelId,
     startingUserId,
     isCreatingRequest,
     isApprovingRequest,

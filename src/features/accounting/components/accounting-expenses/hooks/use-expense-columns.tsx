@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import { EllipsisVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,8 +45,12 @@ export function useExpenseColumns(props: {
   ) => Promise<void>;
   userId: string;
 }) {
-  return useMemo<ColumnDef<ExpenseRequestRow>[]>(
-    () => [
+  return useMemo<VxColumnDef<ExpenseRequestRow>[]>(() => {
+    const bankName = (row: ExpenseRequestRow) =>
+      row.companyBankAccountId
+        ? (props.bankNameById.get(row.companyBankAccountId) ?? row.companyBankAccountId)
+        : '-';
+    return [
       {
         accessorKey: 'createdAt',
         header: 'Recorded',
@@ -54,19 +58,26 @@ export function useExpenseColumns(props: {
       },
       {
         id: 'category',
-        header: 'Category',
+        header: 'Expense',
         accessorFn: (row) =>
-          props.expenseCategoryNameById.get(row.expenseCategoryId) ?? row.expenseCategoryId,
-      },
-      {
-        id: 'purpose',
-        header: 'Purpose',
-        accessorFn: (row) => row.purpose,
-      },
-      {
-        id: 'fundingSource',
-        header: 'Funding',
-        accessorFn: (row) => fundingSourceLabel(row.fundingSource),
+          `${props.expenseCategoryNameById.get(row.expenseCategoryId) ?? row.expenseCategoryId} ${row.purpose}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              {
+                label: 'Category',
+                value:
+                  props.expenseCategoryNameById.get(row.original.expenseCategoryId) ??
+                  row.original.expenseCategoryId,
+                strong: true,
+              },
+              { label: 'Purpose', value: row.original.purpose },
+              row.original.referenceNo
+                ? { label: 'Reference', value: row.original.referenceNo }
+                : null,
+            ]}
+          />
+        ),
       },
       {
         id: 'amount',
@@ -74,12 +85,22 @@ export function useExpenseColumns(props: {
         accessorFn: (row) => formatMoney(row.amountPsw),
       },
       {
-        id: 'bankAccount',
-        header: 'Bank',
+        id: 'fundingSource',
+        header: 'Payment',
         accessorFn: (row) =>
-          row.companyBankAccountId
-            ? (props.bankNameById.get(row.companyBankAccountId) ?? row.companyBankAccountId)
-            : '-',
+          `${fundingSourceLabel(row.fundingSource)} ${bankName(row) === '-' ? '' : bankName(row)}`,
+        cell: ({ row }) => (
+          <StackedCell
+            lines={[
+              {
+                label: 'Funding',
+                value: fundingSourceLabel(row.original.fundingSource),
+                strong: true,
+              },
+              { label: 'Bank', value: bankName(row.original) },
+            ]}
+          />
+        ),
       },
       {
         id: 'status',
@@ -213,7 +234,6 @@ export function useExpenseColumns(props: {
           );
         },
       },
-    ],
-    [props],
-  );
+    ];
+  }, [props]);
 }

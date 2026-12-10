@@ -87,6 +87,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   const {
     currentData: data,
     isFetching,
+    error,
     refetch,
   } = useSearchParcelsQuery(
     { ...query, filters: serverFilters },
@@ -101,8 +102,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
   };
 
   const handleSearchSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    (event?: FormEvent<HTMLFormElement>) => {
+      event?.preventDefault();
       const term = searchInput.trim();
       batchArrival.clearSelection();
       if (
@@ -254,6 +255,8 @@ export function useParcelTransitWorkflow(view: InTransitView) {
     isLoggingDiscrepancy,
     data,
     isLoading: isFetching && !data,
+    isFetching,
+    error,
     refetch,
     rows,
     batchArrival,

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -13,16 +14,20 @@ export function ParcelSearchHeader() {
       <View style={styles.iconWrap}>
         <Ionicons name="cube-outline" size={24} color={theme.colors.primaryText} />
       </View>
-      <Text style={[styles.eyebrow, { color: theme.colors.primaryText }]}>VIP PARCEL FINDER</Text>
-      <Text style={[styles.title, { color: theme.colors.primaryText }]}>Find any parcel</Text>
-      <Text style={[styles.subtitle, { color: theme.colors.primaryText }]}>
+      <AppText variant="eyebrow" tone="onPrimary" style={styles.eyebrow}>
+        VIP PARCEL FINDER
+      </AppText>
+      <AppText variant="largeTitle" tone="onPrimary" style={styles.title}>
+        Find any parcel
+      </AppText>
+      <AppText variant="subhead" tone="onPrimary" style={styles.subtitle}>
         Search by booking code, customer name, or phone number.
-      </Text>
+      </AppText>
       <View style={styles.scopeChip}>
         <Ionicons name="layers-outline" size={14} color={theme.colors.primaryText} />
-        <Text style={[styles.scopeText, { color: theme.colors.primaryText }]}>
+        <AppText variant="caption1" tone="onPrimary" style={styles.scopeText}>
           Active, void and deleted records
-        </Text>
+        </AppText>
       </View>
     </View>
   );

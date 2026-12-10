@@ -81,6 +81,28 @@ The Electron shell adds capabilities unavailable or inconsistent in a browser:
 - Copy-count options for native sticker jobs.
 - Windows packaging and auto-update support.
 - An application-server update stream backed by private release storage.
+- In-app screen and window previews for call screen sharing (`window.api.screenShare`; requires a
+  desktop release that includes it, otherwise the operating system's picker is used). See
+  [Calls](COMMUNICATION_SUITE_SPEC.md#calls).
+
+### Close confirmation
+
+Closing the main window or quitting the app (window close button, Alt+F4, Cmd+Q, the Quit menu)
+asks **Close ViPex?** with **Close** and **Cancel**:
+
+- The main process (`apps/desktop/src/close-confirmation.ts`) holds the close and sends
+  `app-close:requested`. The page answers through `window.api.appClose` (`onRequest`, `respond`),
+  and `DesktopCloseGuard` (`src/features/app-shell/desktop-close`) shows the dialog.
+- The text names what would be lost: "end your call" while a call is open, and "discard your unsaved
+  changes" while any form is unsaved (the [leave guard](FORMS.md#unsaved-changes-leave-guard)
+  registry). With neither, it says ViPex will close; Close then uses the default button style.
+- **Close** closes the window, or quits if a quit started it. A form's `beforeunload` guard cannot
+  cancel that close. **Cancel** or Escape keeps the app open.
+- If the page shows no dialog within 2 seconds (still loading, the load-error page, a crashed or
+  hung page, or a deployed web build without the bridge), a native **Close ViPex?** box asks instead.
+- Installing a downloaded update (the update prompt or the in-app Install button) closes without
+  asking.
+- Browsers are not affected; a browser tab only gets the unsaved-changes prompt.
 
 Desktop-specific failures must be surfaced to the web UI through the preload bridge. The renderer must not receive unrestricted Node or filesystem access.
 
@@ -89,6 +111,8 @@ Printer routing selects the device for a document class. Sticker copy quantity i
 ## Mobile Application
 
 The mobile client is a bare React Native 0.83 application with React Navigation, native keychain storage, camera/scanning support, real-time communication, and native Android/iOS projects.
+
+**React version (shared with web):** `react-native` and the shared `src/` code are hoisted to the root `node_modules`, so the root `react`/`react-dom` version must equal the mobile pin (currently 19.2.0, exact). A mismatch puts two copies of React in the mobile bundle and fails at runtime, which typecheck does not catch. `scripts/react-version-alignment.test.ts` enforces this. Upgrade React only together with a React Native release that ships that React version.
 
 Current feature areas include:
 
@@ -167,6 +191,7 @@ Desktop update feeds are public to installed clients but reveal only the release
 - Confirm HTML is served with `no-store/no-cache` and hashed `/assets/` files with
   `max-age=31536000, immutable`.
 - Desktop packaging, preload isolation, native printer routing, parallel print, copy count, and update test.
+- Desktop close confirmation: close with nothing open (plain message), with an unsaved form (names the changes), during a call (names the call), Cancel keeps the app open, Cmd+Q / Alt+F4 ask too, and an update install restarts without asking.
 - Mobile typecheck, Android and iOS native builds, camera permissions, keychain, deep links, updates, and core workflow smoke tests.
 - Cross-client authorization and domain-result parity.
 

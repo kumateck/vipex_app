@@ -15,6 +15,5 @@
       "@mobile/*": ["./src/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["app/**/_layout.tsx", "app/index.tsx", "app/(app)/index.tsx"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

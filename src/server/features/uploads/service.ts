@@ -4,7 +4,9 @@ import { recordAuditLog } from '../audit/logger';
 import {
   deleteStoredObject,
   getStoredObjectResponse,
+  readUploadedFile,
   uploadImageDataUrl,
+  uploadObjectBuffer,
 } from '@/server/services/storage/minio';
 import {
   PRIVATE_TICKET_OBJECT_PREFIX,
@@ -42,7 +44,9 @@ export async function createUploadSvc(input: {
   modelType: string;
   modelId: string;
   fileName: string;
-  dataUrl: string;
+  /** Either a base64 data URL (JSON clients) or the raw file (multipart). */
+  dataUrl?: string;
+  file?: Blob;
 }) {
   const modelType = normalizeModelSegment(input.modelType);
   const modelId = input.modelId.trim();
@@ -52,6 +56,7 @@ export async function createUploadSvc(input: {
   if (!modelType) throw BadRequest('modelType is required');
   if (!modelId) throw BadRequest('modelId is required');
   if (!fileName) throw BadRequest('fileName is required');
+  if (!input.file && !input.dataUrl) throw BadRequest('A file is required');
 
   devLogger.info('[uploads] createUploadSvc:start', {
     companyId: input.companyId,
@@ -59,15 +64,14 @@ export async function createUploadSvc(input: {
     modelType,
     modelId,
     fileName,
-    dataUrlLength: input.dataUrl.length,
+    sizeBytes: input.file?.size ?? input.dataUrl?.length ?? 0,
   });
 
   try {
-    const stored = await uploadImageDataUrl({
-      folder: `${modelType}/${modelId}`,
-      dataUrl: input.dataUrl,
-      fileName,
-    });
+    const folder = `${modelType}/${modelId}`;
+    const stored = input.file
+      ? await uploadObjectBuffer({ folder, fileName, ...(await readUploadedFile(input.file)) })
+      : await uploadImageDataUrl({ folder, dataUrl: input.dataUrl ?? '', fileName });
     devLogger.info('[uploads] storage:uploaded', {
       objectKey: stored.key,
       contentType: stored.contentType,

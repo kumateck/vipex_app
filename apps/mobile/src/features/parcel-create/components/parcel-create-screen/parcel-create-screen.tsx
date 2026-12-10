@@ -1,6 +1,5 @@
-import { AppScreen } from '@mobile/components/screen';
 import { useLocalSearchParams } from '@mobile/navigation/router-compat';
-import { AppButton, AppLabel, MobileNoAccess } from '@mobile/components/ui/mobile';
+import { AppText, Button, EmptyState, Screen } from '@mobile/components/ui/v2';
 import { PaymentResponsibility } from '@mobile/constants/payment';
 import { CustomerLookupCard } from '../../customer-lookup-card';
 import { ParcelCreateHeader } from '../parcel-create-header';
@@ -83,21 +82,22 @@ function ParcelCreateForm({
   } = useParcelCreateWorkflow(initialPaymentResponsibility, nonIndividualSender);
   if (!canCreate || isHeadOffice) {
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess
-          title={isHeadOffice ? 'Not available' : undefined}
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title={isHeadOffice ? 'Not available' : 'Access Denied'}
           message={
             isHeadOffice
               ? 'Head office users cannot create parcel bookings.'
               : 'You do not have permission to create parcel bookings.'
           }
         />
-      </AppScreen>
+      </Screen>
     );
   }
 
   return (
-    <AppScreen>
+    <Screen>
       <ParcelCreateHeader
         paymentResponsibility={paymentResponsibility}
         nonIndividualSender={nonIndividualSender}
@@ -144,12 +144,14 @@ function ParcelCreateForm({
         }}
       />
       {destinationBranchId && pickupLocationError ? (
-        <AppLabel>{pickupLocationError}</AppLabel>
+        <AppText variant="footnote" weight="600" tone="muted">
+          {pickupLocationError}
+        </AppText>
       ) : null}
       {locationsFailed ? (
-        <AppButton title="Retry pickup locations" variant="plain" onPress={retryLocations} />
+        <Button title="Retry pickup locations" variant="ghost" onPress={retryLocations} />
       ) : null}
-      <AppButton
+      <Button
         title={
           isSubmitting
             ? 'Creating...'
@@ -175,6 +177,6 @@ function ParcelCreateForm({
         onRetryPrint={() => void stickerPrint.retry()}
         onRetryLog={() => void stickerPrint.retryLog()}
       />
-    </AppScreen>
+    </Screen>
   );
 }

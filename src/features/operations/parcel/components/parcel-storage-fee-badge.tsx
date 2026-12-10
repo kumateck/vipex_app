@@ -9,7 +9,7 @@ export function ParcelStorageFeeBadge({ storageChargePsw }: ParcelStorageFeeBadg
   if (amountPsw <= 0) return null;
 
   return (
-    <Badge variant="outline" className="border-amber-500 text-amber-700">
+    <Badge variant="outline" className="border-status-warning text-status-warning">
       Storage fee · GHS {(amountPsw / 100).toFixed(2)}
     </Badge>
   );

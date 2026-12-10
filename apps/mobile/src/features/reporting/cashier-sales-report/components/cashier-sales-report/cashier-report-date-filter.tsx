@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button, Card } from '@mobile/components/ui/v2';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppButton, AppCard } from '@mobile/components/ui';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { CashierReportCalendarDialog } from '../../dialogs';
@@ -20,8 +20,10 @@ export function CashierReportDateFilter(props: Props) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   return (
     <>
-      <AppCard>
-        <Text style={[styles.label, { color: theme.colors.textSubtle }]}>SESSION OPEN DATE</Text>
+      <Card>
+        <AppText variant="eyebrow" tone="subtle" style={styles.label}>
+          SESSION OPEN DATE
+        </AppText>
         <View style={styles.filterRow}>
           <Pressable
             accessibilityRole="button"
@@ -30,13 +32,13 @@ export function CashierReportDateFilter(props: Props) {
             style={[styles.dateButton, { backgroundColor: theme.colors.cardMuted }]}
           >
             <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
-            <Text style={[styles.dateText, { color: theme.colors.text }]}>
+            <AppText variant="body" style={styles.dateText}>
               {formatReportDate(props.date)}
-            </Text>
+            </AppText>
             <Ionicons name="chevron-down" size={18} color={theme.colors.textSubtle} />
           </Pressable>
           <View style={styles.loadButton}>
-            <AppButton
+            <Button
               title="Load"
               onPress={props.onLoad}
               loading={props.loading}
@@ -45,11 +47,11 @@ export function CashierReportDateFilter(props: Props) {
           </View>
         </View>
         {props.hasPendingDate ? (
-          <Text style={[styles.changed, { color: theme.colors.warning }]}>
+          <AppText variant="caption1" tone="warning" style={styles.changed}>
             Date changed. Load the report to view its results.
-          </Text>
+          </AppText>
         ) : null}
-      </AppCard>
+      </Card>
       <CashierReportCalendarDialog
         key={props.date}
         visible={calendarOpen}

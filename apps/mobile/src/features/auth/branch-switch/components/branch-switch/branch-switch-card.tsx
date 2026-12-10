@@ -1,40 +1,37 @@
-import { Text } from 'react-native';
-import { AppButton, AppCard, AppSelectField } from '@mobile/components/ui/mobile';
-import { useAppearance } from '@mobile/providers/appearance-provider';
+import { AppText, Button, Card, SelectField } from '@mobile/components/ui/v2';
 import { useAuth } from '@mobile/providers/auth-provider';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { selectBranch } from '@/shared/auth/branch-switch';
 import { useBranchSwitch } from '../../hooks/use-branch-switch';
 
 function BranchSwitchFields() {
-  const { theme } = useAppearance();
   const { options, selection, branch, canSwitch, loading, saving, error, setChoice, load, submit } =
     useBranchSwitch();
 
   return (
-    <AppCard>
+    <Card>
       {options ? (
         <>
-          <AppSelectField
+          <SelectField
             label="Branch"
             value={selection?.branchId ?? ''}
             options={options.branches.map(({ id, name }) => ({ value: id, label: name }))}
             disabled={saving}
-            onValueChange={(id) => {
+            onChange={(id) => {
               const next = options.branches.find((candidate) => candidate.id === id);
               if (next) setChoice(selectBranch(next, options.current));
             }}
           />
           {branch?.locations.length ? (
-            <AppSelectField
+            <SelectField
               label="Location"
               value={selection?.locationId ?? ''}
               options={branch.locations.map(({ id, name }) => ({ value: id, label: name }))}
               disabled={saving}
-              onValueChange={(locationId) => setChoice({ branchId: branch.id, locationId })}
+              onChange={(locationId) => setChoice({ branchId: branch.id, locationId })}
             />
           ) : null}
-          <AppButton
+          <Button
             title="Switch branch"
             loading={saving}
             disabled={saving || !canSwitch}
@@ -42,7 +39,7 @@ function BranchSwitchFields() {
           />
         </>
       ) : (
-        <AppButton
+        <Button
           title={error ? 'Retry loading branches' : 'Switch branch'}
           variant="secondary"
           loading={loading}
@@ -51,11 +48,11 @@ function BranchSwitchFields() {
         />
       )}
       {error ? (
-        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+        <AppText accessibilityRole="alert" variant="subhead" tone="danger">
           {error}
-        </Text>
+        </AppText>
       ) : null}
-    </AppCard>
+    </Card>
   );
 }
 

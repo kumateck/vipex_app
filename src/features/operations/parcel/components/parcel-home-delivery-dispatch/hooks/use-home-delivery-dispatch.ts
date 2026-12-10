@@ -15,6 +15,7 @@ import {
   useSearchParcelsQuery,
 } from '../../../api/parcel.api';
 
+/** Address-collected parcels for dispatch: list (search on Enter / Search only), selection, rider, print. */
 export function useHomeDeliveryDispatch() {
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id ?? null;
@@ -134,6 +135,7 @@ export function useHomeDeliveryDispatch() {
     riderUserId,
     setRiderUserId,
     printData,
+    query,
     listQuery,
     isDispatching,
     isReturningToPickup,

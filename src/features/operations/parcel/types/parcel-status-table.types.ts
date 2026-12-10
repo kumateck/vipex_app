@@ -23,6 +23,13 @@ export type ParcelStatusTableProps = {
   onCallOutcome: (parcel: ParcelSearchRow) => void;
   meta: PaginationMeta;
   onRequestChange: (request: PaginationRequestDto) => void;
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  refreshing: boolean;
+  error: string | null;
+  onRetry: () => void;
   paymentType: PaymentType;
   parcelStatus?: number;
   onParcelStatusChange: (value: number | undefined) => void;

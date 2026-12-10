@@ -40,3 +40,6 @@ src/routes/generated.tsx
 # Finder (MacOS) folder config
 .DS_Store
 
+
+# Firebase project file for mobile push; written by the APK workflow from a secret
+apps/mobile/android/app/google-services.json

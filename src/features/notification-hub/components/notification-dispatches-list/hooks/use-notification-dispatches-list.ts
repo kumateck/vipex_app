@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { serverListProps, useServerTable } from '@/shared/datatable';
+import { ALL } from '@/shared/layout';
 import {
   type NotificationDispatch,
   useListNotificationDispatchesQuery,
@@ -7,35 +9,20 @@ import {
 } from '../../../api/notification-hub.api';
 import { getNotificationDispatchErrorMessage } from '../utils/notification-dispatch-error';
 
-const EMPTY_DISPATCHES: NotificationDispatch[] = [];
-
+/** Delivery logs: channel and status filters, message details and retry of failed sends. */
 export function useNotificationDispatchesList() {
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [channel, setChannel] = useState('all');
-  const [status, setStatus] = useState('all');
+  const [channel, setChannel] = useState(ALL);
+  const [status, setStatus] = useState(ALL);
   const [selectedDispatch, setSelectedDispatch] = useState<NotificationDispatch | null>(null);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => setSearch(searchInput), 3000);
-    return () => window.clearTimeout(timeoutId);
-  }, [searchInput]);
-
-  const query = useMemo(
+  const filters = useMemo(
     () => ({
-      page,
-      pageSize: 20,
-      search: search.trim() || undefined,
-      filters: {
-        channel: channel === 'all' ? undefined : channel,
-        status: status === 'all' ? undefined : status,
-      },
+      channel: channel === ALL ? undefined : channel,
+      status: status === ALL ? undefined : status,
     }),
-    [page, search, channel, status],
+    [channel, status],
   );
-
-  const { data, isLoading } = useListNotificationDispatchesQuery(query);
+  const table = useServerTable({ filters });
+  const result = useListNotificationDispatchesQuery(table.request);
   const [retryDispatch, { isLoading: isRetrying }] = useRetryNotificationDispatchMutation();
 
   const onRetry = useCallback(
@@ -50,40 +37,26 @@ export function useNotificationDispatchesList() {
     [retryDispatch],
   );
 
-  const onSearchInputChange = useCallback((value: string) => {
-    setSearchInput(value);
-    setPage(1);
-  }, []);
-  const onChannelChange = useCallback((value: string) => {
-    setChannel(value);
-    setPage(1);
-  }, []);
-  const onStatusChange = useCallback((value: string) => {
-    setStatus(value);
-    setPage(1);
-  }, []);
-  const onView = useCallback((dispatch: NotificationDispatch) => setSelectedDispatch(dispatch), []);
-  const onCloseDetails = useCallback(() => setSelectedDispatch(null), []);
-  const onPreviousPage = useCallback(() => setPage((current) => current - 1), []);
-  const onNextPage = useCallback(() => setPage((current) => current + 1), []);
+  const { setSearch } = table;
+  const reset = useCallback(() => {
+    setSearch('');
+    setChannel(ALL);
+    setStatus(ALL);
+  }, [setSearch]);
 
   return {
-    searchInput,
+    table,
+    tableProps: serverListProps(table, result, 'Delivery logs could not be loaded.'),
     channel,
+    setChannel,
     status,
-    rows: data?.data ?? EMPTY_DISPATCHES,
-    page: data?.meta?.page ?? 1,
-    totalPages: data?.meta?.totalPages ?? 1,
-    isLoading,
+    setStatus,
+    filtered: table.search.trim() !== '' || channel !== ALL || status !== ALL,
+    reset,
     isRetrying,
     selectedDispatch,
-    onSearchInputChange,
-    onChannelChange,
-    onStatusChange,
-    onView,
+    onView: setSelectedDispatch,
     onRetry,
-    onCloseDetails,
-    onPreviousPage,
-    onNextPage,
+    onCloseDetails: useCallback(() => setSelectedDispatch(null), []),
   };
 }

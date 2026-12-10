@@ -12,6 +12,7 @@ export const MODULE_ROUTE_PREFIXES: ReadonlyArray<{ moduleCode: string; prefix: 
   { moduleCode: 'notification_hub', prefix: '/notification-hub' },
   { moduleCode: 'whatsapp_messaging', prefix: '/settings/whatsapp' },
   { moduleCode: 'communication_calls_livekit', prefix: '/communication/calls' },
+  { moduleCode: 'communication_calls_livekit', prefix: '/communication/meetings' },
   { moduleCode: 'communication_internal', prefix: '/communication' },
   { moduleCode: 'it_support', prefix: '/it-support' },
   { moduleCode: 'bi_executive_dashboard', prefix: '/bi-executive-dashboard' },

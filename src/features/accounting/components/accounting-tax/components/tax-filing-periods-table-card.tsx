@@ -1,33 +1,29 @@
-import { DataTable } from '@/components/datatable';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { VxColumnDef } from '@/shared/datatable';
 import type { TaxFilingPeriodRow } from '../../../api';
+import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
+
+const getRowId = (row: TaxFilingPeriodRow) => row.id;
 
 export function TaxFilingPeriodsTableCard(props: {
-  columns: ColumnDef<TaxFilingPeriodRow>[];
+  columns: VxColumnDef<TaxFilingPeriodRow>[];
   isLoading: boolean;
   periods: TaxFilingPeriodRow[];
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Filing Periods</CardTitle>
-        <CardDescription>
-          Keep filing periods visible so accounting and audit users can reconcile what was reviewed
-          and filed.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          mode="client"
-          data={props.periods}
-          columns={props.columns}
-          loading={props.isLoading}
-          showSearch
-          searchPlaceholder="Search filing periods"
-          pageSizeOptions={[10, 20, 50]}
-        />
-      </CardContent>
-    </Card>
+    <AccountingTableSection
+      title="Filing Periods"
+      description="Keep filing periods visible so accounting and audit users can reconcile what was reviewed and filed."
+    >
+      <AccountingClientTable
+        label="Filing periods"
+        tableId="tax-filing-periods"
+        columns={props.columns}
+        getRowId={getRowId}
+        rows={props.periods}
+        loading={props.isLoading}
+        searchPlaceholder="Search filing periods"
+        emptyTitle="No filing periods"
+      />
+    </AccountingTableSection>
   );
 }

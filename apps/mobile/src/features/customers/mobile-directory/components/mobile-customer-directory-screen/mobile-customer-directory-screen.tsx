@@ -1,15 +1,15 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppScreen } from '@mobile/components/screen';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppPageHeader,
-  AppSkeletonCard,
-  MobileNoAccess,
-} from '@mobile/components/ui/mobile';
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Screen,
+  SkeletonCard,
+  TextField,
+} from '@mobile/components/ui/v2';
 import { useAuth } from '@mobile/providers/auth-provider';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { canUpdateCustomers, canViewCustomers } from '@mobile/lib/permissions';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import { useMobileCustomerDirectory } from '../../hooks';
@@ -17,7 +17,6 @@ import { MobileCustomerEditForm } from './mobile-customer-edit-form';
 
 export function MobileCustomerDirectoryScreen() {
   const { session } = useAuth();
-  const { theme } = useAppearance();
   const permissions = session.user?.permissions ?? [];
   const canRead = canViewCustomers(permissions);
   const canUpdate = canUpdateCustomers(permissions);
@@ -25,14 +24,18 @@ export function MobileCustomerDirectoryScreen() {
 
   if (!canRead)
     return (
-      <AppScreen scrollable={false}>
-        <MobileNoAccess message="You do not have permission to view customers." />
-      </AppScreen>
+      <Screen scrollable={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Access Denied"
+          message="You do not have permission to view customers."
+        />
+      </Screen>
     );
 
   return (
-    <AppScreen>
-      <AppPageHeader
+    <Screen>
+      <PageHeader
         title="Customers"
         subtitle="Search company customers and update limited contact details when permitted."
       />
@@ -48,47 +51,43 @@ export function MobileCustomerDirectoryScreen() {
         <>
           <View style={styles.row}>
             <View style={styles.flex}>
-              <AppInput
+              <TextField
                 value={directory.search}
                 onChangeText={directory.setSearch}
                 placeholder="Name, phone or email"
               />
             </View>
-            <AppButton
-              title="Search"
-              loading={directory.loading}
-              onPress={directory.submitSearch}
-            />
+            <Button title="Search" loading={directory.loading} onPress={directory.submitSearch} />
           </View>
           {directory.loading ? (
-            <AppSkeletonCard />
+            <SkeletonCard />
           ) : directory.customers.length ? (
             directory.customers.map((customer) => (
               <Pressable key={customer.id} onPress={() => directory.setSelected(customer)}>
-                <AppCard>
-                  <Text style={[styles.title, { color: theme.colors.text }]}>
+                <Card>
+                  <AppText variant="headline" style={styles.title}>
                     {customer.fullname}
-                  </Text>
-                  <Text style={[styles.text, { color: theme.colors.textMuted }]}>
+                  </AppText>
+                  <AppText variant="subhead" tone="muted" style={styles.text}>
                     {customer.telephone ?? '-'}
                     {customer.telephone2 ? ` · ${customer.telephone2}` : ''}
-                  </Text>
+                  </AppText>
                   {customer.email ? (
-                    <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+                    <AppText variant="subhead" tone="subtle" style={styles.text}>
                       {customer.email}
-                    </Text>
+                    </AppText>
                   ) : null}
-                </AppCard>
+                </Card>
               </Pressable>
             ))
           ) : (
-            <Text style={[styles.text, { color: theme.colors.textSubtle }]}>
+            <AppText variant="subhead" tone="subtle" style={styles.text}>
               No customers matched this search.
-            </Text>
+            </AppText>
           )}
         </>
       )}
-    </AppScreen>
+    </Screen>
   );
 }
 

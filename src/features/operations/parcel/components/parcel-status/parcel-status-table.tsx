@@ -1,15 +1,18 @@
 import { Button } from '@/components/ui/button';
-import { DataTable } from '@/components/datatable';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
+import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
+import { FilterBar } from '@/shared/layout';
 import type { ParcelStatusTableProps } from '../../types';
+import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useParcelStatusColumns } from '../../hooks/use-parcel-status-columns';
 import { PaymentTypeFilter } from './payment-type-filter';
-import { ParcelStatusSearch } from './parcel-status-search';
 import { ParcelSavedOutcomesFilter } from './parcel-saved-outcomes-filter';
 import { CallQueuePrint } from './call-queue-print';
 import { CallQueueStatusFilter } from './call-queue-status-filter';
 
+const PAGE_SIZES = [10, 20, 30, 40, 50];
+const getRowId = (row: ParcelSearchRow) => row.id;
+
+/** Call-centre parcel list (shared server table). Paging, filters and selection live in `useParcelStatus`. */
 export function ParcelStatusTable(props: ParcelStatusTableProps) {
   const {
     rows,
@@ -21,7 +24,13 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     onSearchInputChange,
     onSearchSubmit,
     meta,
-    onRequestChange,
+    page,
+    pageSize,
+    onPageChange,
+    onPageSizeChange,
+    refreshing,
+    error,
+    onRetry,
     paymentType,
     onPaymentTypeChange,
     includeSavedOutcomes,
@@ -29,24 +38,37 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
   } = props;
   const selectedCount = props.selectedRows.length;
   const columns = useParcelStatusColumns({ ...props, selectedCount });
+  const { totalRows } = pageMetaFromServer(meta, { page, pageSize }, rows.length);
+  const canSearch = Boolean(companyId && branchId);
+
   return (
-    <ScrollableWrapper>
-      <Card>
-        <CardHeader>
-          <CardTitle>Parcel Status (Call Receivers)</CardTitle>
-          <CardDescription>
-            The queue shows assigned calls and follow-ups. Include saved outcomes to review closed
-            calls.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <ParcelStatusSearch
-            value={searchInput}
-            onChange={onSearchInputChange}
-            onSubmit={onSearchSubmit}
-            disabled={!companyId || !branchId}
-          />
-          <div className="flex flex-wrap items-center gap-4">
+    <ServerDataTable
+      label="Parcels to call"
+      tableId="parcel-status-call-centre"
+      columns={columns}
+      getRowId={getRowId}
+      rows={rows}
+      page={page}
+      pageSize={pageSize}
+      totalRows={totalRows}
+      pageSizes={PAGE_SIZES}
+      onPageChange={onPageChange}
+      onPageSizeChange={onPageSizeChange}
+      loading={loading}
+      refreshing={refreshing}
+      error={error}
+      onRetry={onRetry}
+      emptyTitle="No parcels need a call"
+      toolbar={
+        <div className="space-y-2">
+          <FilterBar
+            search={{
+              value: searchInput,
+              onChange: onSearchInputChange,
+              placeholder: 'Search by tracking, booking, receiver name or phone',
+              onSubmit: canSearch ? onSearchSubmit : () => undefined,
+            }}
+          >
             <CallQueueStatusFilter
               value={props.parcelStatus}
               onChange={props.onParcelStatusChange}
@@ -57,10 +79,11 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               onChange={onIncludeSavedOutcomesChange}
               disabled={isSaving}
             />
-          </div>
+          </FilterBar>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
+              size="sm"
               onClick={props.onOpenBulk}
               disabled={isSaving || loading || selectedCount === 0}
             >
@@ -73,19 +96,8 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               disabled={loading || isSaving}
             />
           </div>
-          <DataTable
-            mode="server"
-            data={rows}
-            columns={columns}
-            meta={meta}
-            loading={loading}
-            showSearch={false}
-            enableVirtualization={false}
-            pageSizeOptions={[10, 20, 30, 40, 50]}
-            onRequestChange={onRequestChange}
-          />
-        </CardContent>
-      </Card>
-    </ScrollableWrapper>
+        </div>
+      }
+    />
   );
 }

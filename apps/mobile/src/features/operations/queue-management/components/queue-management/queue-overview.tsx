@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText } from '@mobile/components/ui/v2';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileRadius, mobileShadow, mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
@@ -10,10 +11,12 @@ function QueueMetric({ icon, label, value }: { icon: string; label: string; valu
       <View style={[styles.icon, { backgroundColor: `${theme.colors.secondary}18` }]}>
         <Ionicons name={icon} size={18} color={theme.colors.secondary} />
       </View>
-      <Text style={[styles.value, { color: theme.colors.text }]}>{value ?? '—'}</Text>
-      <Text style={[styles.label, { color: theme.colors.textMuted }]} numberOfLines={2}>
+      <AppText variant="title1" style={styles.value}>
+        {value ?? '—'}
+      </AppText>
+      <AppText variant="caption1" tone="muted" style={styles.label} numberOfLines={2}>
         {label}
-      </Text>
+      </AppText>
     </View>
   );
 }

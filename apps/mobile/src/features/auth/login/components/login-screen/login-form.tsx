@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { AppText } from '@mobile/components/ui/v2';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Link } from '@mobile/navigation/router-compat';
@@ -36,10 +37,12 @@ export function LoginForm({
       ]}
     >
       <View style={styles.header}>
-        <Text style={[styles.heading, { color: theme.colors.text }]}>Sign in</Text>
-        <Text style={[styles.helper, { color: theme.colors.textSubtle }]}>
+        <AppText variant="title2" style={styles.heading}>
+          Sign in
+        </AppText>
+        <AppText variant="footnote" tone="subtle" style={styles.helper}>
           Use your staff account to continue
-        </Text>
+        </AppText>
       </View>
 
       <LoginField
@@ -83,7 +86,9 @@ export function LoginForm({
       {error ? (
         <View style={[styles.error, { backgroundColor: `${theme.colors.danger}12` }]}>
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
-          <Text style={[styles.errorText, { color: theme.colors.danger }]}>{error}</Text>
+          <AppText variant="footnote" tone="danger" style={styles.errorText}>
+            {error}
+          </AppText>
         </View>
       ) : null}
 
@@ -105,9 +110,9 @@ export function LoginForm({
           <ActivityIndicator color={theme.colors.primaryText} />
         ) : (
           <>
-            <Text style={[styles.buttonText, { color: theme.colors.primaryText }]}>
+            <AppText variant="headline" tone="onPrimary" style={styles.buttonText}>
               Continue securely
-            </Text>
+            </AppText>
             <Ionicons name="arrow-forward" size={19} color={theme.colors.primaryText} />
           </>
         )}
