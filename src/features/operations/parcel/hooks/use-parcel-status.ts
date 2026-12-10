@@ -19,6 +19,7 @@ export function useParcelStatus() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [paymentType, setPaymentType] = useState<'all' | 'paid' | 'to_be_paid' | 'partial'>('all');
+  const [parcelStatus, setParcelStatus] = useState<number>();
   const [includeSavedOutcomes, setIncludeSavedOutcomes] = useState(false);
   const [selectedIds, setSelectedIds] = useState(emptySelection);
   const baseQuery = useMemo(
@@ -33,6 +34,7 @@ export function useParcelStatus() {
   const arrivedQuery = useListAssignedCallParcelsQuery(
     {
       ...baseQuery,
+      status: parcelStatus,
       includeSavedOutcomes,
       sessionScope: [user?.id, companyId, branchId, locationId],
       paymentType: paymentType === 'all' ? undefined : paymentType,
@@ -82,7 +84,7 @@ export function useParcelStatus() {
     [page, pageSize],
   );
 
-  const single = useParcelCallOutcome(refreshQueues);
+  const single = useParcelCallOutcome(refreshQueues, setSelectedIds);
   const resend = useParcelCallNotificationResend();
   return {
     single,
@@ -117,6 +119,12 @@ export function useParcelStatus() {
       meta: arrivedQuery.currentData?.meta ?? { ...EMPTY_META, page, pageSize },
       onRequestChange: handleTableRequestChange,
       paymentType,
+      parcelStatus,
+      onParcelStatusChange: (value: number | undefined) => {
+        setParcelStatus(value);
+        setPage(1);
+        setSelectedIds(emptySelection);
+      },
       onPaymentTypeChange: (value: typeof paymentType) => {
         setPage(1);
         setPaymentType(value);

@@ -3,6 +3,7 @@ import { Elysia, t } from 'elysia';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { UUID } from '@/server/schemas/common';
+import { BadRequest } from '@/server/utils/http-error';
 import { UserStatus } from '@/db/schemas/enums';
 import { listUserOptionsRepo } from '../users/repository';
 import { listParcelsCtrl } from './parcels.controller';
@@ -46,13 +47,17 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
     '/call-center/assigned',
     async ({ query, user }) => {
       const authUser = user as AuthUser;
+      const { status } = query;
+      if (status !== undefined && !CALLABLE_PARCEL_STATUSES.includes(status)) {
+        throw BadRequest('Choose a parcel status available in Call Outcomes');
+      }
       return listParcelsCtrl({
         page: query.page,
         pageSize: query.pageSize,
         search: query.search,
         filters: {
           ...callCenterParcelFilters(authUser),
-          statuses: CALLABLE_PARCEL_STATUSES,
+          statuses: status === undefined ? CALLABLE_PARCEL_STATUSES : [status],
           assignedToUserId: authUser.sub,
           callCenterUncalledOnly: !query.includeSavedOutcomes,
           includeCallCenterAttempt: true,
@@ -65,6 +70,7 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         page: t.Optional(t.Number({ minimum: 1 })),
         pageSize: t.Optional(t.Number({ minimum: 1, maximum: 200 })),
         search: t.Optional(t.String()),
+        status: t.Optional(t.Number()),
         includeSavedOutcomes: t.Optional(t.Boolean()),
         paymentType: t.Optional(
           t.Union([t.Literal('paid'), t.Literal('to_be_paid'), t.Literal('partial')]),

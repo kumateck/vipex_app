@@ -1,7 +1,7 @@
 import { CALL_RESULT_LABELS } from '@/shared/shipments/call-center-attempt';
 import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import type { ParcelSearchRow } from '../../api/parcel.api';
-import { formatPhones } from './utils';
+import { formatCallQueuePayment, formatPhones, type CallQueuePayment } from './utils';
 
 type PrintableCall = Pick<
   ParcelSearchRow,
@@ -20,7 +20,8 @@ type PrintableCall = Pick<
   | 'senderName'
   | 'senderPhone'
   | 'senderPhone2'
->;
+> &
+  CallQueuePayment;
 
 export function CallQueuePrintDocument({
   rows,
@@ -45,6 +46,7 @@ export function CallQueuePrintDocument({
             <th scope="col">Booking / Tracking</th>
             <th scope="col">Parcel</th>
             <th scope="col">Contact</th>
+            <th scope="col">Payment</th>
             <th scope="col">Parcel status</th>
             <th scope="col">Call result</th>
           </tr>
@@ -70,6 +72,7 @@ export function CallQueuePrintDocument({
                   </div>
                 ) : null}
               </td>
+              <td>{formatCallQueuePayment(row)}</td>
               <td>{parcelStatusLabel(row.status)}</td>
               <td>
                 {row.callCenterAttempt

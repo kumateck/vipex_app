@@ -24,5 +24,7 @@ export type ParcelStatusTableProps = {
   meta: PaginationMeta;
   onRequestChange: (request: PaginationRequestDto) => void;
   paymentType: PaymentType;
+  parcelStatus?: number;
+  onParcelStatusChange: (value: number | undefined) => void;
   onPaymentTypeChange: (value: PaymentType) => void;
 };

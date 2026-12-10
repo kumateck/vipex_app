@@ -15,6 +15,7 @@ type InvoiceA5HeaderProps = {
   cashierName?: string | null;
   duplicate?: boolean;
   compact?: boolean;
+  wrapTitle?: boolean;
 };
 
 export function InvoiceA5Header({
@@ -25,6 +26,7 @@ export function InvoiceA5Header({
   cashierName,
   duplicate = false,
   compact = false,
+  wrapTitle = false,
 }: InvoiceA5HeaderProps) {
   const sizes = invoiceHeaderSizes(compact);
   return (
@@ -65,7 +67,14 @@ export function InvoiceA5Header({
           </div>
         </div>
 
-        <div style={{ textAlign: 'center', minWidth: sizes.titleMinWidth }}>
+        <div
+          style={{
+            textAlign: 'center',
+            minWidth: sizes.titleMinWidth,
+            width: wrapTitle ? 'min-content' : undefined,
+            overflowWrap: wrapTitle ? 'normal' : undefined,
+          }}
+        >
           <div style={{ fontSize: sizes.title, fontWeight: 700 }}>{title}</div>
           {duplicate ? (
             <div
