@@ -847,6 +847,16 @@ export const AccountingSetupPermissionKeys = Object.freeze({
   },
 });
 
+/** Each external audit evidence area has its own permission; any one opens the evidence page. */
+export const AuditEvidencePermissionKeys = [
+  PermissionKeys.CanViewAuditLedgerEvidence,
+  PermissionKeys.CanViewAuditCashEvidence,
+  PermissionKeys.CanViewAuditPaymentEvidence,
+  PermissionKeys.CanViewAuditBankEvidence,
+  PermissionKeys.CanViewAuditParcelOperations,
+  PermissionKeys.CanViewAuditParcelExceptions,
+] as const;
+
 export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> = Object.freeze({
   '/communication/moderation': PermissionKeys.CanModerateCommunicationMessages,
   '/parcels/customer-corrections': PermissionKeys.CanCorrectParcelCustomers,
@@ -1201,6 +1211,8 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/reports/inventory/transfers': PermissionKeys.CanViewReportInventoryTransfers,
   '/reports/inventory/by-location': PermissionKeys.CanViewReportInventoryByLocation,
   '/reports/inventory/products': PermissionKeys.CanViewReportInventoryProducts,
+  // Any one evidence permission opens the page; see AuditEvidencePermissionKeys.
+  '/reports/audit/evidence': PermissionKeys.CanViewAuditLedgerEvidence,
   '/reports/audit/user': PermissionKeys.CanViewReportAuditUser,
   '/reports/audit/module': PermissionKeys.CanViewReportAuditModule,
   '/reports/audit/entity': PermissionKeys.CanViewReportAuditEntity,

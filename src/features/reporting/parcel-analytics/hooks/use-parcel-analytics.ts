@@ -1,3 +1,4 @@
+import { downloadTextFile } from '@/shared/export';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
@@ -98,14 +99,11 @@ export function useParcelAnalytics() {
   );
   const exportCsv = useCallback(() => {
     if (!data) return;
-    const url = URL.createObjectURL(
-      new Blob(['\uFEFF', parcelAnalyticsCsv(data)], { type: 'text/csv;charset=utf-8' }),
+    downloadTextFile(
+      `parcel-analytics-${data.filters.from}-to-${data.filters.to}.csv`,
+      `\uFEFF${parcelAnalyticsCsv(data)}`,
+      'text/csv;charset=utf-8',
     );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `parcel-analytics-${data.filters.from}-${data.filters.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   }, [data]);
   return {
     allowed,

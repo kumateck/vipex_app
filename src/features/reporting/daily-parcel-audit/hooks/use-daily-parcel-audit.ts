@@ -1,3 +1,4 @@
+import { downloadTextFile } from '@/shared/export';
 import { useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { BranchType } from '@/db/schemas/enums';
@@ -60,13 +61,12 @@ export function useDailyParcelAudit() {
 
   function downloadCsv() {
     if (!result.data) return;
-    const csv = exportDailyParcelAuditCsv(rows);
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `daily-parcel-audit-${result.data.filters.date}-${view}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    // Byte order mark so Excel reads names and "GH₵" correctly.
+    downloadTextFile(
+      `daily-parcel-audit-${result.data.filters.date}-${view}.csv`,
+      `\uFEFF${exportDailyParcelAuditCsv(rows)}\r\n`,
+      'text/csv;charset=utf-8',
+    );
   }
 
   return {

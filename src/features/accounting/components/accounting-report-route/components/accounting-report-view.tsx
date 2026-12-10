@@ -4,7 +4,8 @@ import { useAccountingReportRouteData } from '../hooks/use-accounting-report-rou
 import { useReportExportConfig } from '../hooks/use-report-export-config';
 import { REPORT_META, type AccountingRouteReportKey } from '../types/accounting-report-route.types';
 import { activeReportQuery } from '../utils/active-report-query';
-import { downloadCsv, printHtml } from '../utils/report-export';
+import { useAuthStore } from '@/stores/auth-store';
+import { downloadAccountingCsv, printHtml } from '../utils/report-export';
 import { ReportFiltersCard } from './report-filters-card';
 import { ReportResults } from './report-results';
 
@@ -20,6 +21,8 @@ export function AccountingReportView({
   defaultBranchId: string;
   defaultLocationId: string;
 }) {
+  const companyName = useAuthStore((s) => s.user?.company?.name) ?? null;
+  const generatedBy = useAuthStore((s) => s.user?.fullname) ?? null;
   const data = useAccountingReportRouteData({
     report,
     companyId,
@@ -60,6 +63,12 @@ export function AccountingReportView({
     })),
   });
   const query = activeReportQuery(data);
+  const exportContext = {
+    companyName,
+    generatedBy,
+    dateFrom: data.appliedFilters?.dateFrom ?? null,
+    dateTo: data.appliedFilters?.dateTo ?? null,
+  };
 
   return (
     <ReportPage
@@ -71,12 +80,11 @@ export function AccountingReportView({
             variant="outline"
             disabled={!data.appliedFilters}
             onClick={() =>
-              downloadCsv(
+              downloadAccountingCsv(
                 exportConfig.filename,
-                exportConfig.sections.flatMap((section, index) => {
-                  const rows = [section.headers, ...section.rows];
-                  return index === 0 ? rows : [[''], section.headers, ...section.rows];
-                }),
+                exportConfig.title,
+                exportConfig.sections,
+                exportContext,
               )
             }
           >
@@ -85,7 +93,7 @@ export function AccountingReportView({
           <Button
             variant="outline"
             disabled={!data.appliedFilters}
-            onClick={() => void printHtml(exportConfig.title, exportConfig.sections)}
+            onClick={() => void printHtml(exportConfig.title, exportConfig.sections, exportContext)}
           >
             Print
           </Button>
