@@ -1,6 +1,7 @@
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
 import { InvoiceA5Header } from './invoice-a5-header';
 import { InvoiceA5Terms } from './invoice-a5-terms';
+import { InvoiceLandscapeRollLayout } from './invoice-landscape-roll-layout';
 import type { InvoiceA5TemplateProps } from './invoice-a5-template.types';
 import type { ReceiptPaperFormat } from '@/shared/printing';
 
@@ -29,13 +30,55 @@ export function ToBePaidReceiptA5Template(
     .filter(Boolean)
     .join(' — ');
   const isCredit = props.settlementMode === 'CREDIT';
+  const browserRoll = props.paperFormat === 'xprinter-80mm-landscape';
   const amountDue = `GHS ${(isCredit ? props.totalChargeCedis : receiverToPayCedis).toFixed(2)}`;
   const parcelCode = `#${bookingCode.trim().replace(/^#+/, '')}`;
+  const details = (
+    <>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '1.2mm 5mm',
+          marginTop: '2mm',
+        }}
+      >
+        <ReceiptField label="Parcel Code" value={parcelCode} emphasis />
+        <ReceiptField label="Date" value={issuedAtLabel} />
+      </div>
+      <ReceiptParty label="Sender" name={senderName} phone={senderTelephone} />
+      <ReceiptParty label="Recipient" name={receiverName} phone={receiverTelephone} />
+      <ReceiptField label="Delivery Location" value={deliveryAddress} />
+      <ReceiptField label="Item Description" value={itemDescription || '-'} />
+    </>
+  );
+  const payment = (
+    <>
+      <div
+        style={{
+          marginTop: '2mm',
+          border: '0.35mm solid #111',
+          padding: '1.5mm 2mm',
+          textAlign: 'center',
+          fontSize: browserRoll ? '3.8mm' : '4.8mm',
+          fontWeight: 900,
+        }}
+      >
+        PAYMENT STATUS: {isCredit ? 'CREDIT' : 'TO BE PAID'}
+      </div>
+      <ReceiptField
+        label={isCredit ? 'Amount charged to credit account' : 'Amount Due for payment'}
+        value={amountDue}
+        emphasis
+      />
+    </>
+  );
 
   return (
     <div
       className="invoice-a5-root bg-white text-black"
       data-receipt-paper={props.paperFormat ?? 'a5'}
+      data-acknowledgement-roll={browserRoll || undefined}
       style={{
         width: '198mm',
         boxSizing: 'border-box',
@@ -51,6 +94,7 @@ export function ToBePaidReceiptA5Template(
         title="ACKNOWLEDGEMENT NOTE"
         cashierName={cashierName}
         duplicate={duplicate}
+        wrapTitle={browserRoll}
       />
 
       <div
@@ -79,55 +123,34 @@ export function ToBePaidReceiptA5Template(
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 40mm', gap: '4mm' }}>
-        <div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '1.2mm 5mm',
-              marginTop: '2mm',
-            }}
-          >
-            <ReceiptField label="Parcel Code" value={parcelCode} emphasis />
-            <ReceiptField label="Date" value={issuedAtLabel} />
+      {browserRoll ? (
+        <InvoiceLandscapeRollLayout
+          qrValue={qrValue}
+          summary={payment}
+          termsUnderNotice
+          isChargeExempt={props.isChargeExempt}
+        >
+          {details}
+        </InvoiceLandscapeRollLayout>
+      ) : (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 40mm', gap: '4mm' }}>
+            <div>
+              {details}
+              {payment}
+            </div>
+            <BrandedQrCode
+              value={qrValue}
+              size={320}
+              variant="print"
+              ariaLabel="Parcel tracking QR code"
+              className="self-start justify-self-center"
+              style={{ width: '36mm', height: '36mm', justifySelf: 'center', alignSelf: 'start' }}
+            />
           </div>
-
-          <ReceiptParty label="Sender" name={senderName} phone={senderTelephone} />
-          <ReceiptParty label="Recipient" name={receiverName} phone={receiverTelephone} />
-          <ReceiptField label="Delivery Location" value={deliveryAddress} />
-          <ReceiptField label="Item Description" value={itemDescription || '-'} />
-
-          <div
-            style={{
-              marginTop: '2mm',
-              border: '0.35mm solid #111',
-              padding: '1.5mm 2mm',
-              textAlign: 'center',
-              fontSize: '4.8mm',
-              fontWeight: 900,
-            }}
-          >
-            PAYMENT STATUS: {isCredit ? 'CREDIT' : 'TO BE PAID'}
-          </div>
-
-          <ReceiptField
-            label={isCredit ? 'Amount charged to credit account' : 'Amount Due for payment'}
-            value={amountDue}
-            emphasis
-          />
-        </div>
-
-        <BrandedQrCode
-          value={qrValue}
-          size={320}
-          variant="print"
-          ariaLabel="Parcel tracking QR code"
-          className="self-start justify-self-center"
-          style={{ width: '36mm', height: '36mm', justifySelf: 'center', alignSelf: 'start' }}
-        />
-      </div>
-      <InvoiceA5Terms isChargeExempt={props.isChargeExempt} />
+          <InvoiceA5Terms isChargeExempt={props.isChargeExempt} />
+        </>
+      )}
     </div>
   );
 }
