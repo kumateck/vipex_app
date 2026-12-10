@@ -36,7 +36,6 @@ describe('self-service next booking', () => {
         branchName="Accra"
         bookingsCompleted={1}
         onNewBooking={() => {}}
-        groupId="4k7q9a2b-1111-4222-8333-944455556666"
         parcels={[
           { code: 'draft-one', receiverName: 'Kofi Asante', destinationName: 'Kumasi' },
           { code: 'draft-two', receiverName: 'Esi Boateng', destinationName: 'Takoradi' },
@@ -46,7 +45,8 @@ describe('self-service next booking', () => {
     expect(html).toContain('2 parcels booked');
     expect(html).toContain('draft-one');
     expect(html).toContain('Esi Boateng · Takoradi');
-    expect(html).toContain('4K7Q9A2B');
+    // Each parcel has its own code; there is no group code to quote at the counter.
+    expect(html).not.toContain('Group code');
     expect(html).toContain('Book more parcels');
   });
 });

@@ -18,10 +18,6 @@ export type SelfServiceDraft = {
   parcelContent: string;
   parcelValuePsw: number;
   callSender: boolean;
-  /** Set for drafts saved together by one multiple-receiver submission. */
-  groupId?: string | null;
-  groupPosition?: number | null;
-  groupSize?: number | null;
   termsVersion: string | null;
   termsAcceptedAt: string | null;
   expiresAt: string;
@@ -56,6 +52,20 @@ export const selfServiceAgentApi = api.injectEndpoints({
     listSelfServiceDrafts: builder.query<SelfServiceDraft[], void>({
       query: () => ({ url: '/self-service/drafts' }),
       providesTags: [{ type: 'Bookings', id: 'SELF_SERVICE_LIST' }],
+    }),
+    /** Bookings at my branch that ran out of time in the last 7 days, newest first. */
+    listExpiredSelfServiceDrafts: builder.query<SelfServiceDraft[], void>({
+      query: () => ({ url: '/self-service/drafts/expired' }),
+      providesTags: [{ type: 'Bookings', id: 'SELF_SERVICE_EXPIRED' }],
+    }),
+    /** Reopens an expired booking straight into my claim. */
+    reopenSelfServiceDraft: builder.mutation<SelfServiceDraft, string>({
+      query: (id) => ({ url: `/self-service/drafts/${id}/reopen`, method: 'POST' }),
+      invalidatesTags: (_result, _error, id) => [
+        { type: 'Bookings', id: 'SELF_SERVICE_LIST' },
+        { type: 'Bookings', id: 'SELF_SERVICE_EXPIRED' },
+        { type: 'Bookings', id: `SELF_SERVICE_${id}` },
+      ],
     }),
     getSelfServiceDraft: builder.query<SelfServiceDraft, string>({
       query: (id) => ({ url: `/self-service/drafts/${id}` }),
@@ -124,6 +134,8 @@ export const selfServiceAgentApi = api.injectEndpoints({
 
 export const {
   useListSelfServiceDraftsQuery,
+  useListExpiredSelfServiceDraftsQuery,
+  useReopenSelfServiceDraftMutation,
   useGetSelfServiceDraftQuery,
   useClaimSelfServiceDraftMutation,
   useUpdateSelfServiceDraftMutation,

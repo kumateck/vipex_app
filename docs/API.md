@@ -317,6 +317,14 @@ window filter, plus `GET /v1/reports/customer-overdue` with aging and customer f
 [Inactive Customers](api/REPORTING.md#inactive-customers) and
 [Customer Overdue Balances](api/REPORTING.md#customer-overdue-balances).
 
+`GET /v1/self-service/drafts/expired` (`CanReadSelfServiceBookings`) lists the officer's branch
+drafts that expired in the last 7 days, newest first, up to 200. `POST /v1/self-service/drafts/:id/reopen`
+(`CanCompleteSelfServiceBookings`) moves an expired draft into the caller's claim with an expiry at
+least 2 hours away; 409 if it is no longer expired at that branch. Claiming
+(`POST /v1/self-service/drafts/:id/claim`) now extends the draft's expiry to at least 2 hours from
+the claim. Expired drafts are kept (status 4) for 7 days instead of being deleted. See
+[Self-Service Booking](SELF_SERVICE_BOOKING.md#draft-states).
+
 `POST /v1/self-service/drafts/:id/complete` accepts optional boolean `callSender`. The completed
 parcel uses that explicit officer choice; if omitted, it keeps the stored draft value. The
 existing completion permission, branch ownership, state, and charge validation still apply. Web
