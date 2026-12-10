@@ -1,3 +1,4 @@
+import { columnAlignClass } from '../lib/column-align';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -58,7 +59,13 @@ function DataTableRowInner<TData extends VxRow>({
         </TableCell>
       ) : null}
       {row.getVisibleCells().map((cell) => (
-        <TableCell key={cell.id} className="whitespace-normal [overflow-wrap:break-word]">
+        <TableCell
+          key={cell.id}
+          className={cn(
+            'whitespace-normal [overflow-wrap:break-word]',
+            columnAlignClass(cell.column.columnDef),
+          )}
+        >
           {flexRender(cell.column.columnDef.cell, cell.getContext())}
         </TableCell>
       ))}

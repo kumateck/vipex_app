@@ -32,6 +32,13 @@ const columns: VxColumnDef<ParcelRow>[] = [
 
 `VxColumnDef<TData, TValue = any>` accepts the same object shape as TanStack 8 (`accessorKey`, `accessorFn`, `id`, `header`, `cell`, `size`, `meta`, `enableSorting`, `enableHiding`). `vxColumns<TData>()` gives the typed column helper. To render a table outside the shared components (tests), use `useTable({ features: vxFeatures, data, columns })` and `flexRender` from `@/shared/datatable`.
 
+### Right-aligned number columns
+
+Set `meta: { align: 'right' }` on a column to right-align its heading and cells with tabular
+figures (`columnAlignClass` in `src/shared/datatable/lib/column-align.ts`). Reports Center tables
+set it automatically on columns whose filled cells are all numbers or amounts; the audit evidence
+page sets it on amount columns.
+
 ## Legacy `<DataTable>` (all existing pages)
 
 Props, modes (`server`, `client`, `grid`), the 3-second server search debounce, toolbar, size switch, column "View" menu, pagination text and virtualization are unchanged. Internally:
@@ -153,6 +160,7 @@ Web and desktop (which loads the web app). The native mobile app does not use th
 - `src/shared/datatable/lib/datatable-lib.test.ts`: paging arithmetic, meta reading, selection across pages, request mapping, column-visibility storage (including corrupt storage), row-open guard.
 - `src/shared/datatable/components/data-table.test.tsx`: server and client tables (rows, caption, range, loading, error and retry, stale notice, empty, selection, sorting only when supported, focusable rows) and the legacy `<DataTable>` in client and server mode on TanStack 9.
 
+- `src/shared/datatable/lib/column-align.test.ts`: `meta.align: 'right'` gives right-aligned tabular figures.
 - `src/shared/datatable/components/two-line-cell.test.tsx`: `TwoLineCell` labels, empty lines and dash; `SelectionActions` hidden at 0, count wording, actions and Clear.
 
 Not automated (no DOM test library in the repo): search debounce timing, keyboard interaction, column menu persistence across reloads. Covered by the QA list below.
@@ -165,3 +173,4 @@ Not automated (no DOM test library in the repo): search debounce timing, keyboar
 4. `bun run lint` fails if a file outside `src/shared/datatable/lib/engine.ts` imports `@tanstack/react-table`.
 5. A list with bulk actions shows no bulk buttons until a row is ticked; ticking the header box selects the page and shows "n … selected", the action button and Clear; Clear hides them again.
 6. Rows alternate shading, the heading band stays at the top while rows scroll, and the Customer, Parcel and Route cells show the name or detail on the first line with smaller muted lines below.
+7. On a Reports Center report and the audit evidence page, amount and count columns (heading and cells) are right-aligned; text columns stay left.
