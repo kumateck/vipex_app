@@ -17,8 +17,7 @@ export type ParcelStatusTableProps = {
   selectedIds: ReadonlySet<string>;
   selectedRows: ParcelSearchRow[];
   eligibleCount: number;
-  onToggleSelection: (id: string, checked: boolean) => void;
-  onTogglePage: (checked: boolean) => void;
+  onSelectionChange: (selected: ReadonlySet<string>) => void;
   onOpenBulk: () => void;
   onCallOutcome: (parcel: ParcelSearchRow) => void;
   meta: PaginationMeta;

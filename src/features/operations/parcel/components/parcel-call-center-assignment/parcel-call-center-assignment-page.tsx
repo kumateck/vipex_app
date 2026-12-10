@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
+import { SelectionActions, ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
 import { ParcelPaymentTabs } from '../parcel-payment-tabs';
 import { FilterBar, ListPage } from '@/shared/layout';
 import { useCallCenterAssignmentWorkflow } from './use-call-center-assignment-workflow';
@@ -53,18 +53,7 @@ export function ParcelCallCenterAssignmentPage() {
     <ListPage
       title="Call Center Assignment"
       description="Assign parcels to call center representatives for outbound calling and follow-ups."
-      actions={
-        <>
-          <PaymentStatusLegend />
-          <Button
-            type="button"
-            disabled={bulk.selectedParcelIds.size === 0}
-            onClick={() => bulk.setBulkOpen(true)}
-          >
-            Assign selected ({bulk.selectedParcelIds.size})
-          </Button>
-        </>
-      }
+      actions={<PaymentStatusLegend />}
     >
       <ParcelPaymentTabs
         senderPaid={table.senderPaid}
@@ -90,6 +79,17 @@ export function ParcelCallCenterAssignmentPage() {
           error={table.hasError ? 'Parcels could not be loaded.' : null}
           onRetry={refreshList}
           selection={{ selected: bulk.selectedParcelIds, onChange: bulk.setSelectedParcelIds }}
+          bulkActions={
+            <SelectionActions
+              count={bulk.selectedParcelIds.size}
+              noun="parcel"
+              onClear={() => bulk.setSelectedParcelIds(new Set())}
+            >
+              <Button type="button" size="sm" onClick={() => bulk.setBulkOpen(true)}>
+                Assign {bulk.selectedParcelIds.size} to a representative
+              </Button>
+            </SelectionActions>
+          }
           emptyTitle={table.query.search ? 'No parcels match this search' : 'No parcels to assign'}
           toolbar={
             <FilterBar

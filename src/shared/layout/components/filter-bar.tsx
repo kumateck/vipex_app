@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FilterDialog } from './filter-dialog';
 
 export interface FilterBarProps {
   search?: {
@@ -17,13 +18,27 @@ export interface FilterBarProps {
   };
   /** Filter controls (selects, date range pickers). */
   children?: ReactNode;
+  /**
+   * Put the filter controls behind a "Filters" button and dialog instead of in the toolbar, so the
+   * list keeps its height for rows. Used on the parcel operations lists.
+   */
+  filtersInDialog?: boolean;
+  /** Filters in use, shown on the Filters button. */
+  activeFilters?: number;
   /** Shown when any filter is active; clears search and filters. */
   onReset?: () => void;
   active?: boolean;
 }
 
 /** Search and filters for a list or report, placed in the table toolbar or above it. */
-export function FilterBar({ search, children, onReset, active = false }: FilterBarProps) {
+export function FilterBar({
+  search,
+  children,
+  onReset,
+  active = false,
+  filtersInDialog = false,
+  activeFilters = 0,
+}: FilterBarProps) {
   return (
     <div role="search" className="flex flex-wrap items-center gap-2">
       {search ? (
@@ -55,7 +70,13 @@ export function FilterBar({ search, children, onReset, active = false }: FilterB
           ) : null}
         </form>
       ) : null}
-      {children}
+      {filtersInDialog && children ? (
+        <FilterDialog activeCount={activeFilters} onReset={onReset}>
+          {children}
+        </FilterDialog>
+      ) : (
+        children
+      )}
       {onReset && active ? (
         <Button type="button" size="sm" variant="ghost" onClick={onReset}>
           <X aria-hidden="true" />

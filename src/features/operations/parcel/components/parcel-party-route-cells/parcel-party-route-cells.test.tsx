@@ -4,13 +4,13 @@ import { ParcelContentCell, ParcelCustomerCell, ParcelRouteCell } from '.';
 
 function text(markup: string) {
   return markup
-    .replace(/<\/(dt|dd)>/g, ' ')
+    .replace(/<\/(dt|dd|div)>/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-describe('grouped parcel cells (labelled lines)', () => {
+describe('grouped parcel cells (main value and muted lines)', () => {
   test('customer: receiver and telephone, then sender and telephone', () => {
     const markup = renderToStaticMarkup(
       <ParcelCustomerCell
@@ -23,9 +23,9 @@ describe('grouped parcel cells (labelled lines)', () => {
         }}
       />,
     );
-    expect(markup).toContain('<dl');
+    expect(markup).toContain('data-slot="two-line-cell"');
     expect(text(markup)).toBe(
-      'Receiver: Ama Mensah Telephone: 0241111111 / 0242222222 Sender: Kofi Boateng Telephone: 0203333333',
+      'Receiver: Ama Mensah Receiver telephone: 0241111111 / 0242222222 From Kofi Boateng · 0203333333',
     );
   });
 
@@ -33,7 +33,7 @@ describe('grouped parcel cells (labelled lines)', () => {
     const markup = renderToStaticMarkup(
       <ParcelCustomerCell parcel={{ receiverName: null }} showSender={false} />,
     );
-    expect(text(markup)).toBe('Receiver: - Telephone: -');
+    expect(text(markup)).toBe('Receiver: - Receiver telephone: -');
   });
 
   test('customer: home delivery is opt-in', () => {
@@ -59,7 +59,7 @@ describe('grouped parcel cells (labelled lines)', () => {
       />,
     );
     expect(text(markup)).toBe(
-      'Source: Asafo Location: Main Office Destination: Circle Location: Anloga Junction → Office 3',
+      'From Asafo → to Circle Locations: Main Office → to Anloga Junction → Office 3',
     );
   });
 
@@ -68,5 +68,6 @@ describe('grouped parcel cells (labelled lines)', () => {
       <ParcelContentCell parcel={{ parcelDetails: '1 box', parcelContent: 'Shoes' }} />,
     );
     expect(text(markup)).toBe('Details: 1 box Content: Shoes');
+    expect(markup).toContain('text-muted-foreground');
   });
 });

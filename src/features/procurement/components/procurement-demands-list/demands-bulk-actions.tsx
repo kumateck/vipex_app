@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { SelectionActions } from '@/shared/datatable';
 import {
   Select,
   SelectContent,
@@ -27,8 +28,7 @@ export function DemandsBulkActions({
   converting: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium">{count} selected</span>
+    <SelectionActions count={count} noun="demand" busy={converting} onClear={onClear}>
       <Select value={supplierId} onValueChange={onSupplierChange}>
         <SelectTrigger aria-label="Supplier for the purchase requests" className="w-56">
           <SelectValue placeholder="Optional supplier for conversion" />
@@ -45,9 +45,6 @@ export function DemandsBulkActions({
       <Button size="sm" onClick={onConvert} disabled={converting}>
         Convert {count} to purchase requests
       </Button>
-      <Button size="sm" variant="ghost" onClick={onClear} disabled={converting}>
-        Clear selection
-      </Button>
-    </div>
+    </SelectionActions>
   );
 }

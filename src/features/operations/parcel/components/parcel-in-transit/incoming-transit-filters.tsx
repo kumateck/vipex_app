@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
@@ -19,17 +19,27 @@ export type IncomingTransitFilterValues = {
 
 type Props = {
   branches: { id: string; name: string }[];
+  /** Filters in use, so the form opens showing them. */
+  value: IncomingTransitFilterValues;
   onApply: (filters: IncomingTransitFilterValues) => void;
 };
 
-export function IncomingTransitFilters({ branches, onApply }: Props) {
-  const [sentDate, setSentDate] = useState<Date>();
-  const [sourceId, setSourceId] = useState('all');
-  const [consignmentNumber, setConsignmentNumber] = useState('');
+/** Counts the incoming filters in use, for the Filters button. */
+export function countIncomingFilters(value: IncomingTransitFilterValues) {
+  return [value.sentDate, value.sourceId, value.consignmentNumber].filter(Boolean).length;
+}
+
+/** Incoming in-transit filters, shown in the Filters dialog. Applies on Apply Filters. */
+export function IncomingTransitFilters({ branches, value, onApply }: Props) {
+  const [sentDate, setSentDate] = useState<Date | undefined>(() =>
+    value.sentDate ? parseISO(value.sentDate) : undefined,
+  );
+  const [sourceId, setSourceId] = useState(value.sourceId ?? 'all');
+  const [consignmentNumber, setConsignmentNumber] = useState(value.consignmentNumber ?? '');
 
   return (
     <form
-      className="grid gap-3 md:grid-cols-[minmax(180px,1fr)_minmax(180px,1fr)_minmax(180px,1fr)_auto_auto] md:items-end"
+      className="grid gap-3 sm:grid-cols-2 sm:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         onApply({
@@ -41,17 +51,12 @@ export function IncomingTransitFilters({ branches, onApply }: Props) {
     >
       <label className="space-y-1 text-sm font-medium">
         <span>Send Date</span>
-        <DatePicker
-          date={sentDate}
-          onDateChange={setSentDate}
-          placeholder="Any send date"
-          className="h-11"
-        />
+        <DatePicker date={sentDate} onDateChange={setSentDate} placeholder="Any send date" />
       </label>
       <div className="space-y-1 text-sm font-medium">
         <span>Source Branch</span>
         <Select value={sourceId} onValueChange={setSourceId}>
-          <SelectTrigger className="h-11 w-full">
+          <SelectTrigger className="w-full">
             <SelectValue placeholder="All branches" />
           </SelectTrigger>
           <SelectContent>
@@ -70,25 +75,23 @@ export function IncomingTransitFilters({ branches, onApply }: Props) {
           value={consignmentNumber}
           onChange={(event) => setConsignmentNumber(event.target.value)}
           placeholder="Number or code"
-          className="h-11"
         />
       </label>
-      <Button type="submit" className="h-11">
-        Apply Filters
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11"
-        onClick={() => {
-          setSentDate(undefined);
-          setSourceId('all');
-          setConsignmentNumber('');
-          onApply({});
-        }}
-      >
-        Clear Filters
-      </Button>
+      <div className="flex flex-wrap gap-2 sm:col-span-2 sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setSentDate(undefined);
+            setSourceId('all');
+            setConsignmentNumber('');
+            onApply({});
+          }}
+        >
+          Clear Filters
+        </Button>
+        <Button type="submit">Apply Filters</Button>
+      </div>
     </form>
   );
 }

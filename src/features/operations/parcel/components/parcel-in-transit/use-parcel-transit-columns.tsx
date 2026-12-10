@@ -1,8 +1,7 @@
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import { PaymentMethod } from '@/db/schemas/enums';
 import { useMemo } from 'react';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
-import { Checkbox } from '@/components/ui/checkbox';
+import { TwoLineCell, type VxColumnDef } from '@/shared/datatable';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import {
   ParcelContentCell,
@@ -16,45 +15,13 @@ import { formatDate, formatCurrency, formatConsignmentLabel } from './parcel-tra
 import type { useParcelTransitWorkflow } from './use-parcel-transit-workflow';
 
 /**
- * Columns: select (incoming), No., Booking, Parcel, Customer, Route, Consignment (number, sent,
- * remaining), Action. Sort keys are unchanged: `booking`, `parcel`, `consignment`.
+ * Columns: No., Booking, Parcel, Customer, Route, Consignment (number, sent,
+ * remaining), Action. Incoming rows are ticked with the table's own selection column. Sort keys are unchanged: `booking`, `parcel`, `consignment`.
  */
 export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTransitWorkflow>) {
-  const { view, batchArrival, rows, rowNumberOffset, branchNameById, isUpdatingStatus } = workflow;
+  const { rowNumberOffset, branchNameById, isUpdatingStatus } = workflow;
   return useMemo<VxColumnDef<ParcelSearchRow>[]>(
     () => [
-      ...(view === 'incoming'
-        ? ([
-            {
-              id: 'select',
-              header: () => (
-                <Checkbox
-                  checked={
-                    batchArrival.allOnPageSelected
-                      ? true
-                      : batchArrival.someOnPageSelected
-                        ? 'indeterminate'
-                        : false
-                  }
-                  onCheckedChange={(checked) => batchArrival.toggleCurrentPage(checked === true)}
-                  aria-label="Select all incoming parcels on this page"
-                  disabled={rows.length === 0 || batchArrival.isLoading}
-                />
-              ),
-              enableSorting: false,
-              cell: ({ row }: { row: { original: ParcelSearchRow } }) => (
-                <Checkbox
-                  checked={batchArrival.isSelected(row.original.id)}
-                  onCheckedChange={(checked) =>
-                    batchArrival.toggleParcel(row.original, checked === true)
-                  }
-                  aria-label={`Select parcel ${row.original.bookingCode}`}
-                  disabled={batchArrival.isLoading}
-                />
-              ),
-            },
-          ] satisfies VxColumnDef<ParcelSearchRow>[])
-        : []),
       {
         id: 'rowNumber',
         header: 'No.',
@@ -120,20 +87,12 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
               ? 0
               : Math.max(row.original.plannedToBePaidPsw ?? 0, 0);
           return (
-            <StackedCell
-              lines={[
-                {
-                  label: 'Number',
-                  value: formatConsignmentLabel(row.original.consignmentSerialForDay),
-                  strong: true,
-                },
-                {
-                  label: 'Sent',
-                  value: `${row.original.method === PaymentMethod.CREDIT ? 'Credit · ' : ''}${formatDate(row.original.consignmentCreatedAt)}`,
-                },
-                outstandingPsw > 0
-                  ? { label: 'Remaining', value: formatCurrency(outstandingPsw) }
-                  : null,
+            <TwoLineCell
+              srLabel="Consignment"
+              primary={formatConsignmentLabel(row.original.consignmentSerialForDay)}
+              secondary={[
+                `Sent ${row.original.method === PaymentMethod.CREDIT ? 'on credit · ' : ''}${formatDate(row.original.consignmentCreatedAt)}`,
+                outstandingPsw > 0 ? `${formatCurrency(outstandingPsw)} remaining` : null,
               ]}
             />
           );
@@ -146,6 +105,6 @@ export function useParcelTransitColumns(workflow: ReturnType<typeof useParcelTra
         cell: ({ row }) => <ParcelTransitActions parcel={row.original} workflow={workflow} />,
       },
     ],
-    [batchArrival, branchNameById, isUpdatingStatus, rowNumberOffset, rows.length, view, workflow],
+    [branchNameById, isUpdatingStatus, rowNumberOffset, workflow],
   );
 }

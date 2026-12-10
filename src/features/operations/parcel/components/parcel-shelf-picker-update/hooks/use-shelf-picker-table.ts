@@ -11,7 +11,8 @@ export function useShelfPickerTable(
 ) {
   const [query, setQuery] = useState({ page: 1, pageSize: 20, search: '' });
   const [searchInput, setSearchInput] = useState('');
-  const [senderPaid, setSenderPaid] = useState(true);
+  // undefined = All (the default tab); true = Paid; false = To Be Paid.
+  const [senderPaid, setSenderPaid] = useState<boolean | undefined>(undefined);
   const { page, pageSize, search } = query;
   const { currentData, isFetching, refetch } = useListShelfPickerParcelsQuery(
     { ...scope, page, pageSize, search: search || undefined, senderPaid },
@@ -39,7 +40,7 @@ export function useShelfPickerTable(
     setQuery((prev) => ({ ...prev, page: 1, search: nextSearch }));
   };
 
-  const changePaymentTab = (next: boolean) => {
+  const changePaymentTab = (next: boolean | undefined) => {
     setQuery((prev) => ({ ...prev, page: 1 }));
     setSenderPaid(next);
   };

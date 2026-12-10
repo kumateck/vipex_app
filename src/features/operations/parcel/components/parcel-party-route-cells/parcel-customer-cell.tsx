@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StackedCell } from '@/shared/datatable';
+import { TwoLineCell } from '@/shared/datatable';
 import { CallSenderBadge } from '../call-sender-badge';
 import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
 import { formatPhones } from './format-phones';
@@ -33,7 +33,13 @@ export interface ParcelCustomerCellProps {
   showStorageFee?: boolean;
 }
 
-/** Customer group: receiver and telephone, then sender and telephone, as labelled lines. */
+const joined = (...parts: Array<string | null | undefined>) =>
+  parts.filter(Boolean).join(' · ') || '-';
+
+/**
+ * Customer: receiver on top, then muted lines for the receiver's telephone, receiving staff,
+ * second receiver and "From" sender with telephone. Screen readers hear the role of each person.
+ */
 export const ParcelCustomerCell = memo(function ParcelCustomerCell({
   parcel,
   showSender = true,
@@ -42,43 +48,42 @@ export const ParcelCustomerCell = memo(function ParcelCustomerCell({
   showStorageFee = false,
 }: ParcelCustomerCellProps) {
   const homeDelivery = showHomeDelivery && parcel.homeDeliveryRequested;
-  const footer =
-    homeDelivery || showStorageFee ? (
-      <>
-        {homeDelivery ? <p className="text-sm font-bold">Home delivery</p> : null}
-        {showStorageFee ? (
-          <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} />
-        ) : null}
-      </>
-    ) : null;
+  const secondReceiver = showSecondReceiver && parcel.secondReceiverName;
   return (
-    <StackedCell
-      lines={[
-        {
-          label: 'Receiver',
-          value: parcel.receiverName,
-          strong: true,
-          adornment: <CallSenderBadge callSender={parcel.callSender} />,
-        },
-        { label: 'Telephone', value: formatPhones(parcel.receiverPhone, parcel.receiverPhone2) },
-        parcel.relatedStaffNameSnapshot
-          ? { label: 'Receiving staff', value: parcel.relatedStaffNameSnapshot }
-          : null,
-        showSecondReceiver && parcel.secondReceiverName
-          ? { label: '2nd receiver', value: parcel.secondReceiverName, strong: true }
-          : null,
-        showSecondReceiver && parcel.secondReceiverName
-          ? {
-              label: 'Telephone',
-              value: formatPhones(parcel.secondReceiverPhone, parcel.secondReceiverPhone2),
-            }
-          : null,
-        showSender ? { label: 'Sender', value: parcel.senderName, strong: true } : null,
-        showSender
-          ? { label: 'Telephone', value: formatPhones(parcel.senderPhone, parcel.senderPhone2) }
-          : null,
-      ]}
-      footer={footer}
-    />
+    <div className="min-w-36 space-y-1">
+      <TwoLineCell
+        srLabel="Receiver"
+        primary={parcel.receiverName}
+        adornment={<CallSenderBadge callSender={parcel.callSender} />}
+        secondary={[
+          <>
+            <span className="sr-only">Receiver telephone: </span>
+            {formatPhones(parcel.receiverPhone, parcel.receiverPhone2) || '-'}
+          </>,
+          parcel.relatedStaffNameSnapshot ? (
+            <>Receiving staff: {parcel.relatedStaffNameSnapshot}</>
+          ) : null,
+          secondReceiver ? (
+            <>
+              2nd receiver:{' '}
+              {joined(
+                parcel.secondReceiverName,
+                formatPhones(parcel.secondReceiverPhone, parcel.secondReceiverPhone2),
+              )}
+            </>
+          ) : null,
+          showSender ? (
+            <>
+              From{' '}
+              <span className="text-foreground/80">
+                {joined(parcel.senderName, formatPhones(parcel.senderPhone, parcel.senderPhone2))}
+              </span>
+            </>
+          ) : null,
+        ]}
+      />
+      {homeDelivery ? <p className="text-sm font-medium">Home delivery</p> : null}
+      {showStorageFee ? <ParcelStorageFeeBadge storageChargePsw={parcel.storageChargePsw} /> : null}
+    </div>
   );
 });

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select-searchable';
-import { ServerDataTable } from '@/shared/datatable';
+import { SelectionActions, ServerDataTable } from '@/shared/datatable';
 import { FilterBar, ListPage } from '@/shared/layout';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useQueryTablePaging } from '../parcel-query-table';
@@ -41,25 +41,6 @@ export function ParcelHomeDeliveryDispatch() {
     <ListPage
       title="Home Delivery Dispatch"
       description="Load address-collected parcels, then dispatch them to a rider by area. Rider returns are reprocessed on the Rider Returns page."
-      actions={
-        <>
-          <Select value={state.riderUserId} onValueChange={state.setRiderUserId}>
-            <SelectTrigger className="w-72" aria-label="Rider">
-              <SelectValue placeholder="Select rider" />
-            </SelectTrigger>
-            <SelectContent>
-              {state.riderOptions.map((rider) => (
-                <SelectItem key={rider.id} value={rider.id}>
-                  {rider.fullname}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={state.onDispatch} disabled={state.isDispatching}>
-            {state.isDispatching ? 'Dispatching...' : `Dispatch Selected (${selectedIds.length})`}
-          </Button>
-        </>
-      }
     >
       <ServerDataTable
         label="Parcels ready for home delivery dispatch"
@@ -70,6 +51,30 @@ export function ParcelHomeDeliveryDispatch() {
         rows={rows}
         {...paging}
         selection={{ selected, onChange: (next) => setSelectedIds([...next]) }}
+        bulkActions={
+          <SelectionActions
+            count={selectedIds.length}
+            noun="parcel"
+            busy={state.isDispatching}
+            onClear={() => setSelectedIds([])}
+          >
+            <Select value={state.riderUserId} onValueChange={state.setRiderUserId}>
+              <SelectTrigger className="h-control-sm w-60" aria-label="Rider">
+                <SelectValue placeholder="Select rider" />
+              </SelectTrigger>
+              <SelectContent>
+                {state.riderOptions.map((rider) => (
+                  <SelectItem key={rider.id} value={rider.id}>
+                    {rider.fullname}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" onClick={state.onDispatch} disabled={state.isDispatching}>
+              {state.isDispatching ? 'Dispatching…' : `Dispatch ${selectedIds.length} to rider`}
+            </Button>
+          </SelectionActions>
+        }
         loading={listQuery.isLoading}
         refreshing={listQuery.isFetching && !listQuery.isLoading}
         error={listQuery.error ? 'Parcels for dispatch could not be loaded.' : null}

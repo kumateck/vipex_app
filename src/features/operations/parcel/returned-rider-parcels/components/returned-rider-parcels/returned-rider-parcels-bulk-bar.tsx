@@ -1,8 +1,12 @@
 import { Button } from '@/components/ui/button';
+import { SelectionActions } from '@/shared/datatable';
+import { ReturnedRiderSelect } from './returned-rider-select';
 
 type ReturnedRiderParcelsBulkBarProps = {
   count: number;
   riderUserId: string;
+  riders: { id: string; fullname: string }[];
+  onRiderChange: (riderUserId: string) => void;
   isBusy: boolean;
   onBulkRedispatch: () => void;
   onClear: () => void;
@@ -11,26 +15,23 @@ type ReturnedRiderParcelsBulkBarProps = {
 export function ReturnedRiderParcelsBulkBar({
   count,
   riderUserId,
+  riders,
+  onRiderChange,
   isBusy,
   onBulkRedispatch,
   onClear,
 }: ReturnedRiderParcelsBulkBarProps) {
-  if (count === 0) return null;
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm">{count} parcel(s) selected</span>
+    <SelectionActions count={count} noun="parcel" busy={isBusy} onClear={onClear}>
+      <ReturnedRiderSelect
+        id="rider-returns-bulk-rider"
+        riders={riders}
+        value={riderUserId}
+        onChange={onRiderChange}
+      />
       <Button size="sm" disabled={!riderUserId || isBusy} onClick={onBulkRedispatch}>
-        {isBusy ? 'Redispatching...' : `Redispatch ${count} to rider`}
+        {isBusy ? 'Redispatching…' : `Redispatch ${count} to rider`}
       </Button>
-      <Button size="sm" variant="outline" disabled={isBusy} onClick={onClear}>
-        Clear selection
-      </Button>
-      {riderUserId ? null : (
-        <span className="text-xs text-muted-foreground">
-          Select a rider above to bulk redispatch
-        </span>
-      )}
-    </div>
+    </SelectionActions>
   );
 }
