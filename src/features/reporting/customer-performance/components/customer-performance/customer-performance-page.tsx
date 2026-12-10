@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { ReportFiltersDialog } from '@/features/reporting/components/report-filters-dialog';
 import { ReportPrintPreviewDialog } from '@/features/reporting/components/report-print-preview-dialog';
 import { useCustomerPerformance } from '../../hooks';
@@ -52,22 +51,24 @@ export function CustomerPerformancePage() {
           </Button>
         </div>
       </div>
-      <ScrollableWrapper>
-        <div className="space-y-4">
-          {isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              Could not load the report. Check the filters and try again.
-            </p>
-          ) : null}
-          {report ? (
-            <CustomerPerformanceResults
-              report={report}
-              isFetching={isFetching}
-              pagination={performance.pagination}
-            />
-          ) : null}
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="space-y-4">
+            {isError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Could not load the report. Check the filters and try again.
+              </p>
+            ) : null}
+            {report ? (
+              <CustomerPerformanceResults
+                report={report}
+                isFetching={isFetching}
+                pagination={performance.pagination}
+              />
+            ) : null}
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
       {printReport ? (
         <ReportPrintPreviewDialog title="Top Customers" onClose={performance.closePrintPreview}>
           <CustomerPerformancePrint

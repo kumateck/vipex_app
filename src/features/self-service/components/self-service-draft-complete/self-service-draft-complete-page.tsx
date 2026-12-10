@@ -1,10 +1,11 @@
 import { SelfServiceDraftComplete } from './self-service-draft-complete';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 
 export function SelfServiceDraftCompletePage() {
   return (
-    <ScrollableWrapper>
-      <SelfServiceDraftComplete />
-    </ScrollableWrapper>
+    <div className="max-w-full">
+      <div className="pb-6">
+        <SelfServiceDraftComplete />
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,4 @@
 import { Checkbox } from '@/components/ui/checkbox';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { cn } from '@/lib/utils';
 import type { PermissionUiCatalogItem } from '@/shared/permissions/ui-metadata';
 
@@ -35,7 +34,7 @@ export function PermissionModuleSections({
           {modulesInActiveSubdomain.length} modules, {activeSubdomainPermissionCount} permissions
         </p>
       ) : null}
-      <ScrollableWrapper>
+      <div className="pb-6">
         <div className="space-y-4 pr-1">
           {modulesInActiveSubdomain.map((entry) => {
             const selectedInModuleCount = entry.permissions.filter((permission) =>
@@ -117,7 +116,7 @@ export function PermissionModuleSections({
             );
           })}
         </div>
-      </ScrollableWrapper>
+      </div>
     </div>
   );
 }

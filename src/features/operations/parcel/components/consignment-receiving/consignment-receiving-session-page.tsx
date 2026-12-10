@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import ScrollableWrapper from '@/components/ui/scroll-wrapper';
 import { ConsignmentReceivingStatus } from '@/db/schemas/enums';
 import {
   useCloseConsignmentMutation,
@@ -160,72 +159,74 @@ export function ConsignmentReceivingSessionPage() {
 
   return (
     <div className="w-full p-4 space-y-4">
-      <ScrollableWrapper>
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <CardTitle>Receive Consignment {consignment?.code ?? ''}</CardTitle>
-                  <CardDescription>
-                    Scan or enter each parcel's booking code or QR code to receive it against this
-                    consignment's checklist.
-                  </CardDescription>
+      <div className="max-w-full">
+        <div className="pb-6">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <CardTitle>Receive Consignment {consignment?.code ?? ''}</CardTitle>
+                    <CardDescription>
+                      Scan or enter each parcel's booking code or QR code to receive it against this
+                      consignment's checklist.
+                    </CardDescription>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {arrived} <span className="text-muted-foreground text-base">of {total}</span>
+                    </p>
+                    <p className="text-muted-foreground text-xs">arrived</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-semibold tabular-nums">
-                    {arrived} <span className="text-muted-foreground text-base">of {total}</span>
-                  </p>
-                  <p className="text-muted-foreground text-xs">arrived</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!isOpen ? (
+                  <Badge variant={consignment?.closedWithExceptions ? 'destructive' : 'outline'}>
+                    {consignment?.closedWithExceptions ? 'Closed with exceptions' : 'Closed'}
+                  </Badge>
+                ) : null}
+
+                {isOpen ? (
+                  <ReceivingOfficeField {...office} allowAutomatic disabled={isReceiving} />
+                ) : null}
+
+                <form className="flex items-center gap-2" onSubmit={handleScanSubmit}>
+                  <Input
+                    ref={inputRef}
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    placeholder="Scan or type booking code"
+                    className="h-11 text-base"
+                    disabled={!isOpen || isReceiving}
+                    autoFocus
+                  />
+                  <Button
+                    type="submit"
+                    className="h-11 px-6"
+                    disabled={!isOpen || isReceiving || code.trim().length === 0}
+                  >
+                    Receive
+                  </Button>
+                </form>
+
+                <div className="flex items-center justify-end">
+                  <Button
+                    type="button"
+                    variant={arrived === total && total > 0 ? 'default' : 'outline'}
+                    disabled={!isOpen || isClosing}
+                    onClick={handleCloseClick}
+                  >
+                    Close Consignment
+                  </Button>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!isOpen ? (
-                <Badge variant={consignment?.closedWithExceptions ? 'destructive' : 'outline'}>
-                  {consignment?.closedWithExceptions ? 'Closed with exceptions' : 'Closed'}
-                </Badge>
-              ) : null}
+              </CardContent>
+            </Card>
 
-              {isOpen ? (
-                <ReceivingOfficeField {...office} allowAutomatic disabled={isReceiving} />
-              ) : null}
-
-              <form className="flex items-center gap-2" onSubmit={handleScanSubmit}>
-                <Input
-                  ref={inputRef}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  placeholder="Scan or type booking code"
-                  className="h-11 text-base"
-                  disabled={!isOpen || isReceiving}
-                  autoFocus
-                />
-                <Button
-                  type="submit"
-                  className="h-11 px-6"
-                  disabled={!isOpen || isReceiving || code.trim().length === 0}
-                >
-                  Receive
-                </Button>
-              </form>
-
-              <div className="flex items-center justify-end">
-                <Button
-                  type="button"
-                  variant={arrived === total && total > 0 ? 'default' : 'outline'}
-                  disabled={!isOpen || isClosing}
-                  onClick={handleCloseClick}
-                >
-                  Close Consignment
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <ConsignmentReceivingChecklist items={items} isLoadingItems={isLoadingItems} />
+            <ConsignmentReceivingChecklist items={items} isLoadingItems={isLoadingItems} />
+          </div>
         </div>
-      </ScrollableWrapper>
+      </div>
 
       <CloseWithExceptionsDialog
         open={closeDialogOpen}

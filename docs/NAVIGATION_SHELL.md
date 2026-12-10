@@ -95,7 +95,7 @@ reloaded. Picking Help also opens `/help`.
 Differences from Classic:
 
 - Classic opens every section by default; Workspace opens only the active trail.
-- Classic scrolls the window; Workspace scrolls the content area.
+- Both layouts scroll the content area, not the window (see [Page scrolling](#page-scrolling)).
 - Panel open state is not persisted across reloads, so it starts open.
 
 ## Leaving a form with unsaved changes
@@ -149,3 +149,53 @@ Automated: `src/shared/navigation/routes.test.ts`,
 `src/features/shell/utils/build-nav-groups.test.ts`,
 `src/features/shell/utils/nav-tree.test.ts`, `src/lib/cn.test.ts`,
 `src/stores/appearance-normalize.test.ts`.
+
+## Page scrolling
+
+`html` and `body` never scroll (`apps/web/src/index.css`: `height: 100%; overflow: hidden`). Each
+layout gives pages one scroll area, `ContentScroller` (`src/features/shell/components/content-scroller.tsx`),
+as ORYX Live Desktop does with its `content-scroller`:
+
+| Layout    | Frame                                                                                                                                      | Scroller                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Classic   | `SidebarInset` (the `<main>` landmark) is one screen tall (`h-svh`, `md:h-[calc(100svh-1rem)]` for its 8 px margin) with the header on top | `div#main-content` below the header                                                |
+| Workspace | Header, rail and panel fill the window (`h-svh`)                                                                                           | `main#main-content`, the framed content area                                       |
+| Public    | `src/pages/(public)/layout.tsx`                                                                                                            | The layout itself (`overflow-y-auto`); self-service booking keeps its own scroller |
+
+Rules:
+
+- The scroller scrolls on both axes, but `PageShell` never grows wider than it, so a wide table
+  scrolls sideways inside its own card and the header, filters and paging stay on screen.
+- `sticky` elements (table headers with `maxHeight`, the form action bar `sticky bottom-0`) stick
+  within the scroller.
+- Opening a different page puts the scroller back at the top. A search or hash change on the same
+  page keeps the position.
+- Pages must not add their own full-page scroller (the old `ScrollableWrapper`). A pane that needs
+  its own scroll area (a chat thread, a dialog body) sets `min-h-0` and `overflow-y-auto` on that pane.
+
+**Fixed 2026-12-10:** under the Classic layout, pages taller than the window could not scroll
+(long tables, long forms, and the form action bar never reached the bottom). Before the redesign,
+286 pages wrapped themselves in `ScrollableWrapper`, which sized each page to the window and gave
+it its own scroller. The redesign moved most of them to `PageShell`, which relies on the layout,
+but the Classic layout had no scroller while the window was locked. The last 29 pages that still
+used `ScrollableWrapper` now rely on the layout too, and the component is removed.
+
+Guards:
+
+- `src/features/shell/components/content-scroller.test.tsx` checks the contract (window fixed,
+  both layouts use `ContentScroller`, public pages scroll).
+- `bun run lint:scrollable` (`scripts/enforce-scrollable-wrapper.ts`, part of `bun run lint`)
+  fails on any use of `ScrollableWrapper` and on a pane with a fixed window height
+  (`h-screen`, `h-[calc(100vh…)]`) and its own `overflow-y-auto`, except `sticky` side panes and
+  the chat, call-room and self-service panes that need their own scroller.
+
+QA:
+
+1. Classic and Workspace, desktop and 375 px wide: open a list with 20 or more rows (In Transit
+   (Outgoing)) and scroll with the wheel, trackpad, scroll bar and keyboard (click the page, then
+   Page Down). The last row and the paging footer are reachable and the header stays in place.
+2. Scroll down, open another page from the sidebar: it opens at the top.
+3. A long create form (Create Customer): the Save bar stays at the bottom of the screen while the
+   sections scroll under it.
+4. A wide table at 375 px: the table scrolls sideways inside its card; the page does not.
+5. Sign-in and password pages on a short screen scroll to their submit button.
