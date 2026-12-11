@@ -32,7 +32,6 @@ export function IncomingConsignmentsPage() {
         columns={columns}
         getRowId={getRowId}
         rows={data}
-        initialPageSize={10}
         loading={isLoading}
         refreshing={isFetching && !isLoading}
         error={error ? 'Incoming consignments could not be loaded.' : null}

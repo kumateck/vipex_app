@@ -195,7 +195,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('Partially received');
     expect(html).toContain('Unknown'); // unknown status keeps the old label
     expect(html).toContain('1–2 of 2');
-    expect(calls.po?.[0]).toMatchObject({ page: 1, pageSize: 20 });
+    expect(calls.po?.[0]).toMatchObject({ page: 1, pageSize: 30 });
   });
 
   it('supplier quotes: Accept only for submitted quotes, amounts formatted as before', () => {
@@ -212,7 +212,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(receipts).toContain('05 Nov 2026');
     expect(receipts).toContain('placeholder="Search receipt, PO or supplier"');
     // No search typed yet: the first request sends none.
-    expect(calls.receipts?.[0]).toMatchObject({ page: 1, pageSize: 20 });
+    expect(calls.receipts?.[0]).toMatchObject({ page: 1, pageSize: 30 });
     expect((calls.receipts?.[0] as { search?: string }).search).toBeUndefined();
     const consolidations = render(<ProcurementDemandConsolidationsListPage />);
     expect(consolidations).toContain('Demand consolidations');
@@ -229,7 +229,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('<span>BW-01</span>');
     expect(html).toContain('12 rolls');
     expect(html).not.toContain('Reason for rejection'); // no inline reason inputs any more
-    expect(calls.demands?.[0]).toMatchObject({ page: 1, pageSize: 20, filters: { status: 0 } });
+    expect(calls.demands?.[0]).toMatchObject({ page: 1, pageSize: 30, filters: { status: 0 } });
   });
 
   it('purchase request approvals: pending-only server filter, paged, amount as before', () => {
@@ -239,7 +239,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('1–2 of 2');
     expect(calls.requests?.[0]).toMatchObject({
       page: 1,
-      pageSize: 20,
+      pageSize: 30,
       filters: { pendingOnly: true },
     });
   });
@@ -250,7 +250,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('Tema Packaging Ltd');
     expect(html).toContain('Inactive');
     expect(html).toContain('placeholder="Search suppliers"');
-    expect(calls.suppliers?.[0]).toMatchObject({ page: 1, pageSize: 20 });
+    expect(calls.suppliers?.[0]).toMatchObject({ page: 1, pageSize: 30 });
   });
 
   it('demands list: only open demands can be selected; filters and request unchanged', () => {
@@ -264,7 +264,7 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('Critical');
     expect(html).toContain('Converted to PR');
     expect(html).toContain((96000).toLocaleString());
-    expect(calls.demands?.[0]).toMatchObject({ page: 1, pageSize: 20 });
+    expect(calls.demands?.[0]).toMatchObject({ page: 1, pageSize: 30 });
   });
 
   it('purchase requests list: Draft for other statuses, dashes and the same request', () => {
@@ -274,6 +274,6 @@ describe('procurement list pages on the ERP list template', () => {
     expect(html).toContain('Submitted');
     expect(html).toContain('Draft');
     expect(html).toContain('placeholder="Search request no/title"');
-    expect(calls.requests?.[0]).toMatchObject({ page: 1, pageSize: 20 });
+    expect(calls.requests?.[0]).toMatchObject({ page: 1, pageSize: 30 });
   });
 });

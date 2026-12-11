@@ -14,6 +14,7 @@ import {
 } from '../../../api/parcel.api';
 import { getOutstandingPrincipalPsw } from '../../../utils';
 import type { PaginationRequestDto } from '@/server/types/pagination.types';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 export function useDeliveryCashier() {
   const { onReturnToPickup, isReturningToPickup } = useHomeDeliveryPickup();
@@ -39,7 +40,7 @@ export function useDeliveryCashier() {
     filters?: { companyId?: string | null; destinationId?: string | null; status?: number | null };
   }>({
     page: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
     filters: {
       companyId,
       destinationId: branchId,

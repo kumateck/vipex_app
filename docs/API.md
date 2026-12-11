@@ -115,6 +115,13 @@ the complete matching set before pagination. Existing sort fields apply within e
 parcel ID breaks ties. Super Search enables it on web/Desktop and mobile. Omitted/false preserves
 the existing parcel-list order. It does not filter delivered records or change payment/state.
 
+`GET /shipments/parcels` accepts optional `receivedFrom` and `receivedTo` (`YYYY-MM-DD`, Ghana
+time/UTC). They keep parcels received at the branch from the start of `receivedFrom` to the end of
+`receivedTo`; either may be sent alone. The received date is `received_at`, or the first receive
+audit for parcels received before that column was filled. Parcels never received do not match.
+A malformed or impossible date, or `receivedFrom` after `receivedTo`, returns 400. The list also
+accepts sort field `receivedAt` (`asc` or `desc`). Received, Not Delivered uses both.
+
 Mobile Waiting for Pickup uses `POST /payments/receiver-otp/request` and
 `POST /payments/receiver-otp/verify` to verify the main receiver. It then sends
 `POST /shipments/parcels/:id/confirm-office-pickup` with `confirmedBy`, `handoverTarget`,

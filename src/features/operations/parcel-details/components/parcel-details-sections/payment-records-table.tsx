@@ -25,7 +25,6 @@ export const PaymentRecordsTable = memo(function PaymentRecordsTable({
       columns={columns}
       getRowId={getRowId}
       rows={payments}
-      initialPageSize={50}
       rowClassName={voidedRow}
       emptyTitle="No payments recorded."
     />

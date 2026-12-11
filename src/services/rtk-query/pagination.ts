@@ -1,13 +1,14 @@
 import type { ServerListQuery } from './types';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable/lib/pagination';
 
 export function buildServerPaginationParams<TFilters = Record<string, unknown>>(
   query?: ServerListQuery<TFilters> | void,
 ) {
-  if (!query) return { page: 1, pageSize: 20 };
+  if (!query) return { page: 1, pageSize: DEFAULT_PAGE_SIZE };
 
   const params: Record<string, unknown> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 20,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
 
   if (query.search) params.search = query.search;

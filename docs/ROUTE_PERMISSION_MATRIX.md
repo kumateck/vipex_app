@@ -66,6 +66,12 @@ automatically. See [Reports and moderation](COMMUNICATION_SUITE_SPEC.md#reports-
 
 ## Other operations
 
+`/parcels/received-not-delivered` (**Received, Not Delivered**) requires
+`CanViewReportParcelsAging`, the same grant as the Parcel Aging report. Its list and printout call
+`GET /v1/shipments/parcels`, which also needs `CanReadParcels` (or
+`CanReadCallCenterAssignment`). No module gate or automatic role grant is added. See
+[Parcel Operations](PARCEL_OPERATIONS.md#received-not-delivered).
+
 `/parcels/customer-corrections` and its booking/customer lookup endpoints accept either
 `CanCorrectParcelCustomers` or `CanOverrideParcelCustomerDetails`. Saves require the former for
 relinking and the latter for profile/name/telephone edits. These grants authorize all branches
