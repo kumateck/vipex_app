@@ -5,6 +5,7 @@ import {
 } from '@/features/printing/services/desktop-print';
 import { getPreferredPrinterForLayout } from '@/features/printing/services/printer-preferences';
 import type { DesktopParallelPrintRequest, DesktopPrintRequest } from '@/features/printing/types';
+import { withA4Letterhead } from '@/shared/printing/a4-letterhead';
 
 const MAPPING = {
   stickerPrinter: 'Thermal Printer',
@@ -52,7 +53,8 @@ describe('printer preference routing', () => {
     expect(result.ok).toBe(true);
     expect(dispatchedRequest).toEqual({
       deviceName: MAPPING.a4Printer,
-      html: '<p>Daily report</p>',
+      // A4 jobs carry the standard ViPex letterhead and the multi-page style.
+      html: withA4Letterhead('<p>Daily report</p>'),
       layout: 'report-a4',
       silent: true,
       title: 'Daily report',

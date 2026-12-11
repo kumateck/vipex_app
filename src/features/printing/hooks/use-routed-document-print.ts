@@ -27,6 +27,7 @@ export function useRoutedDocumentPrint({
     documentTitle,
     pageStyle,
     onAfterPrint,
+    a4: layout === 'report-a4',
   });
 
   return useCallback(async () => {

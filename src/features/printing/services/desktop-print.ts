@@ -7,8 +7,12 @@ import type {
 } from '../types';
 import { getPreferredPrinterForLayout } from './printer-preferences';
 import { receiptLayoutFromHtml } from '@/shared/printing/receipt-paper';
+import { withA4Letterhead } from '@/shared/printing/a4-letterhead';
 
 function applyPreferredPrinter(request: DesktopPrintRequest): DesktopPrintRequest {
+  // Every A4 print carries the standard letterhead and may run onto several pages.
+  if (request.layout === 'report-a4')
+    request = { ...request, html: withA4Letterhead(request.html) };
   if (request.layout === 'invoice-a5-receipt') {
     const layout = receiptLayoutFromHtml(request.html);
     if (layout) request = { ...request, layout };

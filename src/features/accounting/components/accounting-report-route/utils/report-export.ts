@@ -6,6 +6,7 @@ import {
 } from '@/features/reporting/components/printable-report-layout';
 import { formatDateTime } from '@/lib/dates';
 import { downloadCsvDocument, exportFilename } from '@/shared/export';
+import { withA4Letterhead } from '@/shared/printing/a4-letterhead';
 
 export type PrintableReportSection = {
   heading: string;
@@ -114,7 +115,7 @@ export async function printHtml(
   }
   const printWindow = window.open('', '_blank', 'noopener,noreferrer');
   if (!printWindow) return;
-  printWindow.document.write(html);
+  printWindow.document.write(withA4Letterhead(html));
   printWindow.document.close();
   printWindow.focus();
   printWindow.print();
