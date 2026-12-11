@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { RowActionsCell } from '@/shared/datatable';
 import type { PayrollCycle } from '../../api/payroll.api';
 import { cycleActionAllowed, type CycleAction } from '../../utils/payroll-status';
 
@@ -16,7 +16,10 @@ const BUTTONS: {
   { action: 'reopen', label: 'Reopen', variant: 'outline' },
 ];
 
-/** Row actions for a payroll cycle, enabled by the same status rules as before. */
+/**
+ * Row actions for a payroll cycle: the first action its status allows as a button, the other
+ * allowed actions, payslips and inputs in the ⋮ menu. Same status rules as before.
+ */
 export const PayrollCycleActions = memo(function PayrollCycleActions({
   cycle,
   busy,
@@ -28,25 +31,33 @@ export const PayrollCycleActions = memo(function PayrollCycleActions({
   onAction: (action: CycleAction, cycle: PayrollCycle) => void;
   onViewPayslips: (id: string) => void;
 }) {
+  const allowed = BUTTONS.filter(({ action }) => cycleActionAllowed(action, cycle));
+  const [main, ...rest] = allowed;
   return (
-    <div className="flex justify-end gap-2">
-      {BUTTONS.map(({ action, label, variant }) => (
-        <Button
-          key={action}
-          variant={variant}
-          size="sm"
-          disabled={busy[action] || !cycleActionAllowed(action, cycle)}
-          onClick={() => onAction(action, cycle)}
-        >
-          {label}
-        </Button>
-      ))}
-      <Button variant="ghost" size="sm" onClick={() => onViewPayslips(cycle.id)}>
-        View payslips
-      </Button>
-      <Button variant="ghost" size="sm" asChild>
-        <Link to={`/payroll/inputs?cycleId=${cycle.id}`}>Inputs</Link>
-      </Button>
-    </div>
+    <RowActionsCell
+      label="Payroll cycle actions"
+      primary={
+        main ? (
+          <Button
+            variant={main.variant}
+            size="sm"
+            disabled={busy[main.action]}
+            onClick={() => onAction(main.action, cycle)}
+          >
+            {main.label}
+          </Button>
+        ) : null
+      }
+      actions={[
+        ...rest.map(({ action, label }) => ({
+          label,
+          disabled: busy[action],
+          destructive: action === 'reverse',
+          onSelect: () => onAction(action, cycle),
+        })),
+        { label: 'View payslips', onSelect: () => onViewPayslips(cycle.id) },
+        { label: 'Inputs', href: `/payroll/inputs?cycleId=${cycle.id}` },
+      ]}
+    />
   );
 });

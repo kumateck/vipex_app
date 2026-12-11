@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuthStore } from '@/stores/auth-store';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { ListPage } from '@/shared/layout';
+import type { RowMenuAction } from '@/shared/datatable';
 import type { SenderReturnRow } from '@/shared/shipments/sender-return';
 import { SenderReturnsPanel } from '../../sender-returns';
 import { ParcelSuperSearchDetailsDialog } from '../parcel-super-search';
@@ -22,33 +22,24 @@ export function ParcelReturnToSourcePage() {
     permissions?.includes(PermissionKeys.CanReadParcelScan);
   const canOpenCashier = Boolean(permissions?.includes(PermissionKeys.CanCreateReceiverPayments));
   const canReconcile = Boolean(permissions?.includes(PermissionKeys.CanReadParcelReconciliation));
+  const navigate = useNavigate();
   const rowActions = useCallback(
-    (row: SenderReturnRow) => (
-      <>
-        <Button size="sm" variant="outline" onClick={() => setSelected(row.id)}>
-          Review Details
-        </Button>
-        {view === 'received' && row.principalPsw + row.returnFeePsw > 0 && canOpenCashier ? (
-          <Button size="sm" variant="outline" asChild>
-            <Link
-              to={`/parcels/receiver-cashier?senderReturn=${encodeURIComponent(row.bookingCode)}`}
-            >
-              Open in Receiver Cashier
-            </Link>
-          </Button>
-        ) : null}
-        {canReconcile ? (
-          <Button size="sm" variant="outline" asChild>
-            <Link
-              to={`/parcels/reconciliation-cases?search=${encodeURIComponent(row.bookingCode)}`}
-            >
-              Manage Reconciliation
-            </Link>
-          </Button>
-        ) : null}
-      </>
-    ),
-    [view, canOpenCashier, canReconcile],
+    (row: SenderReturnRow): RowMenuAction[] => [
+      { label: 'Review Details', onSelect: () => setSelected(row.id) },
+      {
+        label: 'Open in Receiver Cashier',
+        hidden: !(view === 'received' && row.principalPsw + row.returnFeePsw > 0 && canOpenCashier),
+        onSelect: () =>
+          navigate(`/parcels/receiver-cashier?senderReturn=${encodeURIComponent(row.bookingCode)}`),
+      },
+      {
+        label: 'Manage Reconciliation',
+        hidden: !canReconcile,
+        onSelect: () =>
+          navigate(`/parcels/reconciliation-cases?search=${encodeURIComponent(row.bookingCode)}`),
+      },
+    ],
+    [view, canOpenCashier, canReconcile, navigate],
   );
   return (
     <ListPage

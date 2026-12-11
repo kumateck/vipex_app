@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import type { InventoryApprovalRequest } from '../../types/inventory-stock.types';
 import {
@@ -52,24 +52,23 @@ export function useApprovalRequestColumns({ isDeciding, onApprove, onReject }: O
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isDeciding}
-              onClick={() => onApprove(row.original.id)}
-            >
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isDeciding}
-              onClick={() => onReject(row.original.id)}
-            >
-              Reject
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Request actions"
+            disabled={isDeciding}
+            primary={
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isDeciding}
+                onClick={() => onApprove(row.original.id)}
+              >
+                Approve
+              </Button>
+            }
+            actions={[
+              { label: 'Reject', destructive: true, onSelect: () => onReject(row.original.id) },
+            ]}
+          />
         ),
       },
     ],

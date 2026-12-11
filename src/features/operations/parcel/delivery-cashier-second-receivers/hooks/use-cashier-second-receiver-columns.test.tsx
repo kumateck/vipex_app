@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { flexRender, useTable, vxFeatures } from '@/shared/datatable';
+import {
+  flexRender,
+  rowActionLabels,
+  useTable,
+  vxFeatures,
+  type VxCellContext,
+} from '@/shared/datatable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../api/parcel.api';
@@ -40,8 +46,19 @@ const parcel = {
 function Snapshot({ value, canManage }: { value: ParcelSearchRow; canManage: boolean }) {
   const columns = useCashierSecondReceiverColumns({ canManage, open: () => {} });
   const table = useTable({ features: vxFeatures, data: [value], columns });
+  const actionCell = columns.find((column) => column.id === 'action')?.cell;
+  const menu =
+    typeof actionCell === 'function'
+      ? rowActionLabels(
+          actionCell({ row: { original: value } } as unknown as VxCellContext<
+            ParcelSearchRow,
+            unknown
+          >),
+        )
+      : [];
   return (
     <table>
+      <caption>Menu: {menu.join(' | ')}</caption>
       <thead>
         {table.getHeaderGroups().map((group) => (
           <tr key={group.id}>

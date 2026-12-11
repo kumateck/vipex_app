@@ -1,7 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import {
+  ClientDataTable,
+  StackedCell,
+  tableDateTime,
+  type VxColumnDef,
+  RowActionsCell,
+} from '@/shared/datatable';
 import { ListPage } from '@/shared/layout';
 import {
   useListFleetDowntimeRcaWorkflowsQuery,
@@ -97,23 +103,26 @@ export function FleetMaintenanceDowntimeWorkflowsPage() {
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to={`/fleet-transport/maintenance/downtime/workflows/${row.original.id}/edit`}>
-                Edit Workflow
-              </Link>
-            </Button>
-            {row.original.endedAt ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={reopening}
-                onClick={() => void reopen(row.original.id)}
-              >
-                Reopen
+          <RowActionsCell
+            label="Workflow actions"
+            primary={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to={`/fleet-transport/maintenance/downtime/workflows/${row.original.id}/edit`}
+                >
+                  Edit Workflow
+                </Link>
               </Button>
-            ) : null}
-          </div>
+            }
+            actions={[
+              {
+                label: 'Reopen',
+                hidden: !row.original.endedAt,
+                disabled: reopening,
+                onSelect: () => void reopen(row.original.id),
+              },
+            ]}
+          />
         ),
       },
     ],

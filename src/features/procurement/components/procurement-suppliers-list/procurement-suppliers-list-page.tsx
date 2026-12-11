@@ -8,6 +8,7 @@ import {
   StackedCell,
   useServerTable,
   type VxColumnDef,
+  RowActionsCell,
 } from '@/shared/datatable';
 import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -59,19 +60,22 @@ export function ProcurementSuppliersListPage() {
         enableHiding: false,
         cell: ({ row }) => (
           <PermissionGuard permissionKey={PermissionKeys.CanUpdateProcurementSuppliers}>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/procurement/suppliers/edit/${row.original.id}`}>Edit</Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={updating}
-                onClick={() => void toggle(row.original)}
-              >
-                {row.original.isActive ? 'Deactivate' : 'Activate'}
-              </Button>
-            </div>
+            <RowActionsCell
+              label="Supplier actions"
+              primary={
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/procurement/suppliers/edit/${row.original.id}`}>Edit</Link>
+                </Button>
+              }
+              actions={[
+                {
+                  label: row.original.isActive ? 'Deactivate' : 'Activate',
+                  destructive: row.original.isActive,
+                  disabled: updating,
+                  onSelect: () => void toggle(row.original),
+                },
+              ]}
+            />
           </PermissionGuard>
         ),
       },

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
-import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { ClientDataTable, StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-display';
 import { PermissionKeys } from '@/shared/permissions/constants';
 
@@ -128,37 +128,39 @@ export function StockRequestLinesTable({
           const acknowledge = canAcknowledge && pendingAck > 0;
           if (!fulfil && !acknowledge) return '-';
           return (
-            <div className="space-y-2">
-              {fulfil ? (
-                <div className="flex gap-2">
-                  <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
+            <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
+              <RowActionsCell
+                label="Line actions"
+                primary={
+                  fulfil ? (
                     <Button asChild size="sm" variant="outline">
                       <Link to={`/inventory/stock-requests/fulfill/${request.id}/${line.id}`}>
                         Fulfill
                       </Link>
                     </Button>
-                  </PermissionGuard>
-                  <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
-                    <Button
-                      size="sm"
-                      onClick={() => onAutoFulfillLine(line.id)}
-                      disabled={isAutoFulfilling}
-                    >
-                      Auto Fulfill
+                  ) : (
+                    <Button asChild size="sm" variant="secondary">
+                      <Link to={`/inventory/stock-requests/acknowledge/${request.id}/${line.id}`}>
+                        Acknowledge Receipt
+                      </Link>
                     </Button>
-                  </PermissionGuard>
-                </div>
-              ) : null}
-              {acknowledge ? (
-                <PermissionGuard permissionKey={PermissionKeys.CanFulfillStockRequest}>
-                  <Button asChild size="sm" variant="secondary">
-                    <Link to={`/inventory/stock-requests/acknowledge/${request.id}/${line.id}`}>
-                      Acknowledge Receipt
-                    </Link>
-                  </Button>
-                </PermissionGuard>
-              ) : null}
-            </div>
+                  )
+                }
+                actions={[
+                  {
+                    label: 'Auto Fulfill',
+                    hidden: !fulfil,
+                    disabled: isAutoFulfilling,
+                    onSelect: () => onAutoFulfillLine(line.id),
+                  },
+                  {
+                    label: 'Acknowledge Receipt',
+                    hidden: !(fulfil && acknowledge),
+                    href: `/inventory/stock-requests/acknowledge/${request.id}/${line.id}`,
+                  },
+                ]}
+              />
+            </PermissionGuard>
           );
         },
       },

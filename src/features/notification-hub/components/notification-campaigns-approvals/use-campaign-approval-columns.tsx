@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import type { NotificationCampaign } from '../../api/notification-hub.api';
 
 /** Campaign · Delivery (Channel, Audience) · Created · Actions. Not sortable. */
@@ -45,14 +45,16 @@ export function useCampaignApprovalColumns({
         header: 'Actions',
         enableSorting: false,
         cell: ({ row: { original: row } }) => (
-          <div className="flex justify-end gap-2">
-            <Button size="sm" onClick={() => onApprove(row.id)} disabled={busy}>
-              Approve
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => onReject(row)} disabled={busy}>
-              Reject
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Campaign actions"
+            disabled={busy}
+            primary={
+              <Button size="sm" onClick={() => onApprove(row.id)} disabled={busy}>
+                Approve
+              </Button>
+            }
+            actions={[{ label: 'Reject', destructive: true, onSelect: () => onReject(row) }]}
+          />
         ),
       },
     ],
