@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ServerDataTable, serverListProps, type VxColumnDef } from '@/shared/datatable';
+import {
+  ServerDataTable,
+  serverListProps,
+  type VxColumnDef,
+  RowActionsCell,
+} from '@/shared/datatable';
 import { FilterBar, ListPage, ReasonDialog } from '@/shared/layout';
 import { useRequestApprovals } from '../../hooks/use-request-approvals';
 
@@ -33,19 +38,18 @@ export function ProcurementRequestsApprovalsPage() {
         header: 'Actions',
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setRejecting(row.original)}
-            >
-              Reject
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Approval actions"
+            disabled={busy}
+            primary={
+              <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
+                Approve
+              </Button>
+            }
+            actions={[
+              { label: 'Reject', destructive: true, onSelect: () => setRejecting(row.original) },
+            ]}
+          />
         ),
       },
     ],

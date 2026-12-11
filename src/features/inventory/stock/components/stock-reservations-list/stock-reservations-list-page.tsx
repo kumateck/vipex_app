@@ -6,6 +6,7 @@ import {
   serverListProps,
   StackedCell,
   type VxColumnDef,
+  RowActionsCell,
 } from '@/shared/datatable';
 import { FilterBar, ListPage, StatusBadge } from '@/shared/layout';
 import { useStockReservationsList } from '../../hooks/use-stock-reservations-list';
@@ -92,19 +93,16 @@ export function StockReservationsListPage() {
         cell: ({ row }) => {
           const disabled = busy || reservationIsClosed(row.original.status);
           return (
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={disabled}
-                onClick={() => void allocate(row.original.id)}
-              >
-                Allocate
-              </Button>
-              <Button size="sm" disabled={disabled} onClick={() => void issue(row.original.id)}>
-                Issue
-              </Button>
-            </div>
+            <RowActionsCell
+              label="Reservation actions"
+              disabled={disabled}
+              primary={
+                <Button size="sm" disabled={disabled} onClick={() => void issue(row.original.id)}>
+                  Issue
+                </Button>
+              }
+              actions={[{ label: 'Allocate', onSelect: () => void allocate(row.original.id) }]}
+            />
           );
         },
       },

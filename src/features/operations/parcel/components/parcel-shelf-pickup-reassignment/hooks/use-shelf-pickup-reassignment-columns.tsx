@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import { ParcelContentCell, ParcelCustomerCell } from '../../parcel-party-route-cells';
 import { ParcelStorageFeeBadge } from '../../parcel-storage-fee-badge';
 import type { ShelfPickupParcel } from '../types';
@@ -54,12 +54,16 @@ export function useShelfPickupReassignmentColumns(
         id: 'actions',
         header: 'Action',
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.id} />
-            <Button size="sm" disabled={loading} onClick={() => onSelect(row.original)}>
-              Reassign
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Parcel actions"
+            primary={
+              <Button size="sm" disabled={loading} onClick={() => onSelect(row.original)}>
+                Reassign
+              </Button>
+            }
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.id} />
+          </RowActionsCell>
         ),
       },
     ],

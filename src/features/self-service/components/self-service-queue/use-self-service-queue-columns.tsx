@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SelfServiceDraftStatus } from '@/db/schemas/enums';
@@ -101,31 +101,37 @@ export function useSelfServiceQueueColumns(input: {
         header: 'Action',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => input.onView(row.original)}>
-              {input.expired ? 'View' : 'View / Edit'}
-            </Button>
-            {input.expired ? (
-              input.canComplete ? (
+          <RowActionsCell
+            label="Booking actions"
+            primary={
+              input.expired ? (
+                input.canComplete ? (
+                  <Button
+                    size="sm"
+                    disabled={input.isClaiming}
+                    onClick={() => input.onReopen(row.original)}
+                  >
+                    Reopen
+                  </Button>
+                ) : null
+              ) : input.canComplete &&
+                (!row.original.claimedBy || row.original.claimedBy === input.userId) ? (
                 <Button
                   size="sm"
                   disabled={input.isClaiming}
-                  onClick={() => input.onReopen(row.original)}
+                  onClick={() => input.onComplete(row.original)}
                 >
-                  Reopen
+                  Complete
                 </Button>
               ) : null
-            ) : input.canComplete &&
-              (!row.original.claimedBy || row.original.claimedBy === input.userId) ? (
-              <Button
-                size="sm"
-                disabled={input.isClaiming}
-                onClick={() => input.onComplete(row.original)}
-              >
-                Complete
-              </Button>
-            ) : null}
-          </div>
+            }
+            actions={[
+              {
+                label: input.expired ? 'View' : 'View / Edit',
+                onSelect: () => input.onView(row.original),
+              },
+            ]}
+          />
         ),
       },
     ],

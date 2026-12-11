@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PermissionGuard } from '@/components/permissions/permission-guard';
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { FleetVehicle } from '../../api/fleet-transport.api';
@@ -68,27 +68,27 @@ export function useFleetVehicleColumns(
         enableHiding: false,
         cell: ({ row }) => (
           <PermissionGuard permissionKey={PermissionKeys.CanUpdateFleetVehicle}>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/fleet-transport/vehicles/view/${row.original.id}`}>View</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/fleet-transport/vehicles/edit/${row.original.id}`}>Edit</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/fleet-transport/vehicles/view/${row.original.id}/documents`}>
-                  Documents
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={isUpdating}
-                onClick={() => void onToggleActive(row.original)}
-              >
-                {row.original.isActive ? 'Deactivate' : 'Activate'}
-              </Button>
-            </div>
+            <RowActionsCell
+              label="Vehicle actions"
+              primary={
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/fleet-transport/vehicles/view/${row.original.id}`}>View</Link>
+                </Button>
+              }
+              actions={[
+                { label: 'Edit', href: `/fleet-transport/vehicles/edit/${row.original.id}` },
+                {
+                  label: 'Documents',
+                  href: `/fleet-transport/vehicles/view/${row.original.id}/documents`,
+                },
+                {
+                  label: row.original.isActive ? 'Deactivate' : 'Activate',
+                  destructive: row.original.isActive,
+                  disabled: isUpdating,
+                  onSelect: () => void onToggleActive(row.original),
+                },
+              ]}
+            />
           </PermissionGuard>
         ),
       },

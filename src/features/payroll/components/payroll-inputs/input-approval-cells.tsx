@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import { approvalStatusLabel, approvalStatusTone } from './payroll-input-utils';
 
@@ -24,13 +25,15 @@ export function ApproveRejectButtons({
   onReject: () => void;
 }) {
   return (
-    <div className="flex justify-end gap-2">
-      <Button variant="outline" size="sm" disabled={!allowed || approving} onClick={onApprove}>
-        Approve
-      </Button>
-      <Button variant="outline" size="sm" disabled={!allowed || rejecting} onClick={onReject}>
-        Reject
-      </Button>
-    </div>
+    <RowActionsCell
+      label="Approval actions"
+      disabled={!allowed}
+      primary={
+        <Button variant="outline" size="sm" disabled={!allowed || approving} onClick={onApprove}>
+          Approve
+        </Button>
+      }
+      actions={[{ label: 'Reject', destructive: true, disabled: rejecting, onSelect: onReject }]}
+    />
   );
 }

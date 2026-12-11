@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import type { NotificationTemplate } from '../../api/notification-hub.api';
 
@@ -56,19 +56,22 @@ export function useTemplateColumns({
         header: 'Actions',
         enableSorting: false,
         cell: ({ row: { original: row } }) => (
-          <div className="flex justify-end gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to={`/notification-hub/templates/edit/${row.id}`}>Edit</Link>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onToggleActive(row.id, row.isActive)}
-              disabled={isUpdating}
-            >
-              {row.isActive ? 'Deactivate' : 'Activate'}
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Template actions"
+            primary={
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/notification-hub/templates/edit/${row.id}`}>Edit</Link>
+              </Button>
+            }
+            actions={[
+              {
+                label: row.isActive ? 'Deactivate' : 'Activate',
+                destructive: row.isActive,
+                disabled: isUpdating,
+                onSelect: () => onToggleActive(row.id, row.isActive),
+              },
+            ]}
+          />
         ),
       },
     ],

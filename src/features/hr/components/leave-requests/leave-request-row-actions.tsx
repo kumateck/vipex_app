@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { RowActionsCell } from '@/shared/datatable';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import type { LeaveRequest } from '../../api/hr.api';
 
@@ -47,42 +48,55 @@ export function LeaveRequestRowActions({
     row.supervisorEmployeeId === currentEmployeeId &&
     permissions.has(PermissionKeys.CanApproveManagedLeaveRequests);
 
+  const canFinalApprove = row.status === 0 && row.managerApprovalStatus === 1;
+  const canReject = row.status === 0;
+
   return (
-    <div className="flex justify-end gap-2">
-      <Button variant="outline" size="sm" disabled={!canEdit} onClick={() => onEdit(row)}>
-        Edit
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!canManagerAction || isManagerApprovingLeaveRequest}
-        onClick={() => void onManagerApprove(row.id)}
-      >
-        Mgr approve
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!canManagerAction || isManagerRejectingLeaveRequest}
-        onClick={() => void onManagerReject(row.id)}
-      >
-        Mgr reject
-      </Button>
-      <Button
-        size="sm"
-        disabled={row.status !== 0 || row.managerApprovalStatus !== 1 || isApprovingLeaveRequest}
-        onClick={() => void onApprove(row.id)}
-      >
-        Approve
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={row.status !== 0 || isRejectingLeaveRequest}
-        onClick={() => void onReject(row.id)}
-      >
-        Reject
-      </Button>
-    </div>
+    <RowActionsCell
+      label="Leave request actions"
+      primary={
+        canFinalApprove ? (
+          <Button
+            size="sm"
+            disabled={isApprovingLeaveRequest}
+            onClick={() => void onApprove(row.id)}
+          >
+            Approve
+          </Button>
+        ) : canManagerAction ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isManagerApprovingLeaveRequest}
+            onClick={() => void onManagerApprove(row.id)}
+          >
+            Mgr approve
+          </Button>
+        ) : null
+      }
+      actions={[
+        { label: 'Edit', hidden: !canEdit, onSelect: () => onEdit(row) },
+        {
+          label: 'Mgr approve',
+          hidden: !canManagerAction || !canFinalApprove,
+          disabled: isManagerApprovingLeaveRequest,
+          onSelect: () => void onManagerApprove(row.id),
+        },
+        {
+          label: 'Mgr reject',
+          destructive: true,
+          hidden: !canManagerAction,
+          disabled: isManagerRejectingLeaveRequest,
+          onSelect: () => void onManagerReject(row.id),
+        },
+        {
+          label: 'Reject',
+          destructive: true,
+          hidden: !canReject,
+          disabled: isRejectingLeaveRequest,
+          onSelect: () => void onReject(row.id),
+        },
+      ]}
+    />
   );
 }

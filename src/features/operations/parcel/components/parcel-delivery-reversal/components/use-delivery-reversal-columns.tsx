@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { ParcelStatus } from '@/db/schemas/enums';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import { formatDateTime } from '@/lib/dates';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import type { ParcelSearchRow } from '../../../api/parcel.api';
 import { ParcelCustomerCell } from '../../parcel-party-route-cells';
 
@@ -59,12 +59,16 @@ export function useDeliveryReversalColumns(onReverse: (id: string) => void) {
         id: 'action',
         header: 'Action',
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.id} />
-            <Button variant="outline" size="sm" onClick={() => onReverse(row.original.id)}>
-              Reverse
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Parcel actions"
+            primary={
+              <Button variant="outline" size="sm" onClick={() => onReverse(row.original.id)}>
+                Reverse
+              </Button>
+            }
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.id} />
+          </RowActionsCell>
         ),
       },
     ],

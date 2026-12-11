@@ -6,6 +6,7 @@ import {
   serverListProps,
   StackedCell,
   type VxColumnDef,
+  RowActionsCell,
 } from '@/shared/datatable';
 import { ConfirmDialog, FilterBar, ListPage, ReasonDialog } from '@/shared/layout';
 import type { BankSettlement } from '../../api/reconciliation.api';
@@ -68,19 +69,18 @@ export function ReconciliationBankSettlementsApprovalsPage() {
         header: 'Actions',
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex justify-end gap-2">
-            <Button size="sm" disabled={busy} onClick={() => askApprove(row.original)}>
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => askReject(row.original)}
-            >
-              Reject
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Settlement actions"
+            disabled={busy}
+            primary={
+              <Button size="sm" disabled={busy} onClick={() => askApprove(row.original)}>
+                Approve
+              </Button>
+            }
+            actions={[
+              { label: 'Reject', destructive: true, onSelect: () => askReject(row.original) },
+            ]}
+          />
         ),
       },
     ],

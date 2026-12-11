@@ -1,4 +1,5 @@
 import { ParcelPickupOffice } from '@/features/operations/parcel-receiving-office';
+import { RowActionsCell } from '@/shared/datatable';
 import { ParcelHandoverNoteAction } from '@/features/operations/parcel-handover-note';
 import type { VxColumnDef } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { ParcelStorageFeeBadge } from '../parcel-storage-fee-badge';
 import { canEditSecondReceiver } from '@/shared/shipments/second-receiver';
 import { CallCenterAssignmentPaymentCell } from './call-center-assignment-payment-cell';
 import type { ParcelRow } from './call-center-assignment-types';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 
 /**
@@ -91,17 +92,23 @@ export function useCallCenterAssignmentColumns({
       id: 'actions',
       header: 'Action',
       cell: ({ row }) => (
-        <div className="flex flex-wrap gap-2">
-          <ViewParcelDetailsButton parcelId={row.original.id} />
-          <Button variant="outline" size="sm" onClick={() => onOpenAssignDialog(row.original)}>
-            {row.original.callCenterAssignedToUserName ? 'Reassign' : 'Assign'}
-          </Button>
-          {canManageSecondReceiver && canEditSecondReceiver(row.original.status) ? (
-            <Button variant="outline" size="sm" onClick={() => onEditSecondReceiver(row.original)}>
-              {row.original.secondReceiverName ? 'Change 2nd Receiver' : 'Add 2nd Receiver'}
+        <RowActionsCell
+          label="Parcel actions"
+          primary={
+            <Button variant="outline" size="sm" onClick={() => onOpenAssignDialog(row.original)}>
+              {row.original.callCenterAssignedToUserName ? 'Reassign' : 'Assign'}
             </Button>
-          ) : null}
-        </div>
+          }
+          actions={[
+            {
+              label: row.original.secondReceiverName ? 'Change 2nd Receiver' : 'Add 2nd Receiver',
+              hidden: !(canManageSecondReceiver && canEditSecondReceiver(row.original.status)),
+              onSelect: () => onEditSecondReceiver(row.original),
+            },
+          ]}
+        >
+          <ViewParcelDetailsMenuItem parcelId={row.original.id} />
+        </RowActionsCell>
       ),
     },
   ];

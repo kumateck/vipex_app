@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge, type StatusTone } from '@/shared/layout';
 import type {
   FleetDispatchLoadCandidatesResponse,
@@ -122,23 +122,30 @@ export function matchColumns(
       cell: ({ row }) => {
         const { id, status } = row.original;
         return (
-          <div className="flex flex-wrap gap-2">
-            {status === 0 ? (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => onMark(id, 1)}>
-                Mark loaded
-              </Button>
-            ) : null}
-            {status === 1 ? (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => onMark(id, 2)}>
-                Mark unloaded
-              </Button>
-            ) : null}
-            {status !== 2 && status !== 3 ? (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => onMark(id, 3)}>
-                Cancel
-              </Button>
-            ) : null}
-          </div>
+          <RowActionsCell
+            label="Load actions"
+            primary={
+              status === 0 || status === 1 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => onMark(id, status === 0 ? 1 : 2)}
+                >
+                  {status === 0 ? 'Mark loaded' : 'Mark unloaded'}
+                </Button>
+              ) : null
+            }
+            actions={[
+              {
+                label: 'Cancel',
+                destructive: true,
+                hidden: status === 2 || status === 3,
+                disabled: busy,
+                onSelect: () => onMark(id, 3),
+              },
+            ]}
+          />
         );
       },
     },
