@@ -316,7 +316,7 @@ export async function confirmPendingBooking(input: ConfirmPendingBookingInput): 
       trackingSticker: {
         trackingCode,
         qrCode: `QR-${trackingCode}`,
-        content: `<html><body><h1>Tracking: ${trackingCode}</h1><p>From: ${bookingData.senderInfo.fullname}</p><p>To: ${bookingData.receiverInfo.fullname}</p></body></html>`,
+        content: `<html><body><h1>Tracking: ${trackingCode}</h1><p>Sender: ${bookingData.senderInfo.fullname}</p><p>Receiver: ${bookingData.receiverInfo.fullname}</p></body></html>`,
         stickerData: {
           trackingCode,
           sender: bookingData.senderInfo,
