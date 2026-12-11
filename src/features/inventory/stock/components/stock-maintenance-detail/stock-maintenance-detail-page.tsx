@@ -8,7 +8,6 @@ import { DetailPage, StatusBadge } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { InventoryFieldList } from '../../../shared';
 import { StockMaintenanceResolveForm } from '../../components/stock-maintenance-resolve-form';
-import { useResolveStockMaintenanceAction } from '../../hooks/use-stock-actions';
 import {
   stockMaintenanceIssueTypeLabelByValue,
   stockMaintenanceStatusLabelByValue,
@@ -18,7 +17,6 @@ export function StockMaintenanceDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const companyId = useAuthStore((state) => state.user?.company?.id ?? null);
   const { data, isLoading, error, refetch } = useGetStockMaintenanceRecordQuery(id, { skip: !id });
-  const { onSubmit, isSubmitting } = useResolveStockMaintenanceAction(id);
   const { data: locations = [] } = useListInventoryLocationOptionsQuery(
     { companyId },
     { skip: !companyId },
@@ -86,9 +84,7 @@ export function StockMaintenanceDetailPage() {
           ]}
         />
       ) : null}
-      {isOpen ? (
-        <StockMaintenanceResolveForm onSubmit={onSubmit} isSubmitting={isSubmitting} />
-      ) : null}
+      {isOpen ? <StockMaintenanceResolveForm recordId={id} /> : null}
     </DetailPage>
   );
 }
