@@ -1,9 +1,9 @@
 import { ParcelContentCell, ParcelCustomerCell } from '../parcel-party-route-cells';
 import { useMemo } from 'react';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
 import type { RiderDoorstepRecord } from '../../api/parcel.api';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 
 const formatCurrency = (amountPsw: number | null | undefined) =>
   `GHS ${((amountPsw ?? 0) / 100).toFixed(2)}`;
@@ -60,17 +60,21 @@ export function useRiderAssignedColumns(
         header: 'Action',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.parcelId} />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isPrinting}
-              onClick={() => void onPrint(row.original.parcelId)}
-            >
-              Print
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Parcel actions"
+            primary={
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPrinting}
+                onClick={() => void onPrint(row.original.parcelId)}
+              >
+                Print
+              </Button>
+            }
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.parcelId} />
+          </RowActionsCell>
         ),
       },
     ],

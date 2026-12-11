@@ -63,7 +63,6 @@ export function WarehousesPage() {
           columns={columns}
           getRowId={getRowId}
           rows={search.rows}
-          initialPageSize={10}
           pageSizes={PAGE_SIZES}
           loading={page.result.isLoading}
           refreshing={page.result.isFetching && !page.result.isLoading}

@@ -41,7 +41,6 @@ export function RiderCurrentTable({
       columns={columns}
       getRowId={getRowId}
       rows={search.rows}
-      initialPageSize={10}
       loading={loading}
       refreshing={refreshing}
       error={error}

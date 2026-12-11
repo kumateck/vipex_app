@@ -33,6 +33,8 @@ export async function listParcelsCtrl(
     shelfPickerAssigned?: boolean;
     shelfPickerUserId?: string | null;
     sentDate?: string | null;
+    receivedFrom?: string | null;
+    receivedTo?: string | null;
     consignmentNumber?: string | null;
   }>,
 ): Promise<PaginatedResponseDto<unknown>> {
@@ -69,6 +71,8 @@ export async function listParcelsCtrl(
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,
     shelfPickerUserId: q.filters?.shelfPickerUserId ?? null,
     sentDate: q.filters?.sentDate ?? null,
+    receivedFrom: q.filters?.receivedFrom ?? null,
+    receivedTo: q.filters?.receivedTo ?? null,
     consignmentNumber: q.filters?.consignmentNumber ?? null,
     sort: pagination.sort ?? null,
   });

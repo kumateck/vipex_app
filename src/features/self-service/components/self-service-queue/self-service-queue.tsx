@@ -43,7 +43,6 @@ export function SelfServiceQueue() {
         columns={columns}
         getRowId={getRowId}
         rows={search.rows}
-        initialPageSize={10}
         loading={state.isLoading}
         error={state.error}
         emptyTitle={

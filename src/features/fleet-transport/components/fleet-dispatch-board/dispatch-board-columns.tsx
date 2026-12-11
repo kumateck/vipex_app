@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import type { FleetTrip } from '../../api/fleet-transport.api';
 import type { DispatchWarning } from '../../hooks/use-fleet-dispatch-board';
@@ -79,14 +79,15 @@ export const ACTIVE_TRIP_COLUMNS: VxColumnDef<FleetTrip>[] = [
     header: () => <span className="sr-only">Actions</span>,
     enableHiding: false,
     cell: ({ row }) => (
-      <div className="flex gap-2">
-        <Button asChild size="sm" variant="outline">
-          <Link to={`/fleet-transport/trips/view/${row.original.id}`}>Trip detail</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/fleet-transport/dispatch/live-status">Live status</Link>
-        </Button>
-      </div>
+      <RowActionsCell
+        label="Trip actions"
+        primary={
+          <Button asChild size="sm" variant="outline">
+            <Link to={`/fleet-transport/trips/view/${row.original.id}`}>Trip detail</Link>
+          </Button>
+        }
+        actions={[{ label: 'Live status', href: '/fleet-transport/dispatch/live-status' }]}
+      />
     ),
   },
 ];

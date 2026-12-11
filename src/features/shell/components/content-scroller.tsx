@@ -2,6 +2,7 @@ import type React from 'react';
 import { useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { useScrollTopOnNavigate } from '../hooks/use-scroll-top-on-navigate';
+import { PrintLetterhead } from './print-letterhead';
 
 /**
  * The one scroll area for page content in both navigation layouts (ORYX `content-scroller`).
@@ -31,6 +32,7 @@ export function ContentScroller({
         className,
       )}
     >
+      <PrintLetterhead />
       {children}
     </Element>
   );

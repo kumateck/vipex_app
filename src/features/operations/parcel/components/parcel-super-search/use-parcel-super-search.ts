@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
 import { type ParcelSearchRow, useSearchParcelsQuery } from '../../api/parcel.api';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 const EMPTY_PARCEL_ROWS: ParcelSearchRow[] = [];
 
@@ -12,7 +13,7 @@ export function useParcelSuperSearch(companyId: string | null) {
   const [searchInput, setSearchInput] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const shouldSearch = submittedSearch.trim().length > 0;
 
   const listQuery = useSearchParcelsQuery(

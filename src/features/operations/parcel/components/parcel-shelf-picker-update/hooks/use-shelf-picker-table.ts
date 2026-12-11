@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { ParcelRow } from '../shelf-picker-update-types';
 import { useListShelfPickerParcelsQuery } from '../services';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 type TableQuery = { page?: number; pageSize?: number; search?: string };
 const EMPTY_ROWS: ParcelRow[] = [];
@@ -9,7 +10,7 @@ export function useShelfPickerTable(
   scope: { companyId: string; branchId: string; userId: string },
   enabled: boolean,
 ) {
-  const [query, setQuery] = useState({ page: 1, pageSize: 20, search: '' });
+  const [query, setQuery] = useState({ page: 1, pageSize: DEFAULT_PAGE_SIZE, search: '' });
   const [searchInput, setSearchInput] = useState('');
   // undefined = All (the default tab); true = Paid; false = To Be Paid.
   const [senderPaid, setSenderPaid] = useState<boolean | undefined>(undefined);

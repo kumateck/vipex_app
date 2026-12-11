@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import type {
   FleetComplianceIncident,
@@ -69,24 +69,30 @@ export function incidentColumns(actions: IncidentActions): VxColumnDef<FleetComp
       cell: ({ row }) => {
         const resolved = row.original.caseStatus === 'resolved';
         return (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={actions.busy || resolved}
-              onClick={() => actions.onResolve(row.original.id)}
-            >
-              {resolved ? 'Resolved' : 'Mark resolved'}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={actions.busy || !resolved}
-              onClick={() => actions.onReopen(row.original.id)}
-            >
-              Reopen
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Case actions"
+            primary={
+              resolved ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={actions.busy}
+                  onClick={() => actions.onReopen(row.original.id)}
+                >
+                  Reopen
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={actions.busy}
+                  onClick={() => actions.onResolve(row.original.id)}
+                >
+                  Mark resolved
+                </Button>
+              )
+            }
+          />
         );
       },
     },

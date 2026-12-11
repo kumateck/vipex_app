@@ -1,7 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ClientDataTable, StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import {
+  ClientDataTable,
+  StackedCell,
+  tableDateTime,
+  type VxColumnDef,
+  RowActionsCell,
+} from '@/shared/datatable';
 import { ListPage, StatusBadge } from '@/shared/layout';
 import {
   useListFleetShiftRostersQuery,
@@ -82,33 +88,31 @@ export function FleetShiftRostersPage() {
           const { id, status } = row.original;
           const planned = status === 0;
           return (
-            <div className="flex gap-2">
-              <Button asChild size="sm" variant="outline">
-                <Link to={`/fleet-transport/rosters/edit/${id}`}>
-                  {planned ? 'Edit' : 'View/Edit'}
-                </Link>
-              </Button>
-              {planned ? (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={updating}
-                    onClick={() => void markStatus({ id, status: 1 })}
-                  >
-                    Mark Completed
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={updating}
-                    onClick={() => void markStatus({ id, status: 2 })}
-                  >
-                    Cancel
-                  </Button>
-                </>
-              ) : null}
-            </div>
+            <RowActionsCell
+              label="Roster actions"
+              primary={
+                <Button asChild size="sm" variant="outline">
+                  <Link to={`/fleet-transport/rosters/edit/${id}`}>
+                    {planned ? 'Edit' : 'View/Edit'}
+                  </Link>
+                </Button>
+              }
+              actions={[
+                {
+                  label: 'Mark Completed',
+                  hidden: !planned,
+                  disabled: updating,
+                  onSelect: () => void markStatus({ id, status: 1 }),
+                },
+                {
+                  label: 'Cancel',
+                  destructive: true,
+                  hidden: !planned,
+                  disabled: updating,
+                  onSelect: () => void markStatus({ id, status: 2 }),
+                },
+              ]}
+            />
           );
         },
       },

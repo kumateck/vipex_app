@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth-store';
 import { useListShelfPickupReassignmentsQuery } from '../services';
 import type { ShelfPickupParcel } from '../types';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 export function useShelfPickupReassignment() {
   const user = useAuthStore((state) => state.user);
@@ -19,7 +20,7 @@ export function useShelfPickupReassignment() {
     userId: user?.id ?? '',
   };
   const result = useListShelfPickupReassignmentsQuery(
-    { ...scope, page, pageSize: 20, search },
+    { ...scope, page, pageSize: DEFAULT_PAGE_SIZE, search },
     {
       skip: !scope.companyId || !scope.branchId || !scope.userId,
     },

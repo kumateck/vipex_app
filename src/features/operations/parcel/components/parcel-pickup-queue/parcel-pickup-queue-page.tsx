@@ -48,7 +48,6 @@ export function ParcelPickupQueuePage() {
         columns={columns}
         getRowId={getRowId}
         rows={list.hasSearched ? list.rows : undefined}
-        initialPageSize={10}
         loading={list.isSearching}
         emptyTitle={
           list.hasSearched

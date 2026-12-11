@@ -4,9 +4,10 @@ import { useChargeApprovals } from '../../hooks';
 import { ChargeApprovalDialog } from '../../dialogs';
 import type { ChargeCorrection } from '../../types';
 import { useChargeApprovalColumns } from './use-charge-approval-columns';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /** The server returns 20 rows a page and only says whether a next page exists. */
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const PAGE_SIZES = [PAGE_SIZE];
 const NONE: ChargeCorrection[] = [];
 const getRowId = (row: ChargeCorrection) => row.id;

@@ -27,7 +27,6 @@ export const TaxDataRowsTable = memo(function TaxDataRowsTable(props: Props) {
       columns={columns}
       getRowId={getRowId}
       rows={props.rows}
-      initialPageSize={50}
       pageSizes={PAGE_SIZES}
       emptyTitle={props.mode === 'records' ? 'No matching tax records' : 'No parcels selected'}
     />

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ClientDataTable, StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { ClientDataTable, StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { ListPage } from '@/shared/layout';
 import {
   useListFleetMaintenanceWorkOrdersQuery,
@@ -62,28 +62,38 @@ export function FleetMaintenanceWorkOrdersPage() {
         cell: ({ row }) => {
           const { id, status } = row.original;
           return (
-            <div className="flex gap-2">
-              {status === 0 ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={updating}
-                  onClick={() => void markInProgress(id)}
-                >
-                  Mark In Progress
-                </Button>
-              ) : null}
-              {status === 0 || status === 1 ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={updating}
-                  onClick={() => void markCompleted(id)}
-                >
-                  Mark Completed
-                </Button>
-              ) : null}
-            </div>
+            <RowActionsCell
+              label="Work order actions"
+              primary={
+                status === 0 ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={updating}
+                    onClick={() => void markInProgress(id)}
+                  >
+                    Mark In Progress
+                  </Button>
+                ) : status === 1 ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={updating}
+                    onClick={() => void markCompleted(id)}
+                  >
+                    Mark Completed
+                  </Button>
+                ) : null
+              }
+              actions={[
+                {
+                  label: 'Mark Completed',
+                  hidden: status !== 0,
+                  disabled: updating,
+                  onSelect: () => void markCompleted(id),
+                },
+              ]}
+            />
           );
         },
       },

@@ -22,3 +22,10 @@ export {
   portraitStickerReceiverNameSize,
 } from './portrait-sticker-text';
 export { buildPrintQrPath } from './print-qr-path';
+export {
+  A4_FLOW_STYLE,
+  A4_LETTERHEAD_ATTRIBUTE,
+  a4LetterheadHtml,
+  insertA4Letterhead,
+  withA4Letterhead,
+} from './a4-letterhead';

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { SortingState } from '@/shared/datatable';
 import { useSearchParcelsQuery } from '../../api/parcel.api';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /**
  * Manual receive search: incoming in-transit parcels for this branch. Nothing loads until a term
@@ -11,7 +12,7 @@ export function useManualReceiveList(companyId: string | null, branchId: string 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const query = useMemo(

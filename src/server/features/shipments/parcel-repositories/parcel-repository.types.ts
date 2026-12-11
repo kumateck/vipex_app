@@ -117,6 +117,10 @@ export type ListParcelsParams = {
   shelfPickerAssigned?: boolean;
   shelfPickerUserId?: string | null;
   sentDate?: string | null;
+  /** Received at the branch on or after this day (YYYY-MM-DD). */
+  receivedFrom?: string | null;
+  /** Received at the branch on or before this day (YYYY-MM-DD). */
+  receivedTo?: string | null;
   consignmentNumber?: string | null;
   sort?: SortField[] | null;
 };

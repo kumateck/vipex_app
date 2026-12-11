@@ -17,6 +17,7 @@ import {
 import { useOutgoingParcelPrint } from './use-outgoing-parcel-print';
 import { EMPTY_META, EMPTY_ROWS } from './parcel-transit.utils';
 import type { IncomingTransitFilterValues } from './incoming-transit-filters';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 export type InTransitView = 'outgoing' | 'incoming';
 export function useParcelTransitWorkflow(view: InTransitView) {
@@ -43,7 +44,7 @@ export function useParcelTransitWorkflow(view: InTransitView) {
 
   const [query, setQuery] = useState<ServerListQuery<ParcelSearchFilters>>({
     page: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
   });
 
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);

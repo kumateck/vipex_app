@@ -7,6 +7,7 @@ import {
   useListCallCenterAssignmentParcelsQuery,
   useListCallCenterAssignmentStaffQuery,
 } from './services';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 const EMPTY_ROWS: ParcelRow[] = [];
 type TableQuery = {
@@ -19,7 +20,7 @@ type TableQuery = {
 export function useCallCenterAssignmentWorkflow() {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
-  const [query, setQuery] = useState<TableQuery>({ page: 1, pageSize: 20 });
+  const [query, setQuery] = useState<TableQuery>({ page: 1, pageSize: DEFAULT_PAGE_SIZE });
   // undefined = All (the default tab); true = Paid; false = To Be Paid.
   const [senderPaid, setSenderPaid] = useState<boolean | undefined>(undefined);
   const [selectedParcel, setSelectedParcel] = useState<ParcelRow | null>(null);
@@ -32,7 +33,7 @@ export function useCallCenterAssignmentWorkflow() {
   const scope = { companyId, branchId, locationId };
   const skip = !companyId || !branchId;
   const page = query.page ?? 1;
-  const pageSize = query.pageSize ?? 20;
+  const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
   const parcelsQuery = useListCallCenterAssignmentParcelsQuery(
     { ...scope, page, pageSize, search: query.search || undefined, senderPaid },
     { skip, refetchOnMountOrArgChange: true },
