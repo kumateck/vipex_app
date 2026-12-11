@@ -202,6 +202,10 @@ All 35 routes in this area are on the shared templates. Same queries, endpoints,
 
 **To-be-paid report permissions (fixed 2026-12-10, owner approved):** the server used to check the two to-be-paid report permissions the other way round. `GET /reports/tobepaid-outstanding` now requires `CanViewReportCashToBePaidOutstanding`, and `GET /reports/tobepaid-collections-reconciliation` requires `CanViewReportCashToBePaidCollectionsReconciliation`, which matches the Reports Center and the dashboards. The Auditor dashboard's reconciliation variance figures now check the reconciliation permission. A role that held only one of the two now sees the report named after its permission, not the other one.
 
+## Printing a page
+
+`ContentScroller` renders `PrintLetterhead` (hidden on screen). When a page is printed, the print rules in `src/index.css` hide everything outside `#main-content` and remove the fixed heights and `overflow` on it and its parents. The printout is the page content under the ViPex letterhead and runs onto as many pages as it needs. The rules apply only to the app document (`:has(#main-content)`), so receipt and sticker print frames are not affected. See [PARCEL_PRINTING.md](PARCEL_PRINTING.md#a4-documents-letterhead-and-page-flow-2026-12-11).
+
 ## Clients
 
 Web and desktop. The native mobile app is not affected.

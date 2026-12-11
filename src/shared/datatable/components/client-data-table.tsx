@@ -3,6 +3,7 @@ import type { SortingState, VxRow } from '../lib/engine';
 import { clampPage } from '../lib/pagination';
 import type { DataTableCommonProps } from '../lib/types';
 import { DataTableView } from './data-table-view';
+import { DEFAULT_PAGE_SIZE } from '../lib/pagination';
 
 export interface ClientDataTableProps<TData extends VxRow> extends DataTableCommonProps<TData> {
   /** Every row; the table sorts and pages them in the browser. */
@@ -17,7 +18,7 @@ const NONE: never[] = [];
 /** Table for lists the backend returns whole. */
 export function ClientDataTable<TData extends VxRow>({
   rows,
-  initialPageSize = 20,
+  initialPageSize = DEFAULT_PAGE_SIZE,
   pageSizes,
   initialSorting = NONE,
   ...view

@@ -29,7 +29,6 @@ export function PreviousConsignmentsPage() {
         columns={columns}
         getRowId={getRowId}
         rows={search.rows}
-        initialPageSize={10}
         loading={history.isFetching && !history.data}
         refreshing={history.isFetching && Boolean(history.data)}
         error={history.error ? 'Previous consignments could not be loaded.' : null}

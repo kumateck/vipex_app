@@ -2,8 +2,9 @@ import { ServerDataTable, pageMetaFromServer } from '@/shared/datatable';
 import { FilterBar } from '@/shared/layout';
 import { useShelfPickupReassignmentColumns, type useShelfPickupReassignment } from '../hooks';
 import type { ShelfPickupParcel } from '../types';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const PAGE_SIZES = [PAGE_SIZE];
 const NONE: ShelfPickupParcel[] = [];
 const getRowId = (row: ShelfPickupParcel) => row.id;

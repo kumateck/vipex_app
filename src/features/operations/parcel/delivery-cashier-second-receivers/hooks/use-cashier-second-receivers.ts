@@ -19,7 +19,7 @@ export function useCashierSecondReceivers() {
   );
   const companyId = user?.company?.id;
   const destinationId = user?.branch?.id;
-  const table = useServerTable({ pageSize: 10, searchMode: 'submit' });
+  const table = useServerTable({ searchMode: 'submit' });
   const query = useMemo(
     () => ({ ...table.request, filters: { companyId, destinationId, statuses } }),
     [companyId, destinationId, table.request],

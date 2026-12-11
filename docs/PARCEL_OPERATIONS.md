@@ -699,6 +699,11 @@ permissions, actions, dialogs and print are unchanged. Clients: web and desktop.
 | Shelf Picker Update               | Booking; **Customer**; **Dates**; **Parcel**; **Office**; Payment; **Status**: Status, Shelf picker; Action                                                                                 |
 | Processed Parcels for Consignment | Columns unchanged; page split into filters, selection bar and hooks (was 847 lines)                                                                                                         |
 
+In the **Booking** column of Home Delivery Address Collection, Home Delivery Dispatch, Internal
+Transfers search and Uncollected, the booking code and the pickup office (location → office) sit
+on separate lines, with any storage badge below. Before 2026-12-11 the code and office ran together
+on one line (for example `KUD7161163TCircle Kumasi Office → Yellow House`).
+
 Behaviour notes:
 
 - Searches on parcel endpoints run only on **Enter** or **Search** (heavy-read pool): Reconciliation
@@ -1573,7 +1578,11 @@ Automated coverage is in `tests/server/parcel-information-edit*.spec.ts` and
 Shelf Picker Update stacks details above content in **Parcel**, and status above the shelf
 picker in **Status / Shelf Picker**. Waiting for Pickup and Receiver Cashier combine parties
 in **Customer**: receiver name on the first line, then smaller lines for the receiver phone(s),
-any receiving staff and second receiver, and "From" the sender name and phone(s), in that order.
+any receiving staff and second receiver, and "Sender:" with the sender name and phone(s), in that order (labelled "From" before 2026-12-11).
+Customer labels use Sender and Receiver everywhere: the simplified tracking sticker HTML returned
+when a pending booking is confirmed also prints "Sender:" and "Receiver:" (before: "From:" and
+"To:"). Route labels for branches, locations and staff holders, and date-range From/To fields, are
+unchanged. QA: open Waiting for Pickup and see "Sender:" before the sender name in **Customer**.
 Multiple phones use `/`. **Route** shows "source branch → destination branch" on the first line
 and "source location → destination location" on a smaller second line (changed 2026-12-10 to the
 two-line cell; a missing location shows `-`). Call-sender and storage-fee indicators, dates, payment amounts, and
@@ -2678,3 +2687,40 @@ QA: on Returns to Source, open the ⋮ menu of an Awaiting Arrival row and confi
 the parcel dialog and Manage Reconciliation opens Reconciliation Cases filtered to the booking; sign
 in without `CanReadParcelReconciliation` and confirm that entry is gone. On Storage Clearances,
 confirm Approve or Execute is the button and Reject (red) and Return for Review are in the menu.
+## Received, Not Delivered
+
+**Operations → Received, Not Delivered** (`/parcels/received-not-delivered`, web and desktop;
+permission `CanViewReportParcelsAging`) lists parcels received at the signed-in branch that are not
+yet delivered, oldest received first. It answers "which parcels came in on these days and are
+still not delivered in the system, and where is each one now?".
+
+- **Statuses included:** Arrived at Destination, Customer Contacted, Awaiting Pickup, Home Delivery
+  Requested, Address Collected, Dispatched, Rider Given Parcel To Customer (handed over by the
+  rider, not yet finalised by the delivery cashier) and Returned by Rider. Delivered by Office,
+  Delivered at Home, returned to sender/source, cancelled, aged-in-warehouse and disposed parcels
+  are left out.
+- **Columns:** Booking (booking and tracking), Customer (Receiver and Sender), Parcel, Received
+  (date and days waiting) and **Current status**, with View details.
+- **Filters:** **Received between** (shared date range picker; one day picks that day only),
+  **Current status** (any one of the statuses above, or all), and search by booking, tracking,
+  receiver name or phone. Reset clears all three.
+- **Print list:** prints every parcel matching the filters and search, not only the page on screen,
+  on A4 with the VIPEX letterhead: #, booking/tracking, parcel, receiver and phones, received
+  date, days waiting, current status and an empty **Checked** column for the manager's tick. The
+  heading shows the branch, the received range, the status filter and the count. A printout holds
+  at most 2,000 parcels; beyond that the heading says "first parcels only" and the range should be
+  narrowed. No matching parcels shows a notice instead of an empty page.
+- The page reads only; it changes no status, payment or call outcome. Mobile has no equivalent
+  screen.
+
+QA:
+
+1. With parcels received on different days, pick a range and confirm only parcels received inside
+   it (inclusive of both days) are listed, oldest first, each with its current status.
+2. Deliver one of them by office pickup and confirm it leaves the list on refresh; mark another
+   Rider Given Parcel To Customer and confirm it stays with that status.
+3. Choose **Awaiting Pickup** and confirm the list and the printout contain only that status.
+4. With more than one page of results, **Print list** and confirm the printout has every matching
+   parcel, the letterhead, the filter heading and continues across pages.
+5. Sign in without `CanViewReportParcelsAging` and confirm the menu item is hidden and the URL is
+   refused.

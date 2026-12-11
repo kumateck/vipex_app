@@ -1,6 +1,7 @@
 import type { ParcelInternalTransferDetails, ParcelInternalTransferRow } from '../api/parcel.api';
 import { formatDateTime } from '@/lib/dates';
 import { getPrintRuntime, printViaDesktop } from '@/features/printing/services/desktop-print';
+import { withA4Letterhead } from '@/shared/printing/a4-letterhead';
 
 function holderTypeLabel(value: number) {
   if (value === 0) return 'Main Branch';
@@ -180,7 +181,7 @@ export async function printParcelInternalTransferSlip(details: ParcelInternalTra
   const printWindow = window.open('', '_blank', 'width=900,height=700,noopener,noreferrer');
   if (!printWindow) return;
 
-  printWindow.document.write(html);
+  printWindow.document.write(withA4Letterhead(html));
   printWindow.document.close();
   printWindow.focus();
   printWindow.print();

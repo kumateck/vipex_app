@@ -34,10 +34,10 @@ describe('navigation routes', () => {
 
   it('keeps every page URL, once, in the same order', () => {
     const urls = collectUrls();
-    expect(urls).toHaveLength(308);
+    expect(urls).toHaveLength(309);
     expect(new Set(urls).size).toBe(urls.length);
     expect(createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 16)).toBe(
-      '5713a3f6c280a52a',
+      '110f2f4e786b8ec3',
     );
   });
 

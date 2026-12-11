@@ -14,6 +14,7 @@ import {
   useLazyGetHomeDeliveryReceiptQuery,
   useSearchParcelsQuery,
 } from '../../../api/parcel.api';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /** Address-collected parcels for dispatch: list (search on Enter / Search only), selection, rider, print. */
 export function useHomeDeliveryDispatch() {
@@ -33,7 +34,7 @@ export function useHomeDeliveryDispatch() {
     }>
   >({
     page: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
     filters: {
       companyId,
       destinationId: branchId,

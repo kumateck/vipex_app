@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { pageMetaFromServer, type SortingState } from '@/shared/datatable';
 import type { useParcelReceiverCashierWorkflow } from './use-parcel-receiver-cashier-workflow';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 type Table = ReturnType<typeof useParcelReceiverCashierWorkflow>['table'];
 
@@ -11,7 +12,7 @@ type Table = ReturnType<typeof useParcelReceiverCashierWorkflow>['table'];
 export function useReceiverCashierPaging(table: Table, sortable: boolean) {
   const { query, rows, listQuery, handleRequestChange } = table;
   const page = query.page ?? 1;
-  const pageSize = query.pageSize ?? 20;
+  const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
   const [sorting, setSorting] = useState<SortingState>([]);
   const request = useCallback(
     (next: { page: number; pageSize?: number; sorting?: SortingState }) =>

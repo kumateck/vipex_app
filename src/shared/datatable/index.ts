@@ -23,7 +23,7 @@ export {
 export { ClientDataTable, type ClientDataTableProps } from './components/client-data-table';
 export { ServerDataTable, type ServerDataTableProps } from './components/server-data-table';
 export { useServerTable, SERVER_SEARCH_DEBOUNCE_MS } from './hooks/use-server-table';
-export { pageMetaFromServer, type PageMeta } from './lib/pagination';
+export { DEFAULT_PAGE_SIZE, pageMetaFromServer, type PageMeta } from './lib/pagination';
 export { toPaginationRequest } from './lib/server-request';
 export type { DataTableCommonProps, DataTableSelection } from './lib/types';
 export { useClientSearch } from './hooks/use-client-search';

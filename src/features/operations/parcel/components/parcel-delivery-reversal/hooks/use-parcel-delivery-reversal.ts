@@ -9,7 +9,7 @@ import {
 
 /** Delivered parcels that can be unconfirmed: submit search over the parcel list, plus reversal. */
 export function useParcelDeliveryReversal() {
-  const table = useServerTable({ pageSize: 20, searchMode: 'submit' });
+  const table = useServerTable({ searchMode: 'submit' });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const result = useListDeliveryReversalCandidatesQuery({
