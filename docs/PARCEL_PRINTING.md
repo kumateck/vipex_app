@@ -650,6 +650,34 @@ Changing what a printed receipt shows therefore changes the online copy too.
 The online copy is always A5 (ignores the station's roll-paper preference), is not marked DUPLICATE,
 and shows no cashier name. See [Digital receipts](DIGITAL_RECEIPTS.md#parity-with-the-printed-copy).
 
+## A4 documents: letterhead and page flow (2026-12-11)
+
+Every A4 print in the web and desktop apps starts with the standard ViPex letterhead. The letterhead shows the logo, **VIPEX COMPANY LTD** and the line "Complaints: +233 27 501 9133 · www.vipexparcels.com" over a rule. The document's own title and details follow it. Long documents run onto as many A4 pages as they need. Table headers repeat on each page where the document already asks for that.
+
+Before this change, the app's one-screen layout style (`html, body { height: 100%; overflow: hidden }` in `src/index.css`) was copied into the print frame. That style cut every list after the first page; for example, a 594-parcel rider list printed one page.
+
+How each print path gets the letterhead and the page flow (`src/shared/printing/a4-letterhead.ts`):
+
+| Print path                                                                                                                             | Covers                                                                                                                                                                                  | How                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser print of an A4 document (`useRoutedDocumentPrint` with `report-a4`, or `useManagedReactPrint` with the `report-a4` page style) | Rider assigned list, consignment sheet, call queue, report print preview, Reports Center, daily parcel audit, audit evidence, daily cashier sales, outstanding debt, A4 report template | `insertA4Letterhead` adds the letterhead and `A4_FLOW_STYLE` to the print frame before it prints                                                                                |
+| Desktop print with layout `report-a4`                                                                                                  | The same documents in the desktop app, plus accounting reports and internal transfer slips                                                                                              | `printViaDesktop` passes the HTML through `withA4Letterhead`                                                                                                                    |
+| HTML print windows                                                                                                                     | Accounting report print, internal transfer slip, parcel document print                                                                                                                  | `withA4Letterhead` on the HTML before it is written                                                                                                                             |
+| Printing a page from the browser (Print buttons that call `window.print()`, or Ctrl/Cmd+P)                                             | Dashboard, audit report, parcel analytics, WhatsApp spend and any other page                                                                                                            | `PrintLetterhead` in `ContentScroller`, hidden on screen. Print CSS in `src/index.css`, scoped to the app document, hides the navigation and releases the fixed-height scroller |
+
+Not changed:
+
+- Stickers, A5 invoices and receipts, roll receipts and payslips keep their own headers and page sizes.
+- The branch self-service QR poster prints only its card, as before.
+- The letterhead is added once per document, even when two paths meet (for example, a desktop print of a document that already has it).
+
+QA:
+
+1. Print the rider assigned list for a rider with more than 100 parcels in History. The preview shows several pages, every parcel is listed, the letterhead is at the top of page 1, and the column headers repeat on each page.
+2. Print a consignment sheet, a Reports Center report and the daily parcel audit, in the browser and in the desktop app. Each shows the letterhead once, above the document title.
+3. On the dashboard, press Print. The preview shows the letterhead and the dashboard without the sidebar, header or rail, across as many pages as needed.
+4. Print a sticker, an A5 receipt and a roll receipt. Nothing changes: there is no letterhead and the paper size is the same.
+
 ## Browser Printing
 
 Browser printing renders the sticker document into printable pages. For `N` copies, the sticker page must be repeated `N` times in the print document. The print preview remains the final browser-controlled confirmation.

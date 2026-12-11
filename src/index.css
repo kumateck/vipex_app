@@ -6,6 +6,28 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* Printing a page: show only the page content (with the ViPex letterhead from ContentScroller)
+   and let it run onto as many pages as it needs instead of the one-screen scroller. Scoped to
+   the app document (`:has(#main-content)`): print frames copy this file, and receipts and
+   stickers keep their own page size and clipping. */
+@media print {
+  :has(#main-content),
+  #main-content {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  :has(#main-content) > :not(:has(#main-content)):not(#main-content) {
+    display: none !important;
+  }
+  #main-content {
+    flex: none !important;
+    container-type: normal !important;
+    border: 0 !important;
+    background: #fff !important;
+  }
+}
 @layer base {
   :root {
     @apply font-sans;
