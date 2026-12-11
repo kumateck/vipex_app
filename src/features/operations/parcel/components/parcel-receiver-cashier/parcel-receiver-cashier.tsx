@@ -13,6 +13,7 @@ import { useParcelReceiverCashierColumns } from './use-parcel-receiver-cashier-c
 import { useParcelReceiverCashierWorkflow } from './use-parcel-receiver-cashier-workflow';
 import { useReceiverCashierView } from './use-receiver-cashier-view';
 import { EditIncomingTransitParcelDialog } from '../parcel-in-transit/edit-incoming-transit-parcel-dialog';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 export function ParcelReceiverCashier() {
   const workflow = useParcelReceiverCashierWorkflow();
@@ -26,7 +27,7 @@ export function ParcelReceiverCashier() {
     isSaving: table.isSaving || reprint.isLoading,
     onReprintReceipt: reprint.print,
     page: table.query.page ?? 1,
-    pageSize: table.query.pageSize ?? 20,
+    pageSize: table.query.pageSize ?? DEFAULT_PAGE_SIZE,
     onOpenParcelDialog: table.openParcelDialog,
     onEdit: table.openEditDialog,
     onRequestDelivery: (parcel) => void table.handleRequestDelivery(parcel),

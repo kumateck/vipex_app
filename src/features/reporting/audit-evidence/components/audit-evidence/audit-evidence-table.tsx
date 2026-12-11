@@ -29,7 +29,7 @@ export function AuditEvidenceTable({ state }: { state: AuditEvidenceState }) {
     refreshing: result.isFetching && !result.isLoading,
   };
   if (!appliedDefinition.paged) {
-    return <ClientDataTable {...common} rows={rows} initialPageSize={50} pageSizes={PAGE_SIZES} />;
+    return <ClientDataTable {...common} rows={rows} pageSizes={PAGE_SIZES} />;
   }
   const requested = { page: applied.page ?? 1, pageSize: applied.pageSize ?? 50 };
   const meta = pageMetaFromServer(result.data?.meta, requested, rows.length);

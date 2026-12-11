@@ -872,6 +872,7 @@ export const RoutePermissionOverrides: Readonly<Record<string, PermissionKey>> =
   '/parcels/receiver-cashier': PermissionKeys.CanCreateReceiverPayments,
   '/parcels/otp-approvals': PermissionKeys.CanAuthorizePickupWithoutOtp,
   '/parcels/uncollected': PermissionKeys.CanViewReportParcelsUncollected,
+  '/parcels/received-not-delivered': PermissionKeys.CanViewReportParcelsAging,
   '/parcels/in-transit/outgoing': PermissionKeys.CanReadParcelOutgoing,
   '/parcels/in-transit/incoming': PermissionKeys.CanReadParcelIncoming,
   '/parcels/discrepancies': PermissionKeys.CanReadParcelIncoming,

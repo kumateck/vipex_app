@@ -22,7 +22,6 @@ export function DailyParcelAuditTable({
       columns={columns}
       getRowId={getRowId}
       rows={rows}
-      initialPageSize={25}
       emptyTitle="No parcels match these filters."
     />
   );

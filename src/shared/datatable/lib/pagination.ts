@@ -2,6 +2,9 @@
 
 export const DEFAULT_PAGE_SIZES = [10, 20, 30, 50, 100] as const;
 
+/** Rows every data table shows before the user picks another page size. */
+export const DEFAULT_PAGE_SIZE = 30;
+
 function wholeNumber(value: number | null | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : fallback;
 }

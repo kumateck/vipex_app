@@ -48,7 +48,6 @@ export function ParcelAnalyticsDetails({
           columns={columns}
           getRowId={getRowId}
           rows={result.data?.rows}
-          initialPageSize={50}
           emptyTitle="No matching parcels."
         />
       )}

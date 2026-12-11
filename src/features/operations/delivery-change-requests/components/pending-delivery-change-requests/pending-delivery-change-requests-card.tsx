@@ -27,7 +27,6 @@ export function PendingDeliveryChangeRequestsCard({ requests, isLoading, onRevie
         rows={requests}
         loading={isLoading}
         emptyTitle="No pending requests."
-        initialPageSize={10}
       />
     </section>
   );

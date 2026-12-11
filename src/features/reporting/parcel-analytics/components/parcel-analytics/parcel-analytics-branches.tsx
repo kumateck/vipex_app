@@ -21,7 +21,6 @@ export const ParcelAnalyticsBranches = memo(function ParcelAnalyticsBranches({
       columns={columns}
       getRowId={getRowId}
       rows={report.branches}
-      initialPageSize={50}
       columnToggle
       emptyTitle="No branches match these filters."
     />

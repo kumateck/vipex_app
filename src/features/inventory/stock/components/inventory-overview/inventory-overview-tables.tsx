@@ -100,7 +100,6 @@ export function LowStockTable({ data, loading }: TablesProps) {
         getRowId={(row) => row.productId}
         rows={data?.lowStockItems}
         loading={loading}
-        initialPageSize={10}
         emptyTitle="No low stock products in the selected scope"
       />
     </section>
@@ -117,7 +116,6 @@ export function OpenMaintenanceTable({ data, loading }: TablesProps) {
         getRowId={(row) => row.id}
         rows={data?.openMaintenanceItems}
         loading={loading}
-        initialPageSize={10}
         emptyTitle="No open maintenance or missing records"
       />
     </section>

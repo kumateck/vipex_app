@@ -43,7 +43,6 @@ export function StockRequestAllocationCandidatesTable({
         columns={columns}
         getRowId={getRowId}
         rows={candidates}
-        initialPageSize={10}
         emptyTitle="No source locations"
       />
     </section>

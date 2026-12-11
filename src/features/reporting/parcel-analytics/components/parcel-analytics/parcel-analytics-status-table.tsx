@@ -21,7 +21,6 @@ export const ParcelAnalyticsStatusTable = memo(function ParcelAnalyticsStatusTab
       columns={columns}
       getRowId={getRowId}
       rows={rows}
-      initialPageSize={50}
       emptyTitle="No parcels match these filters."
     />
   );
