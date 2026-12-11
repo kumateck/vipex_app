@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
+import { RowActionsCell } from '@/shared/datatable';
 import type { VxColumnDef } from '@/shared/datatable';
-import { Button } from '@/components/ui/button';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import type { ParcelSecondReceiverState } from '../../hooks';
@@ -81,14 +81,20 @@ export function useCashierSecondReceiverColumns(
         header: 'Action',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex flex-col items-start gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.id} label="View Details" />
-            {receiver.canManage ? (
-              <Button size="sm" variant="outline" onClick={() => receiver.open(row.original)}>
-                {row.original.secondReceiverName ? 'Change Second Receiver' : 'Add Second Receiver'}
-              </Button>
-            ) : null}
-          </div>
+          <RowActionsCell
+            label="Parcel actions"
+            actions={[
+              {
+                label: row.original.secondReceiverName
+                  ? 'Change Second Receiver'
+                  : 'Add Second Receiver',
+                hidden: !receiver.canManage,
+                onSelect: () => receiver.open(row.original),
+              },
+            ]}
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.id} label="View Details" />
+          </RowActionsCell>
         ),
       },
     ],

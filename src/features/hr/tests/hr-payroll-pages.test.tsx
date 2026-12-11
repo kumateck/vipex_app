@@ -209,9 +209,10 @@ describe('payroll pages on the ERP template', () => {
     const html = render(<PayrollCyclesPage />);
     expect(html).toContain('November 2026');
     expect(html).toContain('Approved');
+    // An approved cycle's next step is a button; other allowed actions sit in the ⋮ menu.
     expect(html).toMatch(/<button[^>]*>Journalize<\/button>/);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Run<\/button>/);
-    expect(html).toContain('href="/payroll/inputs?cycleId=pc1"');
+    expect(html).not.toMatch(/>Run<\/button>/);
+    expect(html).toContain('aria-label="Payroll cycle actions"');
   });
 
   it('compensation: base pay shown as money, not raw pesewas', () => {

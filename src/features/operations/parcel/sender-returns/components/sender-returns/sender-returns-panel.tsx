@@ -1,4 +1,5 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback } from 'react';
+import type { RowMenuAction } from '@/shared/datatable';
 import { ServerDataTable, serverListProps } from '@/shared/datatable';
 import { FilterBar } from '@/shared/layout';
 import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
@@ -23,7 +24,7 @@ export function SenderReturnsPanel({
   allowAction?: boolean;
   canAddReturnCharge?: boolean;
   initialSearch?: string;
-  rowActions?: (row: SenderReturnRow) => ReactNode;
+  rowActions?: (row: SenderReturnRow) => RowMenuAction[];
 }) {
   const list = useSenderReturns(view, initialSearch);
   const { setSelected, setReceipt } = list;

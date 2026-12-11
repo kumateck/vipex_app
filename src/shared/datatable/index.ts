@@ -36,3 +36,10 @@ export {
 } from './components/stacked-cell';
 export { TwoLineCell, type TwoLineCellProps } from './components/two-line-cell';
 export { SelectionActions, type SelectionActionsProps } from './components/selection-actions';
+export {
+  RowActionsCell,
+  RowActionsMenu,
+  type RowActionsMenuProps,
+  type RowMenuAction,
+} from './components/row-actions-menu';
+export { rowActionLabels } from './lib/row-action-labels';

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { VxCellContext, VxColumnDef } from '@/shared/datatable';
+import { rowActionLabels, type VxCellContext, type VxColumnDef } from '@/shared/datatable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ParcelStatus } from '@/db/schemas/enums';
 import type { ParcelRow } from './call-center-assignment-types';
@@ -39,6 +39,14 @@ function renderCell(columns: VxColumnDef<ParcelRow>[], key: string, row: ParcelR
   );
 }
 
+function menuLabels(columns: VxColumnDef<ParcelRow>[], row: ParcelRow) {
+  const cell = columns.find((item) => item.id === 'actions')?.cell;
+  if (typeof cell !== 'function') throw new Error('No actions cell');
+  return rowActionLabels(
+    cell({ row: { original: row } } as unknown as VxCellContext<ParcelRow, unknown>),
+  ).join(' | ');
+}
+
 const columnOptions = {
   onOpenAssignDialog: () => {},
   onEditSecondReceiver: () => {},
@@ -56,16 +64,12 @@ describe('parcel assignment columns', () => {
   });
 
   test('offers the second receiver action only before handover', () => {
-    expect(renderCell(columns, 'actions', parcel)).toContain('Change 2nd Receiver');
+    expect(menuLabels(columns, parcel)).toContain('Change 2nd Receiver');
     expect(
-      renderCell(columns, 'actions', {
-        ...parcel,
-        secondReceiverName: null,
-        secondReceiverPhone: null,
-      }),
+      menuLabels(columns, { ...parcel, secondReceiverName: null, secondReceiverPhone: null }),
     ).toContain('Add 2nd Receiver');
     expect(
-      renderCell(columns, 'actions', { ...parcel, status: ParcelStatus.DELIVERED_AT_HOME }),
+      menuLabels(columns, { ...parcel, status: ParcelStatus.DELIVERED_AT_HOME }),
     ).not.toContain('2nd Receiver');
   });
 

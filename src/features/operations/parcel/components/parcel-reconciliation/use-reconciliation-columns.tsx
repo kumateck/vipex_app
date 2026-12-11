@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { Button } from '@/components/ui/button';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import type { ParcelReconciliationCaseRow } from '../../api/parcel.api';
 import { ACTION_OPTIONS, CASE_STATUS_LABEL, CASE_TYPE_OPTIONS } from './constants';
 import { formatMoneyPsw, formatReconciliationDate } from './utils';
@@ -99,19 +99,22 @@ export function useReconciliationColumns({
         header: 'Action',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex flex-wrap justify-end gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.parcelId} label="Parcel" />
-            {canApprove && row.original.status === 0 ? (
-              <Button size="sm" onClick={() => onApproveCase(row.original)}>
-                Approve
-              </Button>
-            ) : null}
-            {canExecute && row.original.status === 1 ? (
-              <Button size="sm" variant="secondary" onClick={() => onExecuteCase(row.original)}>
-                Execute
-              </Button>
-            ) : null}
-          </div>
+          <RowActionsCell
+            label="Case actions"
+            primary={
+              canApprove && row.original.status === 0 ? (
+                <Button size="sm" onClick={() => onApproveCase(row.original)}>
+                  Approve
+                </Button>
+              ) : canExecute && row.original.status === 1 ? (
+                <Button size="sm" variant="secondary" onClick={() => onExecuteCase(row.original)}>
+                  Execute
+                </Button>
+              ) : null
+            }
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.parcelId} label="View Parcel" />
+          </RowActionsCell>
         ),
       },
     ],
