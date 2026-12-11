@@ -25,7 +25,7 @@ describe('grouped parcel cells (main value and muted lines)', () => {
     );
     expect(markup).toContain('data-slot="two-line-cell"');
     expect(text(markup)).toBe(
-      'Receiver: Ama Mensah Receiver telephone: 0241111111 / 0242222222 From Kofi Boateng · 0203333333',
+      'Receiver: Ama Mensah Receiver telephone: 0241111111 / 0242222222 Sender: Kofi Boateng · 0203333333',
     );
   });
 

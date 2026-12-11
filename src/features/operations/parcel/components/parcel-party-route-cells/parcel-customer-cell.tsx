@@ -38,7 +38,7 @@ const joined = (...parts: Array<string | null | undefined>) =>
 
 /**
  * Customer: receiver on top, then muted lines for the receiver's telephone, receiving staff,
- * second receiver and "From" sender with telephone. Screen readers hear the role of each person.
+ * second receiver and "Sender:" with telephone. Screen readers hear the role of each person.
  */
 export const ParcelCustomerCell = memo(function ParcelCustomerCell({
   parcel,
@@ -74,7 +74,7 @@ export const ParcelCustomerCell = memo(function ParcelCustomerCell({
           ) : null,
           showSender ? (
             <>
-              From{' '}
+              Sender:{' '}
               <span className="text-foreground/80">
                 {joined(parcel.senderName, formatPhones(parcel.senderPhone, parcel.senderPhone2))}
               </span>
