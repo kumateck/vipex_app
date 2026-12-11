@@ -8,7 +8,6 @@ import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-dis
 import { FormSection } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { InventoryFieldList, InventoryFormPage } from '../../../shared';
-import { useAcknowledgeStockTransferReceiptAction } from '../../hooks/use-stock-actions';
 import { StockTransferReceiveForm } from './stock-transfer-receive-form';
 
 export function StockTransferReceivePage() {
@@ -24,7 +23,6 @@ export function StockTransferReceivePage() {
     { companyId },
     { skip: !companyId },
   );
-  const { onSubmit, isSubmitting } = useAcknowledgeStockTransferReceiptAction(id);
 
   const product = productsData.find((row) => row.id === transfer?.productId);
   const conversionRows = useMemo(
@@ -72,8 +70,6 @@ export function StockTransferReceivePage() {
       conversionRows={conversionRows}
       baseUnitOfMeasure={baseUnitOfMeasure}
       pendingAckBase={pendingAckBase}
-      isSubmitting={isSubmitting}
-      onSubmit={onSubmit}
       before={
         <>
           <FormSection title="Transfer" columns={1}>

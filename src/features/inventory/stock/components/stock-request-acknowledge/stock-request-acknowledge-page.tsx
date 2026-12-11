@@ -6,7 +6,6 @@ import { formatBaseQuantityWithBestUnits } from '@/shared/inventory/quantity-dis
 import { FormSection } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { InventoryFieldList, InventoryFormPage } from '../../../shared';
-import { useAcknowledgeStockRequestLineAction } from '../../hooks/use-stock-actions';
 import { StockRequestAcknowledgeForm } from './stock-request-acknowledge-form';
 
 export function StockRequestAcknowledgePage() {
@@ -22,7 +21,6 @@ export function StockRequestAcknowledgePage() {
     { companyId },
     { skip: !companyId },
   );
-  const { onSubmit, isSubmitting } = useAcknowledgeStockRequestLineAction(requestId);
 
   const line = request?.lines?.find((row) => row.id === lineId);
   const product = productsData.find((row) => row.id === line?.productId);
@@ -64,8 +62,6 @@ export function StockRequestAcknowledgePage() {
       pendingAckBase={pendingAckBase}
       conversionRows={conversionRows}
       baseUnitOfMeasure={baseUnitOfMeasure}
-      isSubmitting={isSubmitting}
-      onSubmit={onSubmit}
       before={
         <FormSection title="Request line" columns={1}>
           <InventoryFieldList

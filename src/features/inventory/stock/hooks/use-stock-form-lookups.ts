@@ -1,8 +1,17 @@
 import { useMemo } from 'react';
-import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
-import { useListInventoryProductOptionsQuery } from '@/features/inventory/products/api/inventory-products.api';
+import {
+  useListInventoryLocationOptionsQuery,
+  type InventoryLocationOption,
+} from '@/features/inventory/locations/api/inventory-locations.api';
+import {
+  useListInventoryProductOptionsQuery,
+  type InventoryProductOption,
+} from '@/features/inventory/products/api/inventory-products.api';
 import type { SelectOption } from '@/shared/forms';
 import { useAuthStore } from '@/stores/auth-store';
+
+const NO_PRODUCTS: InventoryProductOption[] = [];
+const NO_LOCATIONS: InventoryLocationOption[] = [];
 
 interface LookupOptions {
   /** Product label, e.g. with the SKU. Defaults to the name. */
@@ -45,8 +54,8 @@ export function useStockFormLookups({ productLabel }: LookupOptions = {}) {
   return {
     companyId,
     itemFieldOptions,
-    products: products ?? [],
-    locations: locations ?? [],
+    products: products ?? NO_PRODUCTS,
+    locations: locations ?? NO_LOCATIONS,
     productById,
     productOptions,
     locationOptions,
