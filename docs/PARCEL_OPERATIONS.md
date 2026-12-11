@@ -699,6 +699,11 @@ permissions, actions, dialogs and print are unchanged. Clients: web and desktop.
 | Shelf Picker Update               | Booking; **Customer**; **Dates**; **Parcel**; **Office**; Payment; **Status**: Status, Shelf picker; Action                                                                                 |
 | Processed Parcels for Consignment | Columns unchanged; page split into filters, selection bar and hooks (was 847 lines)                                                                                                         |
 
+In the **Booking** column of Home Delivery Address Collection, Home Delivery Dispatch, Internal
+Transfers search and Uncollected, the booking code and the pickup office (location → office) sit
+on separate lines, with any storage badge below. Before 2026-12-11 the code and office ran together
+on one line (for example `KUD7161163TCircle Kumasi Office → Yellow House`).
+
 Behaviour notes:
 
 - Searches on parcel endpoints run only on **Enter** or **Search** (heavy-read pool): Reconciliation
