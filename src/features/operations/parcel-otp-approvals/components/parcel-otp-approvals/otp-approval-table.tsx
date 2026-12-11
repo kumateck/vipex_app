@@ -2,9 +2,10 @@ import { memo, type ReactNode } from 'react';
 import { ServerDataTable } from '@/shared/datatable';
 import type { OtpApprovalQueueItem } from '@/shared/shipments/receiver-otp-exception';
 import { useOtpApprovalColumns, type useOtpApprovalQueue } from '../../hooks';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /** The API returns 20 rows a page and only says whether a next page exists. */
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const PAGE_SIZES = [PAGE_SIZE];
 const NONE: OtpApprovalQueueItem[] = [];
 const getRowId = (row: OtpApprovalQueueItem) => row.id;

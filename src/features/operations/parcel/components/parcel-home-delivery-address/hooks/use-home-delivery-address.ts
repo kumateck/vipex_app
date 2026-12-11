@@ -12,6 +12,7 @@ import {
   useCollectDoorstepAddressMutation,
   useSearchParcelsQuery,
 } from '../../../api/parcel.api';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /** Home delivery requests at this branch: list (search on Enter / Search only), address dialog, change requests. */
 export function useHomeDeliveryAddress() {
@@ -28,7 +29,7 @@ export function useHomeDeliveryAddress() {
     }>
   >({
     page: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
     filters: { companyId, destinationId: branchId, status: ParcelStatus.HOME_DELIVERY_REQUESTED },
   });
   const [selectedParcel, setSelectedParcel] = useState<ParcelSearchRow | null>(null);

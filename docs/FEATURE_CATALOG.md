@@ -32,6 +32,7 @@ This catalog maps the current application by business capability. Sidebar visibi
 | Pickup and collection        | `/parcels/pickup-queue*`, `/parcels/waiting-pickup` | Daily queues, sender/receiver boards, pickup OTP and handover                                               |
 | Receiver cashier             | `/parcels/receiver-cashier`                         | To-be-paid collection and receiver handover                                                                 |
 | Aged parcels                 | `/parcels/uncollected`                              | Ageing and disposition follow-up                                                                            |
+| Received, not delivered      | `/parcels/received-not-delivered`                   | Received parcels not yet delivered, by date and current status; printable                                   |
 | Last-mile dispatch           | `/parcels/home-delivery/*`                          | Address, dispatch, rider assignment, returns, change requests                                               |
 | Delivery cashier             | `/parcels/delivery-cashier`                         | Delivery collection finalization                                                                            |
 | Rider workforce              | `/parcels/rider/*`                                  | Current assignments and history                                                                             |

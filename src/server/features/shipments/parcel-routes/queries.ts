@@ -56,6 +56,8 @@ export const routes = new Elysia({ name: 'parcel-queries' })
           assignedToUserId: query.assignedToCurrentUser ? authUser.sub : null,
           callCenterUncalledOnly: query.callCenterUncalledOnly ?? false,
           sentDate: query.sentDate ?? null,
+          receivedFrom: query.receivedFrom ?? null,
+          receivedTo: query.receivedTo ?? null,
           consignmentNumber: query.consignmentNumber ?? null,
           ...(query.assignedToCurrentUser ? callCenterParcelFilters(authUser) : {}),
         },
@@ -100,6 +102,8 @@ export const routes = new Elysia({ name: 'parcel-queries' })
         assignedToCurrentUser: t.Optional(t.Boolean()),
         callCenterUncalledOnly: t.Optional(t.Boolean()),
         sentDate: t.Optional(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
+        receivedFrom: t.Optional(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
+        receivedTo: t.Optional(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
         consignmentNumber: t.Optional(t.String({ minLength: 1, maxLength: 255 })),
       }),
       beforeHandle: [

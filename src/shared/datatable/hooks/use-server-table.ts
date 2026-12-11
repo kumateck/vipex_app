@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SortingState } from '../lib/engine';
 import { toPaginationRequest } from '../lib/server-request';
+import { DEFAULT_PAGE_SIZE } from '../lib/pagination';
 
 /** Search waits this long after the last keystroke before asking the server. */
 export const SERVER_SEARCH_DEBOUNCE_MS = 300;
@@ -28,7 +29,7 @@ export function useServerTable<TFilters = Record<string, unknown>>(
   options: Options<TFilters> = {},
 ) {
   const {
-    pageSize: initialSize = 20,
+    pageSize: initialSize = DEFAULT_PAGE_SIZE,
     sorting: initialSorting,
     filters,
     resetKey = '',

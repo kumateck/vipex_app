@@ -24,7 +24,6 @@ export function ParcelInternalTransfersSearchCard({
       columns={columns}
       getRowId={getRowId}
       rows={search.rows}
-      initialPageSize={10}
       pageSizes={[10, 20]}
       loading={search.isSearching}
       emptyTitle="Search parcels already assigned to this branch, then add them to the transfer list."

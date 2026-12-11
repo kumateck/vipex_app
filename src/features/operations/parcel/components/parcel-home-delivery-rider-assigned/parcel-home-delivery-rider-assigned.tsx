@@ -52,7 +52,6 @@ export function ParcelHomeDeliveryRiderAssigned() {
         getRowId={getRowId}
         columnToggle
         rows={list.rows}
-        initialPageSize={10}
         loading={list.isLoading && list.rows.length === 0}
         refreshing={list.isLoading && list.rows.length > 0}
         error={list.error ? "The rider's parcels could not be loaded." : null}

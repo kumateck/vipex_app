@@ -58,7 +58,6 @@ export function ParcelInternalTransfersHistoryPage() {
         columns={columns}
         getRowId={getRowId}
         rows={search.rows}
-        initialPageSize={10}
         pageSizes={[10, 20, 50]}
         loading={state.listQuery.isLoading}
         refreshing={state.listQuery.isFetching && !state.listQuery.isLoading}

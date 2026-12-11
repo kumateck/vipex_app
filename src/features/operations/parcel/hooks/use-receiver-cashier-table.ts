@@ -3,6 +3,7 @@ import { ParcelStatus } from '@/db/schemas/enums';
 import { OFFICE_PICKUP_STATUSES } from '@/shared/shipments/office-pickup';
 import type { ParcelReceiverQuery } from '../types';
 import { getQueueFilterBySearch } from '../components/parcel-receiver-cashier/receiver-cashier-utils';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 export function useReceiverCashierTable({
   companyId,
@@ -42,7 +43,7 @@ export function useReceiverCashierTable({
   );
   const [query, setQuery] = useState<ParcelReceiverQuery>(() => ({
     page: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
     sort: sort(),
     filters: filtersFor(),
   }));

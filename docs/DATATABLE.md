@@ -67,6 +67,7 @@ Behaviour:
 - **Columns menu:** the last visible column cannot be hidden; "Show all" resets. Choices are stored in `localStorage` under `vx-table:{tableId}:v1` (guarded; corrupt values are ignored).
 - **Text wrapping:** the new tables carry `data-wrap="words"`, which exempts them from the global `table-content.css` policy (`overflow-wrap: anywhere`, which splits words in narrow tables). Headers do not wrap; cells wrap between words up to 24rem; a table wider than its card scrolls sideways. Legacy tables keep the global policy.
 - **Footer:** "from–to of total", selected count, rows per page (always includes the size in use), and page buttons with gaps.
+- **Default page size (2026-12-11):** every table opens at **30 rows**. `DEFAULT_PAGE_SIZE` in `src/shared/datatable/lib/pagination.ts` is the single value used by `useServerTable`, `ClientDataTable`, the legacy `useDataTable`, `buildServerPaginationParams`, and the parcel, cashier, approval and customer lists that keep their own paging state. Pages no longer set their own starting size; users can still pick 10, 20, 50 or 100. Lookup and search requests that are not a table page (for example "first 20 matches" pickers and history panels) keep their own limits.
 
 ### Server search modes (load protection)
 
