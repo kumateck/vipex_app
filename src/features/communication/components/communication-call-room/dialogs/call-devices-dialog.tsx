@@ -73,9 +73,9 @@ function DeviceField({ label, value, devices, disabled, onChange }: Field) {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={SYSTEM_DEFAULT}>System default</SelectItem>
-          {listed.map((device) => (
+          {listed.map((device, index) => (
             <SelectItem key={device.deviceId} value={device.deviceId}>
-              {device.label || `${label} ${device.deviceId.slice(0, 6)}`}
+              {device.label || `${label} ${index + 1}`}
             </SelectItem>
           ))}
         </SelectContent>

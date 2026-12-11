@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select-searchable';
 import { ClientDataTable } from '@/shared/datatable';
-import { ReportPage, SummaryStrip } from '@/shared/layout';
+import { ReportPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import { useInventoryNameLookups } from '../../hooks/use-inventory-name-lookups';
 import {
   FEFO_LOOKBACK_OPTIONS,
@@ -115,50 +115,59 @@ export function StockLotAnalyticsPage() {
           : undefined
       }
     >
-      <section aria-labelledby="lot-aging" className="space-y-2">
-        <h2 id="lot-aging" className="text-sm font-semibold">
-          Aging buckets
-        </h2>
-        <ClientDataTable
-          label="Aging buckets"
-          tableId="stock-lot-aging"
-          columns={AGING_COLUMNS}
-          getRowId={bucketId}
-          rows={data?.agingBuckets ?? []}
-          loading={isLoading}
-          refreshing={isFetching && !isLoading}
-          emptyTitle="No analytics data found."
-        />
-      </section>
-      <section aria-labelledby="lot-fefo" className="space-y-2">
-        <h2 id="lot-fefo" className="text-sm font-semibold">
-          FEFO compliance
-        </h2>
-        {fefo ? (
-          <SummaryStrip
-            items={[
-              { label: 'Evaluated issues', value: String(fefo.evaluatedIssues) },
-              { label: 'Compliant', value: String(fefo.compliantIssues), tone: 'success' },
-              {
-                label: 'Non-compliant',
-                value: String(fefo.nonCompliantIssues),
-                tone: fefo.nonCompliantIssues > 0 ? 'danger' : 'neutral',
-              },
-              { label: 'Compliance', value: `${fefo.complianceRatePct}%` },
-            ]}
-          />
-        ) : null}
-        <ClientDataTable
-          label="Non-compliant FEFO issues"
-          tableId="stock-lot-fefo"
-          columns={columns}
-          getRowId={fefoId}
-          rows={fefo?.items ?? []}
-          loading={isLoading}
-          refreshing={isFetching && !isLoading}
-          emptyTitle="No non-compliant FEFO issues found."
-        />
-      </section>
+      <SectionTabs
+        label="Lot analytics sections"
+        tabs={[
+          {
+            value: 'aging',
+            label: 'Aging buckets',
+            content: (
+              <ClientDataTable
+                label="Aging buckets"
+                tableId="stock-lot-aging"
+                columns={AGING_COLUMNS}
+                getRowId={bucketId}
+                rows={data?.agingBuckets ?? []}
+                loading={isLoading}
+                refreshing={isFetching && !isLoading}
+                emptyTitle="No analytics data found."
+              />
+            ),
+          },
+          {
+            value: 'fefo',
+            label: 'FEFO compliance',
+            content: (
+              <div className="space-y-3">
+                {fefo ? (
+                  <SummaryStrip
+                    items={[
+                      { label: 'Evaluated issues', value: String(fefo.evaluatedIssues) },
+                      { label: 'Compliant', value: String(fefo.compliantIssues), tone: 'success' },
+                      {
+                        label: 'Non-compliant',
+                        value: String(fefo.nonCompliantIssues),
+                        tone: fefo.nonCompliantIssues > 0 ? 'danger' : 'neutral',
+                      },
+                      { label: 'Compliance', value: `${fefo.complianceRatePct}%` },
+                    ]}
+                  />
+                ) : null}
+                <ClientDataTable
+                  label="Non-compliant FEFO issues"
+                  tableId="stock-lot-fefo"
+                  columns={columns}
+                  getRowId={fefoId}
+                  rows={fefo?.items ?? []}
+                  loading={isLoading}
+                  refreshing={isFetching && !isLoading}
+                  emptyTitle="No non-compliant FEFO issues found."
+                />
+              </div>
+            ),
+          },
+        ]}
+      />
     </ReportPage>
   );
 }

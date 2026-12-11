@@ -56,7 +56,20 @@ import {
   stockRequests,
   users,
 } from '@/db/schemas';
-import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  or,
+  sql,
+} from 'drizzle-orm';
 import {
   createProductCategoryRepo,
   listProductCategoryOptionsRepo,
@@ -1035,7 +1048,9 @@ export async function getStockLotExpiryAlertsSvc(input: {
     .select({
       id: stockLots.id,
       productId: stockLots.productId,
+      productName: products.name,
       locationId: stockLots.locationId,
+      locationName: inventoryLocations.name,
       batchNumber: stockLots.batchNumber,
       expiryDate: stockLots.expiryDate,
       quantityOnHand: stockLots.quantityOnHand,
@@ -1043,6 +1058,8 @@ export async function getStockLotExpiryAlertsSvc(input: {
       status: stockLots.status,
     })
     .from(stockLots)
+    .leftJoin(products, eq(products.id, stockLots.productId))
+    .leftJoin(inventoryLocations, eq(inventoryLocations.id, stockLots.locationId))
     .where(
       and(
         eq(stockLots.companyId, input.companyId),
@@ -1325,8 +1342,9 @@ export async function listStockCountSessionsSvc(input: {
     .from(stockCountSessions)
     .where(and(...where));
   const rows = await db
-    .select()
+    .select({ ...getTableColumns(stockCountSessions), locationName: inventoryLocations.name })
     .from(stockCountSessions)
+    .leftJoin(inventoryLocations, eq(inventoryLocations.id, stockCountSessions.locationId))
     .where(and(...where))
     .orderBy(desc(stockCountSessions.createdAt), desc(stockCountSessions.id))
     .limit(input.limit)
@@ -4320,8 +4338,17 @@ export async function getReplenishmentProposalSvc(id: string) {
     .limit(1);
   if (!proposal) throw NotFound('Replenishment proposal not found');
   const lines = await db
-    .select()
+    .select({
+      ...getTableColumns(inventoryReplenishmentProposalLines),
+      productName: products.name,
+      locationName: inventoryLocations.name,
+    })
     .from(inventoryReplenishmentProposalLines)
+    .leftJoin(products, eq(products.id, inventoryReplenishmentProposalLines.productId))
+    .leftJoin(
+      inventoryLocations,
+      eq(inventoryLocations.id, inventoryReplenishmentProposalLines.locationId),
+    )
     .where(eq(inventoryReplenishmentProposalLines.proposalId, id))
     .orderBy(desc(inventoryReplenishmentProposalLines.suggestedQuantity));
   return { ...proposal, lines };

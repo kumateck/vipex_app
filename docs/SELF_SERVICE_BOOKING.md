@@ -82,8 +82,8 @@ After the sender step the customer chooses **One receiver** or **Multiple receiv
   **Send to one receiver instead**, which continues as a single booking.
 - The multiple review lists the sender once and every receiver with destination, contents and
   value, then requires terms acceptance. Submit sends all receivers in one request.
-- The saved page for a multiple booking shows “N parcels booked”, each parcel's booking code with
-  its receiver and destination, and the submission count (“x of 5 bookings”). There is no group
+- The saved page for a multiple booking shows “N parcels booked”, each parcel's receiver and
+  destination, and the submission count (“x of 5 bookings”). There is no group
   code: each parcel is its own booking at the counter.
 
 `POST /v1/self-service/drafts/group` saves all receivers in one database transaction: one draft
@@ -91,8 +91,8 @@ per receiver, one token consumption, one sender-quota count and one idempotency 
 receiver is invalid (contact, contents, value or destination), nothing is saved and the token
 stays usable. Each draft stores `group_id` (uuid), `group_position` (1-based) and `group_size`.
 The multiple-receiver form only speeds up entry for the customer. On the staff side every entry
-is an individual booking: web and mobile staff lists show each one on its own row with its own
-booking code (no group label, no group search), and staff claim, edit, price, complete, print and
+is an individual booking: web and mobile staff lists show each one on its own row (no group
+label, no group search, and no draft id: the id is internal), and staff claim, edit, price, complete, print and
 cancel each exactly as a single booking. The group columns are kept on the record only.
 Entries saved from the multiple-receiver form wait 4 hours instead of 1 (see Draft States),
 because staff complete them one after another.
@@ -151,8 +151,9 @@ already network-addressed origins remain unchanged.
 
 Public responses must minimize personal data. Phone lookup must not expose a customer directory or fuzzy-search results.
 
-Customers choose a destination branch. The submission confirmation shows a booking code that
-staff can search in the branch draft list. New submissions leave the receiving location empty.
+Customers choose a destination branch. The submission confirmation shows no code (the draft id
+is internal); it tells the customer to give the sender phone number at the counter, and a
+multiple booking lists each receiver and destination. Staff find the booking by phone or name. New submissions leave the receiving location empty.
 The server still accepts the first active receiving location from older public clients when they
 send it explicitly. At completion, staff must select a valid receiving location, including when
 the destination has only one. If no active receiving location exists, staff must choose a different
@@ -289,7 +290,7 @@ Editing preserves an in-progress charge, charge-agent selection, payment respons
 destination on the completion form.
 
 On mobile, **Self-Service Bookings** has a search field above the draft cards. It filters the
-already-loaded branch list on the device by the submission booking code, sender or receiver name
+already-loaded branch list on the device by sender or receiver name
 (case-insensitive) and by any sender/receiver primary or backup phone, ignoring spaces and
 dashes, so `024 811` finds `0248111128`. A search with no match shows "No self-service bookings
 match your search"; an empty branch queue keeps the original empty message.
@@ -366,7 +367,7 @@ Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.s
   deleted 7 days after their expiry.
 - The web queue has **Waiting** and **Expired (last 7 days)** tabs. The Expired tab lists this
   branch's expired drafts (newest first, up to 200) with submitted and expired times, searchable by
-  booking code, names, phones and contents. **Reopen** (requires `CanCompleteSelfServiceBookings`)
+  names, phones and contents. **Reopen** (requires `CanCompleteSelfServiceBookings`)
   puts the draft straight into the officer's claim with a fresh 2-hour hold and opens the normal
   completion page. **View** opens the details read-only. The mobile staff app lists waiting drafts
   only; reopen expired ones on web.
@@ -554,8 +555,8 @@ parcels merely because they have the same sender or contents.
 
 - Choose **Multiple receivers**, add three receivers with two destinations, submit once. Verify
   three drafts listed as three separate bookings (no group label) on web and mobile, a 4-hour
-  expiry on each, a quota count of 1 and the saved page listing three booking codes with no group
-  code.
+  expiry on each, a quota count of 1 and the saved page listing the three receivers with no
+  codes.
 - Complete the first entry, wait past one hour: the other two are still on the Waiting tab.
 - Claim an entry with 10 minutes left: its expiry moves to 2 hours from the claim.
 - Let an entry expire: it moves to the Expired tab with its expiry time; **Reopen** opens the

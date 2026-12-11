@@ -19,9 +19,7 @@ export function SelfServiceCompletedBooking({
       <AppText variant="subhead" weight="700">
         Booking completed
       </AppText>
-      <Text style={muted}>
-        Booking: {completed.result.parcels[0]?.bookingCode ?? completed.result.bookingId}
-      </Text>
+      <Text style={muted}>Booking: {completed.result.parcels[0]?.bookingCode ?? '-'}</Text>
       <Text style={muted}>Tracking: {completed.result.parcels[0]?.trackingCode ?? '-'}</Text>
       <Text style={muted}>
         Printing checks the saved payment status. Record any required sender payment first, then

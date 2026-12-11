@@ -23,12 +23,6 @@ export function useApprovalRequestColumns({ isDeciding, onApprove, onReject }: O
         id: 'entity',
         accessorFn: (row) => labelOf(APPROVAL_ENTITY, row.entityType),
         header: 'Entity',
-        cell: ({ row }) => (
-          <div className="space-y-0.5">
-            <div>{labelOf(APPROVAL_ENTITY, row.original.entityType)}</div>
-            <div className="text-muted-foreground font-mono text-xs">{row.original.entityId}</div>
-          </div>
-        ),
       },
       {
         accessorKey: 'amount',

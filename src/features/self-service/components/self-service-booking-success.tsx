@@ -35,7 +35,6 @@ export function SelfServiceBookingSuccess({
     <SelfServiceSuccessScreen
       branchName={branchName}
       bookingsCompleted={submission.bookingsCompleted}
-      bookingCode={submission.draftId}
       bookingCooldownUntil={submission.bookingCooldownUntil}
       onNewBooking={submission.nextSession ? onNewBooking : undefined}
       parcels={parcels}

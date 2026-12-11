@@ -28,11 +28,6 @@ export function useSelfServiceQueueColumns(input: {
   return useMemo<VxColumnDef<SelfServiceDraft>[]>(
     () => [
       {
-        id: 'bookingCode',
-        header: 'Booking',
-        accessorFn: (row) => row.id,
-      },
-      {
         id: 'customer',
         header: 'Customer',
         accessorFn: (row) => row.senderFullname,

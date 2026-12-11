@@ -12,7 +12,6 @@ export type SelfServiceSavedParcel = {
 type SelfServiceSuccessScreenProps = {
   branchName: string;
   bookingsCompleted: number;
-  bookingCode?: string;
   bookingCooldownUntil?: string;
   onNewBooking?: () => void;
   /** Multiple-receiver submissions: the group and one saved parcel per receiver. */
@@ -22,7 +21,6 @@ type SelfServiceSuccessScreenProps = {
 export function SelfServiceSuccessScreen({
   branchName,
   bookingsCompleted,
-  bookingCode,
   bookingCooldownUntil,
   onNewBooking,
   parcels,
@@ -63,24 +61,22 @@ export function SelfServiceSuccessScreen({
               : `A staff member at ${branchName} will review the parcel, confirm the price, and contact you to complete the booking.`}
           </p>
           {isGroup ? (
-            <ul className="mt-5 w-full space-y-2 text-left" aria-label="Booking codes">
+            <ul className="mt-5 w-full space-y-2 text-left" aria-label="Parcels booked">
               {parcels!.map((parcel, index) => (
                 <li
                   key={parcel.code}
                   className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm"
                 >
-                  <p className="text-white/55">
+                  <p className="text-white">
                     {index + 1}. {parcel.receiverName} · {parcel.destinationName}
                   </p>
-                  <p className="break-all font-mono text-white">{parcel.code}</p>
                 </li>
               ))}
             </ul>
-          ) : bookingCode ? (
-            <p className="mt-5 break-all text-sm text-white">
-              Booking code <strong>{bookingCode}</strong>
-            </p>
           ) : null}
+          <p className="mt-5 text-sm text-white">
+            At the counter, give the sender phone number you entered.
+          </p>
           <p className="mt-6 text-sm text-white/65">
             {bookingsCompleted} of {SELF_SERVICE_SUBMISSIONS_PER_WINDOW} bookings used for this
             scan.

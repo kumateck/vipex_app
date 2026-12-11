@@ -1,13 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Card, StatusBadge } from '@mobile/components/ui/v2';
-import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileSpacing, mobileTextStyles } from '@mobile/theme/layout';
 import type { SelfServiceDraft } from '../../types';
 
 type Props = { draft: SelfServiceDraft; disabled: boolean; opening: boolean; onPress: () => void };
 
 export function SelfServiceDraftCard({ draft, disabled, opening, onPress }: Props) {
-  const { theme } = useAppearance();
   return (
     <Pressable disabled={disabled} onPress={onPress} style={disabled ? styles.disabled : undefined}>
       <Card>
@@ -19,9 +17,6 @@ export function SelfServiceDraftCard({ draft, disabled, opening, onPress }: Prop
             label={String(opening ? 'Opening…' : draft.claimedBy ? 'Claimed' : 'Available')}
           />
         </View>
-        <Text selectable style={[styles.meta, { color: theme.colors.textSubtle }]}>
-          Booking code {draft.id}
-        </Text>
         <AppText variant="subhead" tone="muted" style={styles.text}>
           Sender: {draft.senderFullname} · {draft.senderPhone}
         </AppText>

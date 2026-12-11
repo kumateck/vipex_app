@@ -545,7 +545,9 @@ export interface StockLotCreateInput {
 export interface StockLotExpiryAlertRow {
   id: string;
   productId: string;
+  productName?: string | null;
   locationId: string;
+  locationName?: string | null;
   batchNumber: string;
   expiryDate?: string | null;
   quantityOnHand: string;
@@ -635,6 +637,7 @@ export interface StockCountSession {
   id: string;
   companyId: string;
   locationId: string;
+  locationName?: string | null;
   sessionNo: string;
   status: number;
   notes?: string | null;
@@ -846,7 +849,9 @@ export interface ReplenishmentProposalDetail extends ReplenishmentProposal {
     id: string;
     proposalId: string;
     productId: string;
+    productName?: string | null;
     locationId: string;
+    locationName?: string | null;
     sourceLocationId?: string | null;
     currentQuantity: string;
     minStockLevel: string;

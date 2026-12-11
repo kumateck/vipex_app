@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -123,15 +124,17 @@ export function LeaveCalendarControlsCard({
           </Select>
           {selectionMode === '0' ? (
             <>
-              <DatePicker
-                date={dateFrom ? parseDate(dateFrom) : undefined}
-                onDateChange={(date) => onDateFromChange(date ? toDateInputValue(date) : '')}
-                placeholder="Start date"
-              />
-              <DatePicker
-                date={dateTo ? parseDate(dateTo) : undefined}
-                onDateChange={(date) => onDateToChange(date ? toDateInputValue(date) : '')}
-                placeholder="End date"
+              <DateRangePicker
+                className="md:col-span-2"
+                value={{
+                  from: dateFrom ? parseDate(dateFrom) : undefined,
+                  to: dateTo ? parseDate(dateTo) : undefined,
+                }}
+                onChange={(range) => {
+                  onDateFromChange(range?.from ? toDateInputValue(range.from) : '');
+                  onDateToChange(range?.to ? toDateInputValue(range.to) : '');
+                }}
+                placeholder="Start and end date"
               />
             </>
           ) : (
