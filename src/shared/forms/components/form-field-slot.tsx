@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { FieldValues } from 'react-hook-form';
 import type { FormFieldConfig } from '../types/form-field';
 import { CheckboxField } from './fields/checkbox-field';
+import { CustomField } from './fields/custom-field';
 import { DateField } from './fields/date-field';
 import { NumberField } from './fields/number-field';
 import { SelectField } from './fields/select-field';
@@ -39,5 +40,7 @@ export const FormFieldSlot = memo(function FormFieldSlot({
     case 'datetime':
     case 'date-range':
       return <DateField field={field} disabled={disabled} readOnly={readOnly} />;
+    case 'custom':
+      return <CustomField field={field} disabled={disabled} readOnly={readOnly} />;
   }
 });

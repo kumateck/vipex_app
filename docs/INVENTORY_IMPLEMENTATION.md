@@ -418,6 +418,25 @@ Forms and workflow screens (same fields, validation, calls, toasts and redirects
 
 Not changed on purpose: the request form's line editor stays an inline editable grid.
 
+## Forms on the shared form builder (2026-12-10)
+
+These inventory forms now use the shared form builder ([FORMS.md](FORMS.md)): `useEntityForm` with the existing Zod schema, `FormFields`, `FormErrorBanner`, the app-wide unsaved-changes guard, and `FormActions` in the fixed bar (through `InventoryFormPage`). Each form keeps its route, permission, endpoint, request body, success and error toasts, and where it goes after saving. Logic sits in a feature hook (`use-<form>-form.ts`); field lists, defaults and the body mapping sit in `utils/<form>-form.ts`.
+
+| Form (route)                                                               | What changed for users                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product category create / edit (`/inventory/categories/new`, `/edit/:id`)  | Required mark on Name. A field is checked when you leave it (before: only on Save). A failed save also shows the server message in a banner above the fields (the toast stays). Leaving with unsaved edits asks first.                                                                                                                                                                       |
+| Inventory location create / edit (`/inventory/locations/new`, `/edit/:id`) | As categories. Branch (create only), Location Type and Parent Location are the shared select; Branch and Parent have a search box. The parent list still waits for a branch on create and never lists the location itself on edit.                                                                                                                                                           |
+| Inventory product create / edit (`/inventory/products/new`, `/edit/:id`)   | As categories. Category, Unit of measure and Recoverable are the shared select. SKU is still create-only. The unit conversion rows stay a repeatable block in the same form (the builder has no ARRAY field yet); their errors (duplicate unit or factor, factor 2 or more, divisible chain) now show under the rows. Rows using the base unit are still removed when the base unit changes. |
+
+The Cancel button is disabled while saving (before it stayed enabled).
+
+QA (create and edit, each form):
+
+1. Categories: open New category, press Create category with Name empty and see "Required" under Name; enter a name and save; see "Product category created successfully" and the list. Edit it, change the description, Save changes, and see the update toast. Type in the form and click a sidebar link: "Leave without saving?" appears.
+2. Locations: on New, Parent Location stays loading-disabled until a branch is chosen; save without a branch and see "Required" under Branch. Choose "No parent" and save: the location has no parent. Edit: Branch is not shown and the location itself is not in the Parent list.
+3. Products: New without SKU or Name shows "Required" under each. Add a unit row with factor 1 and see "Must be greater than 1"; add Box 5 and Carton 12 and see "Conversion factors must form a divisible chain". Change the base unit to the unit of a row: that row disappears. Save a valid product; edit it and see the rows (without the factor-1 base row) and no SKU field.
+4. With the API returning a validation error, the field named in the error shows its message and the banner shows the server message.
+
 Search on the stock lot, count session and reservation lists (server `search`, 300 ms after typing; see [API.md](API.md#supply-chain-list-search)): lots match batch number, supplier batch number, product name or SKU and location name, and combine with the location-type tabs; count sessions match session number, notes and location name; reservations match notes, product name or SKU and requester location name. Product and location names are looked up only inside the user's company.
 
 QA:

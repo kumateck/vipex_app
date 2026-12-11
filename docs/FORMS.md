@@ -1,6 +1,6 @@
 # Forms (`src/shared/forms`)
 
-> **Status:** implemented on `feat/vipex-design-system-v2` (uncommitted, 2026-11-12). Three procurement forms and the HR employee form use it. Every other form still uses its own `useState` or React Hook Form code. Plan and backlog: [modernization/05](modernization/05-formwizard-migration-plan.md), B-30 to B-32 in the [master plan](modernization/MASTER_PLAN.md).
+> **Status:** implemented (2026-11-12). Three procurement forms, the HR employee form and the inventory setup forms (categories, locations, products; 2026-12-10) use it, plus the other forms listed under [Forms on the builder](#forms-on-the-builder). Every other form still uses its own `useState` or React Hook Form code. Plan and backlog: [modernization/05](modernization/05-formwizard-migration-plan.md), B-30 to B-32 in the [master plan](modernization/MASTER_PLAN.md).
 
 The shared form builder renders create, edit and view forms from a list of field configs. A form built with it has:
 
@@ -37,6 +37,7 @@ The shared code never imports feature code, RTK endpoints or permission keys. Ev
 | `date`                             | `Date \| undefined`                                                           | VIPEX `DatePicker`                                                                                                                                                |
 | `datetime`                         | `Date \| undefined`                                                           | VIPEX `DateTimePicker` (`minuteStep`, `minDateTime`)                                                                                                              |
 | `date-range`                       | `{ from, to } \| undefined`                                                   | VIPEX `DateRangePicker`                                                                                                                                           |
+| `custom`                           | whatever the feature's control stores                                         | The field's `render({ id, name, value, onChange, onBlur, error, invalid, disabled, readOnly })` inside the standard label, required mark, help text and error.    |
 
 The three date pickers sit on `ui/calendar` (react-day-picker 10.0.2; the upgrade from 9.14 left the calendar markup unchanged). The builder never renders a native `type="date"` or `type="datetime-local"` input (AGENTS.md date policy; covered by a test).
 
@@ -49,7 +50,7 @@ Common options on every field:
 
 ## Modes
 
-- `create` and `edit` render editable fields. `FormActions` labels the submit button "Create" or "Save changes" unless `submitLabel` is given.
+- `create` and `edit` render editable fields. `FormActions` labels the submit button "Create" or "Save changes" unless `submitLabel` is given. `submittingLabel` (for example "Creating...") replaces the label while saving, and `submitDisabled` keeps Save disabled (for example while a record loads).
 - `view` makes every field read-only: text, number and textarea inputs get `readOnly`; select, checkbox and date pickers are disabled. Required marks are hidden. `FormActions` shows only **Back**.
 
 ## Behaviour
@@ -150,6 +151,14 @@ All three keep the same routes, permissions, API endpoints and request bodies. T
 | `/procurement/supplier-quotes/new`                                        | `ProcurementSupplierQuotesCreatePage` | Demand and supplier are required inline, where before there was a toast. Quantity ≥ 1 and unit cost ≥ 0 are checked in the browser (the API already enforced them). Unit cost stays in **pesewas**, now labelled so. It now has a Cancel button.                                                                                                                                                                                                                         |
 | `/hr/employees/new`, `/hr/employees/edit/:id`                             | `EmployeeCreateEditPage`              | Four sections (personal, payment, placement and employment, and on edit only confirmation and termination). Each rule shows under its field; before, Save just stayed disabled. Bank and mobile money fields are disabled unless their method is chosen. The profile photo uses the existing `ImageUploadField` through a `Controller`, since the builder has no image field. See [HR_PAYROLL_FOUNDATION.md](HR_PAYROLL_FOUNDATION.md#page-behaviour-erp-layout-wave-4). |
 
+Inventory forms (2026-12-10) use the builder through `InventoryFormPage` (its fixed bar renders `FormActions`) and `useInventoryFormSubmit` (`src/features/inventory/shared`), which runs the mutation, the success toast, the redirect and the server error banner. The list, what changed for users and QA steps are in [INVENTORY_IMPLEMENTATION.md](INVENTORY_IMPLEMENTATION.md#forms-on-the-shared-form-builder-2026-12-10).
+
+| Route                                                         | Form                    | Not on the builder (gap)                                                    |
+| ------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `/inventory/categories/new`, `/inventory/categories/edit/:id` | `InventoryCategoryForm` | None                                                                        |
+| `/inventory/locations/new`, `/inventory/locations/edit/:id`   | `InventoryLocationForm` | None                                                                        |
+| `/inventory/products/new`, `/inventory/products/edit/:id`     | `InventoryProductForm`  | Unit conversion rows: a `useFieldArray` block in the same form (no `ARRAY`) |
+
 Feature files:
 
 - `src/features/procurement/utils/{supplier-form,fleet-policy-form,supplier-quote-form}.ts`
@@ -158,16 +167,16 @@ Feature files:
 
 ## Not built yet (documented gaps against plan 05)
 
-| Plan 05 item                                                         | Current state                                                                                               |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `view` mode renders values with no inputs                            | Uses read-only and disabled inputs. The layout is the same in every mode.                                   |
-| Hidden fields leave validation (`shouldUnregister`)                  | Hidden fields keep their values and are validated by the schema                                             |
-| Async select (`loadOptions`), multi-select, `dependsOn`              | Not built. Selects take a ready list of options.                                                            |
-| Radio, switch, slider, time, upload, image, signature, custom fields | Not built                                                                                                   |
-| `ARRAY` (repeatable rows) and `StepWorkflow`                         | Not built; needed for the parcel booking pilot (B-51)                                                       |
-| `FormDialog`, permission-aware `FormActions`, `shared/actions`       | Not built                                                                                                   |
-| Lazy field renderers                                                 | The renderers are imported directly. They are small, and the date pickers were already in the shared chunk. |
-| Retry re-submits the last values                                     | The user submits again; the banner clears on submit                                                         |
+| Plan 05 item                                                   | Current state                                                                                               |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `view` mode renders values with no inputs                      | Uses read-only and disabled inputs. The layout is the same in every mode.                                   |
+| Hidden fields leave validation (`shouldUnregister`)            | Hidden fields keep their values and are validated by the schema                                             |
+| Async select (`loadOptions`), multi-select, `dependsOn`        | Not built. Selects take a ready list of options.                                                            |
+| Radio, switch, slider, time, upload, image, signature          | Not built. A `custom` field (render prop) covers one-off controls.                                          |
+| `ARRAY` (repeatable rows) and `StepWorkflow`                   | Not built; needed for the parcel booking pilot (B-51)                                                       |
+| `FormDialog`, permission-aware `FormActions`, `shared/actions` | Not built                                                                                                   |
+| Lazy field renderers                                           | The renderers are imported directly. They are small, and the date pickers were already in the shared chunk. |
+| Retry re-submits the last values                               | The user submits again; the banner clears on submit                                                         |
 
 ## Tests
 
@@ -182,6 +191,8 @@ Feature files:
   - number and currency parsing (`12.345` → `12.34`, no float);
   - `FormActions` by mode;
   - the error banner.
+- `forms.test.tsx` also covers the `custom` field (rendered inside the label frame, gets `disabled`) and `FormActions` `submittingLabel` / `submitDisabled`.
+- Inventory: `src/features/inventory/{categories,locations,products}/utils/*-form.test.ts(x)` check the request bodies against the pre-builder code, the required-field messages, edit prefill and which fields each mode shows.
 - `src/shared/forms/components/unsaved-changes-prompt.test.tsx` checks that the prompt and `NavigationLeaveGuard` mount in a data router and stay closed until navigation is blocked.
 - `src/shared/forms/utils/dirty-form-registry.test.ts` covers the registry (dirty, clean, unmount, dialog scopes including nested dialogs, change notifications) and the rules for an unsaved form and a blocked route change.
 - Manual leave-guard checks (web and desktop):
