@@ -42,8 +42,8 @@ export function useHomeDeliveryDispatchColumns(input: {
         id: 'booking',
         header: 'Booking',
         cell: ({ row }) => (
-          <div className="space-y-1">
-            <span>{row.original.bookingCode}</span>
+          <div className="flex flex-col items-start gap-1">
+            <span className="font-medium">{row.original.bookingCode}</span>
             {row.original.receivingOfficeName ? (
               <span className="text-xs text-muted-foreground">
                 {pickupOfficeLabel(
