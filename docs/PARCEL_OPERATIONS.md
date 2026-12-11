@@ -441,7 +441,7 @@ query arguments, polling, permissions, dialogs and printing are unchanged. Clien
 | Returns to Source (all three tabs) and the Sender Returns tabs on Waiting for Pickup and Receiver Cashier | **Booking**: Booking, Return tag; **Route**: From (destination), To (source); **Sender**: Name, Telephone; Parcel; **Amount**: Due, Handover (Awaiting Handover tab) or **Delivered** (completed views); Actions              |
 | Rider Returns                                                                                             | Select; **Parcel**: Booking, Details, Content; **Customer**; **Delivery**: Address, Previous rider; **Amounts**: Delivery fee, To be paid; Status; Action                                                                     |
 | Reverse Delivery Confirmation                                                                             | **Booking**: Booking, Tracking; **Customer** (receiver and sender); **Delivery**: Status, Confirmed; Action                                                                                                                   |
-| Pending Rider Address and Fee Changes (above Home Delivery Address Collection)                            | Booking; Rider; **Request**: Address, Fee, Reason; Action                                                                                                                                                                     |
+| Pending Rider Address and Fee Changes (Rider changes tab, Home Delivery Address Collection)               | Booking; Rider; **Request**: Address, Fee, Reason; Action                                                                                                                                                                     |
 
 Layout notes:
 
@@ -469,8 +469,10 @@ Layout notes:
 - Rider Returns and Reverse Delivery Confirmation search the parcel list on **Enter** or
   **Search**. Rider Returns keeps its rider selector in the toolbar and its bulk bar shows while
   rows are selected; changing page, page size or search clears the selection, as before.
-- Pending Rider Address and Fee Changes is a titled section with its own table (20 rows a page)
-  above the address-collection list.
+- Home Delivery Address Collection has three tabs: **Awaiting collection**, **Collected** and
+  **Rider changes** (pending rider address and fee change requests, 10 rows a page). The Rider
+  changes tab shows the number of pending requests so they are not missed; Review works as before.
+  (Changed 2026-12-10; the requests table used to sit above the address list.)
 - Reverse Delivery Confirmation no longer shows the "lower bound" record total wording; the table
   footer shows the count the endpoint returns.
 

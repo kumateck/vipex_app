@@ -39,14 +39,8 @@ const COLUMNS: VxColumnDef<InventoryEventJournalRow>[] = [
   { id: 'event', accessorFn: (row) => labelOf(INVENTORY_EVENT, row.eventType), header: 'Event' },
   {
     id: 'entity',
-    accessorFn: (row) => `${row.entityType} / ${row.entityId}`,
+    accessorFn: (row) => row.entityType,
     header: 'Entity',
-    cell: ({ row }) => (
-      <span>
-        {row.original.entityType}{' '}
-        <span className="text-muted-foreground font-mono text-xs">{row.original.entityId}</span>
-      </span>
-    ),
   },
 ];
 

@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
+import { FilterBar, ListPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import { useFleetComplianceKpi } from '../../hooks/use-fleet-compliance-kpi';
-import { FleetPicker, FleetTableHeading } from '../fleet-shared';
+import { FleetPicker } from '../fleet-shared';
 import {
   ACK_MONTH_COLUMNS,
   INCIDENT_MONTH_COLUMNS,
@@ -71,26 +71,41 @@ export function FleetComplianceKpiPage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="Monthly incident trend"
-        toolbar={<FleetTableHeading title="Monthly incident trend" />}
-        tableId="fleet-compliance-kpi-incidents"
-        columns={INCIDENT_MONTH_COLUMNS}
-        getRowId={incidentId}
-        rows={query.data?.monthlyIncidents}
-        loading={query.isLoading}
-        refreshing={query.isFetching && !query.isLoading}
-        emptyTitle="No incident trend records in selected window"
-      />
-      <ClientDataTable
-        label="Monthly policy acknowledgment trend"
-        toolbar={<FleetTableHeading title="Monthly policy acknowledgment trend" />}
-        tableId="fleet-compliance-kpi-acks"
-        columns={ACK_MONTH_COLUMNS}
-        getRowId={ackId}
-        rows={query.data?.monthlyPolicyAcks}
-        loading={query.isLoading}
-        emptyTitle="No policy acknowledgment trend rows in selected window"
+      <SectionTabs
+        label="Compliance trends"
+        tabs={[
+          {
+            value: 'monthly-incident-trend',
+            label: 'Monthly incident trend',
+            content: (
+              <ClientDataTable
+                label="Monthly incident trend"
+                tableId="fleet-compliance-kpi-incidents"
+                columns={INCIDENT_MONTH_COLUMNS}
+                getRowId={incidentId}
+                rows={query.data?.monthlyIncidents}
+                loading={query.isLoading}
+                refreshing={query.isFetching && !query.isLoading}
+                emptyTitle="No incident trend records in selected window"
+              />
+            ),
+          },
+          {
+            value: 'monthly-policy-acknowledgment-trend',
+            label: 'Monthly policy acknowledgment trend',
+            content: (
+              <ClientDataTable
+                label="Monthly policy acknowledgment trend"
+                tableId="fleet-compliance-kpi-acks"
+                columns={ACK_MONTH_COLUMNS}
+                getRowId={ackId}
+                rows={query.data?.monthlyPolicyAcks}
+                loading={query.isLoading}
+                emptyTitle="No policy acknowledgment trend rows in selected window"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

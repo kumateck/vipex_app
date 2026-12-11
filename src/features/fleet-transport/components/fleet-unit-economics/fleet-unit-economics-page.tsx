@@ -2,9 +2,8 @@ import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, ListPage, SummaryStrip } from '@/shared/layout';
+import { FilterBar, ListPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import { useFleetUnitEconomics } from '../../hooks/use-fleet-unit-economics';
-import { FleetTableHeading } from '../fleet-shared';
 import {
   BRANCH_CUT_COLUMNS,
   CUSTOMER_CUT_COLUMNS,
@@ -75,36 +74,56 @@ export function FleetUnitEconomicsPage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="Top route cost per km"
-        toolbar={<FleetTableHeading title="Top route cost per km" />}
-        tableId="fleet-unit-economics-routes"
-        columns={ROUTE_CUT_COLUMNS}
-        getRowId={routeId}
-        rows={cuts?.topRouteCostPerKm}
-        loading={query.isLoading}
-        refreshing={query.isFetching && !query.isLoading}
-        emptyTitle="No route economics records in selected window"
-      />
-      <ClientDataTable
-        label="Top branch cost per parcel"
-        toolbar={<FleetTableHeading title="Top branch cost per parcel" />}
-        tableId="fleet-unit-economics-branches"
-        columns={BRANCH_CUT_COLUMNS}
-        getRowId={branchId}
-        rows={cuts?.topBranchCostPerParcel}
-        loading={query.isLoading}
-        emptyTitle="No branch economics records in selected window"
-      />
-      <ClientDataTable
-        label="Lowest margin customers"
-        toolbar={<FleetTableHeading title="Lowest margin customers" />}
-        tableId="fleet-unit-economics-customers"
-        columns={CUSTOMER_CUT_COLUMNS}
-        getRowId={customerId}
-        rows={cuts?.lowestMarginCustomers}
-        loading={query.isLoading}
-        emptyTitle="No customer economics records in selected window"
+      <SectionTabs
+        label="Unit economics sections"
+        tabs={[
+          {
+            value: 'top-route-cost-per-km',
+            label: 'Top route cost per km',
+            content: (
+              <ClientDataTable
+                label="Top route cost per km"
+                tableId="fleet-unit-economics-routes"
+                columns={ROUTE_CUT_COLUMNS}
+                getRowId={routeId}
+                rows={cuts?.topRouteCostPerKm}
+                loading={query.isLoading}
+                refreshing={query.isFetching && !query.isLoading}
+                emptyTitle="No route economics records in selected window"
+              />
+            ),
+          },
+          {
+            value: 'top-branch-cost-per-parcel',
+            label: 'Top branch cost per parcel',
+            content: (
+              <ClientDataTable
+                label="Top branch cost per parcel"
+                tableId="fleet-unit-economics-branches"
+                columns={BRANCH_CUT_COLUMNS}
+                getRowId={branchId}
+                rows={cuts?.topBranchCostPerParcel}
+                loading={query.isLoading}
+                emptyTitle="No branch economics records in selected window"
+              />
+            ),
+          },
+          {
+            value: 'lowest-margin-customers',
+            label: 'Lowest margin customers',
+            content: (
+              <ClientDataTable
+                label="Lowest margin customers"
+                tableId="fleet-unit-economics-customers"
+                columns={CUSTOMER_CUT_COLUMNS}
+                getRowId={customerId}
+                rows={cuts?.lowestMarginCustomers}
+                loading={query.isLoading}
+                emptyTitle="No customer economics records in selected window"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

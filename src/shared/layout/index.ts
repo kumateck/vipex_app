@@ -13,3 +13,4 @@ export { StatusBadge, type StatusTone } from './components/status-badge';
 export { ALL, FilterSelect, statusOptions } from './components/filter-select';
 export { ReasonDialog, type ReasonDialogProps } from './components/reason-dialog';
 export { ConfirmDialog, type ConfirmDialogProps } from './components/confirm-dialog';
+export { SectionTabs, type SectionTab } from './components/section-tabs';

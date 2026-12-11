@@ -1,6 +1,6 @@
 import { List, Search } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DatePicker } from '@/components/ui/date-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -98,18 +98,18 @@ export function CommunicationEventsListTab({
           <CardTitle className="inline-flex items-center gap-2">
             <List className="h-4 w-4" /> Events Calendar
           </CardTitle>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <DatePicker
-              date={fromDate ? new Date(`${fromDate}T00:00:00`) : undefined}
-              onDateChange={(date) => setFromDate(date ? toDateOnly(date) : '')}
-              placeholder="From date"
-            />
-            <DatePicker
-              date={toDate ? new Date(`${toDate}T00:00:00`) : undefined}
-              onDateChange={(date) => setToDate(date ? toDateOnly(date) : '')}
-              placeholder="To date"
-            />
-          </div>
+          <DateRangePicker
+            className="w-full sm:w-72"
+            value={{
+              from: fromDate ? new Date(`${fromDate}T00:00:00`) : undefined,
+              to: toDate ? new Date(`${toDate}T00:00:00`) : undefined,
+            }}
+            onChange={(range) => {
+              setFromDate(range?.from ? toDateOnly(range.from) : '');
+              setToDate(range?.to ? toDateOnly(range.to) : '');
+            }}
+            placeholder="From and to date"
+          />
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (

@@ -102,6 +102,9 @@ export type ProcurementSupplierQuote = {
   demandId: string;
   supplierId: string;
   quoteNo: string;
+  /** Display names from the list endpoint; null when the linked record is gone. */
+  demandNo?: string | null;
+  supplierName?: string | null;
   quantity: number;
   unitCostPsw: number;
   totalCostPsw: number;
@@ -117,6 +120,7 @@ export type ProcurementPurchaseOrder = {
   companyId: string;
   purchaseRequestId: string | null;
   supplierId: string;
+  supplierName?: string | null;
   poNo: string;
   status: number;
   note: string | null;
@@ -129,6 +133,7 @@ export type ProcurementGoodsReceipt = {
   id: string;
   companyId: string;
   purchaseOrderId: string;
+  poNo?: string | null;
   receiptNo: string;
   note: string | null;
   receivedBy: string;

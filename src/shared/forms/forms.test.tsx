@@ -214,3 +214,50 @@ describe('FormActions and FormErrorBanner', () => {
     );
   });
 });
+
+describe('custom field and submitting label', () => {
+  it('renders a custom control inside the label and required frame', () => {
+    const custom: FormFieldConfig<Values> = {
+      type: 'custom',
+      name: 'code',
+      label: 'Product',
+      required: true,
+      render: ({ id, value, disabled }) => (
+        <output id={id} data-disabled={String(disabled)}>
+          {String(value)}
+        </output>
+      ),
+    };
+    function Harness() {
+      const form = useForm<Values>({ defaultValues: defaults });
+      return (
+        <FormProvider {...form}>
+          <FormFields fields={[custom]} mode="create" disabled />
+        </FormProvider>
+      );
+    }
+    const html = renderToStaticMarkup(<Harness />);
+    expect(html).toContain('Product');
+    expect(html).toContain('SUP-1');
+    expect(html).toContain('data-disabled="true"');
+    expect(html).toContain('*');
+  });
+
+  it('shows the submitting label and honours submitDisabled', () => {
+    const noop = () => {};
+    const saving = renderToStaticMarkup(
+      <FormActions
+        mode="create"
+        isSubmitting
+        onCancel={noop}
+        submitLabel="Create"
+        submittingLabel="Creating..."
+      />,
+    );
+    expect(saving).toContain('Creating...');
+    const locked = renderToStaticMarkup(
+      <FormActions mode="create" isSubmitting={false} submitDisabled onCancel={noop} />,
+    );
+    expect(locked.match(/disabled=""/g)?.length).toBe(1);
+  });
+});

@@ -19,7 +19,7 @@ const getRowId = (row: GoodsReceiptRow) => row.id;
 
 const COLUMNS: VxColumnDef<GoodsReceiptRow>[] = [
   { accessorKey: 'receiptNo', header: 'Receipt no.' },
-  { accessorKey: 'purchaseOrderId', header: 'Purchase order' },
+  { id: 'purchaseOrder', accessorFn: (row) => row.poNo ?? '—', header: 'Purchase order' },
   {
     // Recorded group (at, by).
     id: 'createdAt',
