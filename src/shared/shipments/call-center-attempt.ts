@@ -10,6 +10,9 @@ export type CallResult = keyof typeof CALL_RESULT_LABELS;
 export type CallDisposition = 'follow_up' | 'pickup' | 'delivery' | 'keep_current';
 export type ArrivalAction = 'send_sms' | 'follow_up';
 
+/** Call queue tabs: no call result saved yet, or at least one saved call. */
+export type CallContactState = 'uncontacted' | 'contacted';
+
 export const ARRIVAL_ACTION_LABELS = {
   send_sms: 'Send arrival SMS and keep for follow-up',
   follow_up: 'Keep for follow-up',

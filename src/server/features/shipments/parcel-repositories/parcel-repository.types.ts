@@ -1,3 +1,4 @@
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
@@ -112,6 +113,7 @@ export type ListParcelsParams = {
   assignedToUserId?: string | null;
   callCenterAssignmentOrder?: boolean;
   callCenterUncalledOnly?: boolean;
+  callContact?: CallContactState;
   includeCallCenterAttempt?: boolean;
   shelfPickerAssignmentOrder?: boolean;
   shelfPickerAssigned?: boolean;

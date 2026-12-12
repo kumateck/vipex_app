@@ -316,9 +316,9 @@ not establish live delivery or deployment status.
 
 ### Resending saved call outcomes
 
-On web/desktop Parcel Status (Call Receivers), enable **Include saved outcomes**, search for the
-booking, and choose **Resend Notification** from its row menu. The default queue still shows only
-open assigned calls. Including saved outcomes preserves server pagination, assignment,
+On web/desktop Parcel Status (Call Receivers), open the **Contacted** tab, search for the
+booking, and choose **Resend Notification** from its row menu. The default **Uncontacted** tab shows
+only parcels with no call result. Both tabs preserve server pagination, assignment,
 branch, search, and payment filters. Closed calls cannot be selected for a bulk outcome.
 The resend dialog shows the saved outcome read-only. On an answered call, staff select a channel
 and can explicitly include the saved second receiver. The arrival action sends SMS to the main receiver.
