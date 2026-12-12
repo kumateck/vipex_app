@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, FilterSelect, ListPage, SummaryStrip } from '@/shared/layout';
+import { FilterBar, FilterSelect, ListPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import type { FleetTrip } from '../../api/fleet-transport.api';
 import { useFleetDispatchBoard, type DispatchWarning } from '../../hooks/use-fleet-dispatch-board';
-import { FleetTableHeading } from '../fleet-shared';
 import { ACTIVE_TRIP_COLUMNS, WARNING_COLUMNS } from './dispatch-board-columns';
 
 const warningId = (row: DispatchWarning) => row.id;
@@ -60,25 +59,40 @@ export function FleetDispatchBoardPage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="Warning queue"
-        toolbar={<FleetTableHeading title="Warning queue" />}
-        tableId="fleet-dispatch-warnings"
-        columns={WARNING_COLUMNS}
-        getRowId={warningId}
-        rows={board.loading ? undefined : board.warnings}
-        loading={board.loading}
-        emptyTitle="No immediate warnings for selected branch"
-      />
-      <ClientDataTable
-        label="Active trips"
-        toolbar={<FleetTableHeading title="Active trips" />}
-        tableId="fleet-dispatch-active-trips"
-        columns={ACTIVE_TRIP_COLUMNS}
-        getRowId={tripId}
-        rows={board.loading ? undefined : board.activeTrips}
-        loading={board.loading}
-        emptyTitle="No in-progress trips in selected branch"
+      <SectionTabs
+        label="Dispatch board sections"
+        tabs={[
+          {
+            value: 'warning-queue',
+            label: 'Warning queue',
+            content: (
+              <ClientDataTable
+                label="Warning queue"
+                tableId="fleet-dispatch-warnings"
+                columns={WARNING_COLUMNS}
+                getRowId={warningId}
+                rows={board.loading ? undefined : board.warnings}
+                loading={board.loading}
+                emptyTitle="No immediate warnings for selected branch"
+              />
+            ),
+          },
+          {
+            value: 'active-trips',
+            label: 'Active trips',
+            content: (
+              <ClientDataTable
+                label="Active trips"
+                tableId="fleet-dispatch-active-trips"
+                columns={ACTIVE_TRIP_COLUMNS}
+                getRowId={tripId}
+                rows={board.loading ? undefined : board.activeTrips}
+                loading={board.loading}
+                emptyTitle="No in-progress trips in selected branch"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

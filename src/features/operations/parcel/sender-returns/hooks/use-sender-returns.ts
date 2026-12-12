@@ -12,9 +12,10 @@ import {
   useListSenderReturnsQuery,
   useReceiveSenderReturnMutation,
 } from '../services/sender-returns.api';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 /** The sender-returns endpoint always returns 20 rows a page. */
-export const SENDER_RETURNS_PAGE_SIZE = 20;
+export const SENDER_RETURNS_PAGE_SIZE = DEFAULT_PAGE_SIZE;
 /** The endpoint rejects longer searches. */
 const SEARCH_MAX_LENGTH = 255;
 

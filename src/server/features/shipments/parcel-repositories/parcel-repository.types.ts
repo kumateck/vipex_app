@@ -1,3 +1,4 @@
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
@@ -112,11 +113,16 @@ export type ListParcelsParams = {
   assignedToUserId?: string | null;
   callCenterAssignmentOrder?: boolean;
   callCenterUncalledOnly?: boolean;
+  callContact?: CallContactState;
   includeCallCenterAttempt?: boolean;
   shelfPickerAssignmentOrder?: boolean;
   shelfPickerAssigned?: boolean;
   shelfPickerUserId?: string | null;
   sentDate?: string | null;
+  /** Received at the branch on or after this day (YYYY-MM-DD). */
+  receivedFrom?: string | null;
+  /** Received at the branch on or before this day (YYYY-MM-DD). */
+  receivedTo?: string | null;
   consignmentNumber?: string | null;
   sort?: SortField[] | null;
 };

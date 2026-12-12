@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/select-searchable';
 import { useGetInventoryDashboardSummaryQuery } from '@/features/inventory/api';
 import { useListInventoryLocationOptionsQuery } from '@/features/inventory/locations/api/inventory-locations.api';
-import { PageError, PageHeader, PageShell, SummaryStrip } from '@/shared/layout';
+import { PageError, PageHeader, PageShell, SectionTabs, SummaryStrip } from '@/shared/layout';
 import { useAuthStore } from '@/stores/auth-store';
 import { InventoryQuickLinks } from './inventory-quick-links';
 import { LowStockTable, OpenMaintenanceTable } from './inventory-overview-tables';
@@ -72,10 +72,23 @@ export function InventoryOverviewPage() {
           { label: 'Open missing qty', value: value(totals?.missingQty, '0') },
         ]}
       />
-      <div className="grid gap-layout xl:grid-cols-2">
-        <LowStockTable data={query.data} loading={query.isLoading} />
-        <OpenMaintenanceTable data={query.data} loading={query.isLoading} />
-      </div>
+      <SectionTabs
+        label="Inventory signals"
+        tabs={[
+          {
+            value: 'low-stock',
+            label: 'Low stock',
+            count: query.data?.lowStockItems?.length,
+            content: <LowStockTable data={query.data} loading={query.isLoading} />,
+          },
+          {
+            value: 'maintenance',
+            label: 'Open maintenance / missing',
+            count: query.data?.openMaintenanceItems?.length,
+            content: <OpenMaintenanceTable data={query.data} loading={query.isLoading} />,
+          },
+        ]}
+      />
       <InventoryQuickLinks />
     </PageShell>
   );

@@ -52,9 +52,7 @@ export function StorageClearanceSummary({
           · {formatStorageMoney(row.executedAmountPsw)}
         </p>
       ) : null}
-      {row.accountingJournalEntryId ? (
-        <p>Accounting journal: {row.accountingJournalEntryId}</p>
-      ) : null}
+      {row.accountingJournalEntryId ? <p>Posted to accounting</p> : null}
     </div>
   );
 }

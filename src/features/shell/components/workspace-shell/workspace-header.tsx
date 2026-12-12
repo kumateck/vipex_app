@@ -10,6 +10,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserProfile } from '@/components/user-profile';
 import { RegisterDeviceButton } from '@/features/auth/device-registration';
+import { AppBreadcrumbs } from '@/shared/navigation/breadcrumbs';
 import { cn } from '@/lib/utils';
 
 type WorkspaceHeaderProps = { title: string; panelId: string };
@@ -55,7 +56,7 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
         </Tooltip>
       </div>
       <Separator orientation="vertical" className="hidden !h-5 md:block" />
-      <span className="text-ui hidden min-w-0 truncate font-medium md:inline">{title}</span>
+      <AppBreadcrumbs fallback={title} />
       <RegisterDeviceButton />
       <div className="ml-auto flex items-center gap-2">
         <UpdateIndicator />

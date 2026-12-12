@@ -10,7 +10,6 @@ import { useSelfServiceQueueColumns } from './use-self-service-queue-columns';
 const getRowId = (row: SelfServiceDraft) => row.id;
 const toText = (row: SelfServiceDraft) =>
   [
-    row.id,
     row.senderFullname,
     row.senderPhone,
     row.senderPhone2,
@@ -44,7 +43,6 @@ export function SelfServiceQueue() {
         columns={columns}
         getRowId={getRowId}
         rows={search.rows}
-        initialPageSize={10}
         loading={state.isLoading}
         error={state.error}
         emptyTitle={
@@ -59,7 +57,7 @@ export function SelfServiceQueue() {
             search={{
               value: search.search,
               onChange: search.setSearch,
-              placeholder: 'Search booking code, sender, receiver, phone or parcel content',
+              placeholder: 'Search sender, receiver, phone or parcel content',
             }}
             active={search.searching}
             onReset={() => search.setSearch('')}

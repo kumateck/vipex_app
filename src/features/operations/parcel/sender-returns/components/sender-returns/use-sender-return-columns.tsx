@@ -1,6 +1,11 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import {
+  RowActionsCell,
+  StackedCell,
+  type RowMenuAction,
+  type VxColumnDef,
+} from '@/shared/datatable';
 import type { SenderReturnRow, SenderReturnView } from '@/shared/shipments/sender-return';
 
 const ACTION_LABEL: Record<SenderReturnView, string> = {
@@ -21,7 +26,7 @@ const amountDue = (row: SenderReturnRow) => row.principalPsw + row.returnFeePsw;
 interface Options {
   view: SenderReturnView;
   allowAction: boolean;
-  rowActions?: ((row: SenderReturnRow) => ReactNode) | undefined;
+  rowActions?: ((row: SenderReturnRow) => RowMenuAction[]) | undefined;
   onAction: (row: SenderReturnRow) => void;
   onReprint: (row: SenderReturnRow) => void;
 }
@@ -112,19 +117,24 @@ export function useSenderReturnColumns({
         id: 'actions',
         header: 'Actions',
         cell: ({ row }) => (
-          <div className="flex flex-wrap justify-end gap-2">
-            {rowActions?.(row.original)}
-            {view === 'cashier-history' ? (
-              <Button size="sm" variant="outline" onClick={() => onReprint(row.original)}>
-                Reprint Receipt
-              </Button>
-            ) : null}
-            {allowAction && ACTION_LABEL[view] ? (
-              <Button size="sm" onClick={() => onAction(row.original)}>
-                {ACTION_LABEL[view]}
-              </Button>
-            ) : null}
-          </div>
+          <RowActionsCell
+            label="Return actions"
+            primary={
+              allowAction && ACTION_LABEL[view] ? (
+                <Button size="sm" onClick={() => onAction(row.original)}>
+                  {ACTION_LABEL[view]}
+                </Button>
+              ) : null
+            }
+            actions={[
+              ...(rowActions?.(row.original) ?? []),
+              {
+                label: 'Reprint Receipt',
+                hidden: view !== 'cashier-history',
+                onSelect: () => onReprint(row.original),
+              },
+            ]}
+          />
         ),
       },
     ];

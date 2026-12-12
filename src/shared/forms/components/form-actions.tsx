@@ -8,6 +8,10 @@ export interface FormActionsProps {
   isSubmitting: boolean;
   onCancel: () => void;
   submitLabel?: string;
+  /** Label while saving, for example "Creating...". Defaults to `submitLabel`. */
+  submittingLabel?: string;
+  /** Keeps Save disabled, for example while the record is still loading. */
+  submitDisabled?: boolean;
   cancelLabel?: string;
   /** Extra buttons before Cancel, e.g. an Edit link in view mode. */
   extra?: ReactNode;
@@ -19,6 +23,8 @@ export function FormActions({
   isSubmitting,
   onCancel,
   submitLabel,
+  submittingLabel,
+  submitDisabled = false,
   cancelLabel,
   extra,
 }: FormActionsProps) {
@@ -38,9 +44,11 @@ export function FormActions({
       <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
         {cancelLabel ?? 'Cancel'}
       </Button>
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" disabled={isSubmitting || submitDisabled}>
         {isSubmitting ? <Spinner aria-hidden="true" /> : null}
-        {submitLabel ?? (mode === 'create' ? 'Create' : 'Save changes')}
+        {isSubmitting && submittingLabel
+          ? submittingLabel
+          : (submitLabel ?? (mode === 'create' ? 'Create' : 'Save changes'))}
       </Button>
     </>
   );

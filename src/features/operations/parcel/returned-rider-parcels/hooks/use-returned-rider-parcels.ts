@@ -16,7 +16,7 @@ export function useReturnedRiderParcels() {
   const user = useAuthStore((state) => state.user);
   const companyId = user?.company?.id;
   const branchId = user?.branch?.id;
-  const table = useServerTable({ pageSize: 20, searchMode: 'submit' });
+  const table = useServerTable({ searchMode: 'submit' });
   const [riderUserId, setRiderUserId] = useState('');
   const [busyParcelId, setBusyParcelId] = useState<string | null>(null);
   const [selectedParcelIds, setSelectedParcelIds] = useState<string[]>([]);

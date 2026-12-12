@@ -12,6 +12,7 @@ import { BulkAssignParcelsDialog } from './bulk-assign-parcels-dialog';
 import { PaymentStatusLegend } from '../parcel-processed-consignment';
 import { ParcelSecondReceiverDialog } from '../../dialogs/parcel-second-receiver-dialog';
 import { useParcelSecondReceiver } from '../../hooks/use-parcel-second-receiver';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 const getRowId = (row: ParcelRow) => row.id;
 
@@ -38,7 +39,7 @@ export function ParcelCallCenterAssignmentPage() {
   });
 
   const page = table.query.page ?? 1;
-  const pageSize = table.query.pageSize ?? 20;
+  const pageSize = table.query.pageSize ?? DEFAULT_PAGE_SIZE;
   const meta = pageMetaFromServer(table.meta, { page, pageSize }, table.rows.length);
   const onPageChange = useCallback(
     (next: number) => setQuery((prev) => ({ ...prev, page: next })),

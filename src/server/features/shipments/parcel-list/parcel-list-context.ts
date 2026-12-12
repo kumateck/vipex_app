@@ -19,6 +19,7 @@ import {
 import { DeliveryMode, Payer, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 import { incomingTransitSendDateCondition } from '../incoming-transit-send-date';
+import { receivedDateConditions } from './received-date-range';
 import type { ListParcelsParams } from '../parcels.repository';
 export function createParcelListContext(p: ListParcelsParams) {
   const whereParts: (
@@ -63,6 +64,13 @@ export function createParcelListContext(p: ListParcelsParams) {
     whereParts.push(eq(parcels.callCenterAssignedToUserId, p.assignedToUserId));
   }
   if (p.callCenterUncalledOnly) whereParts.push(isNull(parcels.callCenterCalledAt));
+  if (p.callContact === 'uncontacted') {
+    whereParts.push(isNull(parcels.callCenterAttempt), isNull(parcels.callCenterCalledAt));
+  } else if (p.callContact === 'contacted') {
+    whereParts.push(
+      or(isNotNull(parcels.callCenterAttempt), isNotNull(parcels.callCenterCalledAt)),
+    );
+  }
   if (p.callCenterUncalledOnly || p.includeCallCenterAttempt) {
     whereParts.push(isNull(parcels.pendingReceiverHandover));
   }
@@ -88,6 +96,9 @@ export function createParcelListContext(p: ListParcelsParams) {
         lt(deliveries.receiverCalledConfirmedAt, day.end),
       );
     }
+  }
+  if (p.receivedFrom || p.receivedTo) {
+    whereParts.push(...receivedDateConditions(p.receivedFrom, p.receivedTo));
   }
   if (p.received === true) whereParts.push(isNotNull(parcels.receivedAt));
   if (p.received === false) whereParts.push(isNull(parcels.receivedAt));

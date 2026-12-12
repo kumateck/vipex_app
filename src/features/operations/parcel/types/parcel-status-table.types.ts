@@ -1,5 +1,6 @@
 import type { ParcelSearchRow } from '../api/parcel.api';
 import type { PaginationMeta, PaginationRequestDto } from '@/server/types/pagination.types';
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import type { PaymentType } from '../components/parcel-status/payment-type-filter';
 
 export type ParcelStatusTableProps = {
@@ -11,8 +12,8 @@ export type ParcelStatusTableProps = {
   searchInput: string;
   onSearchInputChange: (value: string) => void;
   onSearchSubmit: () => void;
-  includeSavedOutcomes: boolean;
-  onIncludeSavedOutcomesChange: (value: boolean) => void;
+  contact: CallContactState;
+  onContactChange: (value: CallContactState) => void;
   onResendNotification: (parcel: ParcelSearchRow) => void;
   selectedIds: ReadonlySet<string>;
   selectedRows: ParcelSearchRow[];

@@ -43,7 +43,9 @@ describe('self-service next booking', () => {
       />,
     );
     expect(html).toContain('2 parcels booked');
-    expect(html).toContain('draft-one');
+    // Internal ids are never shown to the customer.
+    expect(html).not.toContain('draft-one');
+    expect(html).toContain('give the sender phone number');
     expect(html).toContain('Esi Boateng · Takoradi');
     // Each parcel has its own code; there is no group code to quote at the counter.
     expect(html).not.toContain('Group code');

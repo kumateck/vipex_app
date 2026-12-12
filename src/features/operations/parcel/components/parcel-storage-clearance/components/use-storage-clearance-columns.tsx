@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import type { ParcelStorageClearanceRow } from '../types';
 import { formatStorageMoney, isStorageClearanceActionAllowed } from '../utils';
 import { StorageClearanceStatusBadge } from './storage-clearance-status-badge';
@@ -121,38 +121,50 @@ export function useStorageClearanceColumns(options: StorageClearanceColumnOption
         header: 'Action',
         cell: ({ row: { original: row } }) => {
           const done = completedIds?.has(row.id);
+          const approvable =
+            !done && canApprove && isStorageClearanceActionAllowed('approve', row.status);
+          const executable =
+            !done && canExecute && isStorageClearanceActionAllowed('execute', row.status);
+          const resubmittable = row.status === 2 && onResubmit && row.requestedBy === requesterId;
           return (
-            <div className="flex flex-wrap gap-2">
-              <ViewParcelDetailsButton parcelId={row.parcelId} label="Parcel" />
-              {!done && canApprove && isStorageClearanceActionAllowed('approve', row.status) ? (
-                <>
+            <RowActionsCell
+              label="Clearance actions"
+              primary={
+                approvable ? (
                   <Button size="sm" onClick={() => onApprove?.(row)}>
                     Approve
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => onReject?.(row)}>
-                    Reject
-                  </Button>
-                </>
-              ) : null}
-              {!done && canExecute && isStorageClearanceActionAllowed('execute', row.status) ? (
-                <>
+                ) : executable ? (
                   <Button size="sm" onClick={() => onExecute?.(row)}>
                     Execute
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => onReturn?.(row)}>
-                    Return for Review
+                ) : resubmittable ? (
+                  <Button size="sm" onClick={() => onResubmit(row)}>
+                    Review & Resubmit
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => onReject?.(row)}>
-                    Reject
-                  </Button>
-                </>
-              ) : null}
-              {row.status === 2 && onResubmit && row.requestedBy === requesterId ? (
-                <Button size="sm" onClick={() => onResubmit(row)}>
-                  Review & Resubmit
-                </Button>
-              ) : null}
-            </div>
+                ) : null
+              }
+              actions={[
+                {
+                  label: 'Review & Resubmit',
+                  hidden: !resubmittable || approvable || executable,
+                  onSelect: () => onResubmit?.(row),
+                },
+                {
+                  label: 'Return for Review',
+                  hidden: !executable,
+                  onSelect: () => onReturn?.(row),
+                },
+                {
+                  label: 'Reject',
+                  destructive: true,
+                  hidden: !(approvable || executable),
+                  onSelect: () => onReject?.(row),
+                },
+              ]}
+            >
+              <ViewParcelDetailsMenuItem parcelId={row.parcelId} label="View Parcel" />
+            </RowActionsCell>
           );
         },
       },

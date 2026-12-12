@@ -1,5 +1,6 @@
 import { ServerDataTable } from '@/shared/datatable';
 import { FilterBar, ListPage } from '@/shared/layout';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   PendingDeliveryChangeRequestsCard,
@@ -20,6 +21,7 @@ export function ParcelHomeDeliveryAddress() {
   const { query, listQuery, changeReview } = state;
   const columns = useHomeDeliveryAddressColumns(state);
   const rows = listQuery.data?.data ?? [];
+  const pendingChanges = changeReview.requests.length;
   const paging = useQueryTablePaging({
     query,
     meta: listQuery.data?.meta,
@@ -30,18 +32,19 @@ export function ParcelHomeDeliveryAddress() {
     <ListPage
       title="Home Delivery Address Collection"
       description="Call receiver, collect home address and delivery fee, then move to address collected."
-      aboveTable={
-        <PendingDeliveryChangeRequestsCard
-          requests={changeReview.requests}
-          isLoading={changeReview.isLoading}
-          onReview={changeReview.open}
-        />
-      }
     >
       <Tabs defaultValue="pending" className="gap-4">
         <TabsList aria-label="Address collection">
           <TabsTrigger value="pending">Awaiting collection</TabsTrigger>
           <TabsTrigger value="collected">Collected</TabsTrigger>
+          <TabsTrigger value="rider-changes">
+            Rider changes
+            {pendingChanges > 0 ? (
+              <Badge variant="secondary" className="ml-1.5 tabular-nums">
+                {pendingChanges}
+              </Badge>
+            ) : null}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="pending">
           <ServerDataTable
@@ -71,6 +74,13 @@ export function ParcelHomeDeliveryAddress() {
         </TabsContent>
         <TabsContent value="collected">
           <AddressCollectionHistory key={`${state.companyId}:${state.branchId}`} />
+        </TabsContent>
+        <TabsContent value="rider-changes">
+          <PendingDeliveryChangeRequestsCard
+            requests={changeReview.requests}
+            isLoading={changeReview.isLoading}
+            onReview={changeReview.open}
+          />
         </TabsContent>
       </Tabs>
 

@@ -6,6 +6,7 @@ import {
   serverListProps,
   StackedCell,
   type VxColumnDef,
+  RowActionsCell,
 } from '@/shared/datatable';
 import { FilterBar, ListPage, ReasonDialog } from '@/shared/layout';
 import { PermissionKeys } from '@/shared/permissions/constants';
@@ -55,19 +56,18 @@ export function FleetFuelLogsApprovalsPage() {
         enableHiding: false,
         cell: ({ row }) => (
           <PermissionGuard permissionKey={PermissionKeys.CanApproveFleetFuelLog}>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setRejecting(row.original)}
-              >
-                Reject
-              </Button>
-              <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
-                Approve
-              </Button>
-            </div>
+            <RowActionsCell
+              label="Fuel log actions"
+              disabled={busy}
+              primary={
+                <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
+                  Approve
+                </Button>
+              }
+              actions={[
+                { label: 'Reject', destructive: true, onSelect: () => setRejecting(row.original) },
+              ]}
+            />
           </PermissionGuard>
         ),
       },

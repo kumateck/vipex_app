@@ -23,13 +23,14 @@ const COLUMNS: VxColumnDef<StockLotExpiryAlertRow>[] = [
   { accessorKey: 'batchNumber', header: 'Batch' },
   {
     // Item group: sorts by product, as the old Product column did.
-    accessorKey: 'productId',
+    id: 'item',
+    accessorFn: (row) => row.productName ?? '',
     header: 'Item',
     cell: ({ row }) => (
       <StackedCell
         lines={[
-          { label: 'Product', value: row.original.productId, strong: true },
-          { label: 'Location', value: row.original.locationId },
+          { label: 'Product', value: row.original.productName ?? '—', strong: true },
+          { label: 'Location', value: row.original.locationName ?? '—' },
         ]}
       />
     ),

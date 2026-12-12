@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { StackedCell, tableDateTime, type VxColumnDef } from '@/shared/datatable';
+import { StackedCell, tableDateTime, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import { StatusBadge, type StatusTone } from '@/shared/layout';
 import type { NotificationDispatch } from '../../../api/notification-hub.api';
 
@@ -91,16 +91,23 @@ export function useNotificationDispatchColumns({
         header: 'Actions',
         enableSorting: false,
         cell: ({ row: { original: row } }) => (
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => onView(row)}>
-              View
-            </Button>
-            {row.status === 'failed' ? (
-              <Button size="sm" onClick={() => onRetry(row.id)} disabled={isRetrying}>
-                Retry
-              </Button>
-            ) : null}
-          </div>
+          <RowActionsCell
+            label="Dispatch actions"
+            primary={
+              row.status === 'failed' ? (
+                <Button size="sm" onClick={() => onRetry(row.id)} disabled={isRetrying}>
+                  Retry
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => onView(row)}>
+                  View
+                </Button>
+              )
+            }
+            actions={[
+              { label: 'View', hidden: row.status !== 'failed', onSelect: () => onView(row) },
+            ]}
+          />
         ),
       },
     ],

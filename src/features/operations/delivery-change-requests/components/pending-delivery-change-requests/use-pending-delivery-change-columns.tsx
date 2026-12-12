@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { ViewParcelDetailsButton } from '@/features/operations/parcel-details';
-import { StackedCell, type VxColumnDef } from '@/shared/datatable';
+import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
+import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
 import type { DeliveryChangeRequest } from '../../types';
 import { formatDeliveryChangeMoney } from '../../utils';
 
@@ -31,12 +31,16 @@ export function usePendingDeliveryChangeColumns(
         header: 'Action',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            <ViewParcelDetailsButton parcelId={row.original.parcelId} />
-            <Button size="sm" onClick={() => onReview(row.original)}>
-              Review
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Change request actions"
+            primary={
+              <Button size="sm" onClick={() => onReview(row.original)}>
+                Review
+              </Button>
+            }
+          >
+            <ViewParcelDetailsMenuItem parcelId={row.original.parcelId} />
+          </RowActionsCell>
         ),
       },
     ],

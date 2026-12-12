@@ -1,6 +1,6 @@
 import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, FilterSelect, FormSection, ListPage, ALL } from '@/shared/layout';
+import { ALL, FilterBar, FilterSelect, FormSection, ListPage, SectionTabs } from '@/shared/layout';
 import type { InventoryReorderPolicy } from '@/features/inventory/stock/types/inventory-stock.types';
 import { useReorderSuggestionsPage } from '../../hooks/use-reorder-suggestions-page';
 import { POLICY_COLUMNS } from './reorder-columns';
@@ -26,40 +26,55 @@ export function InventoryReorderSuggestionsPage() {
       }
       back={{ to: '/inventory', label: 'Back to inventory dashboard' }}
     >
-      <section aria-labelledby="reorder-suggested" className="space-y-2">
-        <h2 id="reorder-suggested" className="text-sm font-semibold">
-          Suggested replenishments
-        </h2>
-        <FilterBar active={page.locationId !== ALL} onReset={() => page.setLocationId(ALL)}>
-          <FilterSelect
-            label="Location"
-            allLabel="All locations"
-            value={page.locationId}
-            onChange={page.setLocationId}
-            options={page.locationOptions}
-          />
-        </FilterBar>
-        <ReorderSuggestionsTable
-          rows={data?.rows ?? []}
-          isLoading={suggestions.isLoading}
-          error={suggestions.error ? 'Reorder suggestions could not be loaded.' : null}
-          onRetry={() => void suggestions.refetch()}
-        />
-      </section>
-
-      <FormSection title="Reorder policy rules" columns={1}>
-        <ReorderPolicyForm onSaved={page.onPolicySaved} />
-      </FormSection>
-      <ClientDataTable
-        label="Reorder policy rules"
-        tableId="inventory-reorder-policies"
-        columns={POLICY_COLUMNS}
-        getRowId={policyId}
-        rows={policies.data ?? []}
-        loading={policies.isLoading}
-        error={policies.error ? 'Reorder policies could not be loaded.' : null}
-        onRetry={() => void policies.refetch()}
-        emptyTitle="No reorder policies yet."
+      <SectionTabs
+        label="Reorder sections"
+        tabs={[
+          {
+            value: 'suggestions',
+            label: 'Suggested replenishments',
+            content: (
+              <div className="space-y-3">
+                <FilterBar active={page.locationId !== ALL} onReset={() => page.setLocationId(ALL)}>
+                  <FilterSelect
+                    label="Location"
+                    allLabel="All locations"
+                    value={page.locationId}
+                    onChange={page.setLocationId}
+                    options={page.locationOptions}
+                  />
+                </FilterBar>
+                <ReorderSuggestionsTable
+                  rows={data?.rows ?? []}
+                  isLoading={suggestions.isLoading}
+                  error={suggestions.error ? 'Reorder suggestions could not be loaded.' : null}
+                  onRetry={() => void suggestions.refetch()}
+                />
+              </div>
+            ),
+          },
+          {
+            value: 'policies',
+            label: 'Reorder policy rules',
+            content: (
+              <div className="space-y-layout">
+                <FormSection title="Reorder policy rules" columns={1}>
+                  <ReorderPolicyForm onSaved={page.onPolicySaved} />
+                </FormSection>
+                <ClientDataTable
+                  label="Reorder policy rules"
+                  tableId="inventory-reorder-policies"
+                  columns={POLICY_COLUMNS}
+                  getRowId={policyId}
+                  rows={policies.data ?? []}
+                  loading={policies.isLoading}
+                  error={policies.error ? 'Reorder policies could not be loaded.' : null}
+                  onRetry={() => void policies.refetch()}
+                  emptyTitle="No reorder policies yet."
+                />
+              </div>
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

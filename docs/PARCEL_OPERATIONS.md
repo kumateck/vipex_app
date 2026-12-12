@@ -143,8 +143,9 @@ branch and location. Parcels or officers without a location are excluded from a 
 session. When the user has a branch but no location, all pickup locations in that branch are
 available, including parcels and active officers with no location. Call Outcome continues to
 show only parcels assigned to the signed-in call agent; the branch fallback does not expose
-other agents' work. Search, pagination, payment filters, and **Include saved outcomes** retain
-this scope. Missing company or branch context rejects queue access; officer options are empty.
+other agents' work. Search, pagination, payment filters, the **Uncontacted** and
+**Contacted** tabs (web and desktop), and **Include saved outcomes** (mobile) retain this scope.
+Missing company or branch context rejects queue access; officer options are empty.
 
 The server applies this scope to `/shipments/parcels/call-center`, `/call-center/assigned`, and
 general parcel searches with `assignedToCurrentUser=true`, overriding caller-supplied company,
@@ -441,7 +442,7 @@ query arguments, polling, permissions, dialogs and printing are unchanged. Clien
 | Returns to Source (all three tabs) and the Sender Returns tabs on Waiting for Pickup and Receiver Cashier | **Booking**: Booking, Return tag; **Route**: From (destination), To (source); **Sender**: Name, Telephone; Parcel; **Amount**: Due, Handover (Awaiting Handover tab) or **Delivered** (completed views); Actions              |
 | Rider Returns                                                                                             | Select; **Parcel**: Booking, Details, Content; **Customer**; **Delivery**: Address, Previous rider; **Amounts**: Delivery fee, To be paid; Status; Action                                                                     |
 | Reverse Delivery Confirmation                                                                             | **Booking**: Booking, Tracking; **Customer** (receiver and sender); **Delivery**: Status, Confirmed; Action                                                                                                                   |
-| Pending Rider Address and Fee Changes (above Home Delivery Address Collection)                            | Booking; Rider; **Request**: Address, Fee, Reason; Action                                                                                                                                                                     |
+| Pending Rider Address and Fee Changes (Rider changes tab, Home Delivery Address Collection)               | Booking; Rider; **Request**: Address, Fee, Reason; Action                                                                                                                                                                     |
 
 Layout notes:
 
@@ -469,8 +470,10 @@ Layout notes:
 - Rider Returns and Reverse Delivery Confirmation search the parcel list on **Enter** or
   **Search**. Rider Returns keeps its rider selector in the toolbar and its bulk bar shows while
   rows are selected; changing page, page size or search clears the selection, as before.
-- Pending Rider Address and Fee Changes is a titled section with its own table (20 rows a page)
-  above the address-collection list.
+- Home Delivery Address Collection has three tabs: **Awaiting collection**, **Collected** and
+  **Rider changes** (pending rider address and fee change requests, 10 rows a page). The Rider
+  changes tab shows the number of pending requests so they are not missed; Review works as before.
+  (Changed 2026-12-10; the requests table used to sit above the address list.)
 - Reverse Delivery Confirmation no longer shows the "lower bound" record total wording; the table
   footer shows the count the endpoint returns.
 
@@ -696,6 +699,11 @@ permissions, actions, dialogs and print are unchanged. Clients: web and desktop.
 | Receiver Cashier                  | **Parcel** is the shared Details/Content cell; other columns unchanged                                                                                                                      |
 | Shelf Picker Update               | Booking; **Customer**; **Dates**; **Parcel**; **Office**; Payment; **Status**: Status, Shelf picker; Action                                                                                 |
 | Processed Parcels for Consignment | Columns unchanged; page split into filters, selection bar and hooks (was 847 lines)                                                                                                         |
+
+In the **Booking** column of Home Delivery Address Collection, Home Delivery Dispatch, Internal
+Transfers search and Uncollected, the booking code and the pickup office (location → office) sit
+on separate lines, with any storage badge below. Before 2026-12-11 the code and office ran together
+on one line (for example `KUD7161163TCircle Kumasi Office → Yellow House`).
 
 Behaviour notes:
 
@@ -1571,7 +1579,11 @@ Automated coverage is in `tests/server/parcel-information-edit*.spec.ts` and
 Shelf Picker Update stacks details above content in **Parcel**, and status above the shelf
 picker in **Status / Shelf Picker**. Waiting for Pickup and Receiver Cashier combine parties
 in **Customer**: receiver name on the first line, then smaller lines for the receiver phone(s),
-any receiving staff and second receiver, and "From" the sender name and phone(s), in that order.
+any receiving staff and second receiver, and "Sender:" with the sender name and phone(s), in that order (labelled "From" before 2026-12-11).
+Customer labels use Sender and Receiver everywhere: the simplified tracking sticker HTML returned
+when a pending booking is confirmed also prints "Sender:" and "Receiver:" (before: "From:" and
+"To:"). Route labels for branches, locations and staff holders, and date-range From/To fields, are
+unchanged. QA: open Waiting for Pickup and see "Sender:" before the sender name in **Customer**.
 Multiple phones use `/`. **Route** shows "source branch → destination branch" on the first line
 and "source location → destination location" on a smaller second line (changed 2026-12-10 to the
 two-line cell; a missing location shows `-`). Call-sender and storage-fee indicators, dates, payment amounts, and
@@ -2380,8 +2392,18 @@ unchanged until the agent saves.
   Unanswered calls after those steps stay open and offer only follow-up. Completed
   deliveries are excluded from the call queue.
 
-The assigned queue shows the latest result and response note. Enable **Include saved outcomes**
-on any client to review closed calls. The parcel history records call attempts with their
+On web and desktop, **Parcel Status (Call Receivers)** has two tabs. **Uncontacted** (the default)
+lists assigned parcels with no saved call result. **Contacted** lists assigned parcels with any
+saved result (Missed, Unavailable or Picked up), both open follow-ups and closed calls, until the
+parcel is delivered or otherwise leaves the call queue. Saving a first result moves the parcel from
+Uncontacted to Contacted; forwarding it to another branch clears the result, so it starts again as
+Uncontacted. Open follow-ups can still be called and selected for bulk outcomes from Contacted;
+closed calls cannot. Search and the status and payment filters apply inside the open tab, and
+changing tab returns to page 1 and clears the selection.
+
+The assigned queue shows the latest result and response note. Mobile has no tabs yet: its queue
+shows uncontacted parcels and follow-ups together, and **Include saved outcomes** adds closed calls.
+The parcel history records call attempts with their
 response notes and SMS choices. The server limits recording to the current assignee at the
 destination branch and assigned location when applicable, and rejects stale attempt IDs.
 The mark-only action, direct Return to Pickup action, and legacy call-outcome PATCH have
@@ -2422,10 +2444,21 @@ that status. Confirm that an answered bulk call with a
 note, next action, and matching-call confirmation can be saved. Select eligible rows using the
 header checkbox and deselect one. Print the selection and
 check its booking codes and order. Clear the selection and print the current page after applying
-a search or filter. Open **Include saved outcomes** and verify closed calls can appear on the
+a search or filter. On **Uncontacted**, save **Missed** for a parcel and verify it leaves that tab
+and appears on **Contacted** with **Follow-up needed**. Deliver a contacted parcel and verify it
+leaves both tabs. On **Contacted**, verify closed calls can appear on the
 current-page printout and are skipped by bulk selection. Print a fully paid parcel, a parcel
 with the full charge due, and a partially paid parcel. Verify the latter two show their
 remaining parcel charges and credit and exempt parcels show their respective labels.
+
+On mobile, **Operations → Call Center Assignment** shows who each parcel is assigned to. Staff with
+`CanAssignCallCenterParcels` can use **Assign to staff** (or **Change assigned staff**) on one
+parcel, or select parcels on the current page and choose **Assign selected**. The list offers active
+staff at the user's branch and location, with a search box. Assignment saves as one batch: if any
+parcel is no longer eligible, nothing is assigned and the error is shown with the selection kept.
+Without the permission the screen stays read-only. QA: assign one parcel, reassign it, assign several
+together, and confirm each appears in the chosen person's **Assigned calls**; sign in without the
+permission and confirm the buttons are hidden.
 
 Call Center Assignment sets the assignee while preserving parcel status. Reassignment of
 an open call preserves its latest call attempt. Closed calls cannot be reassigned through
@@ -2661,3 +2694,56 @@ ten minutes to capture the signature and confirm handover. Reopening the dialog 
 active code or verification for the same rider and receiver. An incorrect code shows an inline
 error. An expired code requires a new request. Successful handover consumes the verification.
 Other riders, different receivers, and pending address or fee changes remain ineligible.
+
+## Row action menus (2026-12-11)
+
+Parcel tables show one main action per row as a button and put the rest in the ⋮ menu beside it
+(see [DATATABLE.md](DATATABLE.md) for the shared rule). On **Returns to Source** the main action is
+**Receive at Source** (Awaiting Arrival), **Deliver to Sender** or **Collect and Deliver**; **Review
+Details**, **Open in Receiver Cashier** (Awaiting Handover with an amount due and
+`CanCreateReceiverPayments`), **Manage Reconciliation** (`CanReadParcelReconciliation`) and
+**Reprint Receipt** (completed cashier returns) are in the menu. Permissions and the actions
+themselves are unchanged.
+
+QA: on Returns to Source, open the ⋮ menu of an Awaiting Arrival row and confirm Review Details opens
+the parcel dialog and Manage Reconciliation opens Reconciliation Cases filtered to the booking; sign
+in without `CanReadParcelReconciliation` and confirm that entry is gone. On Storage Clearances,
+confirm Approve or Execute is the button and Reject (red) and Return for Review are in the menu.
+
+## Received, Not Delivered
+
+**Operations → Received, Not Delivered** (`/parcels/received-not-delivered`, web and desktop;
+permission `CanViewReportParcelsAging`) lists parcels received at the signed-in branch that are not
+yet delivered, oldest received first. It answers "which parcels came in on these days and are
+still not delivered in the system, and where is each one now?".
+
+- **Statuses included:** Arrived at Destination, Customer Contacted, Awaiting Pickup, Home Delivery
+  Requested, Address Collected, Dispatched, Rider Given Parcel To Customer (handed over by the
+  rider, not yet finalised by the delivery cashier) and Returned by Rider. Delivered by Office,
+  Delivered at Home, returned to sender/source, cancelled, aged-in-warehouse and disposed parcels
+  are left out.
+- **Columns:** Booking (booking and tracking), Customer (Receiver and Sender), Parcel, Received
+  (date and days waiting) and **Current status**, with View details.
+- **Filters:** **Received between** (shared date range picker; one day picks that day only),
+  **Current status** (any one of the statuses above, or all), and search by booking, tracking,
+  receiver name or phone. Reset clears all three.
+- **Print list:** prints every parcel matching the filters and search, not only the page on screen,
+  on A4 with the VIPEX letterhead: #, booking/tracking, parcel, receiver and phones, received
+  date, days waiting, current status and an empty **Checked** column for the manager's tick. The
+  heading shows the branch, the received range, the status filter and the count. A printout holds
+  at most 2,000 parcels; beyond that the heading says "first parcels only" and the range should be
+  narrowed. No matching parcels shows a notice instead of an empty page.
+- The page reads only; it changes no status, payment or call outcome. Mobile has no equivalent
+  screen.
+
+QA:
+
+1. With parcels received on different days, pick a range and confirm only parcels received inside
+   it (inclusive of both days) are listed, oldest first, each with its current status.
+2. Deliver one of them by office pickup and confirm it leaves the list on refresh; mark another
+   Rider Given Parcel To Customer and confirm it stays with that status.
+3. Choose **Awaiting Pickup** and confirm the list and the printout contain only that status.
+4. With more than one page of results, **Print list** and confirm the printout has every matching
+   parcel, the letterhead, the filter heading and continues across pages.
+5. Sign in without `CanViewReportParcelsAging` and confirm the menu item is hidden and the URL is
+   refused.

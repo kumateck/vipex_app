@@ -1,3 +1,4 @@
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import type { PaginatedResponseDto, PaginationRequestDto } from '@/server/types/pagination.types';
 import { listParcelsSvc } from './parcel-services/queries';
@@ -28,11 +29,14 @@ export async function listParcelsCtrl(
     assignedToUserId?: string | null;
     callCenterAssignmentOrder?: boolean;
     callCenterUncalledOnly?: boolean;
+    callContact?: CallContactState;
     includeCallCenterAttempt?: boolean;
     shelfPickerAssignmentOrder?: boolean;
     shelfPickerAssigned?: boolean;
     shelfPickerUserId?: string | null;
     sentDate?: string | null;
+    receivedFrom?: string | null;
+    receivedTo?: string | null;
     consignmentNumber?: string | null;
   }>,
 ): Promise<PaginatedResponseDto<unknown>> {
@@ -64,11 +68,14 @@ export async function listParcelsCtrl(
     assignedToUserId: q.filters?.assignedToUserId ?? null,
     callCenterAssignmentOrder: q.filters?.callCenterAssignmentOrder ?? false,
     callCenterUncalledOnly: q.filters?.callCenterUncalledOnly ?? false,
+    callContact: q.filters?.callContact,
     includeCallCenterAttempt: q.filters?.includeCallCenterAttempt ?? false,
     shelfPickerAssignmentOrder: q.filters?.shelfPickerAssignmentOrder ?? false,
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,
     shelfPickerUserId: q.filters?.shelfPickerUserId ?? null,
     sentDate: q.filters?.sentDate ?? null,
+    receivedFrom: q.filters?.receivedFrom ?? null,
+    receivedTo: q.filters?.receivedTo ?? null,
     consignmentNumber: q.filters?.consignmentNumber ?? null,
     sort: pagination.sort ?? null,
   });

@@ -16,6 +16,8 @@ export { dirtyFormRegistry, createDirtyFormRegistry } from './utils/dirty-form-r
 export { readServerFieldErrors } from './utils/server-errors';
 export type {
   CheckboxFieldConfig,
+  CustomFieldConfig,
+  CustomFieldRenderProps,
   DateFieldConfig,
   DateRangeFieldConfig,
   DateTimeFieldConfig,

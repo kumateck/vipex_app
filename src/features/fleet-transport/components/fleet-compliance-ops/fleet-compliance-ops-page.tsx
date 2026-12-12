@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ClientDataTable } from '@/shared/datatable';
-import { FilterBar, FilterSelect, ListPage, SummaryStrip } from '@/shared/layout';
+import { FilterBar, FilterSelect, ListPage, SectionTabs, SummaryStrip } from '@/shared/layout';
 import type {
   FleetComplianceIncident,
   FleetPolicyAcknowledgment,
@@ -78,41 +78,57 @@ export function FleetComplianceOpsPage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="Incidents"
-        tableId="fleet-compliance-ops-incidents"
-        columns={columns}
-        getRowId={incidentId}
-        rows={incidents.data?.data}
-        loading={incidents.isLoading}
-        refreshing={incidents.isFetching && !incidents.isLoading}
-        error={incidents.error ? 'Incidents could not be loaded.' : null}
-        onRetry={incidents.refetch}
-        emptyTitle="No incidents recorded"
-        toolbar={
-          <FilterBar>
-            <FleetTableHeading title="Incidents" />
-            <FilterSelect
-              label="Case status"
-              allLabel="All"
-              value={ops.caseStatus}
-              onChange={ops.setCaseStatus}
-              options={CASE_OPTIONS}
-            />
-          </FilterBar>
-        }
-      />
-      <ClientDataTable
-        label="Policy acknowledgments"
-        toolbar={<FleetTableHeading title="Policy acknowledgments" />}
-        tableId="fleet-compliance-ops-acks"
-        columns={ACK_COLUMNS}
-        getRowId={ackId}
-        rows={acks.data?.data}
-        loading={acks.isLoading}
-        error={acks.error ? 'Acknowledgments could not be loaded.' : null}
-        onRetry={acks.refetch}
-        emptyTitle="No acknowledgments yet"
+      <SectionTabs
+        label="Compliance sections"
+        tabs={[
+          {
+            value: 'incidents',
+            label: 'Incidents',
+            content: (
+              <ClientDataTable
+                label="Incidents"
+                tableId="fleet-compliance-ops-incidents"
+                columns={columns}
+                getRowId={incidentId}
+                rows={incidents.data?.data}
+                loading={incidents.isLoading}
+                refreshing={incidents.isFetching && !incidents.isLoading}
+                error={incidents.error ? 'Incidents could not be loaded.' : null}
+                onRetry={incidents.refetch}
+                emptyTitle="No incidents recorded"
+                toolbar={
+                  <FilterBar>
+                    <FleetTableHeading title="Incidents" />
+                    <FilterSelect
+                      label="Case status"
+                      allLabel="All"
+                      value={ops.caseStatus}
+                      onChange={ops.setCaseStatus}
+                      options={CASE_OPTIONS}
+                    />
+                  </FilterBar>
+                }
+              />
+            ),
+          },
+          {
+            value: 'policy-acknowledgments',
+            label: 'Policy acknowledgments',
+            content: (
+              <ClientDataTable
+                label="Policy acknowledgments"
+                tableId="fleet-compliance-ops-acks"
+                columns={ACK_COLUMNS}
+                getRowId={ackId}
+                rows={acks.data?.data}
+                loading={acks.isLoading}
+                error={acks.error ? 'Acknowledgments could not be loaded.' : null}
+                onRetry={acks.refetch}
+                emptyTitle="No acknowledgments yet"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

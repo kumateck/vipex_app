@@ -216,6 +216,11 @@ export const OPERATIONS_ROUTES: Route = {
           url: '/parcels/uncollected',
           permissionKey: PermissionKeys.CanViewReportParcelsUncollected,
         },
+        {
+          title: 'Received, Not Delivered',
+          url: '/parcels/received-not-delivered',
+          permissionKey: PermissionKeys.CanViewReportParcelsAging,
+        },
       ],
     },
     {

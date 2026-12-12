@@ -19,6 +19,7 @@ import {
   type CustomerDetailsTabKey,
 } from '@/features/customers/components/details';
 import { useCustomerCards } from './use-customer-cards';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 function createLast30DaysRange(): DateRange {
   const now = new Date();
   return {
@@ -71,7 +72,7 @@ export function useCustomerProfile() {
     {
       customerId: id ?? '',
       page: txPage,
-      pageSize: 20,
+      pageSize: DEFAULT_PAGE_SIZE,
       dateFrom: txRange?.from?.toISOString(),
       dateTo: txRange?.to?.toISOString(),
     },

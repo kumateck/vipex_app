@@ -13,6 +13,7 @@ import {
 } from '@/shared/datatable';
 import type { PaginationRequestDto, SortField } from '@/server/types/pagination.types';
 import type { DataTableProps, DataTableStateHandlers } from './types';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable/lib/pagination';
 
 const SERVER_SEARCH_DEBOUNCE_MS = 3000;
 
@@ -70,10 +71,10 @@ export function useDataTable<TData extends VxRow, TValue, TFilters = Record<stri
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: serverProps ? Math.max((serverPage ?? 1) - 1, 0) : 0,
     pageSize: serverProps
-      ? (serverPageSize ?? 10)
+      ? (serverPageSize ?? DEFAULT_PAGE_SIZE)
       : props.mode === 'client'
-        ? (props.initialPageSize ?? 10)
-        : 10,
+        ? (props.initialPageSize ?? DEFAULT_PAGE_SIZE)
+        : DEFAULT_PAGE_SIZE,
   });
 
   React.useEffect(() => {

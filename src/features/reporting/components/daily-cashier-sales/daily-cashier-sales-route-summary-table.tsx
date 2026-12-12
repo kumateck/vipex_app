@@ -26,7 +26,6 @@ export function DailyCashierSalesRouteSummaryTable({
         columns={columns}
         getRowId={getRowId}
         rows={routes}
-        initialPageSize={10}
         emptyTitle="No collected payments for these filters."
       />
     </section>

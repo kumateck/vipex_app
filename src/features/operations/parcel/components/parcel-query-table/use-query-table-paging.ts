@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { pageMetaFromServer, type SortingState } from '@/shared/datatable';
+import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 type SortField = { field: string; direction: 'asc' | 'desc' };
 
@@ -23,7 +24,7 @@ export function useQueryTablePaging({
   onRequestChange,
 }: QueryTablePagingInput) {
   const page = query.page ?? 1;
-  const pageSize = query.pageSize ?? 20;
+  const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
   const sort = query.sort;
   const sorting = useMemo<SortingState>(
     () => (sort ?? []).map((item) => ({ id: item.field, desc: item.direction === 'desc' })),

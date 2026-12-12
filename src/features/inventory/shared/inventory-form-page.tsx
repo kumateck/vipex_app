@@ -1,8 +1,7 @@
 import type { FormEventHandler, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+import { FormActions } from '@/shared/forms';
 import { FormPage, type PageWidth } from '@/shared/layout';
 
 interface InventoryFormPageProps {
@@ -39,7 +38,7 @@ const loadingBody = (
   </div>
 );
 
-/** Supply chain create/edit page: FormPage with the fixed Cancel/Save bar. */
+/** Supply chain create/edit page: FormPage with the shared `FormActions` Cancel/Save bar. */
 export function InventoryFormPage({
   back,
   onSubmit,
@@ -59,16 +58,15 @@ export function InventoryFormPage({
       back={back}
       onSubmit={loading ? undefined : onSubmit}
       footerActions={
-        <>
-          {extraActions}
-          <Button type="button" variant="outline" onClick={() => navigate(back.to)}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={loading || isSubmitting || submitDisabled}>
-            {isSubmitting ? <Spinner /> : null}
-            {isSubmitting && submittingLabel ? submittingLabel : submitLabel}
-          </Button>
-        </>
+        <FormActions
+          mode="create"
+          extra={extraActions}
+          onCancel={() => navigate(back.to)}
+          submitLabel={submitLabel}
+          submittingLabel={submittingLabel}
+          isSubmitting={isSubmitting}
+          submitDisabled={loading || submitDisabled}
+        />
       }
     >
       {loading ? loadingBody : children}

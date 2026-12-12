@@ -1,13 +1,9 @@
-import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useGetInventoryTaskQuery } from '@/features/inventory/api';
 import { ClientDataTable, tableDateTime, type VxColumnDef } from '@/shared/datatable';
-import { DetailPage, FormSection, StatusBadge } from '@/shared/layout';
-import { useTaskScan } from '../../hooks/use-inventory-detail-actions';
+import { DetailPage, StatusBadge } from '@/shared/layout';
 import { taskStatus, taskTypeLabel } from '../../utils/inventory-task-labels';
+import { InventoryTaskScanForm } from './inventory-task-scan-form';
 
 type Task = NonNullable<ReturnType<typeof useGetInventoryTaskQuery>['data']>;
 type Scan = NonNullable<Task['scans']>[number];
@@ -26,9 +22,6 @@ const SCAN_COLUMNS: VxColumnDef<Scan>[] = [
 export function InventoryTaskDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const query = useGetInventoryTaskQuery(id, { skip: !id });
-  const { scan, scanning } = useTaskScan(id);
-  const [scanCode, setScanCode] = useState('');
-  const [quantity, setQuantity] = useState('1');
   if (!id) return null;
   const task = query.data;
   const status = task ? taskStatus(task.status) : null;
@@ -47,41 +40,7 @@ export function InventoryTaskDetailPage() {
         { label: 'Processed', value: task?.processedQuantity ?? '0' },
       ]}
     >
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (await scan(scanCode, quantity)) {
-            setScanCode('');
-            setQuantity('1');
-          }
-        }}
-      >
-        <FormSection title="Record scan" columns={3}>
-          <div className="space-y-1.5">
-            <Label htmlFor="task-scan-code">Scan code</Label>
-            <Input
-              id="task-scan-code"
-              value={scanCode}
-              onChange={(e) => setScanCode(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="task-scan-quantity">Quantity</Label>
-            <Input
-              id="task-scan-quantity"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
-            />
-          </div>
-          <div className="flex items-end">
-            <Button type="submit" disabled={scanning}>
-              Add scan
-            </Button>
-          </div>
-        </FormSection>
-      </form>
+      <InventoryTaskScanForm taskId={id} />
       <ClientDataTable
         label="Scans"
         columns={SCAN_COLUMNS}

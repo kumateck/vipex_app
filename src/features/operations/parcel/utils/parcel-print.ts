@@ -1,3 +1,5 @@
+import { withA4Letterhead } from '@/shared/printing/a4-letterhead';
+
 type PrintDocumentInput = {
   title: string;
   lines: string[];
@@ -9,7 +11,8 @@ export function printParcelDocument(input: PrintDocumentInput) {
 
   const content = input.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
 
-  printWindow.document.write(`
+  printWindow.document.write(
+    withA4Letterhead(`
     <html>
       <head>
         <title>${escapeHtml(input.title)}</title>
@@ -24,7 +27,8 @@ export function printParcelDocument(input: PrintDocumentInput) {
         ${content}
       </body>
     </html>
-  `);
+  `),
+  );
   printWindow.document.close();
   printWindow.focus();
   printWindow.print();

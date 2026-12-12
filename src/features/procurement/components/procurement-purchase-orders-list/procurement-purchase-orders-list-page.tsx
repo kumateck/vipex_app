@@ -28,7 +28,7 @@ const getRowId = (row: PurchaseOrderRow) => row.id;
 
 const COLUMNS: VxColumnDef<PurchaseOrderRow>[] = [
   { accessorKey: 'poNo', header: 'PO no.' },
-  { accessorKey: 'supplierId', header: 'Supplier' },
+  { id: 'supplier', accessorFn: (row) => row.supplierName ?? '—', header: 'Supplier' },
   {
     id: 'status',
     header: 'Status',

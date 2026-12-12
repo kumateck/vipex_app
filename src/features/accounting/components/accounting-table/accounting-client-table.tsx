@@ -40,7 +40,6 @@ export function AccountingClientTable<TRow extends VxRow>({
 
   return (
     <ClientDataTable
-      initialPageSize={10}
       pageSizes={PAGE_SIZES}
       {...view}
       columns={columns}

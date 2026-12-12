@@ -63,6 +63,56 @@ describe('assigned call parcel-status filter', () => {
     expect(await includingSaved.json()).toMatchObject({ meta: { totalRecords: 2, totalPages: 2 } });
   });
 
+  test('splits assigned calls into uncontacted and contacted until delivery', async () => {
+    const attempt = {
+      id: crypto.randomUUID(),
+      result: 'missed' as const,
+      note: null,
+      arrivalAction: 'follow_up' as const,
+      outcome: null,
+      attemptedAt: new Date().toISOString(),
+    };
+    const uncalled = await fixture.parcel();
+    const followUp = await fixture.parcel();
+    const closed = await fixture.parcel();
+    const markedCalled = await fixture.parcel();
+    const delivered = await fixture.parcel();
+    const otherLocation = await fixture.parcel(fixture.otherLocationId);
+    const set = (id: string, values: Partial<typeof parcels.$inferInsert>) =>
+      db.update(parcels).set(values).where(eq(parcels.id, id));
+    await set(followUp.id, { callCenterAttempt: attempt });
+    await set(closed.id, {
+      callCenterAttempt: { ...attempt, result: 'picked', outcome: 'pickup', arrivalAction: null },
+      callCenterCalledAt: new Date(),
+    });
+    await set(markedCalled.id, { callCenterCalledAt: new Date() });
+    await set(delivered.id, {
+      callCenterAttempt: attempt,
+      callCenterCalledAt: new Date(),
+      status: ParcelStatus.DELIVERED_BY_OFFICE,
+    });
+    await set(otherLocation.id, { callCenterAttempt: attempt });
+
+    const list = async (contact: string) => {
+      const response = await get(`contact=${contact}&pageSize=200`);
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { data: { id: string }[] }).data.map((row) => row.id);
+    };
+    const uncontacted = await list('uncontacted');
+    const contacted = await list('contacted');
+    const called = [followUp.id, closed.id, markedCalled.id];
+    expect(uncontacted).toContain(uncalled.id);
+    expect(contacted).not.toContain(uncalled.id);
+    for (const id of called) {
+      expect(contacted).toContain(id);
+      expect(uncontacted).not.toContain(id);
+    }
+    for (const id of [delivered.id, otherLocation.id]) {
+      expect([...uncontacted, ...contacted]).not.toContain(id);
+    }
+    expect((await get('contact=other')).status).toBe(400);
+  });
+
   test('rejects statuses outside the call queue', async () => {
     expect((await get(`status=${ParcelStatus.DELIVERED_BY_OFFICE}`)).status).toBe(400);
   });

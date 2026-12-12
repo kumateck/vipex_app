@@ -6,6 +6,7 @@ import {
   serverListProps,
   StackedCell,
   type VxColumnDef,
+  RowActionsCell,
 } from '@/shared/datatable';
 import { FilterBar, ListPage, ReasonDialog, StatusBadge } from '@/shared/layout';
 import { useDemandApprovals, type DemandApprovalTab } from '../../hooks/use-demand-approvals';
@@ -59,19 +60,18 @@ export function ProcurementDemandsApprovalsPage() {
         header: 'Actions',
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setRejecting(row.original)}
-            >
-              Reject
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Approval actions"
+            disabled={busy}
+            primary={
+              <Button size="sm" disabled={busy} onClick={() => void approve(row.original.id)}>
+                Approve
+              </Button>
+            }
+            actions={[
+              { label: 'Reject', destructive: true, onSelect: () => setRejecting(row.original) },
+            ]}
+          />
         ),
       },
     ],

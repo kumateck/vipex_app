@@ -115,6 +115,13 @@ the complete matching set before pagination. Existing sort fields apply within e
 parcel ID breaks ties. Super Search enables it on web/Desktop and mobile. Omitted/false preserves
 the existing parcel-list order. It does not filter delivered records or change payment/state.
 
+`GET /shipments/parcels` accepts optional `receivedFrom` and `receivedTo` (`YYYY-MM-DD`, Ghana
+time/UTC). They keep parcels received at the branch from the start of `receivedFrom` to the end of
+`receivedTo`; either may be sent alone. The received date is `received_at`, or the first receive
+audit for parcels received before that column was filled. Parcels never received do not match.
+A malformed or impossible date, or `receivedFrom` after `receivedTo`, returns 400. The list also
+accepts sort field `receivedAt` (`asc` or `desc`). Received, Not Delivered uses both.
+
 Mobile Waiting for Pickup uses `POST /payments/receiver-otp/request` and
 `POST /payments/receiver-otp/verify` to verify the main receiver. It then sends
 `POST /shipments/parcels/:id/confirm-office-pickup` with `confirmedBy`, `handoverTarget`,
@@ -614,8 +621,10 @@ Unanswered attempts and answered follow-ups retain the parcel status and return 
 closes an answered call without changing the progressed delivery status.
 
 `GET /v1/shipments/parcels/call-center/assigned` includes `callCenterAttempt` and supports
-`includeSavedOutcomes=true`, `paymentType`, and an optional numeric `status` in addition to search
-and pagination. `status` narrows the queue to one callable parcel status before pagination.
+`contact=uncontacted|contacted`, `includeSavedOutcomes=true`, `paymentType`, and an optional numeric
+`status` in addition to search and pagination. `contact=uncontacted` returns parcels with no saved
+call result; `contact=contacted` returns parcels with any saved result, open or closed. When `contact`
+is sent, `includeSavedOutcomes` is ignored. Other `contact` values return 400. `status` narrows the queue to one callable parcel status before pagination.
 Unsupported numeric statuses return 400 and malformed values return 422.
 Reading and recording require `CanReadCallCenterParcelStatus` and the assigned caller’s
 company, destination branch, and location when assigned. Invalid input returns 400 or 422.

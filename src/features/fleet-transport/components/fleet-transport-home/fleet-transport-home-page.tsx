@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ClientDataTable, StackedCell, tableDate, type VxColumnDef } from '@/shared/datatable';
-import { ListPage, StatusBadge } from '@/shared/layout';
+import { ListPage, SectionTabs, StatusBadge } from '@/shared/layout';
 import {
   useListFleetDriverComplianceAlertsQuery,
   useListFleetVehicleComplianceAlertsQuery,
@@ -89,39 +89,56 @@ export function FleetTransportHomePage() {
         </div>
       }
     >
-      <ClientDataTable
-        label="Fleet compliance alerts (next 30 days)"
-        toolbar={
-          <FleetTableHeading
-            title="Fleet compliance alerts (next 30 days)"
-            hint={counts(vehicleAlerts.data?.summary)}
-          />
-        }
-        tableId="fleet-home-vehicle-alerts"
-        columns={VEHICLE_ALERT_COLUMNS}
-        getRowId={vehicleAlertId}
-        rows={vehicleAlerts.data?.data}
-        loading={vehicleAlerts.isLoading}
-        error={vehicleAlerts.error ? 'Fleet compliance alerts could not be loaded.' : null}
-        onRetry={vehicleAlerts.refetch}
-        emptyTitle="No compliance alerts"
-      />
-      <ClientDataTable
-        label="Driver compliance alerts (next 30 days)"
-        toolbar={
-          <FleetTableHeading
-            title="Driver compliance alerts (next 30 days)"
-            hint={counts(driverAlerts.data?.summary)}
-          />
-        }
-        tableId="fleet-home-driver-alerts"
-        columns={ALERT_COLUMNS}
-        getRowId={driverAlertId}
-        rows={driverAlerts.data?.data}
-        loading={driverAlerts.isLoading}
-        error={driverAlerts.error ? 'Driver compliance alerts could not be loaded.' : null}
-        onRetry={driverAlerts.refetch}
-        emptyTitle="No driver compliance alerts"
+      <SectionTabs
+        label="Compliance alerts"
+        tabs={[
+          {
+            value: 'fleet-compliance-alerts-next-30-days',
+            label: 'Fleet compliance alerts (next 30 days)',
+            content: (
+              <ClientDataTable
+                label="Fleet compliance alerts (next 30 days)"
+                toolbar={
+                  <FleetTableHeading
+                    title="Fleet compliance alerts (next 30 days)"
+                    hint={counts(vehicleAlerts.data?.summary)}
+                  />
+                }
+                tableId="fleet-home-vehicle-alerts"
+                columns={VEHICLE_ALERT_COLUMNS}
+                getRowId={vehicleAlertId}
+                rows={vehicleAlerts.data?.data}
+                loading={vehicleAlerts.isLoading}
+                error={vehicleAlerts.error ? 'Fleet compliance alerts could not be loaded.' : null}
+                onRetry={vehicleAlerts.refetch}
+                emptyTitle="No compliance alerts"
+              />
+            ),
+          },
+          {
+            value: 'driver-compliance-alerts-next-30-days',
+            label: 'Driver compliance alerts (next 30 days)',
+            content: (
+              <ClientDataTable
+                label="Driver compliance alerts (next 30 days)"
+                toolbar={
+                  <FleetTableHeading
+                    title="Driver compliance alerts (next 30 days)"
+                    hint={counts(driverAlerts.data?.summary)}
+                  />
+                }
+                tableId="fleet-home-driver-alerts"
+                columns={ALERT_COLUMNS}
+                getRowId={driverAlertId}
+                rows={driverAlerts.data?.data}
+                loading={driverAlerts.isLoading}
+                error={driverAlerts.error ? 'Driver compliance alerts could not be loaded.' : null}
+                onRetry={driverAlerts.refetch}
+                emptyTitle="No driver compliance alerts"
+              />
+            ),
+          },
+        ]}
       />
     </ListPage>
   );

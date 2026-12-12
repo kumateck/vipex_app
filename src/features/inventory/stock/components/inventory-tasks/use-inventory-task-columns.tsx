@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import type { VxColumnDef } from '@/shared/datatable';
+import { RowActionsCell, type VxColumnDef } from '@/shared/datatable';
 import { StatusBadge } from '@/shared/layout';
 import type { InventoryTask } from '../../types/inventory-stock.types';
 import { taskStatus, taskTypeLabel } from '../../utils/inventory-task-labels';
@@ -16,12 +16,6 @@ interface Options {
 export function useInventoryTaskColumns({ isUpdating, onStart, onComplete }: Options) {
   return useMemo<VxColumnDef<InventoryTask>[]>(
     () => [
-      {
-        accessorKey: 'id',
-        header: 'Task',
-        enableHiding: false,
-        cell: ({ row }) => <span className="font-mono text-xs">{row.original.id}</span>,
-      },
       {
         id: 'type',
         accessorFn: (task) => taskTypeLabel(task.taskType),
@@ -54,27 +48,22 @@ export function useInventoryTaskColumns({ isUpdating, onStart, onComplete }: Opt
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to={`/inventory/tasks/view/${row.original.id}`}>View</Link>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isUpdating}
-              onClick={() => onStart(row.original.id)}
-            >
-              Start
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isUpdating}
-              onClick={() => onComplete(row.original.id)}
-            >
-              Complete
-            </Button>
-          </div>
+          <RowActionsCell
+            label="Task actions"
+            primary={
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/inventory/tasks/view/${row.original.id}`}>View</Link>
+              </Button>
+            }
+            actions={[
+              { label: 'Start', disabled: isUpdating, onSelect: () => onStart(row.original.id) },
+              {
+                label: 'Complete',
+                disabled: isUpdating,
+                onSelect: () => onComplete(row.original.id),
+              },
+            ]}
+          />
         ),
       },
     ],

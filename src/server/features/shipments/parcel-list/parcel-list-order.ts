@@ -38,6 +38,10 @@ export function createParcelListOrder(
             .map((srt) => {
               if (srt.field === 'createdAt')
                 return srt.direction === 'desc' ? desc(parcels.createdAt) : asc(parcels.createdAt);
+              if (srt.field === 'receivedAt')
+                return srt.direction === 'desc'
+                  ? desc(effectiveParcelReceivedAt())
+                  : asc(effectiveParcelReceivedAt());
               if (srt.field === 'trackingCode')
                 return srt.direction === 'desc'
                   ? desc(parcels.trackingCode)

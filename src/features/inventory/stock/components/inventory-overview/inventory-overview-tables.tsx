@@ -92,10 +92,7 @@ interface TablesProps {
 
 export function LowStockTable({ data, loading }: TablesProps) {
   return (
-    <section aria-labelledby="inventory-low-stock" className="space-y-2">
-      <h2 id="inventory-low-stock" className="text-sm font-semibold">
-        Low stock signals
-      </h2>
+    <section aria-label="Low stock signals">
       <ClientDataTable
         label="Low stock signals"
         tableId="inventory-dashboard-low-stock"
@@ -103,7 +100,6 @@ export function LowStockTable({ data, loading }: TablesProps) {
         getRowId={(row) => row.productId}
         rows={data?.lowStockItems}
         loading={loading}
-        initialPageSize={10}
         emptyTitle="No low stock products in the selected scope"
       />
     </section>
@@ -112,10 +108,7 @@ export function LowStockTable({ data, loading }: TablesProps) {
 
 export function OpenMaintenanceTable({ data, loading }: TablesProps) {
   return (
-    <section aria-labelledby="inventory-open-maintenance" className="space-y-2">
-      <h2 id="inventory-open-maintenance" className="text-sm font-semibold">
-        Open maintenance / missing
-      </h2>
+    <section aria-label="Open maintenance / missing">
       <ClientDataTable
         label="Open maintenance or missing"
         tableId="inventory-dashboard-maintenance"
@@ -123,7 +116,6 @@ export function OpenMaintenanceTable({ data, loading }: TablesProps) {
         getRowId={(row) => row.id}
         rows={data?.openMaintenanceItems}
         loading={loading}
-        initialPageSize={10}
         emptyTitle="No open maintenance or missing records"
       />
     </section>
