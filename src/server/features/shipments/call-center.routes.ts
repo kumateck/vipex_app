@@ -59,7 +59,8 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
           ...callCenterParcelFilters(authUser),
           statuses: status === undefined ? CALLABLE_PARCEL_STATUSES : [status],
           assignedToUserId: authUser.sub,
-          callCenterUncalledOnly: !query.includeSavedOutcomes,
+          callCenterUncalledOnly: !query.contact && !query.includeSavedOutcomes,
+          callContact: query.contact,
           includeCallCenterAttempt: true,
           paymentType: query.paymentType,
         },
@@ -72,6 +73,7 @@ export const callCenterRoutes = new Elysia({ name: 'parcel-call-center' })
         search: t.Optional(t.String()),
         status: t.Optional(t.Number()),
         includeSavedOutcomes: t.Optional(t.Boolean()),
+        contact: t.Optional(t.Union([t.Literal('uncontacted'), t.Literal('contacted')])),
         paymentType: t.Optional(
           t.Union([t.Literal('paid'), t.Literal('to_be_paid'), t.Literal('partial')]),
         ),

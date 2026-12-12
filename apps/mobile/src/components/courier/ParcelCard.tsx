@@ -3,7 +3,7 @@ import { PickupOfficeText } from '@mobile/features/operations/parcel-receiving-o
 import { ParcelHandoverNoteAction } from '@mobile/features/operations/parcel-handover-note';
 import type { ParcelHandoverNoteIndicator } from '@/shared/shipments/parcel-handover-note';
 import type { ReactNode } from 'react';
-import { ParcelStatus } from '@mobile/constants/parcel-status';
+import { getParcelStatusLabel, ParcelStatus } from '@mobile/constants/parcel-status';
 import { AppText, Button, Card, StatusBadge } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import { mobileTextStyles } from '@mobile/theme/layout';
@@ -67,7 +67,11 @@ export function ParcelCard({
         office={parcel.receivingOfficeName}
         style={[mobileTextStyles.subhead, { color: theme.colors.textMuted, fontWeight: '600' }]}
       />
-      <StatusBadge label={String(parcel.status)} />
+      <StatusBadge
+        label={
+          typeof parcel.status === 'number' ? getParcelStatusLabel(parcel.status) : parcel.status
+        }
+      />
       <ParcelInstructions
         callSender={parcel.callSender}
         homeDeliveryRequested={parcel.homeDeliveryRequested}
