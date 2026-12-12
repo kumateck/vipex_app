@@ -28,8 +28,9 @@ note is available before confirmation.
 
 Each queue retains its existing workflow eligibility. Search for a parcel before arrival through
 Super Search, the incoming list, or Scan to Receive. The native queue lookups support search,
-pagination and note review under their existing workflow grants. Assignment, shelf picker
-updates and cashier payment collection continue through the web or desktop workflows.
+pagination and note review under their existing workflow grants. Call Center Assignment and Shelf
+Picker Update also assign staff on mobile with their usual permissions. Cashier payment collection
+continues through the web or desktop workflows.
 
 Office delivery and rider handover permanently stop the pulse. **Handover note** remains
 available from parcel history views such as Super Search details. Reversing delivery cannot

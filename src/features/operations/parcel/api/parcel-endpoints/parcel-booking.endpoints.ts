@@ -1,3 +1,4 @@
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import type { ParcelCallNotificationSummary } from '@/shared/notification-hub';
 import type { CallAttemptInput, CallCenterAttempt } from '@/shared/shipments/call-center-attempt';
 import { api } from '@/services/api';
@@ -63,13 +64,13 @@ export const parcelApiPart1 = api.injectEndpoints({
         search?: string;
         status?: number;
         paymentType?: 'paid' | 'to_be_paid' | 'partial';
-        includeSavedOutcomes?: boolean;
+        contact: CallContactState;
         sessionScope: ReadonlyArray<string | null | undefined>;
       }
     >({
-      query: ({ page, pageSize, search, status, paymentType, includeSavedOutcomes }) => ({
+      query: ({ page, pageSize, search, status, paymentType, contact }) => ({
         url: '/shipments/parcels/call-center/assigned',
-        params: { page, pageSize, search, status, paymentType, includeSavedOutcomes },
+        params: { page, pageSize, search, status, paymentType, contact },
       }),
       providesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),

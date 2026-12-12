@@ -78,8 +78,8 @@ live customer messages.
 
 ### Resend a saved call outcome (web and desktop)
 
-- [ ] Save pickup/delivery/follow-up with notifications off or a mocked provider failure. Enable
-      **Include saved outcomes**, search by booking, and open **Resend Notification** on the saved row.
+- [ ] Save pickup/delivery/follow-up with notifications off or a mocked provider failure. Open the
+      **Contacted** tab, search by booking, and open **Resend Notification** on the saved row.
 - [ ] Verify the saved outcome is read-only, SMS defaults on/email off, and the saved second
       receiver option appears only when present. Both channels off disables sending.
 - [ ] Send SMS only, email only, and both channels, with/without the saved second receiver;
@@ -94,8 +94,8 @@ live customer messages.
       after opening the dialog: reject the stale send before contacting the provider (404/409).
 - [ ] Check missing authentication, either permitted call-center grant, missing permission,
       disabled module, wrong company/branch, missing scope, no channels, and malformed input.
-- [ ] Toggle saved outcomes after changing search/payment/page size: server pagination remains
-      accurate, page resets to 1, selection clears, and contacted rows cannot enter bulk updates.
+- [ ] Switch between Uncontacted and Contacted after changing search/payment/page size: server pagination remains
+      accurate, page resets to 1, selection clears, and closed calls cannot enter bulk updates.
 - [ ] Default calling queue and existing mobile call-save behavior remain unchanged. Check
       mNotify delivery reports before manually resending an unconfirmed HTTP 500 attempt.
 

@@ -621,8 +621,10 @@ Unanswered attempts and answered follow-ups retain the parcel status and return 
 closes an answered call without changing the progressed delivery status.
 
 `GET /v1/shipments/parcels/call-center/assigned` includes `callCenterAttempt` and supports
-`includeSavedOutcomes=true`, `paymentType`, and an optional numeric `status` in addition to search
-and pagination. `status` narrows the queue to one callable parcel status before pagination.
+`contact=uncontacted|contacted`, `includeSavedOutcomes=true`, `paymentType`, and an optional numeric
+`status` in addition to search and pagination. `contact=uncontacted` returns parcels with no saved
+call result; `contact=contacted` returns parcels with any saved result, open or closed. When `contact`
+is sent, `includeSavedOutcomes` is ignored. Other `contact` values return 400. `status` narrows the queue to one callable parcel status before pagination.
 Unsupported numeric statuses return 400 and malformed values return 422.
 Reading and recording require `CanReadCallCenterParcelStatus` and the assigned caller’s
 company, destination branch, and location when assigned. Invalid input returns 400 or 422.

@@ -64,6 +64,13 @@ export function createParcelListContext(p: ListParcelsParams) {
     whereParts.push(eq(parcels.callCenterAssignedToUserId, p.assignedToUserId));
   }
   if (p.callCenterUncalledOnly) whereParts.push(isNull(parcels.callCenterCalledAt));
+  if (p.callContact === 'uncontacted') {
+    whereParts.push(isNull(parcels.callCenterAttempt), isNull(parcels.callCenterCalledAt));
+  } else if (p.callContact === 'contacted') {
+    whereParts.push(
+      or(isNotNull(parcels.callCenterAttempt), isNotNull(parcels.callCenterCalledAt)),
+    );
+  }
   if (p.callCenterUncalledOnly || p.includeCallCenterAttempt) {
     whereParts.push(isNull(parcels.pendingReceiverHandover));
   }

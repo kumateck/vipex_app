@@ -2,7 +2,7 @@
 
 Mobile parcel cards show [handover notes](PARCEL_HANDOVER_NOTES.md) in Super Search,
 receiving, call center, pickup queues, Waiting for Pickup and Receiver Signatures. Operations also
-has permission-gated Call Center Assignment, Shelf Picker Update and Receiver Cashier queue lookups for note review.
+has permission-gated Call Center Assignment, Shelf Picker Update and Receiver Cashier queue lookups for note review. Call Center Assignment also assigns parcels to staff with `CanAssignCallCenterParcels`; see [Parcel Operations](PARCEL_OPERATIONS.md#recording-individual-call-attempts).
 
 Last audited: 2026-09-21
 
