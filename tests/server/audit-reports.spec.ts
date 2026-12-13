@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { db, closeSql } from '@/db/config';
-import { auditLogs, rolePermissions, users } from '@/db/schemas';
+import { auditLogs, rolePermissions, roles, users } from '@/db/schemas';
 import { auditRoutes } from '@/server/features/audit/routes';
 import { auditReportRoutes } from '@/server/features/reporting/audit';
 import { errorHandler } from '@/server/middlewares/error-handler';
@@ -68,6 +68,9 @@ describe.skipIf(process.env.AUDIT_REPORTS_TEST !== '1')('audit reports with Post
         ),
       );
 
+    await db
+      .insert(roles)
+      .values({ id: 'role-1', companyId: 'company', name: 'Supervisor', createdBy: 'auditor' });
     const parcelEvent = {
       companyId: 'company',
       actorUserId: 'auditor',
@@ -162,7 +165,9 @@ describe.skipIf(process.env.AUDIT_REPORTS_TEST !== '1')('audit reports with Post
       meta: { totalRecords: 1 },
     });
     const roles = await request('roles', '?entityType=parcel', token);
-    expect(await roles.json()).toMatchObject({ data: [{ id: 'role-change', actorUserId: null }] });
+    expect(await roles.json()).toMatchObject({
+      data: [{ id: 'role-change', actorUserId: null, entityLabel: 'Supervisor' }],
+    });
   });
 
   test('rejects invalid or reversed bounds and returns empty pages with matching counts', async () => {

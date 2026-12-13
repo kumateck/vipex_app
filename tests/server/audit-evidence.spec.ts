@@ -48,6 +48,21 @@ describe.skipIf(process.env.AUDIT_EVIDENCE_TEST !== '1')('audit evidence with Po
     await closeSql();
   });
 
+  test('omits internal keys in every financial export including voidedBy', async () => {
+    for (const path of paths) {
+      const result = await request(path, period + '&format=csv', auditor);
+      expect(result.status).toBe(200);
+      const csv = await result.text();
+      expect(csv.split('\r\n')[0]).not.toMatch(/(?:Id|voidedBy)(?:,|$)/);
+      expect(csv).not.toContain('"auditor"');
+      expect(csv).not.toContain('Test User');
+      if (path === 'parcel-payments') {
+        expect(csv).toContain('voidedByName');
+        expect(csv).toContain('"Ama Mensah"');
+      }
+    }
+  });
+
   test('enforces independent evidence grants, accounting enablement and branch scope', async () => {
     const logsOnly = await signAccessToken({ sub: 'logs-only' });
     const disabled = await signAccessToken({ sub: 'disabled-company' });
@@ -76,7 +91,7 @@ describe.skipIf(process.env.AUDIT_EVIDENCE_TEST !== '1')('audit evidence with Po
     const csv = await request('trial-balance', period + '&branchId=accra&format=csv', auditor);
     expect(csv.status).toBe(200);
     expect(csv.headers.get('content-disposition')).toContain('trial-balance-2026-10-22');
-    expect(await csv.text()).toContain('"cash","101","Cash",0,100,0,500,0,600,0');
+    expect(await csv.text()).toContain('"101","Cash","Asset",100,0,500,0,600,0');
     const journal = await request('journal-lines', period + '&sourceType=2&pageSize=1', auditor);
     expect(journal.status).toBe(200);
     expect(await journal.json()).toMatchObject({
@@ -84,7 +99,10 @@ describe.skipIf(process.env.AUDIT_EVIDENCE_TEST !== '1')('audit evidence with Po
         {
           entryId: 'movement',
           lineId: 'movement-credit',
+          approvedByName: null,
+          branchName: 'Accra',
           sourceId: 'expense-1',
+          sourceReference: 'EXP-101',
           branchId: 'accra',
         },
       ],

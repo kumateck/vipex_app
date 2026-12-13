@@ -1,3 +1,4 @@
+import { reportText } from '@/shared/reporting/report-text';
 import { useMemo } from 'react';
 import { formatMoney } from '../../accounting-shared';
 import { REPORT_META, type AccountingRouteReportKey } from '../types/accounting-report-route.types';
@@ -202,7 +203,7 @@ export function useReportExportConfig(props: {
           headers: ['Date', 'Memo', 'Branch', 'Location', 'Debit', 'Credit', 'Running Balance'],
           rows: props.accountStatementRows.map((row) => [
             row.entryDate,
-            row.memo ?? '',
+            row.memo ? reportText(row.memo) : '',
             row.branchName ?? '',
             row.locationName ?? '',
             formatMoney(row.debitPsw),

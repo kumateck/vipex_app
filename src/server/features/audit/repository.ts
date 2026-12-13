@@ -1,3 +1,4 @@
+import { auditEntityLabel } from './entity-label';
 import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, users } from '@/db/schemas';
@@ -12,6 +13,7 @@ export type AuditLogRow = {
   actorUserName: string | null;
   entityType: string;
   entityId: string | null;
+  entityLabel: string | null;
   action: string;
   message: string | null;
   metadata: unknown;
@@ -77,13 +79,17 @@ export async function listAuditLogsRepo(
       actorUserName: users.fullname,
       entityType: auditLogs.entityType,
       entityId: auditLogs.entityId,
+      entityLabel: auditEntityLabel,
       action: auditLogs.action,
       message: auditLogs.message,
       metadata: auditLogs.metadata,
       createdAt: auditLogs.createdAt,
     })
     .from(auditLogs)
-    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .leftJoin(
+      users,
+      and(eq(users.id, auditLogs.actorUserId), eq(users.companyId, auditLogs.companyId)),
+    )
     .where(and(...where))
     .orderBy(...orderBy)
     .limit(p.limit)
@@ -104,13 +110,17 @@ export async function getAuditLogRepo(id: string, companyId: string): Promise<Au
       actorUserName: users.fullname,
       entityType: auditLogs.entityType,
       entityId: auditLogs.entityId,
+      entityLabel: auditEntityLabel,
       action: auditLogs.action,
       message: auditLogs.message,
       metadata: auditLogs.metadata,
       createdAt: auditLogs.createdAt,
     })
     .from(auditLogs)
-    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .leftJoin(
+      users,
+      and(eq(users.id, auditLogs.actorUserId), eq(users.companyId, auditLogs.companyId)),
+    )
     .where(and(eq(auditLogs.id, id), eq(auditLogs.companyId, companyId)))
     .limit(1);
 

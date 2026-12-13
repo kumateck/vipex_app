@@ -26,9 +26,9 @@ export function summarizeCashierSalesByRoute(
     if (!route) {
       route = {
         sourceBranchId: transaction.sourceBranchId,
-        sourceBranchName: transaction.sourceBranchName || transaction.sourceBranchId,
+        sourceBranchName: transaction.sourceBranchName || '-',
         destinationBranchId: transaction.destinationBranchId,
-        destinationBranchName: transaction.destinationBranchName || transaction.destinationBranchId,
+        destinationBranchName: transaction.destinationBranchName || '-',
         transactions: 0,
         senderPsw: 0,
         receiverPsw: 0,

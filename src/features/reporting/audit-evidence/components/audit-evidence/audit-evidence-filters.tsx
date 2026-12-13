@@ -21,7 +21,7 @@ export function AuditEvidenceFilters({ state }: { state: AuditEvidenceState }) {
   const flag = state.definition?.flag;
   return (
     <form
-      className="grid gap-3 rounded-md border p-3 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1fr)_minmax(16rem,1fr)_minmax(12rem,1fr)_auto_auto] xl:items-end"
+      className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1fr)_minmax(16rem,1fr)_minmax(12rem,1fr)_auto_auto] xl:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         state.load();

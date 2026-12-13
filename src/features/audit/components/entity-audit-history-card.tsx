@@ -1,3 +1,4 @@
+import { reportText } from '@/shared/reporting/report-text';
 import { formatDateTime as formatDateTimeShared } from '@/lib/dates';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useGetEntityAuditHistoryQuery } from '../api';
@@ -31,10 +32,10 @@ export function EntityAuditHistoryCard(props: {
           rows.map((row) => (
             <div key={row.id} className="rounded-md border p-3 text-sm">
               <div className="font-medium">{row.action}</div>
-              <div className="text-muted-foreground">{row.message ?? '-'}</div>
+              <div className="text-muted-foreground">{reportText(row.message)}</div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {formatDateTimeShared(row.createdAt)}
-                {row.actorUserId ? ` • ${row.actorUserId}` : ''}
+                {row.actorUserName ? ` • ${reportText(row.actorUserName)}` : ''}
               </div>
             </div>
           ))

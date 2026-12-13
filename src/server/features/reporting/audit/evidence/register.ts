@@ -1,6 +1,9 @@
+import { evidenceLabel } from '@/shared/reporting/evidence-labels';
+import { reportText } from '@/shared/reporting/report-text';
 import { db } from '@/db/config';
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import { BadRequest, UnprocessableEntity } from '@/server/utils/http-error';
+import { evidenceNames } from './names';
 import type { EvidenceScope } from './scope';
 
 const exportLimit = 5_000;
@@ -10,26 +13,34 @@ type Totals = { totalRecords: number };
 
 export type EvidenceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-function csvCell(value: Cell) {
+function csvCell(report: string, key: string, value: Cell) {
   if (value === null) return '';
+  if (typeof value === 'number' || typeof value === 'string')
+    value = evidenceLabel(report, key, value);
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  const text = value instanceof Date ? value.toISOString() : value;
+  const text = value instanceof Date ? value.toISOString() : value ? reportText(value) : '';
   const safeText = /^(?:\s*[=+@-]|[\t\r\n])/.test(text) ? `'${text}` : text;
   return `"${safeText.replaceAll('"', '""')}"`;
 }
 
-export function evidenceCsv(name: string, columns: readonly string[], rows: Row[]) {
+export function evidenceCsv(
+  report: string,
+  period: { from: string; to: string },
+  columns: readonly string[],
+  rows: Row[],
+) {
   if (rows.length > exportLimit) {
     throw UnprocessableEntity('CSV exports support up to 5,000 records. Narrow the filters.');
   }
+  const visible = columns.filter((key) => !/(?:^id|Id)$/.test(key) && key !== 'voidedBy');
   const lines = [
-    columns.join(','),
-    ...rows.map((row) => columns.map((key) => csvCell(row[key]!)).join(',')),
+    visible.join(','),
+    ...rows.map((row) => visible.map((key) => csvCell(report, key, row[key]!)).join(',')),
   ];
   return new Response(`${lines.join('\r\n')}\r\n`, {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="${name}.csv"`,
+      'content-disposition': `attachment; filename="${report}-${period.from}-${period.to}.csv"`,
     },
   });
 }
@@ -56,14 +67,18 @@ export async function getEvidenceRegister<TRow extends Row, TTotals extends Tota
 
   const { page, pageSize, offset } = normalizePagination(query);
   const { rows, totals, columns } = await db.transaction(
-    (tx) => load(tx, csv ? exportLimit + 1 : pageSize, csv ? 0 : offset),
+    async (tx) => {
+      const result = await load(tx, csv ? exportLimit + 1 : pageSize, csv ? 0 : offset);
+      if (csv && result.totals.totalRecords > exportLimit) {
+        throw UnprocessableEntity('CSV exports support up to 5,000 records. Narrow the filters.');
+      }
+      const columns = await evidenceNames(tx, scope.companyId, result.columns, result.rows);
+      return { ...result, columns };
+    },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
   if (csv) {
-    if (totals.totalRecords > exportLimit) {
-      throw UnprocessableEntity('CSV exports support up to 5,000 records. Narrow the filters.');
-    }
-    return evidenceCsv(`${name}-${query.from}-${query.to}`, columns, rows);
+    return evidenceCsv(name, query, columns, rows);
   }
 
   return {

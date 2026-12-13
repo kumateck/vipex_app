@@ -100,7 +100,11 @@ export function useAuditEvidence() {
     result,
     downloadCsv,
     exporting: exportState.isLoading,
-    companyName: user?.company?.name ?? 'Company',
+    appliedBranchName: applied?.branchId
+      ? (branches.find((branch) => branch.id === applied.branchId)?.name ?? 'Selected branch')
+      : isHeadOffice
+        ? 'All branches'
+        : (user?.branch?.name ?? 'My branch'),
     generatedBy: user?.fullname ?? null,
   };
 }

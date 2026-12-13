@@ -44,7 +44,7 @@ export function useDailyParcelAudit() {
   const totals = useMemo(() => summarizeDailyParcelAudit(rows), [rows]);
   const branchName = result.data?.filters.branchId
     ? (branches.find((branch) => branch.id === result.data?.filters.branchId)?.name ??
-      user?.branch?.name ??
+      (user?.branch?.id === result.data.filters.branchId ? user.branch.name : null) ??
       'Selected branch')
     : 'All branches';
   const print = useRoutedDocumentPrint({

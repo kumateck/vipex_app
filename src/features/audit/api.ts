@@ -12,6 +12,7 @@ export interface EntityAuditLog {
   actorUserName?: string | null;
   entityType: string;
   entityId?: string | null;
+  entityLabel?: string | null;
   action: string;
   message?: string | null;
   metadata?: unknown;

@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import type { AuditEvidenceRow } from '../types/audit-evidence.types';
+import { auditGroups } from './audit-evidence-groups';
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { hasRequiredPermissionForPath } from '@/shared/permissions/path-access';
 import {
-  auditColumnKeys,
+  auditCellLines,
   auditColumnLabel,
-  auditSection,
   auditTotals,
   formatAuditCell,
 } from './audit-evidence-format';
@@ -14,7 +13,6 @@ import { AUDIT_EVIDENCE_REPORTS, allowedAuditEvidenceReports } from './audit-evi
 describe('audit evidence formatting', () => {
   test('labels API fields in words, with amounts in cedis', () => {
     expect(auditColumnLabel('openingDebitPsw')).toBe('Opening debit (GHS)');
-    expect(auditColumnLabel('cashierUserId')).toBe('Cashier user ID');
     expect(auditColumnLabel('expectedMtnPsw')).toBe('Expected MTN (GHS)');
   });
 
@@ -27,17 +25,33 @@ describe('audit evidence formatting', () => {
     expect(formatAuditCell('memo', '')).toBe('-');
   });
 
-  test('keeps API column order across rows and builds totals and a print section', () => {
-    const rows: AuditEvidenceRow[] = [
-      { a: 1, debitPsw: 100 },
-      { a: 2, debitPsw: 200, memo: 'late' },
-    ];
-    expect(auditColumnKeys(rows)).toEqual(['a', 'debitPsw', 'memo']);
+  test('uses readable groups in every evidence register and ignores internal fields', () => {
+    for (const { key } of AUDIT_EVIDENCE_REPORTS) {
+      const groups = auditGroups[key];
+      expect(groups.length).toBeLessThanOrEqual(9);
+      const keys = groups.flatMap((group) => Object.keys(group.fields));
+      expect(keys.some((field) => /Id$|^id$|^voidedBy$/.test(field))).toBe(false);
+    }
+    const row = {
+      parcelId: 'internal',
+      bookingCode: 'BK-1',
+      sourceBranchName: 'Accra',
+      destinationBranchId: 'internal',
+      status: 6,
+      bookedByUserId: 'internal',
+      bookedByName: 'Staff Member',
+    };
+    const lines = auditGroups['parcel-lifecycle'].flatMap((group) =>
+      auditCellLines('parcel-lifecycle', group, row),
+    );
+    expect(lines).toEqual(['Booking: BK-1', 'From: Accra', 'Delivered by Office', 'Staff Member']);
+  });
+
+  test('keeps full period totals', () => {
     expect(auditTotals({ totalRecords: 2, debitPsw: 300 })).toEqual([
       { label: 'Records', value: '2' },
       { label: 'Debit (GHS)', value: '3.00' },
     ]);
-    expect(auditSection('Lines', rows).rows[0]).toEqual(['1', '1.00', '-']);
   });
 });
 

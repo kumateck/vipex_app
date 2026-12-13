@@ -222,6 +222,7 @@ export type CustomerCreditAgingDetailReportRow = {
   chargeCreatedAt: Date;
   sourceType: number;
   referenceId: string | null;
+  referenceLabel: string | null;
   notes: string | null;
   chargeAmountPsw: number;
   allocatedAmountPsw: number;
