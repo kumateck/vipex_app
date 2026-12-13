@@ -1161,8 +1161,12 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
 
 ## Parcel booking, returns and rider handover updates
 
-- `POST /v1/self-service/drafts/:id/unclaim` requires `CanCompleteSelfServiceBookings` and the
-  current claim holder. It returns the updated available draft. A stale or wrong owner receives 409. Completion requires the claim holder and a valid `pickupLocationId`; booking creation and
+- Desktop, web and mobile use `POST /v1/self-service/drafts/:id/claim` to reserve an available
+  branch draft and `POST /v1/self-service/drafts/:id/unclaim` to release it. Both require
+  `CanCompleteSelfServiceBookings`. Release also requires the current claim holder and returns
+  the updated pending draft with its saved details and expiry preserved. A claim conflict or
+  stale release returns 409, an expired draft returns 404, and another branch's draft is forbidden.
+  Completion requires the claim holder and a valid `pickupLocationId`. Booking creation and
   the final draft write are atomic.
 - Standard booking parcels and agent self-service completion accept `homeDeliveryRequested`,
   defaulting to false. Parcel details and lists return this flag. Receiving a flagged parcel
