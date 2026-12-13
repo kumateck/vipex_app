@@ -1,3 +1,4 @@
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import { buildPaginationMeta, normalizePagination } from '@/server/utils/pagination';
 import type { PaginatedResponseDto, PaginationRequestDto } from '@/server/types/pagination.types';
 import { listParcelsSvc } from './parcel-services/queries';
@@ -28,6 +29,7 @@ export async function listParcelsCtrl(
     assignedToUserId?: string | null;
     callCenterAssignmentOrder?: boolean;
     callCenterUncalledOnly?: boolean;
+    callContact?: CallContactState;
     includeCallCenterAttempt?: boolean;
     shelfPickerAssignmentOrder?: boolean;
     shelfPickerAssigned?: boolean;
@@ -66,6 +68,7 @@ export async function listParcelsCtrl(
     assignedToUserId: q.filters?.assignedToUserId ?? null,
     callCenterAssignmentOrder: q.filters?.callCenterAssignmentOrder ?? false,
     callCenterUncalledOnly: q.filters?.callCenterUncalledOnly ?? false,
+    callContact: q.filters?.callContact,
     includeCallCenterAttempt: q.filters?.includeCallCenterAttempt ?? false,
     shelfPickerAssignmentOrder: q.filters?.shelfPickerAssignmentOrder ?? false,
     shelfPickerAssigned: q.filters?.shelfPickerAssigned,

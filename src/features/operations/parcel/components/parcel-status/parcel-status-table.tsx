@@ -5,7 +5,6 @@ import type { ParcelStatusTableProps } from '../../types';
 import type { ParcelSearchRow } from '../../api/parcel.api';
 import { useParcelStatusColumns } from '../../hooks/use-parcel-status-columns';
 import { PaymentTypeFilter } from './payment-type-filter';
-import { ParcelSavedOutcomesFilter } from './parcel-saved-outcomes-filter';
 import { CallQueuePrint } from './call-queue-print';
 import { CallQueueStatusFilter } from './call-queue-status-filter';
 
@@ -33,8 +32,7 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
     onRetry,
     paymentType,
     onPaymentTypeChange,
-    includeSavedOutcomes,
-    onIncludeSavedOutcomesChange,
+    contact,
   } = props;
   const selectedCount = props.selectedRows.length;
   const columns = useParcelStatusColumns(props);
@@ -58,7 +56,9 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
       refreshing={refreshing}
       error={error}
       onRetry={onRetry}
-      emptyTitle="No parcels need a call"
+      emptyTitle={
+        contact === 'uncontacted' ? 'No uncontacted parcels found' : 'No contacted parcels found'
+      }
       selection={{
         selected: props.selectedIds,
         onChange: props.onSelectionChange,
@@ -98,11 +98,6 @@ export function ParcelStatusTable(props: ParcelStatusTableProps) {
               onChange={props.onParcelStatusChange}
             />
             <PaymentTypeFilter value={paymentType} onChange={onPaymentTypeChange} />
-            <ParcelSavedOutcomesFilter
-              value={includeSavedOutcomes}
-              onChange={onIncludeSavedOutcomesChange}
-              disabled={isSaving}
-            />
           </FilterBar>
           <CallQueuePrint
             rows={rows}

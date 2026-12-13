@@ -143,8 +143,9 @@ branch and location. Parcels or officers without a location are excluded from a 
 session. When the user has a branch but no location, all pickup locations in that branch are
 available, including parcels and active officers with no location. Call Outcome continues to
 show only parcels assigned to the signed-in call agent; the branch fallback does not expose
-other agents' work. Search, pagination, payment filters, and **Include saved outcomes** retain
-this scope. Missing company or branch context rejects queue access; officer options are empty.
+other agents' work. Search, pagination, payment filters, the **Uncontacted** and
+**Contacted** tabs (web and desktop), and **Include saved outcomes** (mobile) retain this scope.
+Missing company or branch context rejects queue access; officer options are empty.
 
 The server applies this scope to `/shipments/parcels/call-center`, `/call-center/assigned`, and
 general parcel searches with `assignedToCurrentUser=true`, overriding caller-supplied company,
@@ -2391,8 +2392,18 @@ unchanged until the agent saves.
   Unanswered calls after those steps stay open and offer only follow-up. Completed
   deliveries are excluded from the call queue.
 
-The assigned queue shows the latest result and response note. Enable **Include saved outcomes**
-on any client to review closed calls. The parcel history records call attempts with their
+On web and desktop, **Parcel Status (Call Receivers)** has two tabs. **Uncontacted** (the default)
+lists assigned parcels with no saved call result. **Contacted** lists assigned parcels with any
+saved result (Missed, Unavailable or Picked up), both open follow-ups and closed calls, until the
+parcel is delivered or otherwise leaves the call queue. Saving a first result moves the parcel from
+Uncontacted to Contacted; forwarding it to another branch clears the result, so it starts again as
+Uncontacted. Open follow-ups can still be called and selected for bulk outcomes from Contacted;
+closed calls cannot. Search and the status and payment filters apply inside the open tab, and
+changing tab returns to page 1 and clears the selection.
+
+The assigned queue shows the latest result and response note. Mobile has no tabs yet: its queue
+shows uncontacted parcels and follow-ups together, and **Include saved outcomes** adds closed calls.
+The parcel history records call attempts with their
 response notes and SMS choices. The server limits recording to the current assignee at the
 destination branch and assigned location when applicable, and rejects stale attempt IDs.
 The mark-only action, direct Return to Pickup action, and legacy call-outcome PATCH have
@@ -2433,10 +2444,21 @@ that status. Confirm that an answered bulk call with a
 note, next action, and matching-call confirmation can be saved. Select eligible rows using the
 header checkbox and deselect one. Print the selection and
 check its booking codes and order. Clear the selection and print the current page after applying
-a search or filter. Open **Include saved outcomes** and verify closed calls can appear on the
+a search or filter. On **Uncontacted**, save **Missed** for a parcel and verify it leaves that tab
+and appears on **Contacted** with **Follow-up needed**. Deliver a contacted parcel and verify it
+leaves both tabs. On **Contacted**, verify closed calls can appear on the
 current-page printout and are skipped by bulk selection. Print a fully paid parcel, a parcel
 with the full charge due, and a partially paid parcel. Verify the latter two show their
 remaining parcel charges and credit and exempt parcels show their respective labels.
+
+On mobile, **Operations → Call Center Assignment** shows who each parcel is assigned to. Staff with
+`CanAssignCallCenterParcels` can use **Assign to staff** (or **Change assigned staff**) on one
+parcel, or select parcels on the current page and choose **Assign selected**. The list offers active
+staff at the user's branch and location, with a search box. Assignment saves as one batch: if any
+parcel is no longer eligible, nothing is assigned and the error is shown with the selection kept.
+Without the permission the screen stays read-only. QA: assign one parcel, reassign it, assign several
+together, and confirm each appears in the chosen person's **Assigned calls**; sign in without the
+permission and confirm the buttons are hidden.
 
 Call Center Assignment sets the assignee while preserving parcel status. Reassignment of
 an open call preserves its latest call attempt. Closed calls cannot be reassigned through

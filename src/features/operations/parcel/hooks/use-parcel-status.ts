@@ -4,6 +4,7 @@ import { type ParcelSearchRow, useListAssignedCallParcelsQuery } from '../api/pa
 import { useParcelCallOutcome } from './use-parcel-call-outcome';
 import { useParcelCallNotificationResend } from './use-parcel-call-notification-resend';
 import { EMPTY_META } from '../components/parcel-super-search/constants';
+import type { CallContactState } from '@/shared/shipments/call-center-attempt';
 import { DEFAULT_PAGE_SIZE } from '@/shared/datatable';
 
 const emptyRows: ParcelSearchRow[] = [];
@@ -21,7 +22,7 @@ export function useParcelStatus() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [paymentType, setPaymentType] = useState<'all' | 'paid' | 'to_be_paid' | 'partial'>('all');
   const [parcelStatus, setParcelStatus] = useState<number>();
-  const [includeSavedOutcomes, setIncludeSavedOutcomes] = useState(false);
+  const [contact, setContact] = useState<CallContactState>('uncontacted');
   const [selectedIds, setSelectedIds] = useState(emptySelection);
   const baseQuery = useMemo(
     () => ({
@@ -36,7 +37,7 @@ export function useParcelStatus() {
     {
       ...baseQuery,
       status: parcelStatus,
-      includeSavedOutcomes,
+      contact,
       sessionScope: [user?.id, companyId, branchId, locationId],
       paymentType: paymentType === 'all' ? undefined : paymentType,
     },
@@ -102,9 +103,9 @@ export function useParcelStatus() {
       onOpenBulk: () => single.openBulk(selectedRows),
       onCallOutcome: single.open,
       onResendNotification: resend.open,
-      includeSavedOutcomes,
-      onIncludeSavedOutcomesChange: (value: boolean) => {
-        setIncludeSavedOutcomes(value);
+      contact,
+      onContactChange: (value: CallContactState) => {
+        setContact(value);
         setSelectedIds(emptySelection);
         setPage(1);
       },

@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ParcelStatus } from '@/db/schemas/enums';
 import { ParcelCallNotificationResendContent } from './parcel-call-notification-resend-content';
-import { ParcelSavedOutcomesFilter } from '../parcel-status/parcel-saved-outcomes-filter';
 
 const props = {
   parcel: {
@@ -60,13 +59,5 @@ describe('saved outcome resend controls', () => {
     );
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Sending…<\/button>/);
     expect(markup.match(/<button[^>]*role="checkbox"[^>]*disabled=""/g)).toHaveLength(3);
-  });
-  test('labels the include-saved-outcomes filter and preserves its checked state', () => {
-    const markup = renderToStaticMarkup(
-      <ParcelSavedOutcomesFilter value onChange={() => {}} disabled={false} />,
-    );
-    expect(markup).toContain('Include saved outcomes');
-    expect(markup).toContain('for="include-saved-call-outcomes"');
-    expect(markup).toContain('aria-checked="true"');
   });
 });
