@@ -34,6 +34,7 @@ export const auditReportResponse = t.Object({
       actorUserName: t.Nullable(t.String()),
       entityType: t.String(),
       entityId: t.Nullable(t.String()),
+      entityLabel: t.Nullable(t.String()),
       action: t.String(),
       message: t.Nullable(t.String()),
       metadata: t.Unknown(),

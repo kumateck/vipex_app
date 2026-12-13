@@ -1,3 +1,4 @@
+import { auditRecordLabel } from '../report-utils';
 import { describe, expect, test } from 'bun:test';
 import type { EntityAuditLog } from '../api';
 import {
@@ -17,6 +18,16 @@ const log = (over: Partial<EntityAuditLog>): EntityAuditLog => ({
 });
 
 describe('audit report utils', () => {
+  test('uses the snapshot, then a resolved label, without exposing missing entity keys', () => {
+    expect(auditRecordLabel(log({ metadata: { bookingCode: 'BK123' }, entityLabel: 'New' }))).toBe(
+      'BK123',
+    );
+    expect(auditRecordLabel(log({ entityType: 'role', entityLabel: 'Supervisor' }))).toBe(
+      'Supervisor',
+    );
+    expect(auditRecordLabel(log({ entityId: 'internal' }))).toBe('-');
+  });
+
   test('risk flag follows action and message keywords', () => {
     expect(mapRiskFlag(log({ action: 'PRICE_OVERRIDE' }))).toBe('Override');
     expect(mapRiskFlag(log({ message: 'Login failed' }))).toBe('Failed');

@@ -25,18 +25,18 @@ export function useCashierTransactionColumns() {
       {
         id: 'route',
         header: 'Route',
-        accessorFn: (row) => row.sourceBranchName || row.sourceBranchId,
+        accessorFn: (row) => row.sourceBranchName || '-',
         cell: ({ row }) => (
           <StackedCell
             lines={[
               {
                 label: 'Source',
-                value: row.original.sourceBranchName || row.original.sourceBranchId,
+                value: row.original.sourceBranchName || '-',
                 strong: true,
               },
               {
                 label: 'Destination',
-                value: row.original.destinationBranchName || row.original.destinationBranchId,
+                value: row.original.destinationBranchName || '-',
               },
             ]}
           />

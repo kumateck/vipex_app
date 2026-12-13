@@ -1,6 +1,17 @@
 import { and, asc, count, eq, gte, isNotNull, lt, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { chartOfAccounts, journalBatches, journalEntries, journalLines } from '@/db/schemas';
+import {
+  chartOfAccounts,
+  journalBatches,
+  journalEntries,
+  journalLines,
+  cashToBankTransfers,
+  expenseRequests,
+  payments,
+  payrollPeriods,
+  pettyCashReplenishments,
+} from '@/db/schemas';
+import { JournalSourceType } from '@/db/schemas/enums';
 import type { EvidenceTransaction } from './register';
 import type { EvidenceScope } from './scope';
 
@@ -11,6 +22,23 @@ const account = {
   accountName: chartOfAccounts.name,
   accountClass: chartOfAccounts.accountClass,
 };
+const references = [
+  [JournalSourceType.EXPENSE, expenseRequests, expenseRequests.referenceNo],
+  [JournalSourceType.PAYMENT, payments, payments.receiptNo],
+  [JournalSourceType.PAYROLL, payrollPeriods, payrollPeriods.name],
+  [
+    JournalSourceType.PETTY_CASH_REPLENISHMENT,
+    pettyCashReplenishments,
+    pettyCashReplenishments.referenceNo,
+  ],
+  [JournalSourceType.CASH_TO_BANK, cashToBankTransfers, cashToBankTransfers.referenceNo],
+] as const;
+const sourceCases = references.map(
+  ([type, table, reference]) =>
+    sql`when ${type} then (select ${reference} from ${table}
+    where ${table.id} = ${journalEntries.sourceId} and ${table.companyId} = ${journalEntries.companyId})`,
+);
+
 const line = {
   lineId: sql<string>`${journalLines.id}`.as('lineId'),
   entryId: sql<string>`${journalEntries.id}`.as('entryId'),
@@ -19,6 +47,8 @@ const line = {
   postedAt: journalBatches.postedAt,
   sourceType: journalEntries.sourceType,
   sourceId: journalEntries.sourceId,
+  sourceReference: sql<string | null>`case ${journalEntries.sourceType}
+    ${sql.join(sourceCases, sql` `)} end`.as('source_reference'),
   branchId: branchId.as('ledger_branch_id'),
   locationId: sql<
     string | null

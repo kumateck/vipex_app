@@ -192,6 +192,21 @@ receiving, internal transfers, discrepancies, and parcel reconciliation cases.
 They provide filtered control totals and CSV evidence for tracing individual parcels
 and custody exceptions. See [Operational audit reports](AUDIT_EVIDENCE.md#operational-audit-reports).
 
+## Names and business references
+
+On web and desktop, tables, printouts and downloads use staff and branch names and business
+references such as booking codes and receipt numbers. Missing names display as a dash or a
+blank. Internal keys still distinguish records with identical names and support exact filters.
+Audit history prefers a recorded name or code, then a same-company record label. The By entity
+filter still accepts an exact entity ID. Historical text can contain embedded UUIDs or CUIDs.
+The report formatter replaces those tokens with a dash without modifying stored records.
+
+For QA, compare screen, CSV and print with a missing branch, two branches named alike and a
+credit charge linked to a booking. Verify separate totals, the booking reference and no key
+fallback. Check payroll batch descriptions, storage waiver posting status, analytics filter
+names and audit messages containing an old record key. See [audit evidence](AUDIT_EVIDENCE.md)
+for register pagination, scrolling and printing.
+
 ## Print and Export Pattern
 
 Operational reports use a shared frontend print/export pattern:
@@ -380,11 +395,11 @@ dates are in the table toolbar with a Reset button.
 
 | Report             | Filters                                                 | Columns                                                                          |
 | ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| By user            | User                                                    | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
-| By module          | Module                                                  | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
-| By entity          | Module, Entity ID                                       | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Message)         |
-| Suspicious changes | Signal type (sent as an extra search keyword)           | Recorded (At, By) · Record (Module, Entity ID) · Event (Action, Signal, Message) |
-| Role permissions   | fixed `entityType=role`                                 | Recorded (At, Changed by) · Role (ID) · Event (Action, Permissions, Message)     |
+| By user            | User                                                    | Recorded (At, By) · Record (Module, Reference) · Event (Action, Message)         |
+| By module          | Module                                                  | Recorded (At, By) · Record (Module, Reference) · Event (Action, Message)         |
+| By entity          | Module, Entity ID                                       | Recorded (At, By) · Record (Module, Reference) · Event (Action, Message)         |
+| Suspicious changes | Signal type (sent as an extra search keyword)           | Recorded (At, By) · Record (Module, Reference) · Event (Action, Signal, Message) |
+| Role permissions   | fixed `entityType=role`                                 | Recorded (At, Changed by) · Role (Name) · Event (Action, Permissions, Message)   |
 | Deleted parcels    | fixed `entityType=parcel`, `action=PARCEL_SOFT_DELETED` | Parcel (Booking, Tracking) · Deletion (Reason, Payments) · Deleted At            |
 
 The deleted-parcels report has no KPI row or export, as before. The reports no longer send the
@@ -397,7 +412,7 @@ QA:
 2. Each filter and Reset change the request as listed above.
 3. Export CSV downloads the rows on screen; Print opens the print dialog.
 4. Suspicious changes with "Failed attempts" sends `search=failed` (or `<typed text> failed`).
-5. Grouped cells show `-` for missing entity IDs and messages.
+5. Grouped cells show a dash for missing names, references and messages.
 
 ## Customer Insights
 

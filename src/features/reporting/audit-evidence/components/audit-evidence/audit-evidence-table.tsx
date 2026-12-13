@@ -10,8 +10,8 @@ const PAGE_SIZES = [25, 50, 100] as const;
 /** The loaded register: paged on the server, except the trial balance (every account at once). */
 export function AuditEvidenceTable({ state }: { state: AuditEvidenceState }) {
   const { applied, appliedDefinition, result } = state;
-  const rows = result.data?.data ?? NONE;
-  const columns = useAuditEvidenceColumns(rows);
+  const rows = result.currentData?.data ?? NONE;
+  const columns = useAuditEvidenceColumns(applied?.report);
   // Registers have no common ID field, so rows are keyed by their position on the page.
   const getRowId = useMemo(() => {
     const index = new Map(rows.map((row, position) => [row, String(position)]));
@@ -24,15 +24,16 @@ export function AuditEvidenceTable({ state }: { state: AuditEvidenceState }) {
     columns,
     getRowId,
     columnToggle: true,
+    className: 'min-h-72! max-md:max-h-[65svh] [&_[data-slot=table-container]]:overscroll-y-auto',
     emptyTitle: 'No records for this period and filter',
-    loading: result.isLoading,
-    refreshing: result.isFetching && !result.isLoading,
+    loading: result.isFetching && !result.currentData,
+    refreshing: result.isFetching && Boolean(result.currentData),
   };
   if (!appliedDefinition.paged) {
-    return <ClientDataTable {...common} rows={rows} pageSizes={PAGE_SIZES} />;
+    return <ClientDataTable {...common} rows={rows} initialPageSize={50} pageSizes={PAGE_SIZES} />;
   }
   const requested = { page: applied.page ?? 1, pageSize: applied.pageSize ?? 50 };
-  const meta = pageMetaFromServer(result.data?.meta, requested, rows.length);
+  const meta = pageMetaFromServer(result.currentData?.meta, requested, rows.length);
   return (
     <ServerDataTable
       {...common}

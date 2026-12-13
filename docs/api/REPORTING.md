@@ -65,9 +65,11 @@ the staff session. Web, desktop, and mobile API clients use the same contract.
   combine, and the signal keyword must occur in the action or message.
 
 A successful response contains `{ data, meta }`. Each event contains `id`, `companyId`,
-`actorUserId`, `actorUserName`, `entityType`, `entityId`, `action`, `message`,
+`actorUserId`, `actorUserName`, `entityType`, `entityId`, `entityLabel`, `action`, `message`,
 `metadata`, and `createdAt` in UTC. Actor details, entity ID, message, and metadata can be
-null. Pagination metadata includes `totalRecords`, `totalPages`, `page`, `pageSize`,
+null. The audit reports and `GET /v1/audit/logs` resolve actor names and record labels
+within the company. Unsupported or missing records have a null `entityLabel`.
+Pagination metadata includes `totalRecords`, `totalPages`, `page`, `pageSize`,
 `hasNextPage`, and `hasPreviousPage`. Empty or out-of-range pages return an empty array.
 Invalid filters or reversed timestamps return 400. Missing authentication returns 401. Missing permissions or company context return 403. Requests return 503 if audit
 storage cannot initialize.
@@ -102,6 +104,13 @@ Registers also include `meta` and accept `page` and `pageSize`. They default to
 page 1 with 20 rows and support up to 100 rows per page. Rows sort by record date
 and ID. Journal lines add entry ID as a tie-breaker before line ID. Trial balance
 rows sort by account code and ID. Empty queries return empty arrays and zero totals.
+
+For both financial and operational evidence, JSON retains original IDs and enum values.
+Registers add nullable names such as `bookedByName` and `sourceBranchName`, resolved
+in the same company and read snapshot. Journal lines add `sourceReference`, cash
+confirmations add `journalLinked`, and discrepancies include available manifest and parcel
+codes. CSV consumers should use name and business reference columns. CSV omits ID columns,
+uses readable category labels and leaves unresolved names empty. Amounts remain in pesewas.
 
 Use `format=csv` for a download of all matching detail rows, up to 5,000. CSV
 requests omit pagination. The report's totals are available in JSON. Invalid

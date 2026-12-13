@@ -368,6 +368,10 @@ Notes:
 
 ## Reports
 
+Web and desktop journal reports suppress embedded database keys in memo text on screen
+and in exports. The external audit journal shows the available source reference and
+approval and posting names. JSON retains the source keys for reconciliation.
+
 Frontend:
 
 - [src/features/accounting/pages/accounting-reports-page.tsx](/Users/gigisiri/Business/Employment/vipex/vipex_app/src/features/accounting/pages/accounting-reports-page.tsx)

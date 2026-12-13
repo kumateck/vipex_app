@@ -12,6 +12,7 @@ import {
   parcels,
   rolePermissions,
   users,
+  warehouses,
 } from '@/db/schemas';
 import {
   BranchType,
@@ -57,7 +58,7 @@ export async function seedAuditOperations() {
       id,
       branchId,
       roleId: id,
-      fullname: id,
+      fullname: id === 'auditor' ? 'Ama Mensah' : 'Kojo Boateng',
       email: `${id}@example.test`,
       telephone: '0240000000',
     })),
@@ -120,6 +121,9 @@ export async function seedAuditOperations() {
     },
     { id: 'stale', parcelId: 'returned', deliveredAt: time, createdBy: 'auditor' },
   ]);
+  await db
+    .insert(warehouses)
+    .values({ ...office, branchId: 'accra', id: 'warehouse', name: 'Central store' });
   await db.insert(parcelInternalHolders).values({
     companyId: 'company',
     parcelId: 'pending',

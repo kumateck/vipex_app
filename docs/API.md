@@ -308,7 +308,10 @@ requires `CanListAuditLogs` and its report-specific grant. See the
 
 `GET /v1/reports/audit/evidence/*` provides trial balance, journal lines, cash
 confirmations, bank settlements, and parcel payments with date and branch scope,
-control totals, and CSV sampling. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
+control totals, and CSV sampling. Both financial and operational registers retain internal
+keys in JSON and use names and business references in CSV. Audit log rows include a nullable
+`entityLabel`. Customer credit aging detail (`GET /v1/reports/customer-credit-aging-detail`)
+includes a nullable `referenceLabel` for the associated booking or business reference. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
 
 `GET /v1/reports/audit/operations/*` provides parcel lifecycle, consignment
 receiving, internal transfer acknowledgement, discrepancy, and reconciliation
