@@ -2673,6 +2673,21 @@ active code or verification for the same rider and receiver. An incorrect code s
 error. An expired code requires a new request. Successful handover consumes the verification.
 Other riders, different receivers, and pending address or fee changes remain ineligible.
 
+## Row action menus (2026-12-11)
+
+Parcel tables show one main action per row as a button and put the rest in the ⋮ menu beside it
+(see [DATATABLE.md](DATATABLE.md) for the shared rule). On **Returns to Source** the main action is
+**Receive at Source** (Awaiting Arrival), **Deliver to Sender** or **Collect and Deliver**; **Review
+Details**, **Open in Receiver Cashier** (Awaiting Handover with an amount due and
+`CanCreateReceiverPayments`), **Manage Reconciliation** (`CanReadParcelReconciliation`) and
+**Reprint Receipt** (completed cashier returns) are in the menu. Permissions and the actions
+themselves are unchanged.
+
+QA: on Returns to Source, open the ⋮ menu of an Awaiting Arrival row and confirm Review Details opens
+the parcel dialog and Manage Reconciliation opens Reconciliation Cases filtered to the booking; sign
+in without `CanReadParcelReconciliation` and confirm that entry is gone. On Storage Clearances,
+confirm Approve or Execute is the button and Reject (red) and Return for Review are in the menu.
+
 ## Received, Not Delivered
 
 **Operations → Received, Not Delivered** (`/parcels/received-not-delivered`, web and desktop;
@@ -2710,18 +2725,3 @@ QA:
    parcel, the letterhead, the filter heading and continues across pages.
 5. Sign in without `CanViewReportParcelsAging` and confirm the menu item is hidden and the URL is
    refused.
-
-## Row action menus (2026-12-11)
-
-Parcel tables show one main action per row as a button and put the rest in the ⋮ menu beside it
-(see [DATATABLE.md](DATATABLE.md) for the shared rule). On **Returns to Source** the main action is
-**Receive at Source** (Awaiting Arrival), **Deliver to Sender** or **Collect and Deliver**; **Review
-Details**, **Open in Receiver Cashier** (Awaiting Handover with an amount due and
-`CanCreateReceiverPayments`), **Manage Reconciliation** (`CanReadParcelReconciliation`) and
-**Reprint Receipt** (completed cashier returns) are in the menu. Permissions and the actions
-themselves are unchanged.
-
-QA: on Returns to Source, open the ⋮ menu of an Awaiting Arrival row and confirm Review Details opens
-the parcel dialog and Manage Reconciliation opens Reconciliation Cases filtered to the booking; sign
-in without `CanReadParcelReconciliation` and confirm that entry is gone. On Storage Clearances,
-confirm Approve or Execute is the button and Reject (red) and Return for Review are in the menu.
