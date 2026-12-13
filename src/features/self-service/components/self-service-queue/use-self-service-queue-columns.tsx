@@ -121,7 +121,9 @@ export function useSelfServiceQueueColumns(input: {
                   disabled={input.isClaiming}
                   onClick={() => input.onComplete(row.original)}
                 >
-                  Complete
+                  {row.original.status === SelfServiceDraftStatus.PENDING
+                    ? 'Claim draft'
+                    : 'Complete'}
                 </Button>
               ) : null
             }

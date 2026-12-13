@@ -43,8 +43,12 @@ export function SelfServiceDraftComplete() {
     draft,
     isLoading,
     isError,
+    canSubmit,
+    canUnclaim,
     isSubmitting,
+    isUnclaiming,
     onSubmit,
+    onUnclaim,
     onLocationNameChange,
     isCustomerEditorOpen,
     openCustomerEditor,
@@ -69,17 +73,49 @@ export function SelfServiceDraftComplete() {
     );
   }
 
+  if (!canSubmit) {
+    return (
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-start gap-4">
+        <SelfServiceDraftSummaryCard draft={draft} />
+        <p className="text-sm text-muted-foreground">
+          Completion is available to the officer who holds the draft. Check the waiting queue for
+          its current status.
+        </p>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Back to drafts
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <SelfServiceDraftSummaryCard draft={draft} />
-      <Button type="button" variant="outline" onClick={openCustomerEditor}>
-        Edit Booking Details
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!canUnclaim || isSubmitting || isUnclaiming}
+          onClick={openCustomerEditor}
+        >
+          Edit Booking Details
+        </Button>
+        {canUnclaim ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting || isUnclaiming}
+            onClick={() => void onUnclaim()}
+          >
+            {isUnclaiming ? 'Unclaiming…' : 'Unclaim draft'}
+          </Button>
+        ) : null}
+      </div>
       {isCustomerEditorOpen ? (
         <SelfServiceDraftDialog
           key={`${draft.id}:${draft.updatedAt}`}
           draft={draft}
-          canEdit
+          canEdit={canUnclaim}
           onClose={closeCustomerEditor}
         />
       ) : null}
@@ -194,7 +230,7 @@ export function SelfServiceDraftComplete() {
           <Button
             type="submit"
             className="w-full gap-2"
-            disabled={isSubmitting || Boolean(locationError)}
+            disabled={isSubmitting || isUnclaiming || Boolean(locationError)}
           >
             {isSubmitting ? <Spinner className="h-4 w-4" /> : null}
             {isSubmitting ? 'Completing...' : 'Complete Booking'}

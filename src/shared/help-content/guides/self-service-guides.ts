@@ -31,7 +31,7 @@ export const SELF_SERVICE_GUIDES: HelpGuide[] = [
       {
         title: 'Claim a draft',
         description:
-          'Drafts waiting for an agent are marked New. Select Open on one to claim it — it becomes Claimed and locked to you so a colleague does not work on it at the same time.',
+          'Drafts waiting for an officer are marked New. Select Claim draft to reserve one and open the completion form.',
       },
       {
         title: 'Review what the customer entered',
@@ -60,7 +60,7 @@ export const SELF_SERVICE_GUIDES: HelpGuide[] = [
       {
         problem: 'A draft is claimed but nobody is completing it.',
         solution:
-          'Open it yourself — claiming does not permanently block other agents from taking over a stalled draft. If unsure, check with the colleague shown as having claimed it.',
+          'The officer who holds the draft can select Unclaim draft on the completion form. The draft returns to the waiting queue with its saved details so another officer can claim it.',
       },
       {
         problem: 'The customer entered a receiver number that looks wrong.',

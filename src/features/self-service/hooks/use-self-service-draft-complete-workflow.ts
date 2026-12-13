@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useHasPermission } from '@/components/permissions/permission-guard';
+import { SelfServiceDraftStatus } from '@/db/schemas/enums';
 import { getErrorMessage } from '@/lib/TheAduseiErrorResponse';
 import { sanitizeString } from '@/lib/utils';
 import type { ParcelBookingFormValues } from '@/features/operations/parcel/components/parcel-create';
 import type { ReceiptPrintData } from '@/features/operations/parcel/components/parcel-sticker-actions';
+import { PermissionKeys } from '@/shared/permissions/constants';
+import { useAuthStore } from '@/stores/auth-store';
 import {
   type CompleteSelfServiceDraftInput,
   useCompleteSelfServiceDraftMutation,
   useGetSelfServiceDraftQuery,
+  useUnclaimSelfServiceDraftMutation,
 } from '../api/self-service-agent.api';
 import { useSelfServiceDraftCompleteForm } from './use-self-service-draft-complete-form';
 import { buildSelfServiceCompletionReceipt } from '../utils';
@@ -19,13 +24,42 @@ export function useSelfServiceDraftCompleteWorkflow() {
   const [receipt, setReceipt] = useState<ReceiptPrintData | null>(null);
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: draft, isLoading, isError } = useGetSelfServiceDraftQuery(id, { skip: !id });
+  const userId = useAuthStore((state) => state.user?.id);
+  const canComplete = useHasPermission(PermissionKeys.CanCompleteSelfServiceBookings);
+  const {
+    currentData: draft,
+    isFetching,
+    isError,
+  } = useGetSelfServiceDraftQuery(id, {
+    skip: !id,
+    refetchOnMountOrArgChange: true,
+  });
   const [completeDraft, { isLoading: isSubmitting }] = useCompleteSelfServiceDraftMutation();
-  const formState = useSelfServiceDraftCompleteForm(draft);
+  const [unclaimDraft, { isLoading: isUnclaiming }] = useUnclaimSelfServiceDraftMutation();
+  const isMutating = useRef(false);
+  const ownsClaim = canComplete && Boolean(userId) && draft?.claimedBy === userId;
+  const canUnclaim = ownsClaim && draft?.status === SelfServiceDraftStatus.CLAIMED;
+  // A completed draft still supports an identical retry by the original completing officer.
+  const canSubmit = canUnclaim || (ownsClaim && draft?.status === SelfServiceDraftStatus.COMPLETED);
+  const formState = useSelfServiceDraftCompleteForm(canSubmit ? draft : undefined);
+
+  const onUnclaim = async () => {
+    if (!draft || !canUnclaim || isMutating.current) return;
+    isMutating.current = true;
+    try {
+      await unclaimDraft(draft.id).unwrap();
+      toast.success('Draft unclaimed. Another officer can now claim it.');
+      navigate('/parcels/self-service', { replace: true });
+    } catch (error) {
+      toast.error(getErrorMessage(error, '') || 'Failed to unclaim this booking draft');
+    } finally {
+      isMutating.current = false;
+    }
+  };
 
   const onSubmit = async (values: ParcelBookingFormValues) => {
     const parcel = values.parcels[0];
-    if (!draft || !parcel) return;
+    if (!draft || !parcel || !canSubmit || isMutating.current) return;
     const locationError = getRequiredPickupLocationError({
       destinationId: parcel.destinationBranchId,
       pickupLocationId: parcel.destinationLocationId,
@@ -41,6 +75,7 @@ export function useSelfServiceDraftCompleteWorkflow() {
       toast.error(locationError);
       return;
     }
+    isMutating.current = true;
     try {
       const input: CompleteSelfServiceDraftInput = {
         id: draft.id,
@@ -77,6 +112,8 @@ export function useSelfServiceDraftCompleteWorkflow() {
       toast.success(`Booking created: ${response.parcels[0]?.trackingCode ?? response.bookingId}`);
     } catch (error) {
       toast.error(getErrorMessage(error, '') || 'Failed to complete this booking');
+    } finally {
+      isMutating.current = false;
     }
   };
   const onLocationNameChange = (locationId: string) => {
@@ -89,10 +126,14 @@ export function useSelfServiceDraftCompleteWorkflow() {
     receipt,
     onDone: () => navigate('/parcels/self-service'),
     draft,
-    isLoading,
+    isLoading: !draft && isFetching,
     isError,
+    canSubmit,
+    canUnclaim,
     isSubmitting,
+    isUnclaiming,
     onSubmit,
+    onUnclaim,
     onLocationNameChange,
     isCustomerEditorOpen,
     openCustomerEditor: () => setIsCustomerEditorOpen(true),

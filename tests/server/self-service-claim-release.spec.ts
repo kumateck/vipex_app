@@ -53,11 +53,13 @@ describe('self-service claims', () => {
       claimSelfServiceDraftSvc(id, agent(fixture.actor)),
       claimSelfServiceDraftSvc(id, agent(fixture.newPicker)),
     ]);
-    const holders = results.flatMap((result) =>
-      result.status === 'fulfilled' ? [result.value.claimedBy!] : [],
+    const claims = results.flatMap((result) =>
+      result.status === 'fulfilled' ? [result.value] : [],
     );
-    expect(holders).toHaveLength(1);
-    const holder = holders[0]!;
+    expect(claims).toHaveLength(1);
+    const claim = claims[0]!;
+    expect(claim.expiresAt.getTime()).toBeGreaterThan(draft!.expiresAt.getTime());
+    const holder = claim.claimedBy!;
     const other = holder === fixture.actor ? fixture.newPicker : fixture.actor;
     await expect(releaseSelfServiceDraftSvc(id, agent(other))).rejects.toThrow(
       'current claim holder',
@@ -67,7 +69,7 @@ describe('self-service claims', () => {
       claimedBy: null,
       senderFullname: 'Original Sender',
       receiverFullname: 'Original Receiver',
-      expiresAt: draft!.expiresAt,
+      expiresAt: claim.expiresAt,
     });
     expect(await claimSelfServiceDraftSvc(id, agent(other))).toMatchObject({ claimedBy: other });
   });

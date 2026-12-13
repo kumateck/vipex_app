@@ -232,6 +232,10 @@ then confirm as the second cashier and verify only their session includes it. Se
 
 Reading drafts uses `CanReadSelfServiceBookings`. Claiming, releasing, completing, or cancelling uses `CanCompleteSelfServiceBookings`. Staff can also select **Home delivery** during charge entry. The setting is saved on the parcel and sends it to the home-delivery queue on arrival.
 
+On desktop and web, select **Claim draft** in the Waiting queue to reserve an available draft and
+open the completion form. **Complete** reopens a draft you already hold. Use **View / Edit** to
+inspect a draft without claiming it. A draft held by another officer can be viewed read-only.
+
 Location QA covers public submission without a location, staff completion blocked until a location
 is selected, and rejection of a sending-only location or a location attached to another branch.
 Check selection and validation on web, desktop and mobile.
@@ -300,8 +304,8 @@ but uses the shared client table (10 rows per page) with grouped, labelled cells
 the group code), **Customer** (Sender, Telephone, Receiver, Telephone), **Parcel** (Content,
 Value), Status, Submitted and Action. The search box filters the loaded list in the browser by
 booking or group code, names, phones and parcel content; "No bookings match this search" shows
-when nothing matches. View / Edit, Complete and claim rules are unchanged. Test: search by a backup
-phone and by a group code, sort by Submitted, then complete a draft.
+when nothing matches. Test: search by a backup phone and by a group code, sort by Submitted, then
+complete a draft.
 
 After opening (and therefore claiming) a draft, a mobile completing agent can tap **Edit booking
 details** to correct everything the customer entered: sender and receiver name, phone and backup
@@ -360,7 +364,7 @@ Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.s
 
 - A draft from the one-receiver form waits **1 hour** for staff; each entry from the
   multiple-receiver form waits **4 hours**.
-- Claiming (Complete on web, opening on mobile) extends that draft's expiry to **at least 2 hours
+- Claiming (**Claim draft** on desktop/web, opening on mobile) extends that draft's expiry to **at least 2 hours
   from the claim**. It never shortens a later expiry. Releasing keeps the extended expiry.
 - When a waiting or claimed draft passes its expiry, the background sweep (every 60 s) marks it
   **Expired** and clears the claim. It is no longer deleted at that point. Expired drafts are
@@ -378,9 +382,12 @@ Coverage: `draft-customer.rules.test.ts`, `self-service-draft-customer.service.s
 - Before this change, expired drafts were deleted immediately, so a multiple booking whose later
   entries were not reached within the hour could not be found or recovered.
 
-The claim holder can tap **Unclaim draft** on mobile. The draft returns to Available and retains its
-saved details and original expiry. Unsaved charge-entry fields belong to the current form.
-Another agent can open and claim it after refreshing the list.
+The claim holder can select **Unclaim draft** on the desktop, web or mobile completion form. The
+client returns to the waiting queue, where the released draft is available (**New** on desktop/web,
+**Available** on mobile). The draft retains its saved details and its expiry as of release, including
+any extension from claiming. Unsaved charge and payment entries are discarded when leaving the form.
+Another officer can claim the draft after refreshing the queue. If release fails, the client shows
+the error. On desktop/web, a stale or expired draft triggers a refresh of its details and the queue.
 
 The server checks that the completing or releasing agent holds the current claim. Booking creation
 and the draft's completed status commit together. A conflicting edit, expiry, release or
@@ -465,6 +472,12 @@ is held in the current screen's memory; after leaving it, use the existing parce
 
 - On a short web/desktop viewport, scroll from the summary through destination, pricing, CS,
   parcel details and Complete Booking; verify the final button remains reachable after resizing.
+- On desktop and web, claim a New draft and check that the completion form opens. Save a correction,
+  enter an unsaved charge, then unclaim. Verify the queue shows New, the saved correction remains,
+  and a second officer can claim it with a blank charge. Try with a read-only role and with a draft
+  claimed by another officer. Verify neither can release it. Use a stale tab after release and
+  reassignment to verify the conflict message and refreshed state. Simulate a failed release and
+  verify the form stays open with the unsaved charge and the release can be retried.
 - On mobile, contents such as "Books" must appear in the summary while Parcel details is blank.
   Blank/whitespace details block completion; enter "1 sealed carton", edit customer contents, and
   verify the officer's details survive. Open a second draft and confirm the details reset to blank.
