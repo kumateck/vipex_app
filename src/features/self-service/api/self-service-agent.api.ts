@@ -103,6 +103,16 @@ export const selfServiceAgentApi = api.injectEndpoints({
         { type: 'Bookings', id: `SELF_SERVICE_${id}` },
       ],
     }),
+    unclaimSelfServiceDraft: builder.mutation<SelfServiceDraft, string>({
+      query: (id) => ({ url: `/self-service/drafts/${id}/unclaim`, method: 'POST' }),
+      invalidatesTags: (_result, error, id) =>
+        !error || error.status === 409 || error.status === 404
+          ? [
+              { type: 'Bookings', id: 'SELF_SERVICE_LIST' },
+              { type: 'Bookings', id: `SELF_SERVICE_${id}` },
+            ]
+          : [],
+    }),
     completeSelfServiceDraft: builder.mutation<
       CompleteSelfServiceDraftResponse,
       CompleteSelfServiceDraftInput
@@ -138,6 +148,7 @@ export const {
   useReopenSelfServiceDraftMutation,
   useGetSelfServiceDraftQuery,
   useClaimSelfServiceDraftMutation,
+  useUnclaimSelfServiceDraftMutation,
   useUpdateSelfServiceDraftMutation,
   useCompleteSelfServiceDraftMutation,
   useCancelSelfServiceDraftMutation,
