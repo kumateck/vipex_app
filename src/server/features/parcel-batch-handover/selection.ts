@@ -118,7 +118,8 @@ export async function getBatchMembers(
   return rows.map((parcel) => {
     const receiver = byReceiver.get(parcel.receiverId);
     const quote = expected.get(parcel.id)!;
-    const matchesPhone = [receiver?.phone, receiver?.phone2].some(
+    const phones = parcel.bookingPhoneOverrides?.receiver ?? [receiver?.phone, receiver?.phone2];
+    const matchesPhone = phones.some(
       (value) => value && normalizeBatchTelephone(value) === telephone,
     );
     if (!receiver || !matchesPhone || parcel.receiverId !== quote.receiverId) {

@@ -12,7 +12,7 @@ const parcelColumns = sql`
   p.id, p.tracking_code AS "trackingCode", p.booking_code AS "bookingCode",
   p.status::int AS "status", src.name AS "sourceName", dst.name AS "destinationName",
   p.sender_name_snapshot AS "senderName", p.receiver_name_snapshot AS "receiverName",
-  rc.telephone AS "receiverPhone", p.charge_psw::float8 AS "chargePsw",
+  COALESCE(p.booking_phone_overrides->'receiver'->>0, rc.telephone) AS "receiverPhone", p.charge_psw::float8 AS "chargePsw",
   ${stamp(sql`p.created_at`)} AS "createdAt", ${stamp(sql`p.received_at`)} AS "receivedAt"`;
 
 const parcelJoins = sql`

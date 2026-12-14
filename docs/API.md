@@ -559,7 +559,8 @@ alongside their linked customer IDs. Existing parcel list/detail, consignment, d
 report responses return these stored names. A later customer profile rename leaves older
 parcel names unchanged. Changing a parcel's receiver ID through an authorized parcel action
 captures the replacement customer's current name. Contact fields remain linked to the customer
-record. Migration `0073` adds the columns and capture trigger without rewriting existing
+record for ordinary bookings. Future customer merges capture ordered contact numbers on new parcels.
+Migration `0073` adds the name columns and capture trigger without rewriting existing
 parcels. Run `bun run scripts/backfill-parcel-customer-names.ts --apply` before deploying a
 server build that reads these columns. It commits batches of 500 and is safe to rerun; run it
 without `--apply` to check for remaining rows. Names already lost before backfill cannot be
@@ -1242,3 +1243,22 @@ the caller's company. Paging and `totalRecords` reflect the filtered rows.
 
 Deleted inventory locations do not match by name. Example:
 `GET /v1/inventory/stock-lots?companyId=…&search=B-12&page=1&pageSize=20`.
+
+### Future customer booking merges
+
+`GET /v1/customers/booking-merges/customers?telephone=...` returns up to 20 exact phone matches
+in the authenticated company with existing contact fields, booking phone fields, merge target
+and a preview version. `POST /v1/customers/booking-merges` accepts `sourceId`, `targetId`,
+`sourceVersion`, `targetVersion`, `telephone`, `telephone2` and `reason`. It returns
+`{ targetId, fullname, telephone, telephone2 }`. Both routes require `CanMergeCustomers`.
+
+The source must be an active individual and the destination an active business. The two
+distinct ten-digit numbers must be the complete set already saved on those profiles.
+Malformed input returns 400/422, missing authentication or permission returns 401/403,
+missing or foreign profiles return 404, and stale previews, repeated merges or conflicting
+ownership return 409. The reason, phone order and merge are audited atomically.
+
+Booking phone lookup returns the existing destination business and its ordered booking contacts
+for either number. The booking write rejects a stale selection of the merged individual with 409. Existing parcel phone, account and pickup records retain their original values. Web and
+desktop expose the administration page. All booking clients use the server routing.
+See [Customer and CRM](CRM_SYSTEM.md#merge-an-individual-into-a-business-for-future-bookings).

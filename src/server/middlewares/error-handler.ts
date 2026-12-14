@@ -14,6 +14,7 @@ type ErrorLike = {
   message?: string;
   code?: string;
   command?: string;
+  constraint_name?: string;
   status?: number;
   details?: ErrorDetails;
   all?: Array<{ path?: string; message?: string; summary?: string }>;
@@ -58,6 +59,23 @@ const readNestedMessage = (value: unknown, depth = 0): string | undefined => {
   return readNestedMessage(candidate.cause, depth + 1);
 };
 
+const bookingMergeConflicts: Record<string, string> = {
+  customer_booking_merge_locked:
+    'Phone numbers, type and active status are locked for merged booking profiles.',
+  customer_booking_merge_phone_owned: 'A customer already owns this number for new bookings.',
+  parcel_booking_customer_merged:
+    'A customer was merged for future bookings. Look up the telephone again.',
+};
+
+function findBookingMergeConflict(error: unknown, depth = 0): string | undefined {
+  if (!error || typeof error !== 'object' || depth > 4) return undefined;
+  const { constraint_name, cause } = error as ErrorLike;
+  return (
+    (constraint_name ? bookingMergeConflicts[constraint_name] : undefined) ??
+    findBookingMergeConflict(cause, depth + 1)
+  );
+}
+
 const toInfraMapping = (err: ErrorLike): InfraMapping => {
   const infraCode = err.code ?? readNestedCode(err.cause);
   const infraMessage = err.message ?? readNestedMessage(err.cause) ?? '';
@@ -74,7 +92,8 @@ const toInfraMapping = (err: ErrorLike): InfraMapping => {
     return {
       status: HttpStatus.CONFLICT,
       code: 'UNIQUE_VIOLATION',
-      message: 'A record with the same unique value already exists.',
+      message:
+        findBookingMergeConflict(err) ?? 'A record with the same unique value already exists.',
     };
   }
   if (infraCode === '23503') {

@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -69,9 +70,9 @@ export async function getConsignmentPrintPayloadRepo(input: {
     .select({
       id: parcels.id,
       senderName: parcels.senderNameSnapshot,
-      senderPhone: sender.telephone,
+      senderPhone: parcelBookingPhone('sender', sender.telephone),
       receiverName: parcels.receiverNameSnapshot,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
       parcelDetails: parcels.parcelDetails,
       chargePsw: parcels.chargePsw,
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,

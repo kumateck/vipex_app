@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, desc, eq, lt, isNotNull, or, ilike, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -38,7 +39,7 @@ export async function listReceiverHandovers(
       ...handoverNoteProjection,
       trackingCode: parcels.trackingCode,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverTelephone: receiver.telephone,
+      receiverTelephone: parcelBookingPhone('receiver', receiver.telephone),
       parcelDetails: parcels.parcelDetails,
       pickupLocationName: locations.name,
       ...receivingOfficeProjection,
@@ -87,14 +88,17 @@ export async function listReceiverHandovers(
                 `%${search}%`,
               ),
               ilike(collector.fullname, `%${search}%`),
-              ilike(receiver.telephone, `%${search}%`),
-              ilike(receiver.telephone2, `%${search}%`),
-              ilike(secondReceiver.telephone, `%${search}%`),
-              ilike(secondReceiver.telephone2, `%${search}%`),
+              ilike(parcelBookingPhone('receiver', receiver.telephone), `%${search}%`),
+              ilike(parcelBookingPhone('receiver', receiver.telephone2, 1), `%${search}%`),
+              ilike(parcelBookingPhone('secondReceiver', secondReceiver.telephone), `%${search}%`),
+              ilike(
+                parcelBookingPhone('secondReceiver', secondReceiver.telephone2, 1),
+                `%${search}%`,
+              ),
               ilike(collector.telephone, `%${search}%`),
               ilike(collector.telephone2, `%${search}%`),
-              ilike(sender.telephone, `%${search}%`),
-              ilike(sender.telephone2, `%${search}%`),
+              ilike(parcelBookingPhone('sender', sender.telephone), `%${search}%`),
+              ilike(parcelBookingPhone('sender', sender.telephone2, 1), `%${search}%`),
             )
           : undefined,
       ),

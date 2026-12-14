@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -61,7 +62,7 @@ export async function listSenderReturns(input: {
             parcels.trackingCode,
             parcels.returnTag,
             senderName,
-            customers.telephone,
+            parcelBookingPhone('sender', customers.telephone),
           ].map((field) => ilike(field, `%${term.replace(/[\\%_]/g, '\\$&')}%`)),
         )
       : undefined,
@@ -75,7 +76,7 @@ export async function listSenderReturns(input: {
         returnTag: parcels.returnTag,
         senderId: parcels.senderId,
         senderName,
-        senderTelephone: customers.telephone,
+        senderTelephone: parcelBookingPhone('sender', customers.telephone),
         sourceName: source.name,
         destinationName: destination.name,
         parcelDetails: parcels.parcelDetails,

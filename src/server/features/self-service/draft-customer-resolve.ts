@@ -1,9 +1,10 @@
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, customers } from '@/db/schemas';
 import type { AuthUser } from '@/server/plugins/auth';
 import { Conflict, Forbidden } from '@/server/utils/http-error';
 import { PermissionKeys } from '@/shared/permissions/constants';
+import { bookingPhoneMatch, resolveBookingCustomerId } from '../customers/booking-merge';
 import type { normalizeDraftContact } from './draft-customer.rules';
 
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -19,7 +20,9 @@ export async function resolveDraftContact(
     input.phone === previous.phone &&
     input.phone2 === previous.phone2
   )
-    return previous.customerId;
+    return previous.customerId
+      ? resolveBookingCustomerId(companyId, previous.customerId, tx)
+      : null;
   const matches = await tx
     .select()
     .from(customers)
@@ -27,13 +30,7 @@ export async function resolveDraftContact(
       and(
         eq(customers.companyId, companyId),
         eq(customers.isDeleted, false),
-        or(
-          eq(customers.telephone, input.phone),
-          eq(customers.telephone2, input.phone),
-          ...(input.phone2
-            ? [eq(customers.telephone, input.phone2), eq(customers.telephone2, input.phone2)]
-            : []),
-        ),
+        bookingPhoneMatch(input.phone2 ? [input.phone, input.phone2] : [input.phone]),
       ),
     )
     .for('update');
@@ -42,13 +39,16 @@ export async function resolveDraftContact(
       'More than one customer matches this number; resolve the customer records first',
     );
   const customer = matches.find(
-    (match) => match.telephone === input.phone || match.telephone2 === input.phone,
+    (match) =>
+      (match.bookingTelephone ?? match.telephone) === input.phone ||
+      (match.bookingTelephone2 ?? match.telephone2) === input.phone,
   );
   if (!customer && matches.length)
     throw Conflict(
       'Backup number belongs to a saved customer; select that customer or correct the number',
     );
   if (!customer) return null;
+  if (customer.bookingTelephone) return customer.id;
   if (
     customer.fullname === input.fullname &&
     customer.telephone === input.phone &&

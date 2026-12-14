@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, count, desc, eq, ilike, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
@@ -626,11 +627,12 @@ export async function getParcelRecipientsRepo(companyId: string, parcelId: strin
       location: locations.name,
       locationPhone: locations.telephone,
       secondReceiverId: parcels.secondReceiverId,
+      bookingPhoneOverrides: parcels.bookingPhoneOverrides,
       secondReceiverName: parcels.secondReceiverNameSnapshot,
       primaryReceiverId: customers.id,
       primaryReceiverName: parcels.receiverNameSnapshot,
-      primaryReceiverPhone: customers.telephone,
-      primaryReceiverPhone2: customers.telephone2,
+      primaryReceiverPhone: parcelBookingPhone('receiver', customers.telephone),
+      primaryReceiverPhone2: parcelBookingPhone('receiver', customers.telephone2, 1),
       primaryReceiverEmail: customers.email,
     })
     .from(parcels)
@@ -697,7 +699,7 @@ export async function getParcelRecipientsRepo(companyId: string, parcelId: strin
       ? {
           id: secondary[0].id,
           name: parcel.secondReceiverName ?? secondary[0].fullname,
-          phone: secondary[0].telephone,
+          phone: parcel.bookingPhoneOverrides?.secondReceiver?.[0] ?? secondary[0].telephone,
           email: secondary[0].email,
           type: 'second_receiver',
         }

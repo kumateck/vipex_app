@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from './parcel-booking-phone';
 import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -165,10 +166,42 @@ export async function listParcelReconciliationCasesRepo(input: {
       ? or(
           ilike(parcels.trackingCode, `%${input.search}%`),
           ilike(parcels.bookingCode, `%${input.search}%`),
-          ilike(senderCustomer.telephone, `%${input.search}%`),
-          ilike(senderCustomer.telephone2, `%${input.search}%`),
-          ilike(receiverCustomer.telephone, `%${input.search}%`),
-          ilike(receiverCustomer.telephone2, `%${input.search}%`),
+          ilike(
+            parcelBookingPhone(
+              'sender',
+              senderCustomer.telephone,
+              0,
+              linkedParcel.bookingPhoneOverrides,
+            ),
+            `%${input.search}%`,
+          ),
+          ilike(
+            parcelBookingPhone(
+              'sender',
+              senderCustomer.telephone2,
+              1,
+              linkedParcel.bookingPhoneOverrides,
+            ),
+            `%${input.search}%`,
+          ),
+          ilike(
+            parcelBookingPhone(
+              'receiver',
+              receiverCustomer.telephone,
+              0,
+              linkedParcel.bookingPhoneOverrides,
+            ),
+            `%${input.search}%`,
+          ),
+          ilike(
+            parcelBookingPhone(
+              'receiver',
+              receiverCustomer.telephone2,
+              1,
+              linkedParcel.bookingPhoneOverrides,
+            ),
+            `%${input.search}%`,
+          ),
           ilike(parcelReconciliationCases.notes, `%${input.search}%`),
         )
       : undefined,

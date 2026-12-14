@@ -1,3 +1,5 @@
+import { findBookingCustomersByPhone } from '../customers/booking-merge';
+import { Conflict } from '@/server/utils/http-error';
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import {
@@ -163,6 +165,26 @@ export async function getPendingBooking(id: string) {
   return pendingBooking;
 }
 
+async function resolvePendingCustomer(
+  tx: DbTransaction,
+  companyId: string,
+  createdBy: string,
+  contact: CreatePendingBookingInput['bookingData']['senderInfo'],
+) {
+  const phones = [contact.telephone, contact.telephone2].filter(
+    (phone): phone is string => !!phone,
+  );
+  const matches = await findBookingCustomersByPhone(companyId, phones, false, tx);
+  const [existing] = matches;
+  if (matches.length > 1) throw Conflict('More than one customer matches the booking phones');
+  if (existing) return existing;
+  const [created] = await tx
+    .insert(customers)
+    .values({ ...contact, companyId, createdBy })
+    .returning({ id: customers.id });
+  return { id: created!.id, hasBookingMerge: false };
+}
+
 /**
  * Confirm pending booking and create actual booking + receipts
  */
@@ -203,57 +225,13 @@ export async function confirmPendingBooking(input: ConfirmPendingBookingInput): 
 
   // Start transaction
   return await db.transaction(async (tx: DbTransaction) => {
-    // 1. Get or create sender customer
-    const [sender] = await tx
-      .insert(customers)
-      .values({
-        companyId,
-        fullname: bookingData.senderInfo.fullname,
-        telephone: bookingData.senderInfo.telephone,
-        telephone2: bookingData.senderInfo.telephone2,
-        address: bookingData.senderInfo.address,
-        email: bookingData.senderInfo.email,
-        createdBy: cashierId,
-      })
-      .onConflictDoUpdate({
-        target: customers.telephone,
-        set: {
-          fullname: bookingData.senderInfo.fullname,
-          telephone2: bookingData.senderInfo.telephone2,
-          address: bookingData.senderInfo.address,
-          email: bookingData.senderInfo.email,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-
-    // 2. Get or create receiver customer
-    const [receiver] = await tx
-      .insert(customers)
-      .values({
-        companyId,
-        fullname: bookingData.receiverInfo.fullname,
-        telephone: bookingData.receiverInfo.telephone,
-        telephone2: bookingData.receiverInfo.telephone2,
-        address: bookingData.receiverInfo.address,
-        email: bookingData.receiverInfo.email,
-        createdBy: cashierId,
-      })
-      .onConflictDoUpdate({
-        target: customers.telephone,
-        set: {
-          fullname: bookingData.receiverInfo.fullname,
-          telephone2: bookingData.receiverInfo.telephone2,
-          address: bookingData.receiverInfo.address,
-          email: bookingData.receiverInfo.email,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-
-    if (!sender || !receiver) {
-      throw new Error('Failed to resolve sender/receiver customers');
-    }
+    const sender = await resolvePendingCustomer(tx, companyId, cashierId, bookingData.senderInfo);
+    const receiver = await resolvePendingCustomer(
+      tx,
+      companyId,
+      cashierId,
+      bookingData.receiverInfo,
+    );
 
     const defaultStatus = ParcelStatus.CREATED;
 
@@ -307,6 +285,24 @@ export async function confirmPendingBooking(input: ConfirmPendingBookingInput): 
 
     // 6. Generate receipts (simplified for now)
     const receiptNumber = await generateReceiptNumber(companyId, 'PAYMENT');
+    const senderContact =
+      sender.hasBookingMerge && 'fullname' in sender
+        ? {
+            ...bookingData.senderInfo,
+            fullname: sender.fullname,
+            telephone: sender.telephone ?? undefined,
+            telephone2: sender.telephone2 ?? undefined,
+          }
+        : bookingData.senderInfo;
+    const receiverContact =
+      receiver.hasBookingMerge && 'fullname' in receiver
+        ? {
+            ...bookingData.receiverInfo,
+            fullname: receiver.fullname,
+            telephone: receiver.telephone ?? undefined,
+            telephone2: receiver.telephone2 ?? undefined,
+          }
+        : bookingData.receiverInfo;
     const receipts = {
       paymentReceipt: {
         receiptNumber,
@@ -316,11 +312,11 @@ export async function confirmPendingBooking(input: ConfirmPendingBookingInput): 
       trackingSticker: {
         trackingCode,
         qrCode: `QR-${trackingCode}`,
-        content: `<html><body><h1>Tracking: ${trackingCode}</h1><p>Sender: ${bookingData.senderInfo.fullname}</p><p>Receiver: ${bookingData.receiverInfo.fullname}</p></body></html>`,
+        content: `<html><body><h1>Tracking: ${trackingCode}</h1><p>Sender: ${senderContact.fullname}</p><p>Receiver: ${receiverContact.fullname}</p></body></html>`,
         stickerData: {
           trackingCode,
-          sender: bookingData.senderInfo,
-          receiver: bookingData.receiverInfo,
+          sender: senderContact,
+          receiver: receiverContact,
         },
       },
     };

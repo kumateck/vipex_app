@@ -53,7 +53,12 @@ export function useCustomerLookup(withAuth: WithAuth, nonIndividualOnly = false)
     setCustomerId(match.id);
     setFullname(match.fullname);
     if ([match.telephone, match.telephone2].includes(telephone)) {
-      setTelephone2Raw(otherTelephone(match, telephone, nonIndividualOnly));
+      if (match.hasBookingMerge) setTelephoneRaw(match.telephone ?? telephone);
+      setTelephone2Raw(
+        match.hasBookingMerge
+          ? (match.telephone2 ?? '')
+          : otherTelephone(match, telephone, nonIndividualOnly),
+      );
     }
   };
 
@@ -84,7 +89,13 @@ export function useCustomerLookup(withAuth: WithAuth, nonIndividualOnly = false)
         setCustomerId(results[0].id);
         setFullname(results[0].fullname);
         if ([results[0].telephone, results[0].telephone2].includes(telephone)) {
-          setTelephone2Raw(otherTelephone(results[0], telephone, nonIndividualOnly));
+          const match = results[0];
+          if (match.hasBookingMerge) setTelephoneRaw(match.telephone ?? telephone);
+          setTelephone2Raw(
+            match.hasBookingMerge
+              ? (match.telephone2 ?? '')
+              : otherTelephone(match, telephone, nonIndividualOnly),
+          );
         }
       } else if (results.some((match) => match.id === selectedCustomerId.current)) {
         // Preserve an explicit selection when both numbers return multiple people.

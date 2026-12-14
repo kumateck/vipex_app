@@ -30,6 +30,7 @@ const catalog = [
   ['CanReadCustomers', 'List and view customers', 'Customers'],
   ['CanCreateCustomers', 'Create customers', 'Customers'],
   ['CanUpdateCustomers', 'Update customers', 'Customers'],
+  ['CanMergeCustomers', 'Merge customers for future bookings', 'Customers'],
   ['CanDeleteCustomers', 'Delete customers', 'Customers'],
   ['CanReadCards', 'List and view cards', 'Cards'],
   ['CanCreateCards', 'Create cards', 'Cards'],

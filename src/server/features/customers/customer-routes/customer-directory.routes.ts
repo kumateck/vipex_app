@@ -14,6 +14,7 @@ import {
   updateCustomerCardCtrl,
 } from '../controller';
 import { findOrCreateCustomerSvc } from '../service';
+import { findBookingCustomersByPhone } from '../booking-merge';
 
 export const customersRoutes1 = new Elysia({ name: 'customers-1' })
   .use(authPlugin)
@@ -87,21 +88,12 @@ export const customersRoutes1 = new Elysia({ name: 'customers-1' })
 
   .get(
     '/lookup/booking-by-telephone/:telephone',
-    async ({ params, query, user }) => {
-      const rows = await findCustomersByTelephoneCtrl({
-        companyId: (user as AuthUser).companyId ?? '',
-        telephone: params.telephone,
-        limit: 10,
-        nonIndividualOnly: query.nonIndividualOnly,
-      });
-      return rows.map(({ id, fullname, telephone, telephone2, customerType }) => ({
-        id,
-        fullname,
-        telephone,
-        telephone2,
-        customerType,
-      }));
-    },
+    ({ params, query, user }) =>
+      findBookingCustomersByPhone(
+        user!.companyId ?? '',
+        [params.telephone],
+        query.nonIndividualOnly,
+      ),
     {
       params: t.Object({ telephone: t.String({ pattern: '^\\d{10}$' }) }),
       query: t.Object({ nonIndividualOnly: t.Optional(t.Boolean()) }),
