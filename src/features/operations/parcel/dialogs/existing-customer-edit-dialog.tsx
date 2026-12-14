@@ -21,6 +21,7 @@ type ExistingCustomerEditDialogProps = {
   primaryTelephone: string;
   secondaryTelephone: string;
   isSaving: boolean;
+  lockSecondaryTelephone?: boolean;
   onFullnameChange: (value: string) => void;
   onSecondaryTelephoneChange: (value: string) => void;
   onSave: () => Promise<void>;
@@ -34,6 +35,7 @@ export function ExistingCustomerEditDialog({
   primaryTelephone,
   secondaryTelephone,
   isSaving,
+  lockSecondaryTelephone = false,
   onFullnameChange,
   onSecondaryTelephoneChange,
   onSave,
@@ -51,7 +53,9 @@ export function ExistingCustomerEditDialog({
           <DialogHeader>
             <DialogTitle>Edit {customerLabel} customer</DialogTitle>
             <DialogDescription>
-              Update the existing customer name or add a secondary telephone number.
+              {lockSecondaryTelephone
+                ? 'Update the business name. The merge sets the booking phone numbers.'
+                : 'Update the existing customer name or add a secondary telephone number.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -93,7 +97,7 @@ export function ExistingCustomerEditDialog({
                 autoComplete="tel"
                 maxLength={PHONE_DIGITS}
                 placeholder="0240000001"
-                disabled={isSaving}
+                disabled={isSaving || lockSecondaryTelephone}
               />
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, desc, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { parcelReceiverOtps } from '@/db/schemas';
@@ -21,7 +22,7 @@ export async function getResumableReceiverOtp(
         'primary' | 'secondary'
       >`case when ${parcelReceiverOtps.targetReceiver} = 'main' and exists (
       select 1 from parcels p join customers c on c.id=p.receiver_id and c.company_id=p.company_id
-      where p.id=${parcelReceiverOtps.parcelId} and c.telephone2=${parcelReceiverOtps.phone}
+      where p.id=${parcelReceiverOtps.parcelId} and ${parcelBookingPhone('receiver', sql.raw('c.telephone2'), 1, sql.raw('p.booking_phone_overrides'))}=${parcelReceiverOtps.phone}
     ) then 'secondary' else 'primary' end`,
     })
     .from(parcelReceiverOtps)

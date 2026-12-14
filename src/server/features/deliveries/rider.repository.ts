@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -136,11 +137,11 @@ export async function listDoorstepByRiderRepo(input: {
       requirePickupOtp: sql<boolean>`coalesce(${destination.requirePickupOtp}, true)`,
       receiverId: parcels.receiverId,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
       secondReceiverName: sql<
         string | null
       >`coalesce(nullif(btrim(${parcels.secondReceiverNameSnapshot}), ''), ${secondReceiver.fullname})`,
-      secondReceiverPhone: secondReceiver.telephone,
+      secondReceiverPhone: parcelBookingPhone('secondReceiver', secondReceiver.telephone),
     })
     .from(deliveries)
     .innerJoin(parcels, eq(parcels.id, deliveries.parcelId))
@@ -172,11 +173,11 @@ export async function listDoorstepByBranchRepo(input: {
       requirePickupOtp: sql<boolean>`coalesce(${destination.requirePickupOtp}, true)`,
       receiverId: parcels.receiverId,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
       secondReceiverName: sql<
         string | null
       >`coalesce(nullif(btrim(${parcels.secondReceiverNameSnapshot}), ''), ${secondReceiver.fullname})`,
-      secondReceiverPhone: secondReceiver.telephone,
+      secondReceiverPhone: parcelBookingPhone('secondReceiver', secondReceiver.telephone),
     })
     .from(deliveries)
     .innerJoin(parcels, eq(parcels.id, deliveries.parcelId))

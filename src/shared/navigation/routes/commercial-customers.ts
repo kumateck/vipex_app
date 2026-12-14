@@ -14,6 +14,11 @@ export const COMMERCIAL_CUSTOMERS_ROUTES: Route = {
           permissionKey: PermissionKeys.CanReadCustomers,
         },
         {
+          title: 'Merge Customers',
+          url: '/customers/booking-merge',
+          permissionKey: PermissionKeys.CanMergeCustomers,
+        },
+        {
           title: 'Customer Messages',
           url: '/customer-messages',
           permissionKey: PermissionKeys.CanReadCustomerMessages,

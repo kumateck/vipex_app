@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -304,7 +305,7 @@ export async function listParcelInternalTransferItemsRepo(transferId: string) {
       receiverId: parcels.receiverId,
       receiverName: receiver.fullname,
       callSender: parcels.callSender,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
       status: parcels.status,
       addedAt: parcelInternalTransferItems.addedAt,
     })

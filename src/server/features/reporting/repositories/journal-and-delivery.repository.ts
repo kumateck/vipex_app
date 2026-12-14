@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -84,7 +85,7 @@ export async function listDeliveryPerformanceReportRowsRepo(input: {
       destinationBranchId: parcels.destinationId,
       destinationBranchName: destinationBranch.name,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
       trackingCode: parcels.trackingCode,
       bookingCode: parcels.bookingCode,
       deliveryFeePsw: deliveries.chargePsw,

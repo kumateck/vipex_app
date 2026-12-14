@@ -17,6 +17,7 @@ export function inferRequiredPermissionByPath(pathname?: string): PermissionKey 
   if (pathname.startsWith('/users/edit/')) return PermissionKeys.CanUpdateUsers;
   if (pathname === '/customers/new' || pathname === '/customers/create')
     return PermissionKeys.CanCreateCustomers;
+  if (pathname === '/customers/booking-merge') return PermissionKeys.CanMergeCustomers;
   if (pathname.startsWith('/customers/edit/')) return PermissionKeys.CanUpdateCustomers;
   if (pathname === '/cashier/sessions/open') return PermissionKeys.CanOpenCashierSessions;
   if (pathname === '/cashier/sessions/close') return PermissionKeys.CanCloseCashierSessions;

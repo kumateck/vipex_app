@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { Conflict } from '@/server/utils/http-error';
@@ -10,6 +11,8 @@ export type PhoneSlot = 'primary' | 'secondary';
 
 // A code or token issued before a customer correction must still belong to a
 // telephone on the parcel's current linked receiver, including after a racing resend.
+const otpRole = sql`case when ${parcelReceiverOtps.targetReceiver} = 'main'
+  then 'receiver' else 'secondReceiver' end`;
 export const currentReceiverPhone = sql`exists (
   select 1 from parcels p
   join customers c on c.id = case
@@ -19,8 +22,8 @@ export const currentReceiverPhone = sql`exists (
   where p.id = ${parcelReceiverOtps.parcelId}
     and p.company_id = ${parcelReceiverOtps.companyId}
     and c.company_id = p.company_id and not p.is_deleted and not c.is_deleted
-    and (${parcelReceiverOtps.phone} = c.telephone or (
-      ${parcelReceiverOtps.targetReceiver} = 'main' and ${parcelReceiverOtps.phone} = c.telephone2
+    and (${parcelReceiverOtps.phone} = ${parcelBookingPhone(otpRole, sql.raw('c.telephone'), 0, sql.raw('p.booking_phone_overrides'))} or (
+      ${parcelReceiverOtps.targetReceiver} = 'main' and ${parcelReceiverOtps.phone} = ${parcelBookingPhone('receiver', sql.raw('c.telephone2'), 1, sql.raw('p.booking_phone_overrides'))}
     ))
 )`;
 

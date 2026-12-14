@@ -1,3 +1,4 @@
+import { findBookingCustomersByPhone } from '../booking-merge/booking-merge.lookup';
 import { BadRequest, Conflict, NotFound } from '../../../utils/http-error';
 import { db } from '@/db/config';
 import { recordAuditLog } from '../../audit/logger';
@@ -152,14 +153,17 @@ export async function findOrCreateCustomerSvc(input: {
   telephone?: string | null;
   telephone2?: string | null;
   createdBy: string;
+  forBooking?: boolean;
 }): Promise<{ id: string }> {
   const telephone = normalizeCustomerTelephone(input.telephone);
   const telephone2 = normalizeCustomerTelephone(input.telephone2);
 
   const telephones = [telephone, telephone2].filter((value): value is string => !!value);
   return resolveCustomerByTelephone({
-    findExisting: () =>
-      findCustomerByCompanyTelephonesRepo({ companyId: input.companyId, telephones }),
+    findExisting: async () =>
+      input.forBooking
+        ? ((await findBookingCustomersByPhone(input.companyId, telephones))[0] ?? null)
+        : findCustomerByCompanyTelephonesRepo({ companyId: input.companyId, telephones }),
     create: () =>
       createCustomerSvc({
         companyId: input.companyId,

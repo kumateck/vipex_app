@@ -28,6 +28,7 @@ export function ExistingCustomerEditAction(fields: BookingCustomerEditFields) {
         primaryTelephone={customer.telephone ?? ''}
         secondaryTelephone={edit.values.telephone2}
         isSaving={edit.isSaving}
+        lockSecondaryTelephone={customer.hasBookingMerge}
         onFullnameChange={edit.updateFullname}
         onSecondaryTelephoneChange={edit.updateTelephone2}
         onSave={edit.save}

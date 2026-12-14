@@ -2,10 +2,7 @@ import { createHash } from 'node:crypto';
 import { BadRequest, NotFound, TooManyRequests } from '@/server/utils/http-error';
 import { getCacheStore } from '@/server/services/cache';
 import { getBranchRepo } from '@/server/features/branches/repository';
-import {
-  findCustomerNameByExactTelephoneRepo,
-  getCustomerRepo,
-} from '@/server/features/customers/repository';
+import { findBookingCustomersByPhone } from '@/server/features/customers/booking-merge';
 import { BranchType } from '@/db/schemas/enums';
 import { SELF_SERVICE_SESSION_TTL_SECONDS, validateSelfServiceSessionSvc } from './session.service';
 
@@ -60,10 +57,7 @@ export async function lookupSelfServiceCustomerByPhoneSvc(input: {
     }
   }
 
-  const match = await findCustomerNameByExactTelephoneRepo({
-    companyId: branch.companyId,
-    telephone: phone,
-  });
+  const [match] = await findBookingCustomersByPhone(branch.companyId, [phone]);
 
   return match
     ? { customerId: match.id, fullname: match.fullname, telephone2: match.telephone2 }
@@ -81,9 +75,7 @@ export async function validateSelfServiceCustomerHintSvc(input: {
   phone: string;
 }): Promise<string | null> {
   if (!input.customerId) return null;
-  const customer = await getCustomerRepo(input.customerId);
-  if (!customer || customer.companyId !== input.companyId || customer.isDeleted) return null;
   const phone = normalizePhone(input.phone);
-  if (customer.telephone !== phone && customer.telephone2 !== phone) return null;
-  return customer.id;
+  const matches = await findBookingCustomersByPhone(input.companyId, [phone]);
+  return matches.find((customer) => customer.id === input.customerId)?.id ?? null;
 }

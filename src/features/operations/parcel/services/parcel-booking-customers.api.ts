@@ -4,6 +4,7 @@ export type BookingCustomer = {
   id: string;
   fullname: string;
   customerType?: number;
+  hasBookingMerge?: boolean;
   telephone: string | null;
   telephone2: string | null;
 };

@@ -6,6 +6,7 @@ import {
 } from '../shipments/charge-exemption';
 import { BadRequest, Conflict, Forbidden, NotFound } from '@/server/utils/http-error';
 import { fromPesewas } from '@/server/utils/gh-money';
+import { resolveBookingCustomerId } from '@/server/features/customers/booking-merge';
 import { findOrCreateCustomerSvc } from '@/server/features/customers/service';
 import {
   createBookingWithParcelsSvc,
@@ -127,22 +128,26 @@ export async function completeSelfServiceDraftSvc(
   // rather than re-resolving by phone (avoids a second lookup and any drift
   // between submission and completion).
   const [senderId, receiverId] = await Promise.all([
-    draft.senderCustomerId ??
-      findOrCreateCustomerSvc({
-        companyId: agentUser.companyId!,
-        fullname: draft.senderFullname,
-        telephone: draft.senderPhone,
-        telephone2: draft.senderPhone2,
-        createdBy: agentUser.sub,
-      }).then((c) => c.id),
-    draft.receiverCustomerId ??
-      findOrCreateCustomerSvc({
-        companyId: agentUser.companyId!,
-        fullname: draft.receiverFullname,
-        telephone: draft.receiverPhone,
-        telephone2: draft.receiverPhone2,
-        createdBy: agentUser.sub,
-      }).then((c) => c.id),
+    draft.senderCustomerId
+      ? resolveBookingCustomerId(agentUser.companyId!, draft.senderCustomerId)
+      : findOrCreateCustomerSvc({
+          companyId: agentUser.companyId!,
+          fullname: draft.senderFullname,
+          telephone: draft.senderPhone,
+          telephone2: draft.senderPhone2,
+          createdBy: agentUser.sub,
+          forBooking: true,
+        }).then((c) => c.id),
+    draft.receiverCustomerId
+      ? resolveBookingCustomerId(agentUser.companyId!, draft.receiverCustomerId)
+      : findOrCreateCustomerSvc({
+          companyId: agentUser.companyId!,
+          fullname: draft.receiverFullname,
+          telephone: draft.receiverPhone,
+          telephone2: draft.receiverPhone2,
+          createdBy: agentUser.sub,
+          forBooking: true,
+        }).then((c) => c.id),
   ]);
 
   const chargeCedis = Number(agentInput.chargeCedis);

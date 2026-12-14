@@ -337,3 +337,54 @@ Current verification commands:
 
 - `bunx tsc --noEmit`
 - `bunx --bun eslint --fix src/features/customers/api.ts src/pages/(private)/customers/page.tsx src/components/datagrid/index.tsx` (historical; `src/components/datagrid` was removed in 2026-11, see `docs/DATATABLE.md`)
+
+## Merge an individual into a business for future bookings
+
+On web or desktop, open **Commercial → Customer Master → Merge Customers** at
+`/customers/booking-merge`. Look up and select the individual and the existing business by
+their saved phone numbers. Choose the primary number, review the secondary number and business,
+enter a reason, and select **Merge for future bookings**.
+
+Both numbers resolve to the existing business in future counter, mobile, and self-service
+bookings. The server records the selected phone order on new parcels for receipts, parcel search,
+calls and pickup verification. A counter form submitted with a previously selected individual
+must look up the numbers again. Self-service completion resolves the stored individual to the
+business before creating a parcel.
+
+Both original profiles stay accessible for their history. Existing parcels, including parcels
+awaiting pickup, retain their original contact and customer association. Posted payments, credit,
+balances and identification cards stay with their original profiles. The business keeps its
+existing customer ID and credit settings. The business's new booking phone order appears in
+booking lookup and on the merge page. The numbers shown in historical CRM profiles describe the
+original contacts.
+
+The action requires the assignable `CanMergeCustomers` permission and affects only active
+profiles in the signed-in company. Each profile must supply at least one saved number, and the
+profiles must have exactly two distinct ten-digit numbers between them. The two slots must retain
+both numbers. A third active owner, stale selection, previous merge, missing company scope or an
+invalid reason stops the save. The reason must trim to 5–1,000 characters. The original phones
+and customer types are locked after the merge to preserve history and routing. A merged profile
+cannot be soft-deleted. Each profile can participate in one such merge.
+
+Apply migration `0114_customer_booking_merges` before releasing the API. It adds booking-only
+phone/redirect fields to customers and optional booking phone overrides to parcels without
+backfilling existing rows. One transaction validates ownership, stores the routing and writes
+`CUSTOMER_BOOKING_MERGED` with the actor, selected profiles, phone order and reason.
+
+### Merge QA
+
+1. With separate individual and business profiles, create a parcel under each before the merge,
+   including a parcel awaiting pickup. Record their IDs, printed contacts and account balances.
+2. Open the page with and without `CanMergeCustomers`. Verify that a granted user can find only
+   their own company's records and that lookup and save reject users without the grant.
+3. Choose the individual's phone as primary and confirm. Look up each number in counter, mobile
+   and self-service bookings. Verify the same existing business ID and requested phone order.
+4. Verify a new parcel's displayed and printed phones, search results and pickup OTP destination.
+   Check that both old parcels retain their contacts and customer IDs, the old OTP still resolves
+   against the original phone, and old ledger and payment rows retain their owners.
+5. Submit a stale counter form, try overlapping or repeated merges, and try a third phone owner.
+   Check that each conflict leaves the stored route and audit unchanged. Test both phone orders.
+
+Persistence coverage in `tests/server/customer-booking-merge.spec.ts` uses
+`CUSTOMER_BOOKING_MERGE_TEST=1` and a migrated localhost database named
+`vipex_customer_booking_merges_test`.
