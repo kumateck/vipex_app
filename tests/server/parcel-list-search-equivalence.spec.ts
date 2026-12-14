@@ -101,11 +101,11 @@ test.each(modes)(
             [...row],
           );
         }
-        await tx`
+        await tx.unsafe(`
           update customers set booking_telephone = '0274444444', booking_telephone2 = telephone
           where id = 'c-ama'
-        `;
-        await tx`
+        `);
+        await tx.unsafe(`
           insert into parcels (id, booking_code, tracking_code, sender_name_snapshot,
             receiver_name_snapshot, sender_id, receiver_id, second_receiver_id, booking_phone_overrides)
           values
@@ -115,7 +115,7 @@ test.each(modes)(
               '{"receiver":["0274444444","0241111111"]}'),
             ('p8', 'TA1000008H', 'TRK-8', 'Kofi', 'Kofi', 'c-kofi', 'c-kofi', 'c-ama',
               '{"secondReceiver":["0274444444","0241111111"]}')
-        `;
+        `);
         for (const term of terms) {
           const pattern = `%${term}%`;
           const joined = await tx.unsafe(joinedSearch, [pattern]);
@@ -130,7 +130,8 @@ test.each(modes)(
           if (joined.length) termsWithMatches += 1;
           if (expected !== actual)
             mismatches.push(`${term}: expected [${expected}] got [${actual}]`);
-          if (mergedPhoneMatches.has(term)) expect(actualIds).toEqual(mergedPhoneMatches.get(term));
+          const expectedPhoneMatches = mergedPhoneMatches.get(term);
+          if (expectedPhoneMatches) expect(actualIds).toEqual(expectedPhoneMatches);
         }
         throw new Error('rollback');
       })
