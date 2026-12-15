@@ -372,6 +372,14 @@ Needs `apps/mobile/android/app/google-services.json` in the build (the APK workf
      phone reuse, ten-digit/name validation, main receiver rejection and destination-branch scope.
    - Refresh mobile Assigned Deliveries and confirm saved second name/phone appears. Select main
      or second; confirm switching clears the signature, and only the selected recipient signs.
+   - With branch OTP enabled, send a code for the main receiver, switch to the second receiver,
+     and send a code immediately. Verify both numbers receive their own code and repeat requests
+     for either target remain blocked for 60 seconds. Confirm with the second receiver's code
+     and signature. Verify the main receiver's token cannot authorize a second-receiver handover
+     and that both rider OTP sessions expire on completion. Repeat on web/desktop.
+   - With branch OTP disabled, sign as the main receiver and switch to the second receiver.
+     Verify the signature pad clears and capture the second receiver's signature on mobile and
+     web/desktop.
    - After verifying the OTP (keyboard closes, sheet scrolls), sign on Android and iOS: ink must
      follow the finger inside the pad, including near the edges and after scrolling the sheet.
      A rider with no customer-create/manage permission can select but cannot enter a new contact.

@@ -596,15 +596,19 @@ On mobile, Assigned Deliveries → Confirm handover asks **Who is receiving the 
 lets the rider select the main receiver or the cashier-added second receiver. Riders cannot
 create or edit this contact from the confirmation sheet; when absent, the second choice is
 disabled with instructions to contact the delivery cashier and refresh. Changing the choice
-clears the signature. Signed handover retains the parcel's authorized second receiver even
-when the main receiver collects. `CanCompleteDoorstepDelivery` authorizes confirmation;
+clears the signature on mobile, web, and desktop, including branches with OTP disabled.
+Signed handover retains the parcel's authorized second receiver even when the main receiver
+collects. `CanCompleteDoorstepDelivery` authorizes confirmation;
 `CanCreateCustomers` and `CanManageParcelSecondReceiver` are not required for selection.
 The server rejects a selected second receiver that no longer matches the locked parcel with
 409, and rejects inactive or foreign-company customer IDs with 400. The rider must refresh,
 reselect and capture a fresh signature. `RIDER_HANDOVER_RECEIVER_SELECTED` audit metadata
 records the selected target and customer ID in the same transaction as signature and collection.
 Existing web handovers without the selection field retain their contact-entry behavior.
-The customer signature pad appears only after the receiver OTP is verified, which usually
+If the branch requires OTP, the rider can send a code to either linked recipient without
+waiting for the other recipient's resend cooldown. Verification is specific to the selected
+recipient. A successful OTP handover closes both rider OTP sessions for the parcel.
+On mobile, the signature pad appears after the required OTP is verified, which usually
 scrolls the sheet and dismisses the keyboard. The pad re-anchors its touch origin at the start
 of every stroke, so ink stays under the finger after the sheet moves. The sheet stops
 scrolling while a stroke is in progress, so a vertical stroke is not cut off on Android.
