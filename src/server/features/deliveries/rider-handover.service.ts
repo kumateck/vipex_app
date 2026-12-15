@@ -9,10 +9,8 @@ import { getDeliveryByParcelRepo, updateDeliveryRepo } from './repository';
 import { hasPendingDeliveryChangeRequestRepo } from './delivery-change-request.repository';
 import { getParcelPaymentSettlement } from '@/server/features/shipments/parcel-payment-settlement';
 import { assertNoOpenParcelReconciliationCaseForDelivery } from '@/server/features/shipments/parcel-delivery-reconciliation-guard';
-import {
-  assertReceiverOtpVerifiedSvc,
-  consumeReceiverOtpTokenSvc,
-} from '../parcel-receiver-otp/service';
+import { assertReceiverOtpVerifiedSvc } from '../parcel-receiver-otp/service';
+import { expireRiderHandoverOtpsRepo } from '../parcel-receiver-otp/repository';
 import { validateRiderSecondReceiver, auditRiderSecondReceiver } from './rider-second-receiver';
 
 export type RiderHandoverInput = {
@@ -70,11 +68,10 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       .from(branches)
       .where(eq(branches.id, parcel.destinationId));
     const otpRequired = branch?.requirePickupOtp ?? true;
-    let verified: { id: string } | null = null;
     if (otpRequired) {
       if (!input.receiverOtpVerificationToken)
         throw BadRequest('Verify the receiver OTP before handover');
-      verified = await assertReceiverOtpVerifiedSvc(
+      await assertReceiverOtpVerifiedSvc(
         {
           parcelId: input.parcelId,
           targetReceiver: target,
@@ -151,7 +148,7 @@ export async function doorToDoorRiderGivenToCustomerSvc(input: RiderHandoverInpu
       tx,
     );
 
-    if (verified) await consumeReceiverOtpTokenSvc(verified.id, tx);
+    if (otpRequired) await expireRiderHandoverOtpsRepo(input.parcelId, input.riderUserId, tx);
     await auditRiderSecondReceiver(tx, parcel, input.riderUserId, secondReceiver, target);
     return { id: delivery.id };
   });

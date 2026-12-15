@@ -263,7 +263,10 @@ export function DeliveryHandoverDialog({
             {!otpRequired || otp.token ? (
               <div className="space-y-2">
                 <Label>Receiver Signature</Label>
-                <ReactSignature key={otp.token ?? 'no-otp'} onChange={onSignatureImageChange} />
+                <ReactSignature
+                  key={`${handoverTarget}:${otpRequired ? otp.token : ''}`}
+                  onChange={onSignatureImageChange}
+                />
               </div>
             ) : null}
           </div>
