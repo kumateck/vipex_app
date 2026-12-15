@@ -31,9 +31,10 @@ describe('parcel list search', () => {
     const query = buildWhereClause({ search: 'Find me' }, 'indexed');
     expect(query.sql).not.toContain('case when');
     expect(query.sql).not.toMatch(/ in \(select/);
+    expect(query.sql).toContain('c.booking_telephone ilike');
     expect(query.sql).toContain('btrim("parcels"."sender_name_snapshot") ilike');
     expect(query.sql).toContain('"parcels"."second_receiver_id" = any(array(select');
-    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(6);
+    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(9);
   });
 
   test('matches codes, names and both phone slots without joining customer rows', () => {
@@ -55,7 +56,8 @@ describe('parcel list search', () => {
     }
     // Customer lookups run once per query, never once per parcel (see scannedParty).
     expect(query.sql).not.toMatch(/ in \(select/);
-    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(6);
+    expect(query.sql).toContain('c.booking_telephone ilike');
+    expect(query.sql.match(/= any\(array\(select/g)).toHaveLength(9);
     // The search reads only the parcel row; customer aliases belong to the row projection.
     expect(query.sql).not.toMatch(/"(s|r|sr)"\./);
     expect(query.params).toContain('%Find me%');

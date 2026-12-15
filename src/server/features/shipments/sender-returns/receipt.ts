@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -27,7 +28,7 @@ export async function getSenderReturnReceipt(
       receiptReference: parcels.returnTag,
       senderName: sql<string>`coalesce(case when ${parcels.senderId} = ${customers.id}
       then nullif(trim(${parcels.senderNameSnapshot}), '') end, ${customers.fullname})`,
-      senderTelephone: customers.telephone,
+      senderTelephone: parcelBookingPhone('sender', customers.telephone),
       parcelDetails: parcels.parcelDetails,
       companyName: companies.name,
       sourceName: branches.name,

@@ -78,7 +78,10 @@ office pickup. `GET /deliveries/dd/rider/:riderUserId` returns it per row as `re
 
 - **Enabled (default):** the rider sends and verifies the receiver OTP. The signature pad
   appears only after verification. The server rejects a handover without a verified token
-  with 400 (`Verify the receiver OTP before handover`) and consumes the token on success.
+  with 400 (`Verify the receiver OTP before handover`). Mobile, web, and desktop riders can
+  request a code for the second receiver immediately after requesting one for the main receiver.
+  Each receiver has a separate 60-second resend cooldown and verification. The selected
+  receiver's token is required, and successful handover expires both rider OTP sessions for the parcel.
 - **Disabled:** mobile and web show "Receiver OTP is disabled for this branch", hide the
   OTP fields and show the signature pad straight away. The server skips OTP checks and
   ignores any token sent. **The signature is still required** (400 when blank), as in office pickup.

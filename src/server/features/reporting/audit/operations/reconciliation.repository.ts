@@ -1,5 +1,10 @@
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
-import { parcelReconciliationCases as cases, parcels } from '@/db/schemas';
+import {
+  branches,
+  cashierSessions,
+  parcelReconciliationCases as cases,
+  parcels,
+} from '@/db/schemas';
 import { ParcelReconciliationCaseStatus as Status } from '@/db/schemas/enums';
 import type { EvidenceTransaction } from '../evidence/register';
 import type { EvidenceScope } from '../evidence/scope';
@@ -14,6 +19,9 @@ const row = {
   sourceBranchId: parcels.sourceId,
   destinationBranchId: parcels.destinationId,
   cashierSessionId: cases.cashierSessionId,
+  cashierUserId: sql<
+    string | null
+  >`case when ${branches.id} is not null then ${cashierSessions.cashierId} end`,
   caseType: cases.caseType,
   actionType: cases.actionType,
   status: cases.status,
@@ -61,6 +69,11 @@ export async function listReconciliationCases(
     .select(row)
     .from(cases)
     .innerJoin(parcels, parcel)
+    .leftJoin(cashierSessions, eq(cashierSessions.id, cases.cashierSessionId))
+    .leftJoin(
+      branches,
+      and(eq(branches.id, cashierSessions.branchId), eq(branches.companyId, cases.companyId)),
+    )
     .where(where)
     .orderBy(asc(cases.requestedAt), asc(cases.id))
     .limit(limit)

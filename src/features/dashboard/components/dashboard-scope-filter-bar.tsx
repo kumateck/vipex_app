@@ -21,6 +21,8 @@ export type DashboardScope = {
   dateRange: DateRange | undefined;
   branchId: string | null;
   locationId: string | null;
+  branchName?: string;
+  locationName?: string;
 };
 
 export function DashboardScopeFilterBar({ onApply }: { onApply: (scope: DashboardScope) => void }) {
@@ -114,6 +116,10 @@ export function DashboardScopeFilterBar({ onApply }: { onApply: (scope: Dashboar
               onApply({
                 dateRange,
                 branchId: selectedBranchId,
+                branchName: isHeadOffice
+                  ? branchOptions.find((b) => b.id === selectedBranchId)?.name
+                  : user?.branch?.name,
+                locationName: locationOptions.find((l) => l.id === locationValue)?.name,
                 locationId: locationValue !== ALL ? locationValue : null,
               })
             }

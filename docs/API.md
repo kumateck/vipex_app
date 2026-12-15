@@ -138,8 +138,9 @@ See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependenci
 
 `POST /deliveries/dd/:parcelId/rider-given` (rider doorstep handover) requires `signatureImage`.
 `receiverOtpVerificationToken` is optional in the schema. It is required only when the parcel
-destination branch has `requirePickupOtp=true`; then a missing token returns 400 and an invalid one 401. When the setting is off, any token is ignored and no OTP is consumed. Rider list rows
-include `requirePickupOtp` so clients can hide the OTP step. See
+destination branch has `requirePickupOtp=true`. A missing token returns 400, and an invalid one
+returns 409. When the setting is off, any token is ignored and no OTP is consumed. Rider list
+rows include `requirePickupOtp` so clients can hide the OTP step. See
 [Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md#rider-receiver-otp-follows-the-branch-pickup-otp-setting).
 
 System Admin maintenance endpoints:
@@ -308,7 +309,10 @@ requires `CanListAuditLogs` and its report-specific grant. See the
 
 `GET /v1/reports/audit/evidence/*` provides trial balance, journal lines, cash
 confirmations, bank settlements, and parcel payments with date and branch scope,
-control totals, and CSV sampling. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
+control totals, and CSV sampling. Both financial and operational registers retain internal
+keys in JSON and use names and business references in CSV. Audit log rows include a nullable
+`entityLabel`. Customer credit aging detail (`GET /v1/reports/customer-credit-aging-detail`)
+includes a nullable `referenceLabel` for the associated booking or business reference. See [External audit evidence](api/REPORTING.md#external-audit-evidence).
 
 `GET /v1/reports/audit/operations/*` provides parcel lifecycle, consignment
 receiving, internal transfer acknowledgement, discrepancy, and reconciliation
@@ -556,7 +560,8 @@ alongside their linked customer IDs. Existing parcel list/detail, consignment, d
 report responses return these stored names. A later customer profile rename leaves older
 parcel names unchanged. Changing a parcel's receiver ID through an authorized parcel action
 captures the replacement customer's current name. Contact fields remain linked to the customer
-record. Migration `0073` adds the columns and capture trigger without rewriting existing
+record for ordinary bookings. Future customer merges capture ordered contact numbers on new parcels.
+Migration `0073` adds the name columns and capture trigger without rewriting existing
 parcels. Run `bun run scripts/backfill-parcel-customer-names.ts --apply` before deploying a
 server build that reads these columns. It commits batches of 500 and is safe to rerun; run it
 without `--apply` to check for remaining rows. Names already lost before backfill cannot be
@@ -1161,8 +1166,12 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
 
 ## Parcel booking, returns and rider handover updates
 
-- `POST /v1/self-service/drafts/:id/unclaim` requires `CanCompleteSelfServiceBookings` and the
-  current claim holder. It returns the updated available draft. A stale or wrong owner receives 409. Completion requires the claim holder and a valid `pickupLocationId`; booking creation and
+- Desktop, web and mobile use `POST /v1/self-service/drafts/:id/claim` to reserve an available
+  branch draft and `POST /v1/self-service/drafts/:id/unclaim` to release it. Both require
+  `CanCompleteSelfServiceBookings`. Release also requires the current claim holder and returns
+  the updated pending draft with its saved details and expiry preserved. A claim conflict or
+  stale release returns 409, an expired draft returns 404, and another branch's draft is forbidden.
+  Completion requires the claim holder and a valid `pickupLocationId`. Booking creation and
   the final draft write are atomic.
 - Standard booking parcels and agent self-service completion accept `homeDeliveryRequested`,
   defaulting to false. Parcel details and lists return this flag. Receiving a flagged parcel
@@ -1180,8 +1189,10 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   `POST /v1/deliveries/dd/:parcelId/otp/verify` takes the target and six-digit `otp`. It returns
   a ten-minute verification token. An incorrect code returns 400, while expired, absent, or
   exhausted codes return 409. Repeating a correct code while that code and its token are
-  current returns the original token. All routes require `CanCompleteDoorstepDelivery` and
-  the authenticated dispatched assignment. The handover POST consumes the verified token.
+  current returns the original token. The 60-second resend cooldown applies per parcel,
+  assigned rider, and receiver target. A code or token verifies only its own target. All routes
+  require `CanCompleteDoorstepDelivery` and the authenticated dispatched assignment. A successful
+  OTP handover expires the assigned rider's active codes and verified tokens for both targets.
 - The rider’s current delivery list returns `hasPendingDeliveryChange` for each stop.
   Mobile uses this field to enable or block OTP and handover actions after a refresh.
 - Rider delivery change requests accept `additionalDeliveryFeeCedis` to add to the saved fee.
@@ -1235,3 +1246,22 @@ the caller's company. Paging and `totalRecords` reflect the filtered rows.
 
 Deleted inventory locations do not match by name. Example:
 `GET /v1/inventory/stock-lots?companyId=…&search=B-12&page=1&pageSize=20`.
+
+### Future customer booking merges
+
+`GET /v1/customers/booking-merges/customers?telephone=...` returns up to 20 exact phone matches
+in the authenticated company with existing contact fields, booking phone fields, merge target
+and a preview version. `POST /v1/customers/booking-merges` accepts `sourceId`, `targetId`,
+`sourceVersion`, `targetVersion`, `telephone`, `telephone2` and `reason`. It returns
+`{ targetId, fullname, telephone, telephone2 }`. Both routes require `CanMergeCustomers`.
+
+The source must be an active individual and the destination an active business. The two
+distinct ten-digit numbers must be the complete set already saved on those profiles.
+Malformed input returns 400/422, missing authentication or permission returns 401/403,
+missing or foreign profiles return 404, and stale previews, repeated merges or conflicting
+ownership return 409. The reason, phone order and merge are audited atomically.
+
+Booking phone lookup returns the existing destination business and its ordered booking contacts
+for either number. The booking write rejects a stale selection of the merged individual with 409. Existing parcel phone, account and pickup records retain their original values. Web and
+desktop expose the administration page. All booking clients use the server routing.
+See [Customer and CRM](CRM_SYSTEM.md#merge-an-individual-into-a-business-for-future-bookings).

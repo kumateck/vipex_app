@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -100,9 +101,9 @@ export async function listDailyCashierSalesTransactionsRepo(input: {
       parcelDetails: parcels.parcelDetails,
       parcelContent: parcels.parcelContent,
       senderName: sql<string>`coalesce(nullif(btrim(${parcels.senderNameSnapshot}), ''), ${sender.fullname}, '')`,
-      senderTelephone: sender.telephone,
+      senderTelephone: parcelBookingPhone('sender', sender.telephone),
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverTelephone: receiver.telephone,
+      receiverTelephone: parcelBookingPhone('receiver', receiver.telephone),
       cashierType: payments.cashierType,
       method: payments.method,
       component: payments.component,
@@ -178,9 +179,9 @@ export async function listDailyCashierSalesToBePaidRowsRepo(input: {
       parcelDetails: parcels.parcelDetails,
       parcelContent: parcels.parcelContent,
       senderName: sql<string>`coalesce(nullif(btrim(${parcels.senderNameSnapshot}), ''), ${sender.fullname}, '')`,
-      senderTelephone: sender.telephone,
+      senderTelephone: parcelBookingPhone('sender', sender.telephone),
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverTelephone: receiver.telephone,
+      receiverTelephone: parcelBookingPhone('receiver', receiver.telephone),
       plannedToBePaidPsw: parcels.plannedToBePaidPsw,
       createdAt: parcels.createdAt,
     })

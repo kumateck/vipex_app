@@ -48,11 +48,15 @@ export function useAnalyticsPage() {
 
   const branchLabel =
     scope.branchId && scope.branchId !== ANALYTICS_ALL
-      ? branchOptions.find((b) => b.id === scope.branchId)?.name || scope.branchId
+      ? branchOptions.find((b) => b.id === scope.branchId)?.name ||
+        (user?.branch?.id === scope.branchId ? user.branch.name : null) ||
+        '-'
       : 'All branches';
   const locationLabel =
     scope.locationId && scope.locationId !== ANALYTICS_ALL
-      ? locationOptions.find((l) => l.id === scope.locationId)?.name || scope.locationId
+      ? locationOptions.find((l) => l.id === scope.locationId)?.name ||
+        (user?.location?.id === scope.locationId ? user.location.name : null) ||
+        '-'
       : 'All locations';
 
   const data = useAnalyticsData(scope, modules, user);

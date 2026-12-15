@@ -1,5 +1,6 @@
 import { ilike, or, sql, type SQL } from 'drizzle-orm';
 import { parcels } from '@/db/schemas';
+import type { ParcelPhoneRole } from '../parcel-booking-phone';
 
 /**
  * `scan` filters each parcel in scope; `indexed` lets PostgreSQL combine one index per condition
@@ -14,7 +15,7 @@ export type ParcelSearchMode = 'scan' | 'indexed';
  * - codes, return tag and staff name on the parcel itself;
  * - a sender, receiver or second-receiver name from the parcel's snapshot when it is not blank,
  *   otherwise from the linked customer's full name (the list's displayed name);
- * - the linked sender, receiver or second receiver's primary or secondary phone.
+ * - the sender, receiver or second receiver's booking phone when captured, otherwise the linked customer's phones.
  */
 export function parcelSearchCondition(search: string, mode: ParcelSearchMode = 'scan'): SQL {
   const pattern = `%${search}%`;
@@ -25,15 +26,19 @@ export function parcelSearchCondition(search: string, mode: ParcelSearchMode = '
     ilike(parcels.trackingCode, pattern),
   ];
   const parties = [
-    [sql`${parcels.senderNameSnapshot}`, sql`${parcels.senderId}`],
-    [sql`${parcels.receiverNameSnapshot}`, sql`${parcels.receiverId}`],
-    [sql`${parcels.secondReceiverNameSnapshot}`, sql`${parcels.secondReceiverId}`],
+    [sql`${parcels.senderNameSnapshot}`, sql`${parcels.senderId}`, 'sender'],
+    [sql`${parcels.receiverNameSnapshot}`, sql`${parcels.receiverId}`, 'receiver'],
+    [
+      sql`${parcels.secondReceiverNameSnapshot}`,
+      sql`${parcels.secondReceiverId}`,
+      'secondReceiver',
+    ],
   ] as const;
   const conditions = mode === 'indexed' ? indexedParty(pattern) : scannedParty(pattern);
   return or(
     ...parcelColumns,
     ...parties.map(([snapshot, customerId]) => conditions.name(snapshot, customerId)),
-    ...parties.map(([, customerId]) => conditions.phone(customerId)),
+    ...parties.map(([, customerId, role]) => conditions.phone(customerId, role)),
   )!;
 }
 
@@ -51,7 +56,8 @@ function scannedParty(pattern: string) {
       sql`(case when coalesce(btrim(${snapshot}), '') <> ''
         then btrim(${snapshot}) ilike ${pattern}
         else ${customerId} = any(${nameCustomers}) end)`,
-    phone: (customerId: SQL) => sql`${customerId} = any(${phoneCustomers})`,
+    phone: (customerId: SQL, role: ParcelPhoneRole) =>
+      phoneMatch(customerId, role, pattern, phoneCustomers),
   };
 }
 
@@ -72,6 +78,15 @@ function indexedParty(pattern: string) {
     name: (snapshot: SQL, customerId: SQL) =>
       sql`(btrim(${snapshot}) ilike ${pattern}
         or (coalesce(btrim(${snapshot}), '') = '' and ${customerId} = any(${nameIds})))`,
-    phone: (customerId: SQL) => sql`${customerId} = any(${phoneIds})`,
+    phone: (customerId: SQL, role: ParcelPhoneRole) =>
+      phoneMatch(customerId, role, pattern, phoneIds),
   };
+}
+
+// Include the customer ID on both branches so the indexed plan can still use parcel party indexes.
+function phoneMatch(customerId: SQL, role: ParcelPhoneRole, pattern: string, originalIds: SQL) {
+  const phones = sql`${parcels.bookingPhoneOverrides}->cast(${role} as text)`;
+  const routingIds = sql`array(select c.id from customers c where c.booking_telephone is not null and (c.booking_telephone ilike ${pattern} or c.booking_telephone2 ilike ${pattern}))`;
+  return sql`((${customerId} = any(${originalIds}) and ${phones} is null)
+    or (${customerId} = any(${routingIds}) and (${phones}->>0 ilike ${pattern} or ${phones}->>1 ilike ${pattern})))`;
 }

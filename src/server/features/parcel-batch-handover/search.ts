@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, asc, eq, gt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { customers, locations, parcels, receivingOffices, users } from '@/db/schemas';
@@ -64,9 +65,9 @@ export async function searchBatchParcels(
         and(
           availableParcelScope(actor),
           or(
-            eq(customers.telephone, telephone),
-            matchesTelephone(sql`${customers.telephone}`, telephone),
-            matchesTelephone(sql`${customers.telephone2}`, telephone),
+            eq(parcelBookingPhone('receiver', customers.telephone), telephone),
+            matchesTelephone(parcelBookingPhone('receiver', customers.telephone), telephone),
+            matchesTelephone(parcelBookingPhone('receiver', customers.telephone2, 1), telephone),
           ),
           input.after ? gt(parcels.id, input.after) : undefined,
         ),

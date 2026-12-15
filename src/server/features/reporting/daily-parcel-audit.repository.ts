@@ -68,7 +68,7 @@ export async function listDailyParcelAuditRowsRepo(input: {
       pr.tracking_code AS "trackingCode", pr.created_at AS "createdAt",
       pr.source_id AS "sourceBranchId", sb.name AS "sourceBranchName",
       COALESCE(NULLIF(BTRIM(pr.receiver_name_snapshot), ''), receiver.fullname, '') AS "receiverName",
-      receiver.telephone AS "receiverTelephone",
+      COALESCE(pr.booking_phone_overrides->'receiver'->>0, receiver.telephone) AS "receiverTelephone",
       pr.parcel_details AS "parcelDetails", pr.parcel_content AS "parcelContent",
       pr.charge_psw AS "chargePsw",
       pr.planned_tobepaid_psw AS "plannedToBePaidPsw",

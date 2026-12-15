@@ -129,12 +129,12 @@ export function useStorageWaiversReport(context: ReportContext): ReportResult {
           'Waived By',
           'Reason',
           'Amount',
-          'Journal Entry',
+          'Journal status',
           'Posted At',
         ],
         groups: [
           { header: 'Waiver', fields: ['Waived At', 'Waived By', 'Reason'] },
-          { header: 'Posting', fields: ['Journal Entry', 'Posted At'] },
+          { header: 'Posting', fields: ['Journal status', 'Posted At'] },
         ],
         rows:
           data?.rows.map((row) => [
@@ -144,7 +144,7 @@ export function useStorageWaiversReport(context: ReportContext): ReportResult {
             orDash(row.waivedByName),
             row.reason,
             formatMoneyPsw(row.waivedAmountPsw),
-            row.accountingJournalEntryId ?? 'Not posted',
+            row.accountingJournalEntryId ? 'Posted' : 'Not posted',
             formatDateTime(row.accountingPostedAt),
           ]) ?? [],
       },

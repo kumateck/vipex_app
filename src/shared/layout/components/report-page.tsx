@@ -8,6 +8,8 @@ import { SummaryStrip, type SummaryItem } from './summary-strip';
 export interface ReportPageProps extends PageHeaderProps {
   /** Report parameters with a Run button (a `FilterBar` or a small form). */
   filters: ReactNode;
+  /** A single shared table can use the height below the report parameters. */
+  fill?: boolean;
   /** False until the report has been run once; shows a prompt instead of an empty table. */
   hasRun: boolean;
   summary?: readonly SummaryItem[];
@@ -20,6 +22,7 @@ export interface ReportPageProps extends PageHeaderProps {
 /** Report page: parameters, then key figures and the result table. */
 export function ReportPage({
   filters,
+  fill,
   hasRun,
   summary,
   error,
@@ -48,7 +51,7 @@ export function ReportPage({
     );
   }
   return (
-    <PageShell>
+    <PageShell fill={fill}>
       <PageHeader {...header} />
       <div className="border-surface-border bg-card rounded-lg border p-card">{filters}</div>
       {body}

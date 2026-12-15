@@ -1,5 +1,5 @@
-import { and, asc, count, eq, isNull } from 'drizzle-orm';
-import { parcelDiscrepancies as discrepancies } from '@/db/schemas';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { consignments, parcelDiscrepancies as discrepancies, parcels } from '@/db/schemas';
 import type { EvidenceTransaction } from '../evidence/register';
 import type { EvidenceScope } from '../evidence/scope';
 import { countMatching, withinEvidencePeriod } from './conditions';
@@ -10,8 +10,13 @@ const row = {
   branchId: discrepancies.branchId,
   parcelId: discrepancies.parcelId,
   consignmentId: discrepancies.consignmentId,
-  bookingCode: discrepancies.bookingCode,
-  trackingCode: discrepancies.trackingCode,
+  manifestCode: consignments.code,
+  bookingCode: sql<
+    string | null
+  >`coalesce(nullif(${discrepancies.bookingCode}, ''), ${parcels.bookingCode})`,
+  trackingCode: sql<
+    string | null
+  >`coalesce(nullif(${discrepancies.trackingCode}, ''), ${parcels.trackingCode})`,
   discrepancyType: discrepancies.discrepancyType,
   status: discrepancies.status,
   reportedAt: discrepancies.createdAt,
@@ -46,6 +51,17 @@ export async function listDiscrepancies(
   const rows = await tx
     .select(row)
     .from(discrepancies)
+    .leftJoin(
+      consignments,
+      and(
+        eq(consignments.id, discrepancies.consignmentId),
+        eq(consignments.companyId, discrepancies.companyId),
+      ),
+    )
+    .leftJoin(
+      parcels,
+      and(eq(parcels.id, discrepancies.parcelId), eq(parcels.companyId, discrepancies.companyId)),
+    )
     .where(where)
     .orderBy(asc(discrepancies.createdAt), asc(discrepancies.id))
     .limit(limit)

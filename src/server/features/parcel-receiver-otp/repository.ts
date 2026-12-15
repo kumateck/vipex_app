@@ -1,7 +1,9 @@
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
+import { and, desc, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { Conflict } from '@/server/utils/http-error';
-import { parcelReceiverOtps } from '@/db/schemas';
+import { parcelReceiverOtps, parcels } from '@/db/schemas';
+import { ParcelStatus } from '@/db/schemas/enums';
 
 type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -10,6 +12,8 @@ export type PhoneSlot = 'primary' | 'secondary';
 
 // A code or token issued before a customer correction must still belong to a
 // telephone on the parcel's current linked receiver, including after a racing resend.
+const otpRole = sql`case when ${parcelReceiverOtps.targetReceiver} = 'main'
+  then 'receiver' else 'secondReceiver' end`;
 export const currentReceiverPhone = sql`exists (
   select 1 from parcels p
   join customers c on c.id = case
@@ -19,8 +23,8 @@ export const currentReceiverPhone = sql`exists (
   where p.id = ${parcelReceiverOtps.parcelId}
     and p.company_id = ${parcelReceiverOtps.companyId}
     and c.company_id = p.company_id and not p.is_deleted and not c.is_deleted
-    and (${parcelReceiverOtps.phone} = c.telephone or (
-      ${parcelReceiverOtps.targetReceiver} = 'main' and ${parcelReceiverOtps.phone} = c.telephone2
+    and (${parcelReceiverOtps.phone} = ${parcelBookingPhone(otpRole, sql.raw('c.telephone'), 0, sql.raw('p.booking_phone_overrides'))} or (
+      ${parcelReceiverOtps.targetReceiver} = 'main' and ${parcelReceiverOtps.phone} = ${parcelBookingPhone('receiver', sql.raw('c.telephone2'), 1, sql.raw('p.booking_phone_overrides'))}
     ))
 )`;
 
@@ -30,14 +34,30 @@ export async function createParcelReceiverOtpRepo(values: typeof parcelReceiverO
 }
 
 export async function renewRiderOtpRepo(
-  values: typeof parcelReceiverOtps.$inferInsert & { deliveryRiderId: string },
+  values: typeof parcelReceiverOtps.$inferInsert & {
+    deliveryRiderId: string;
+    targetReceiver: TargetReceiver;
+  },
 ) {
   return db.transaction(async (tx) => {
-    const scope = `rider-otp:${values.parcelId}:${values.deliveryRiderId}`;
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${scope}, 0))`);
-    const riderScope = and(
-      eq(parcelReceiverOtps.parcelId, values.parcelId),
-      eq(parcelReceiverOtps.deliveryRiderId, values.deliveryRiderId),
+    // Use the same parcel lock as handover so a racing request cannot issue a code after completion.
+    const [parcel] = await tx
+      .select({ id: parcels.id })
+      .from(parcels)
+      .where(
+        and(
+          eq(parcels.id, values.parcelId),
+          eq(parcels.companyId, values.companyId),
+          eq(parcels.status, ParcelStatus.DISPATCHED),
+          eq(parcels.isDeleted, false),
+        ),
+      )
+      .for('update');
+    if (!parcel) throw Conflict('Delivery must be dispatched to send a receiver OTP');
+
+    const receiverScope = and(
+      riderDeliveryOtpScope(values.parcelId, values.deliveryRiderId),
+      eq(parcelReceiverOtps.targetReceiver, values.targetReceiver),
     );
     const now = new Date();
     const [recent] = await tx
@@ -45,25 +65,44 @@ export async function renewRiderOtpRepo(
       .from(parcelReceiverOtps)
       .where(
         and(
-          riderScope,
+          receiverScope,
           gt(parcelReceiverOtps.expiresAt, now),
           gt(parcelReceiverOtps.createdAt, new Date(now.getTime() - 60_000)),
         ),
       )
       .limit(1);
     if (recent) throw Conflict('Wait 60 seconds before sending another delivery OTP.');
-    await tx
-      .update(parcelReceiverOtps)
-      .set({ expiresAt: now, verificationToken: null, verificationTokenExpiresAt: null })
-      .where(
-        and(
-          riderScope,
-          sql`(${parcelReceiverOtps.expiresAt} > ${now.toISOString()}::timestamp or ${parcelReceiverOtps.verificationToken} is not null)`,
-        ),
-      );
+    await expireActiveRiderOtps(tx, now, receiverScope);
     const [row] = await tx.insert(parcelReceiverOtps).values(values).returning();
     return row ?? null;
   });
+}
+
+function riderDeliveryOtpScope(parcelId: string, riderId: string) {
+  return and(
+    eq(parcelReceiverOtps.parcelId, parcelId),
+    eq(parcelReceiverOtps.deliveryRiderId, riderId),
+  );
+}
+
+function expireActiveRiderOtps(executor: DbExecutor, now: Date, scope: ReturnType<typeof and>) {
+  return executor
+    .update(parcelReceiverOtps)
+    .set({ expiresAt: now, verificationToken: null, verificationTokenExpiresAt: null })
+    .where(
+      and(
+        scope,
+        or(gt(parcelReceiverOtps.expiresAt, now), isNotNull(parcelReceiverOtps.verificationToken)),
+      ),
+    );
+}
+
+export function expireRiderHandoverOtpsRepo(
+  parcelId: string,
+  riderId: string,
+  executor: DbExecutor,
+) {
+  return expireActiveRiderOtps(executor, new Date(), riderDeliveryOtpScope(parcelId, riderId));
 }
 
 function otpRiderScope(riderId?: string) {

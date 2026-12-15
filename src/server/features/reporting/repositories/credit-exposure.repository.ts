@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { CustomerCreditTransactionType } from '@/db/schemas/enums';
+import { CustomerCreditSourceType, CustomerCreditTransactionType } from '@/db/schemas/enums';
 import type { CreditExposureReportRow, CustomerCreditAgingDetailReportRow } from '../types';
 
 export async function listCreditExposureReportRowsRepo(input: { companyId: string }) {
@@ -100,6 +100,7 @@ export async function listCustomerCreditAgingDetailReportRowsRepo(input: {
     charge_created_at: string | Date;
     source_type: number;
     reference_id: string | null;
+    reference_label: string | null;
     notes: string | null;
     charge_amount_psw: string | number;
     allocated_amount_psw: string | number;
@@ -156,6 +157,8 @@ export async function listCustomerCreditAgingDetailReportRowsRepo(input: {
       o.created_at AS charge_created_at,
       o.source_type,
       o.reference_id,
+      CASE WHEN o.source_type = ${CustomerCreditSourceType.MANUAL} THEN o.reference_id
+        ELSE COALESCE(p.booking_code, p.tracking_code) END AS reference_label,
       o.notes,
       o.charge_amount_psw,
       o.allocated_amount_psw,
@@ -170,6 +173,7 @@ export async function listCustomerCreditAgingDetailReportRowsRepo(input: {
       END AS aging_bucket
     FROM outstanding o
     INNER JOIN customers c ON c.id = o.customer_id
+    LEFT JOIN parcels p ON p.id = o.reference_id AND p.company_id = c.company_id
     WHERE c.company_id = ${input.companyId}
       AND c.is_deleted = false
       ${
@@ -197,6 +201,7 @@ export async function listCustomerCreditAgingDetailReportRowsRepo(input: {
         : new Date(String(row.charge_created_at)),
     sourceType: Number(row.source_type),
     referenceId: row.reference_id,
+    referenceLabel: row.reference_label,
     notes: row.notes,
     chargeAmountPsw: Number(row.charge_amount_psw),
     allocatedAmountPsw: Number(row.allocated_amount_psw),

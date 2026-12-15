@@ -1,3 +1,4 @@
+import { reportText } from '@/shared/reporting/report-text';
 import { useMemo } from 'react';
 import { StackedCell, type VxColumnDef } from '@/shared/datatable';
 import type {
@@ -66,7 +67,7 @@ export function useAccountingReportColumns(
   const accountStatementColumns = useMemo<VxColumnDef<StatementRow>[]>(
     () => [
       { accessorKey: 'entryDate', header: 'Date' },
-      { accessorKey: 'memo', header: 'Memo' },
+      { id: 'memo', header: 'Memo', accessorFn: (row) => reportText(row.memo) },
       {
         id: 'branch',
         header: 'Location',

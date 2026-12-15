@@ -3,14 +3,21 @@ import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import { csvCell } from './format';
 
 export function parcelAnalyticsCsv(report: ParcelAnalyticsReport) {
+  const names = new Map(report.branchOptions.map(({ id, name }) => [id, name]));
+  const branchName = (id?: string | null, all = 'All') => (id ? (names.get(id) ?? '—') : all);
   const rows: Array<Array<string | number>> = [
     ['Parcel analytics', report.filters.from, report.filters.to],
-    ['Branch basis', report.filters.basis, 'Branch', report.filters.branchId ?? 'All branches'],
+    [
+      'Branch basis',
+      report.filters.basis,
+      'Branch',
+      branchName(report.filters.branchId, 'All branches'),
+    ],
     [
       'Origin',
-      report.filters.sourceId ?? 'All',
+      branchName(report.filters.sourceId),
       'Destination',
-      report.filters.destinationId ?? 'All',
+      branchName(report.filters.destinationId),
     ],
     [
       'Status filter',

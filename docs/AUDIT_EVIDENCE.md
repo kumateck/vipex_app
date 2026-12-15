@@ -36,13 +36,13 @@ evidence links. See [Operational audit API contract](api/REPORTING.md#operationa
 
 ## Evidence and control totals
 
-| Report             | Source and controls                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trial balance      | Uses posted journal batches. Shows opening net balances split into debit or credit, gross debit and credit activity during the period, closing net balances, and debit-minus-credit differences. An account with only opening activity still appears.                                                                                                                            |
-| Journal lines      | Shows posted journal lines with entry and batch IDs, effective branch and location, account, amounts, source type and ID, and approval and posting attribution where recorded. The unfiltered period debit and credit totals tie to the trial balance for the same scope.                                                                                                        |
-| Cash confirmations | Shows expected and counted amounts for cash, MTN, Telecel, and Airtel with recorded shortages and overages, cashier and accountant IDs, workflow status, and journal entry reference. An exception is a difference in any channel, a recorded shortage or overage, an unposted confirmation, or a missing journal entry reference. Offsetting channel differences still qualify. |
-| Bank settlements   | Shows recorded expected and banked amounts, variance, settlement and bank references, and who submitted, approved, or rejected the record. An exception is an unapproved settlement, a variance or amount mismatch, or a blank bank reference.                                                                                                                                   |
-| Parcel payments    | Shows payment and receipt references, parcel and booking IDs, payer, method, payment component, cashier, stored gross/net/tax amounts, and void details. Non-voided receipts, non-voided credit, and voided payments total separately. Payments remain in the source register if their parcel was deleted.                                                                       |
+| Report             | Source and controls                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Trial balance      | Uses posted journal batches. Shows opening net balances split into debit or credit, gross debit and credit activity during the period, closing net balances, and debit-minus-credit differences. An account with only opening activity still appears.                                                                                                                          |
+| Journal lines      | Shows posted journal lines with branch and location names, account, amounts, source type, available business reference and approval and posting attribution. JSON retains entry, batch and source IDs. The unfiltered period debit and credit totals tie to the trial balance for the same scope.                                                                              |
+| Cash confirmations | Shows expected and counted amounts for cash, MTN, Telecel, and Airtel with recorded shortages and overages, cashier and accountant names, workflow status, and journal link status. An exception is a difference in any channel, a recorded shortage or overage, an unposted confirmation, or a missing journal entry reference. Offsetting channel differences still qualify. |
+| Bank settlements   | Shows recorded expected and banked amounts, variance, settlement and bank references, and who submitted, approved, or rejected the record. An exception is an unapproved settlement, a variance or amount mismatch, or a blank bank reference.                                                                                                                                 |
+| Parcel payments    | Shows receipt and booking references, payer, method, payment component, cashier, stored gross/net/tax amounts, and void details. Non-voided receipts, non-voided credit, and voided payments total separately. Payments remain in the source register if their parcel was deleted.                                                                                             |
 
 The trial balance and journal use journal entry date. Cash confirmations use confirmation
 date, bank settlements use settlement date, and parcel payments use receipt date. Each
@@ -80,26 +80,39 @@ any, the page explains which permission to ask for. The native mobile app has no
 - Choose the report, the period (default: the 1st of this month to today), the branch (head
   office only; others see their own branch) and the report's filter (Exceptions only, Open only
   or Pending only), then **Load report**. Nothing loads until then.
-- The API totals show above the table (Records, and amount sums in cedis). Columns follow the
-  API fields, labelled in words; amounts (`*Psw`) are shown in cedis and right-aligned, flags as
-  Yes/No, timestamps in local time, empty values as `-`.
+- Totals cover the filtered period. The shared data table groups related values, such as
+  booking and tracking codes, the two branches on a route, and each operator with the time
+  of their action. Amounts display in cedis, flags as Yes/No and timestamps in local time.
+  A group without data shows a dash. Scroll within the table to reach more rows or columns.
+- The server resolves current staff, branch, location and warehouse names within the company.
+  A missing directory record leaves the name blank. The table, printout and CSV omit database
+  keys. Use booking, manifest, receipt, settlement and other business references for tracing.
 - Registers page on the server (25, 50 or 100 rows). The trial balance loads every account.
 - **Export CSV** downloads the server CSV for the whole filtered period (no paging, up to 5,000
   rows; above that the API error is shown). The file gets a byte order mark and is named
   `audit-<report>-<from>-to-<to>.csv`.
-- **Print** prints the loaded page with company, period, branch, filter, totals and generated
-  by. For paged registers the print says it is one page and to export CSV for every row.
+- **Print** includes the loaded register page or all trial balance accounts. Landscape A4
+  output has one company letterhead, the period, branch, filter, row range, generation details
+  and compact period totals. Column headings repeat across sheets. Printing uses the full
+  set of grouped columns even if some are hidden on screen.
 - Failure cases: a missing permission or disabled module returns the API error with Retry;
   an empty period shows "No records for this period and filter".
 
 The reports are also available through the API. JSON provides
-totals and pagination for the four registers. CSV provides the filtered detail rows
+totals and pagination for the operational and financial registers. CSV provides filtered rows
 up to 5,000 records. The trial balance provides all account rows in JSON and supports
-CSV. The APIs return source identifiers and selected operational fields, including
+CSV. JSON retains source identifiers and selected operational fields, including
 recorded memos or reasons where specified. They omit customer contact details and
 bank account credentials. See [API contract](api/REPORTING.md#external-audit-evidence).
 
 ## QA scenarios
+
+- Load a parcel with different booking and receiving staff. Verify both names, both branch
+  names and readable status on screen, in print and in CSV. Include a missing staff record
+  and a foreign-company reference. Neither should expose a key or a foreign name.
+- On a narrow screen, scroll down and across, change the page size and advance one page.
+  Verify the headings remain visible and pagination is reachable. Print a 50-row page and
+  check for rows on sheet one, repeated headings, the correct row range and period totals.
 
 - Compare the trial balance to the journal's gross debit and credit totals for the
   same branch and dates. Check prior activity, a late posting, an unposted batch, a

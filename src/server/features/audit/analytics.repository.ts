@@ -1,3 +1,4 @@
+import { auditEntityLabel } from './entity-label';
 import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, users } from '@/db/schemas';
@@ -113,13 +114,17 @@ export async function getAuditAnalyticsRepo(
         actorUserName: users.fullname,
         entityType: auditLogs.entityType,
         entityId: auditLogs.entityId,
+        entityLabel: auditEntityLabel,
         action: auditLogs.action,
         message: auditLogs.message,
         metadata: auditLogs.metadata,
         createdAt: auditLogs.createdAt,
       })
       .from(auditLogs)
-      .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+      .leftJoin(
+        users,
+        and(eq(users.id, auditLogs.actorUserId), eq(users.companyId, auditLogs.companyId)),
+      )
       .where(and(...baseWhere, highRiskCondition!))
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
       .limit(8),
@@ -131,13 +136,17 @@ export async function getAuditAnalyticsRepo(
         actorUserName: users.fullname,
         entityType: auditLogs.entityType,
         entityId: auditLogs.entityId,
+        entityLabel: auditEntityLabel,
         action: auditLogs.action,
         message: auditLogs.message,
         metadata: auditLogs.metadata,
         createdAt: auditLogs.createdAt,
       })
       .from(auditLogs)
-      .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+      .leftJoin(
+        users,
+        and(eq(users.id, auditLogs.actorUserId), eq(users.companyId, auditLogs.companyId)),
+      )
       .where(and(...baseWhere, techEventCondition!))
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
       .limit(8),

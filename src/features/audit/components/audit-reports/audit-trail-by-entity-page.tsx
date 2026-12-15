@@ -62,7 +62,7 @@ export function AuditTrailByEntityPage() {
           />
           <Input
             aria-label="Entity ID"
-            className="w-48"
+            className="w-48 print:hidden"
             value={entityId}
             onChange={(event) => setEntityId(event.target.value)}
             placeholder="Enter entity ID"

@@ -81,6 +81,10 @@ export const parcels = pgTable(
       .references(() => customers.id),
     receiverNameSnapshot: varchar('receiver_name_snapshot', { length: 255 }).notNull().default(''),
     secondReceiverId: varchar('second_receiver_id', { length: 25 }).references(() => customers.id),
+    bookingPhoneOverrides:
+      jsonb('booking_phone_overrides').$type<
+        Partial<Record<'sender' | 'receiver' | 'secondReceiver', [string, string]>>
+      >(),
     secondReceiverNameSnapshot: varchar('second_receiver_name_snapshot', { length: 255 }),
     deliveryConfirmationSnapshot: jsonb(
       'delivery_confirmation_snapshot',

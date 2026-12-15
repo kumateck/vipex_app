@@ -39,6 +39,7 @@ const confirmation = {
   status: cash.status,
   hasException,
   journalEntryId: cash.journalEntryId,
+  journalLinked: sql<boolean>`${cash.journalEntryId} is not null`,
   confirmedAt: cash.confirmedAt,
   postedAt: cash.postedAt,
 };

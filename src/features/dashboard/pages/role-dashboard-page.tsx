@@ -11,7 +11,7 @@ function formatScope(scope: DashboardScope | null) {
   if (!scope) return 'No scope applied yet.';
   const from = scope.dateRange?.from?.toISOString().slice(0, 10) ?? '-';
   const to = scope.dateRange?.to?.toISOString().slice(0, 10) ?? '-';
-  return `Branch: ${scope.branchId ?? 'All'} | Location: ${scope.locationId ?? 'All'} | Date: ${from} to ${to}`;
+  return `Branch: ${scope.branchId ? scope.branchName || '-' : 'All'} | Location: ${scope.locationId ? scope.locationName || '-' : 'All'} | Date: ${from} to ${to}`;
 }
 
 export function RoleDashboardPage({

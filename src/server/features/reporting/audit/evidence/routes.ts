@@ -31,11 +31,7 @@ export const auditEvidenceRoutes = new Elysia({ name: 'audit-evidence', prefix: 
       const scope = await resolveAccountingEvidenceScope(user!, query);
       const report = await getTrialBalanceEvidence(scope);
       if (query.format === 'csv') {
-        return evidenceCsv(
-          `trial-balance-${query.from}-${query.to}`,
-          trialBalanceColumns,
-          report.data,
-        );
+        return evidenceCsv('trial-balance', query, trialBalanceColumns, report.data);
       }
       return {
         period: { from: query.from, to: query.to, branchId: scope.branchId },

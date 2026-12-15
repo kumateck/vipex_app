@@ -14,6 +14,7 @@ type UseExistingCustomerEditOptions = {
     fullname: string;
     telephone?: string | null;
     telephone2?: string | null;
+    hasBookingMerge?: boolean;
   };
   onUpdated: (values: ExistingCustomerEditValues) => void;
 };
@@ -57,7 +58,7 @@ export function useExistingCustomerEdit({ customer, onUpdated }: UseExistingCust
 
     const nextValues = {
       fullname: values.fullname.trim(),
-      telephone2: values.telephone2.trim(),
+      telephone2: customer.hasBookingMerge ? (customer.telephone2 ?? '') : values.telephone2.trim(),
     };
 
     saving.current = true;
@@ -65,7 +66,7 @@ export function useExistingCustomerEdit({ customer, onUpdated }: UseExistingCust
       await updateCustomer({
         id: customer.id,
         fullname: nextValues.fullname,
-        telephone2: nextValues.telephone2 || null,
+        ...(customer.hasBookingMerge ? {} : { telephone2: nextValues.telephone2 || null }),
       }).unwrap();
       onUpdated(nextValues);
       setOpen(false);

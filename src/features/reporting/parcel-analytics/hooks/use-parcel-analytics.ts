@@ -61,7 +61,7 @@ export function useParcelAnalytics() {
   const options = data?.branchOptions ?? [];
   const scopeName = data?.filters.branchId
     ? (options.find((item) => item.id === data.filters.branchId)?.name ??
-      user?.branch?.name ??
+      (user?.branch?.id === data.filters.branchId ? user.branch.name : null) ??
       'Selected branch')
     : 'All branches';
   const apply = useCallback(() => {

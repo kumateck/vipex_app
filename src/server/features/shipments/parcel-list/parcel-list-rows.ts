@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/config';
 import {
@@ -155,14 +156,14 @@ export function selectParcelListRows(
       consignmentSerialForDay: cg.serialForDay,
       consignmentCreatedAt: cg.createdAt,
       senderName,
-      senderPhone: s.telephone,
-      senderPhone2: s.telephone2,
+      senderPhone: parcelBookingPhone('sender', s.telephone),
+      senderPhone2: parcelBookingPhone('sender', s.telephone2, 1),
       receiverName,
-      receiverPhone: r.telephone,
-      receiverPhone2: r.telephone2,
+      receiverPhone: parcelBookingPhone('receiver', r.telephone),
+      receiverPhone2: parcelBookingPhone('receiver', r.telephone2, 1),
       secondReceiverName,
-      secondReceiverPhone: sr.telephone,
-      secondReceiverPhone2: sr.telephone2,
+      secondReceiverPhone: parcelBookingPhone('secondReceiver', sr.telephone),
+      secondReceiverPhone2: parcelBookingPhone('secondReceiver', sr.telephone2, 1),
       dropoffAddress: deliveries.dropoffAddress,
       ...(context.includeAddressCollectedAt
         ? { addressCollectedAt: deliveries.receiverCalledConfirmedAt }

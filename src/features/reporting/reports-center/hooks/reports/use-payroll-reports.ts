@@ -233,7 +233,9 @@ export function usePayrollJournalReconciliationReport(context: ReportContext): R
                 data.payrollCycle.name,
                 orDash(data.payrollCycle.payrollGroupName),
                 String(data.payrollRun.status),
-                data.journalBatch?.id ?? 'Not journalized',
+                data.journalBatch
+                  ? data.journalBatch.description || formatDateTime(data.journalBatch.batchDate)
+                  : 'Not journalized',
                 data.totals.matchedToGrossPay ? 'Yes' : 'No',
                 data.totals.journalBalanced ? 'Yes' : 'No',
               ],

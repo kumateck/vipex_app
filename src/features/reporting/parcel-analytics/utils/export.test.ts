@@ -9,6 +9,26 @@ describe('parcel analytics CSV', () => {
     expect(csvCell('Branch "A"')).toBe('"Branch ""A"""');
     expect(csvCell('Accra, Central')).toBe('"Accra, Central"');
   });
+  test('exports branch names for the applied route and blanks for stale selections', () => {
+    const report = buildParcelAnalyticsReport(
+      [],
+      {
+        companyId: 'company',
+        from: '2026-10-01',
+        to: '2026-10-02',
+        basis: 'source',
+        branchId: 'b1',
+        sourceId: 'b1',
+        destinationId: 'missing',
+      },
+      [{ id: 'b1', name: 'Accra' }],
+      0,
+    );
+    const csv = parcelAnalyticsCsv(report);
+    expect(csv).toContain('"Branch","Accra"');
+    expect(csv).toContain('"Origin","Accra","Destination","—"');
+    expect(csv).not.toContain('missing');
+  });
   test('exports applied scope, all statuses and zero days without fabricated amounts', () => {
     const report = buildParcelAnalyticsReport(
       [],

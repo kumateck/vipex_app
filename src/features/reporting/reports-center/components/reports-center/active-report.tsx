@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { reportText } from '@/shared/reporting/report-text';
 import { useAuthStore } from '@/stores/auth-store';
 import { ReportPage } from '@/shared/layout';
 import { PrintableReportDocument } from '../../../components/printable-report-document';
@@ -23,7 +25,21 @@ export function ActiveReport({
 }) {
   const { filters, options, access, availableReports } = state;
   const useReport = reportHook(filters.activeReport);
-  const report = useReport({ applied: filters.applied, draft: filters.draft, access, options });
+  const result = useReport({ applied: filters.applied, draft: filters.draft, access, options });
+  // Use the same cleaned descriptions in the table, CSV and printout.
+  const sections = useMemo(
+    () =>
+      result.sections.map((section) => ({
+        ...section,
+        rows: section.rows.map((row) =>
+          row.map((cell) =>
+            typeof cell === 'string' && cell.length >= 24 ? reportText(cell) : cell,
+          ),
+        ),
+      })),
+    [result.sections],
+  );
+  const report = { ...result, sections };
   const { printRef, print } = useReportPrint(filters.activeReport);
   const companyName = useAuthStore((s) => s.user?.company?.name) ?? 'Company';
   const generatedBy = useAuthStore((s) => s.user?.fullname) ?? null;

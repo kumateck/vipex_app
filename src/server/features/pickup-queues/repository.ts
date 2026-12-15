@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { receivingOfficeJoin } from '../shipments/parcel-receiving-office/projection';
 import { and, asc, desc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -152,7 +153,7 @@ export async function listActivePickupQueuesForBranchRepo(
       homeDeliveryRequested: parcels.homeDeliveryRequested,
       parcelStatus: parcels.status,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
-      receiverPhone: receiver.telephone,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
     })
     .from(pickupQueues)
     .innerJoin(parcels, eq(parcels.id, pickupQueues.parcelId))

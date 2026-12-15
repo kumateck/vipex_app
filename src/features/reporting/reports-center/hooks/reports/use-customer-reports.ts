@@ -18,6 +18,10 @@ import {
 import { CREDIT_AGING_BUCKET_LABELS } from '../../utils/report-labels';
 import { dateFilters, queryRange, queryState } from './report-hook-helpers';
 
+function creditReference(row: { referenceLabel?: string | null; notes?: string | null }) {
+  return row.referenceLabel || row.notes || '-';
+}
+
 function bucketFilter({ draft }: ReportContext) {
   return {
     label: 'Aging bucket',
@@ -178,7 +182,7 @@ export function useCustomerCreditAgingDetailReport(context: ReportContext): Repo
             row.customerName,
             orDash(row.telephone),
             row.sourceLabel,
-            row.referenceId ?? row.notes ?? '-',
+            creditReference(row),
             CREDIT_AGING_BUCKET_LABELS[row.agingBucket] ?? row.agingBucket,
             String(row.ageDays),
             formatMoneyPsw(row.chargeAmountPsw),

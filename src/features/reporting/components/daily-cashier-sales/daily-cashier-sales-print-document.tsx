@@ -140,7 +140,7 @@ function buildPaymentSections(
         row.bookingCode,
         [
           [row.parcelDetails, row.parcelContent].filter(Boolean).join(' - ') || '-',
-          `${row.sourceBranchName || row.sourceBranchId} → ${row.destinationBranchName || row.destinationBranchId}`,
+          `${row.sourceBranchName || '-'} → ${row.destinationBranchName || '-'}`,
         ].join(' | '),
         [row.payerName, row.payerTelephone].filter(Boolean).join(' - '),
         row.whoPaid,

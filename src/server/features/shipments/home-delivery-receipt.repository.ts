@@ -1,3 +1,4 @@
+import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
 import { eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
@@ -10,11 +11,11 @@ export async function getHomeDeliveryReceiptContactsRepo(parcelId: string) {
   const [row] = await db
     .select({
       senderName: parcels.senderNameSnapshot,
-      senderPhone: sender.telephone,
-      senderPhone2: sender.telephone2,
+      senderPhone: parcelBookingPhone('sender', sender.telephone),
+      senderPhone2: parcelBookingPhone('sender', sender.telephone2, 1),
       receiverName: parcels.receiverNameSnapshot,
-      receiverPhone: receiver.telephone,
-      receiverPhone2: receiver.telephone2,
+      receiverPhone: parcelBookingPhone('receiver', receiver.telephone),
+      receiverPhone2: parcelBookingPhone('receiver', receiver.telephone2, 1),
       destinationName: destination.name,
     })
     .from(parcels)

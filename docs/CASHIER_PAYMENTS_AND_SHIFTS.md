@@ -220,7 +220,7 @@ transactions already included in the selected cashier/date/session scope contrib
 To Be Paid parcels are not sales. Non-cash includes mobile money and credit, so the Cash column
 is the physical-cash portion. The post-load module filter recalculates the route rows from its
 visible transactions; the total across routes must equal the filtered Gross Sales. Missing branch
-names fall back to the branch ID, without merging distinct branches with the same name. Empty
+names display as a dash. Grouping still distinguishes branches that share a name. Empty
 payment results show no route rows. Existing `CanViewReportCashierShifts` and cashier/branch
 scoping apply to both cashier self-view and authorized accounts-officer selection.
 

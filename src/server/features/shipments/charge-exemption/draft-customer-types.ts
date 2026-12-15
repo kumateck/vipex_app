@@ -2,6 +2,8 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { customers } from '@/db/schemas';
 
+import { bookingPhone, bookingPhoneMatch } from '../../customers/booking-merge';
+
 type Draft = {
   companyId: string;
   senderCustomerId: string | null;
@@ -20,32 +22,32 @@ export async function withDraftCustomerTypesList<T extends Draft>(drafts: T[]) {
   const rows = await db
     .select({
       id: customers.id,
-      telephone: customers.telephone,
-      telephone2: customers.telephone2,
+      telephone: bookingPhone.primary,
+      telephone2: bookingPhone.secondary,
       customerType: customers.customerType,
+      bookingMergedIntoId: customers.bookingMergedIntoId,
     })
     .from(customers)
     .where(
       and(
         eq(customers.companyId, drafts[0]!.companyId),
         eq(customers.isDeleted, false),
-        or(
-          inArray(customers.id, ids),
-          inArray(customers.telephone, phones),
-          inArray(customers.telephone2, phones),
-        ),
+        or(inArray(customers.id, ids), bookingPhoneMatch(phones)),
       ),
     );
   const typesById = new Map(rows.map((row) => [row.id, row.customerType]));
   const typesByPhone = new Map(
-    rows.flatMap((row) =>
-      [row.telephone, row.telephone2]
-        .filter((phone): phone is string => !!phone)
-        .map((phone) => [phone, row.customerType] as const),
-    ),
+    rows
+      .filter((row) => !row.bookingMergedIntoId)
+      .flatMap((row) =>
+        [row.telephone, row.telephone2]
+          .filter((phone): phone is string => !!phone)
+          .map((phone) => [phone, row.customerType] as const),
+      ),
   );
+  const redirects = new Map(rows.map((row) => [row.id, row.bookingMergedIntoId]));
   const type = (id: string | null, phone: string) =>
-    (id ? typesById.get(id) : typesByPhone.get(phone)) ?? 0;
+    (id && !redirects.get(id) ? typesById.get(id) : typesByPhone.get(phone)) ?? 0;
   return drafts.map((draft) => ({
     ...draft,
     senderCustomerType: type(draft.senderCustomerId, draft.senderPhone),

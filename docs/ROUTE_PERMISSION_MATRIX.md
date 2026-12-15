@@ -348,3 +348,11 @@ cash, expense, branch revenue and branch expense reports the `accounting` module
 choose a branch; other users see only their own branch. `/reports/attendance/checkin-checkout`
 redirects to `/reports/attendance/daily` (`CanViewReportAttendanceDaily`). The full list is in
 [Report Catalog](REPORT_CATALOG.md).
+
+## Merge customers for future bookings
+
+`/customers/booking-merge` and the lookup and save routes under
+`/v1/customers/booking-merges` require `CanMergeCustomers`. The server derives the
+company from the user's session. No separate module gate or native mobile administration
+screen applies. Existing permissions for parcel booking, pickup and customer history
+continue to apply. See [Customer and CRM](CRM_SYSTEM.md#merge-an-individual-into-a-business-for-future-bookings).

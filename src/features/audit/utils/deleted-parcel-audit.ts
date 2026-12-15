@@ -1,3 +1,4 @@
+import { reportText } from '@/shared/reporting/report-text';
 import type { EntityAuditLog } from '../api';
 
 export type DeletedParcelAuditRow = {
@@ -35,9 +36,9 @@ export function mapDeletedAuditRows(data: readonly EntityAuditLog[]): DeletedPar
     return {
       id: row.id,
       createdAt: row.createdAt,
-      bookingCode: getStringValue(metadata, 'bookingCode'),
+      bookingCode: getStringValue(metadata, 'bookingCode') || row.entityLabel || '',
       trackingCode: getStringValue(metadata, 'trackingCode'),
-      reason: getStringValue(metadata, 'reason'),
+      reason: reportText(getStringValue(metadata, 'reason')),
       paymentTotal: getNumberValue(paymentSummary, 'totalPayments'),
       paymentVoided: getNumberValue(paymentSummary, 'totalVoidedPayments'),
       allPaymentsVoided: Boolean(paymentSummary.allPaymentsVoided),

@@ -136,10 +136,10 @@ describe('daily cashier sales route summary', () => {
     expect(markup).toContain('GH₵30.00');
   });
 
-  test('uses branch IDs when a branch display name is unavailable', () => {
+  test('shows blanks when a branch display name is unavailable', () => {
     const [route] = summarizeCashierSalesByRoute([
       payment('old-branch', { sourceBranchName: null, destinationBranchName: null }),
     ]);
-    expect(route).toMatchObject({ sourceBranchName: 'kumasi', destinationBranchName: 'accra' });
+    expect(route).toMatchObject({ sourceBranchName: '-', destinationBranchName: '-' });
   });
 });

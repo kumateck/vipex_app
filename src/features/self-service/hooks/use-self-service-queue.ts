@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -23,7 +23,7 @@ export type SelfServiceQueueTab = 'waiting' | 'expired';
  */
 export function useSelfServiceQueue() {
   const [tab, setTab] = useState<SelfServiceQueueTab>('waiting');
-  const list = useListSelfServiceDraftsQuery();
+  const list = useListSelfServiceDraftsQuery(undefined, { refetchOnMountOrArgChange: true });
   const expired = useListExpiredSelfServiceDraftsQuery(undefined, { skip: tab !== 'expired' });
   const [claimDraft, { isLoading: isClaiming }] = useClaimSelfServiceDraftMutation();
   const [reopenDraft, { isLoading: isReopening }] = useReopenSelfServiceDraftMutation();
@@ -31,24 +31,36 @@ export function useSelfServiceQueue() {
   const userId = useAuthStore((state) => state.user?.id);
   const canComplete = useHasPermission(PermissionKeys.CanCompleteSelfServiceBookings);
   const navigate = useNavigate();
-  const onComplete = async (draft: SelfServiceDraft) => {
-    if (!canComplete || isClaiming || (draft.claimedBy && draft.claimedBy !== userId)) return;
-    try {
-      if (draft.status === SelfServiceDraftStatus.PENDING) await claimDraft(draft.id).unwrap();
-      navigate(`/parcels/self-service/${draft.id}`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, '') || 'Failed to open this booking draft');
-    }
-  };
-  const onReopen = async (draft: SelfServiceDraft) => {
-    if (!canComplete || isReopening) return;
-    try {
-      await reopenDraft(draft.id).unwrap();
-      navigate(`/parcels/self-service/${draft.id}`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, '') || 'Failed to reopen this booking');
-    }
-  };
+  const onComplete = useCallback(
+    async (draft: SelfServiceDraft) => {
+      if (
+        !canComplete ||
+        isClaiming ||
+        isReopening ||
+        (draft.claimedBy && draft.claimedBy !== userId)
+      )
+        return;
+      try {
+        if (draft.status === SelfServiceDraftStatus.PENDING) await claimDraft(draft.id).unwrap();
+        navigate(`/parcels/self-service/${draft.id}`);
+      } catch (error) {
+        toast.error(getErrorMessage(error, '') || 'Failed to claim this booking draft');
+      }
+    },
+    [canComplete, claimDraft, isClaiming, isReopening, navigate, userId],
+  );
+  const onReopen = useCallback(
+    async (draft: SelfServiceDraft) => {
+      if (!canComplete || isClaiming || isReopening) return;
+      try {
+        await reopenDraft(draft.id).unwrap();
+        navigate(`/parcels/self-service/${draft.id}`);
+      } catch (error) {
+        toast.error(getErrorMessage(error, '') || 'Failed to reopen this booking');
+      }
+    },
+    [canComplete, isClaiming, isReopening, navigate, reopenDraft],
+  );
   const current = tab === 'expired' ? expired : list;
   return {
     tab,

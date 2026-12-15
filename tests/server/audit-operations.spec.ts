@@ -52,6 +52,27 @@ describe.skipIf(process.env.AUDIT_OPERATIONS_TEST !== '1')(
       await closeSql();
     });
 
+    test('exports names and business codes across all operations reports', async () => {
+      for (const path of paths) {
+        const result = await request(path, auditor, period + '&format=csv');
+        expect(result.status).toBe(200);
+        const csv = await result.text();
+        expect(csv.split('\r\n')[0]).not.toMatch(/Id(?:,|$)/);
+        expect(csv).toContain('Ama Mensah');
+        expect(csv).toContain('"Accra"');
+        if (path === 'parcel-lifecycle') {
+          expect(csv).toContain('"Kumasi"');
+          expect(csv).toContain('"Central store"');
+          expect(csv).toContain('"Delivered by Office"');
+          expect(csv).toContain('"B-delivered"');
+        }
+        if (path === 'discrepancies') {
+          expect(csv).toContain('"M-1"');
+          expect(csv).toContain('"B-returned"');
+        }
+      }
+    });
+
     test('enforces independent grants and branch selection', async () => {
       const finance = await signAccessToken({ sub: 'finance-only' });
       expect((await request('parcel-lifecycle', finance)).status).toBe(403);
@@ -137,7 +158,8 @@ describe.skipIf(process.env.AUDIT_OPERATIONS_TEST !== '1')(
       expect(download.headers.get('cache-control')).toBe('private, no-store');
       const csv = await download.text();
       expect(csv.trim().split('\r\n')).toHaveLength(4);
-      expect(csv).toContain('"branch-staff"');
+      expect(csv).toContain('"Kojo Boateng"');
+      expect(csv).not.toContain('"branch-staff"');
     });
 
     test('retains discrepancies without a parcel and omits unscoped branch records', async () => {
