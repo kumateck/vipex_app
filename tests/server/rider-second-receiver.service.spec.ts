@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { auditLogs, customers } from '@/db/schemas';
@@ -7,6 +7,12 @@ import { doorToDoorRiderGivenToCustomerSvc } from '@/server/features/deliveries/
 import { getParcelRepo } from '@/server/features/shipments/parcels.repository';
 import { getDeliveryByParcelRepo } from '@/server/features/deliveries/repository';
 import { listDoorstepByRiderSvc } from '@/server/features/deliveries/service';
+import * as smsEvents from '@/server/features/notification-hub/services/sms-events.service';
+import { getRiderReceiverOtpSession } from '@/server/features/parcel-receiver-otp/rider-session';
+import {
+  requestReceiverOtpSvc,
+  verifyReceiverOtpSvc,
+} from '@/server/features/parcel-receiver-otp/service';
 import {
   setParcelSecondReceiverSvc,
   removeParcelSecondReceiverSvc,
@@ -98,6 +104,71 @@ describe('rider handover second receiver', () => {
       receiverId: saved.secondReceiverId,
     });
     await expect(cashierSets(parcelId)).rejects.toThrow('can no longer change');
+  });
+  test('switches to the second receiver immediately after sending the main receiver OTP', async () => {
+    const parcelId = await fixture.parcel();
+    const parcel = await getParcelRepo(parcelId);
+    await db
+      .update(customers)
+      .set({ telephone: '0245550100' })
+      .where(eq(customers.id, parcel!.receiverId));
+    const { secondReceiverId } = await cashierSets(parcelId);
+    const sendSms = spyOn(smsEvents, 'dispatchSmsEventSvc').mockResolvedValue({ status: 'sent' });
+    const scope = {
+      companyId: fixture.companyId,
+      branchId: fixture.branchId,
+      parcelId,
+      deliveryRiderId: fixture.oldPicker,
+      requestedBy: fixture.oldPicker,
+    };
+    const main = { ...scope, targetReceiver: 'main' as const };
+    const second = { ...scope, targetReceiver: 'second' as const };
+    const handover = {
+      parcelId,
+      riderUserId: fixture.oldPicker,
+      handoverTarget: 'second' as const,
+      secondReceiverId,
+      signatureImage: 'data:image/png;base64,second-signature',
+    };
+
+    try {
+      await requestReceiverOtpSvc(main);
+      await requestReceiverOtpSvc(second);
+      expect(sendSms).toHaveBeenCalledTimes(2);
+      expect(sendSms.mock.calls[1]?.[0]).toMatchObject({
+        phone: '0551112222',
+        recipientType: 'second_receiver',
+      });
+      await expect(requestReceiverOtpSvc(second)).rejects.toThrow('Wait 60 seconds');
+      await expect(requestReceiverOtpSvc(main)).rejects.toThrow('Wait 60 seconds');
+
+      const verify = (request: typeof main | typeof second, call: number) =>
+        verifyReceiverOtpSvc({
+          ...request,
+          otp: String(sendSms.mock.calls[call]?.[0].variables.otp),
+        });
+      const mainOtp = await verify(main, 0);
+      const secondOtp = await verify(second, 1);
+      await expect(
+        doorToDoorRiderGivenToCustomerSvc({
+          ...handover,
+          receiverOtpVerificationToken: mainOtp.verificationToken,
+        }),
+      ).rejects.toThrow('OTP verification required');
+      await doorToDoorRiderGivenToCustomerSvc({
+        ...handover,
+        receiverOtpVerificationToken: secondOtp.verificationToken,
+      });
+      expect((await getParcelRepo(parcelId))?.status).toBe(
+        ParcelStatus.RIDER_GIVEN_PARCEL_TO_CUSTOMER,
+      );
+      expect(await getRiderReceiverOtpSession(main)).toBeNull();
+      expect(await getRiderReceiverOtpSession(second)).toBeNull();
+      await expect(requestReceiverOtpSvc(second)).rejects.toThrow('Delivery must be dispatched');
+      expect(sendSms).toHaveBeenCalledTimes(2);
+    } finally {
+      sendSms.mockRestore();
+    }
   });
   test('rejects stale or unlinked mobile choices and preserves the signature state', async () => {
     const parcelId = await fixture.parcel();

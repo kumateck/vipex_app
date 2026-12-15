@@ -138,8 +138,9 @@ See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependenci
 
 `POST /deliveries/dd/:parcelId/rider-given` (rider doorstep handover) requires `signatureImage`.
 `receiverOtpVerificationToken` is optional in the schema. It is required only when the parcel
-destination branch has `requirePickupOtp=true`; then a missing token returns 400 and an invalid one 401. When the setting is off, any token is ignored and no OTP is consumed. Rider list rows
-include `requirePickupOtp` so clients can hide the OTP step. See
+destination branch has `requirePickupOtp=true`. A missing token returns 400, and an invalid one
+returns 409. When the setting is off, any token is ignored and no OTP is consumed. Rider list
+rows include `requirePickupOtp` so clients can hide the OTP step. See
 [Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md#rider-receiver-otp-follows-the-branch-pickup-otp-setting).
 
 System Admin maintenance endpoints:
@@ -1188,8 +1189,10 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   `POST /v1/deliveries/dd/:parcelId/otp/verify` takes the target and six-digit `otp`. It returns
   a ten-minute verification token. An incorrect code returns 400, while expired, absent, or
   exhausted codes return 409. Repeating a correct code while that code and its token are
-  current returns the original token. All routes require `CanCompleteDoorstepDelivery` and
-  the authenticated dispatched assignment. The handover POST consumes the verified token.
+  current returns the original token. The 60-second resend cooldown applies per parcel,
+  assigned rider, and receiver target. A code or token verifies only its own target. All routes
+  require `CanCompleteDoorstepDelivery` and the authenticated dispatched assignment. A successful
+  OTP handover expires the assigned rider's active codes and verified tokens for both targets.
 - The rider’s current delivery list returns `hasPendingDeliveryChange` for each stop.
   Mobile uses this field to enable or block OTP and handover actions after a refresh.
 - Rider delivery change requests accept `additionalDeliveryFeeCedis` to add to the saved fee.
