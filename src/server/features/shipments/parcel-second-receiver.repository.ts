@@ -1,7 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db/config';
-import { parcelReceiverOtps, parcels } from '@/db/schemas';
+import { parcels } from '@/db/schemas';
 import { SECOND_RECEIVER_EDITABLE_STATUSES } from '@/shared/shipments/second-receiver';
+import { expireSecondReceiverOtpsRepo } from '../parcel-receiver-otp/repository';
 
 export async function getSecondReceiverCandidateRepo(parcelId: string) {
   const [row] = await db
@@ -56,15 +57,7 @@ export async function replaceSecondReceiverRepo(input: {
       .returning({ id: parcels.id });
     if (!updated) return false;
 
-    await tx
-      .update(parcelReceiverOtps)
-      .set({ expiresAt: now, verificationToken: null, verificationTokenExpiresAt: null })
-      .where(
-        and(
-          eq(parcelReceiverOtps.parcelId, input.parcelId),
-          eq(parcelReceiverOtps.targetReceiver, 'second'),
-        ),
-      );
+    await expireSecondReceiverOtpsRepo(input.parcelId, now, tx);
     return true;
   });
 }

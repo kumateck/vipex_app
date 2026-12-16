@@ -73,8 +73,9 @@ The implemented validation, failure behavior, and QA cases are documented in [Mo
 - Assigned and current deliveries.
 - Delivery history.
 - Customer collection fields and signature capture.
-- Selection of the main or cashier-added second receiver at handover; changing the selection
-  clears the signature. Cashiers manage the contact in the web/desktop Delivery Cashier queue.
+- At handover, the assigned rider can add a missing second receiver or select an existing one.
+  Changing the selection clears the signature. Cashiers can replace the saved contact in the
+  web/desktop Delivery Cashier queue.
 - Delivery change requests.
 - Real-time assignment and delivery updates.
 

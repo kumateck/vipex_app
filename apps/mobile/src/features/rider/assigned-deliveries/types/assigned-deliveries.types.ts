@@ -1,5 +1,13 @@
 export type AssignedDeliveryAction = 'delivered' | 'returned';
 
+export type RiderSecondReceiverInput = { fullname: string; telephone: string };
+
+export type RiderSecondReceiver = {
+  secondReceiverId: string;
+  secondReceiverName: string;
+  secondReceiverPhone: string;
+};
+
 export type DeliveryHandoverInput = {
   signatureImage: string;
   /** Omitted when the destination branch has pickup OTP disabled. */

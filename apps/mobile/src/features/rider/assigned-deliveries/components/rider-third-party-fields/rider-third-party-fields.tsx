@@ -1,16 +1,21 @@
 import { Pressable, View } from 'react-native';
-import { AppText } from '@mobile/components/ui/v2';
+import { AppText, Button } from '@mobile/components/ui/v2';
 import { useAppearance } from '@mobile/providers/appearance-provider';
 import type { useDeliveryHandoverForm } from '../../hooks';
+import { AddRiderSecondReceiverFields } from './add-rider-second-receiver-fields';
 
 export function RiderThirdPartyFields({
   receiver,
+  secondReceiver,
   disabled,
 }: {
   receiver: ReturnType<typeof useDeliveryHandoverForm>['receiver'];
+  secondReceiver: ReturnType<typeof useDeliveryHandoverForm>['secondReceiver'];
   disabled: boolean;
 }) {
   const { theme } = useAppearance();
+  if (secondReceiver.editing) return <AddRiderSecondReceiverFields form={secondReceiver} />;
+
   return (
     <View style={{ gap: 10 }}>
       <AppText variant="footnote" weight="600" tone="muted">
@@ -39,17 +44,22 @@ export function RiderThirdPartyFields({
                 ? `Main receiver: ${receiver.mainName}`
                 : `Second receiver: ${receiver.secondName}`}
             </AppText>
-            <AppText variant="subhead" tone="muted">
-              {target === 'main' ? receiver.mainPhone : receiver.secondPhone}
-            </AppText>
+            {unavailable ? null : (
+              <AppText variant="subhead" tone="muted">
+                {target === 'main' ? receiver.mainPhone : receiver.secondPhone}
+              </AppText>
+            )}
           </Pressable>
         );
       })}
-      <AppText variant="subhead" tone="muted">
-        {receiver.hasSecondReceiver
-          ? 'Ask the selected receiver to sign below.'
-          : 'For third-party delivery, ask the delivery cashier to add a second receiver, then refresh.'}
-      </AppText>
+      {receiver.hasSecondReceiver ? null : (
+        <Button
+          title="Add second receiver"
+          variant="secondary"
+          disabled={disabled}
+          onPress={secondReceiver.open}
+        />
+      )}
       {receiver.error ? (
         <AppText variant="subhead" tone="danger">
           {receiver.error}

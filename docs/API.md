@@ -1006,9 +1006,12 @@ invalid receiver returns 400 and saves nothing. The response matches the single 
 Public phone lookup allows 15 calls per session token and 300 per IP per hour.
 
 Delivery Cashier can manage a second receiver before rider handover, including Address Collected
-and Dispatched parcels, through the existing permission-guarded receiver endpoint. Mobile rider
-handover supports an optional `handoverTarget` and only selects the cashier-linked second contact;
-stale choices fail with 409. See [Identity and operations APIs](api/IDENTITY_AND_OPERATIONS.md).
+and Dispatched parcels, through the existing permission-guarded receiver endpoint.
+Mobile uses `PUT /deliveries/dd/:parcelId/second-receiver` to add a missing contact as the assigned
+rider with `CanCompleteDoorstepDelivery`. It accepts `fullname` and a 10-digit primary `telephone`
+and returns the saved contact's `secondReceiverId`, `secondReceiverName` and `secondReceiverPhone`.
+Rider handover uses `handoverTarget` to select a linked recipient. A conflicting contact or stale
+selection returns 409. See [Identity and operations APIs](api/IDENTITY_AND_OPERATIONS.md).
 
 The shift-session cashier sales clients derive separate Delivery Cashier **Delivery fees received**
 and **To Be Paid received** summaries from existing `GET /reports/daily-cashier-sales` transaction

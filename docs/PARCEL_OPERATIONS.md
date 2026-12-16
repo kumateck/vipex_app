@@ -592,14 +592,20 @@ paid/unpaid/partial payments, rider and dates. Cover missing data, invalid dates
 unbroken descriptions/addresses, and a parcel without a second receiver; verify View Details opens
 the selected parcel and saving a second receiver refreshes that row's contact information.
 
-On mobile, Assigned Deliveries → Confirm handover asks **Who is receiving the parcel?** and
-lets the rider select the main receiver or the cashier-added second receiver. Riders cannot
-create or edit this contact from the confirmation sheet; when absent, the second choice is
-disabled with instructions to contact the delivery cashier and refresh. Changing the choice
-clears the signature on mobile, web, and desktop, including branches with OTP disabled.
+On mobile, Assigned Deliveries → Confirm handover asks **Who is receiving the parcel?**. The
+assigned rider can select a linked second receiver or use **Add second receiver** when the parcel
+has no second contact. Enter a full name and 10-digit primary mobile number. A matching active
+customer at the same company is reused without editing their details. Saving adds the contact
+to the dispatched parcel, clears any obsolete second-receiver verification and automatically
+selects the new receiver. Send a code for that receiver if required, then collect their signature.
+Saving the contact sends no code, posts no payment and does not complete delivery. The cashier
+can replace a linked contact using Upcoming Handovers. Changing the choice clears the signature
+on mobile, web, and desktop, including branches with OTP disabled.
 Signed handover retains the parcel's authorized second receiver even when the main receiver
-collects. `CanCompleteDoorstepDelivery` authorizes confirmation;
-`CanCreateCustomers` and `CanManageParcelSecondReceiver` are not required for selection.
+collects. `CanCompleteDoorstepDelivery` authorizes rider addition, selection and confirmation.
+The rider can add a contact only while assigned to the dispatched doorstep delivery in their
+company, with no pending delivery change or reconciliation block. A different contact already
+linked by the time the rider saves returns 409 and asks for a refresh.
 The server rejects a selected second receiver that no longer matches the locked parcel with
 409, and rejects inactive or foreign-company customer IDs with 400. The rider must refresh,
 reselect and capture a fresh signature. `RIDER_HANDOVER_RECEIVER_SELECTED` audit metadata
@@ -620,6 +626,10 @@ verifies; remove it, confirm the prompt, and verify the row no longer shows a se
 enter an existing customer's telephone and confirm that customer is linked unchanged; enter the
 main receiver's telephone and a nine-digit number and confirm both are rejected; confirm a
 dispatched parcel remains editable until handover and another branch's parcel returns 404.
+On mobile, add a missing second receiver as the assigned rider, verify the parcel stays dispatched
+and confirm that the new receiver is immediately selected with no OTP or signature carried over.
+Try saving as a different rider and after a cashier adds a different contact. Verify errors keep
+the saved assignment intact. Repeat with branch OTP enabled and disabled.
 
 Super Search on web, desktop, Android and iOS lists undelivered parcels before delivered parcels.
 **Delivered by Office**, **Rider Given Parcel to Customer** and **Delivered at Home** belong to the

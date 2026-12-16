@@ -6,7 +6,12 @@ import { useAuth } from '@mobile/providers/auth-provider';
 import { useRiderBoardData } from '@mobile/features/rider/hooks/use-rider-board-data';
 import { publishRiderAssignmentSignal } from '@mobile/features/rider/assignment-realtime';
 import { completeAssignedDelivery, returnAssignedDelivery } from '../services';
-import type { ActiveDeliveryAction, AssignedDeliveryAction, DeliveryHandoverInput } from '../types';
+import type {
+  ActiveDeliveryAction,
+  AssignedDeliveryAction,
+  DeliveryHandoverInput,
+  RiderSecondReceiver,
+} from '../types';
 import { filterAssignedDeliveries, getTotalExpectedCollectionPsw } from '../utils';
 import { useRiderDeliveryChangeRequests } from './use-rider-delivery-change-requests';
 
@@ -107,6 +112,14 @@ export function useAssignedDeliveries() {
   const closeSignature = useCallback(() => {
     if (!activeAction) setSignatureParcelId(null);
   }, [activeAction]);
+  const updateSecondReceiver = useCallback(
+    (receiver: RiderSecondReceiver) => {
+      if (!signatureParcelId) return;
+      board.updateRow(signatureParcelId, receiver);
+      void reloadAfterWrite();
+    },
+    [board.updateRow, reloadAfterWrite, signatureParcelId],
+  );
   const confirmHandover = useCallback(
     (input: DeliveryHandoverInput) => {
       if (!signatureParcelId) return Promise.resolve(false);
@@ -132,6 +145,7 @@ export function useAssignedDeliveries() {
     openSignature,
     closeSignature,
     confirmHandover,
+    updateSecondReceiver,
     runAction,
   };
 }

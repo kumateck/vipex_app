@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { RiderDoorstepRecord } from '@mobile/types/parcels';
 import { useRiderDeliveryOtp } from './use-rider-delivery-otp';
-import type { DeliveryHandoverInput } from '../types';
+import type { DeliveryHandoverInput, RiderSecondReceiver } from '../types';
+import { useAddRiderSecondReceiver } from './use-add-rider-second-receiver';
 import {
   getOutstandingDeliveryFeePsw,
   getOutstandingPrincipalPsw,
@@ -12,6 +13,7 @@ export function useDeliveryHandoverForm(
   delivery: RiderDoorstepRecord,
   busy: boolean,
   onConfirm: (input: DeliveryHandoverInput) => void,
+  onSecondReceiverSaved: (receiver: RiderSecondReceiver) => void,
 ) {
   const [signature, setSignature] = useState({ key: '', image: '' });
   const [principal, setPrincipal] = useState(() =>
@@ -21,6 +23,10 @@ export function useDeliveryHandoverForm(
     (getOutstandingDeliveryFeePsw(delivery) / 100).toFixed(2),
   );
   const [target, setTarget] = useState<'main' | 'second'>('main');
+  const secondReceiver = useAddRiderSecondReceiver(delivery.parcelId, (saved) => {
+    onSecondReceiverSaved(saved);
+    changeReceiver('second');
+  });
   const otpRequired = delivery.requirePickupOtp ?? true;
   const receiverKey = `${target}:${delivery.secondReceiverId ?? ''}`;
   const otp = useRiderDeliveryOtp(delivery.parcelId, target, receiverKey);
@@ -42,11 +48,17 @@ export function useDeliveryHandoverForm(
     principalAmountCedis >= 0 &&
     deliveryFeeAmountCedis >= 0;
   const canSubmit =
-    Boolean(signatureImage) && amountsValid && !receiver.error && canSign && !busy && !otp.busy;
-  const changeReceiver = (update: () => void) => {
-    update();
+    Boolean(signatureImage) &&
+    amountsValid &&
+    !receiver.error &&
+    canSign &&
+    !busy &&
+    !otp.busy &&
+    !secondReceiver.editing;
+  function changeReceiver(value: 'main' | 'second') {
+    setTarget(value);
     setSignatureImage('');
-  };
+  }
 
   return {
     otp,
@@ -60,15 +72,16 @@ export function useDeliveryHandoverForm(
     signatureKey,
     amountsValid,
     canSubmit,
+    secondReceiver,
     receiver: {
       target,
       mainName: delivery.receiverName ?? 'Main receiver',
       mainPhone: delivery.receiverPhone,
-      secondName: delivery.secondReceiverName ?? 'Second receiver',
+      secondName: delivery.secondReceiverName ?? 'Not added',
       secondPhone: delivery.secondReceiverPhone,
       hasSecondReceiver: Boolean(delivery.secondReceiverId),
       error: receiver.error,
-      setTarget: (value: 'main' | 'second') => changeReceiver(() => setTarget(value)),
+      setTarget: changeReceiver,
     },
     confirm: () => {
       if (!canSubmit) return;

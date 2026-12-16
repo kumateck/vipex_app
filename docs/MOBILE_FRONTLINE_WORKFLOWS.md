@@ -58,18 +58,21 @@ mobile and web. See [Receiving offices](PARCEL_OPERATIONS.md#receiving-offices).
 
 The delivery cashier adds or changes the parcel's second receiver on web/desktop under Delivery
 Cashier → Upcoming handovers, using `CanManageParcelSecondReceiver`. The parcel must be at that
-cashier's destination branch and Address Collected or Dispatched. After refreshing Assigned
-Deliveries, the rider sees this contact and selects **Main receiver** or **Second receiver** when
-confirming handover. There is no mobile rider contact-entry form. A missing second contact disables
-that choice and tells the rider to contact the cashier. Selecting the other person clears the
-signature so the selected recipient must sign. Existing collection values/checks are retained.
+cashier's destination branch and Address Collected or Dispatched. In mobile **Assigned Deliveries →
+Confirm handover**, the assigned rider can select a saved second receiver or use **Add second
+receiver** when the parcel has no second contact. Enter the person's full name and 10-digit
+primary mobile number. Saving selects the second receiver immediately. If the branch requires
+OTP, send and verify a code for that receiver, then capture their signature. The previous
+signature is cleared and the rider's collection amounts stay in the form. Saving alone sends no
+OTP and leaves the parcel dispatched, even if the rider closes the sheet.
 
-Rider selection requires `CanCompleteDoorstepDelivery`, not customer-create or receiver-management
-permission. A changed/removed cashier contact produces 409; reload and reselect before signing.
-The server locks the parcel and checks assignment, active company customer, pending changes,
-signature and amounts. Selection and receipt identity are audited atomically with completion.
-The optional second contact stays on the parcel even when the main receiver collects. No new
-mobile cashier screen or schema migration is introduced for this workflow.
+Rider addition and selection require `CanCompleteDoorstepDelivery`. The app reuses an active
+same-company customer whose primary number matches, keeping their saved name. Invalid contact
+details stay in the form for correction. The server rejects a changed assignment, an ineligible
+delivery or a competing second receiver. If the contact was added or changed elsewhere, close
+the sheet, refresh Assigned Deliveries and select the saved receiver. To replace an existing
+second receiver, use Delivery Cashier. The server audits the addition and the final recipient.
+The linked second receiver stays on the parcel when the main receiver collects.
 
 ### Rider receiver OTP follows the branch pickup OTP setting
 

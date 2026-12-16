@@ -105,6 +105,18 @@ export function expireRiderHandoverOtpsRepo(
   return expireActiveRiderOtps(executor, new Date(), riderDeliveryOtpScope(parcelId, riderId));
 }
 
+export function expireSecondReceiverOtpsRepo(parcelId: string, now: Date, executor: DbExecutor) {
+  return executor
+    .update(parcelReceiverOtps)
+    .set({ expiresAt: now, verificationToken: null, verificationTokenExpiresAt: null })
+    .where(
+      and(
+        eq(parcelReceiverOtps.parcelId, parcelId),
+        eq(parcelReceiverOtps.targetReceiver, 'second'),
+      ),
+    );
+}
+
 function otpRiderScope(riderId?: string) {
   return riderId
     ? eq(parcelReceiverOtps.deliveryRiderId, riderId)

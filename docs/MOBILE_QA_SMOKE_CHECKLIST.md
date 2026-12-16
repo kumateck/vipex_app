@@ -382,8 +382,16 @@ Needs `apps/mobile/android/app/google-services.json` in the build (the APK workf
      web/desktop.
    - After verifying the OTP (keyboard closes, sheet scrolls), sign on Android and iOS: ink must
      follow the finger inside the pad, including near the edges and after scrolling the sheet.
-     A rider with no customer-create/manage permission can select but cannot enter a new contact.
-   - With no second receiver, verify that choice is disabled and directs the rider to the cashier.
+   - As the assigned rider with `CanCompleteDoorstepDelivery`, open an unsigned handover with
+     no second receiver and use **Add second receiver**. Check required name and 10-digit
+     primary phone validation. Save a new contact, then repeat with an existing company contact
+     and verify their saved name is used. Confirm that saving immediately selects them, keeps
+     the collection amounts, starts without an OTP or signature for them, and leaves the parcel
+     dispatched. Send their OTP and sign to complete. Repeat with OTP disabled.
+   - Try adding a contact with the main receiver's phone, an existing customer's secondary
+     number, a reassigned parcel and a pending fee/address change. Verify each error leaves the
+     parcel unchanged. While the form is open, have the cashier link a different second receiver.
+     Verify the rider's save fails and refresh shows the cashier's contact.
    - Replace/remove the contact after the rider opens confirmation: stale second selection must
      fail without changing status, collections or signature; refresh and try again. Verify a
      completed handover cannot be edited by the cashier and receiver selection appears in audit.
