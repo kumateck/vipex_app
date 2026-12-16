@@ -21,6 +21,7 @@ import {
 } from './repository';
 
 const VERIFICATION_TOKEN_TTL_MS = 10 * 60 * 1000;
+const RIDER_HANDOVER_VERIFICATION_TTL_MS = 3 * 60 * 60 * 1000;
 
 async function assertOfficePickupParcel(parcelId: string) {
   const parcel = await getParcelSvc(parcelId);
@@ -216,7 +217,10 @@ export async function verifyReceiverOtpSvc(input: {
   }
 
   const verificationToken = generateOpaqueToken(24);
-  const verificationTokenExpiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+  const verificationTtl = input.deliveryRiderId
+    ? RIDER_HANDOVER_VERIFICATION_TTL_MS
+    : VERIFICATION_TOKEN_TTL_MS;
+  const verificationTokenExpiresAt = new Date(Date.now() + verificationTtl);
   const verified = await markOtpVerifiedRepo(active.id, {
     verificationToken,
     verificationTokenExpiresAt,

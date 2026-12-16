@@ -11,7 +11,7 @@ export function getRiderHandoverReceiver(
   if (target === 'main') return { error: null, input: { handoverTarget: 'main' } };
   if (!delivery.secondReceiverId || delivery.secondReceiverId === delivery.receiverId)
     return {
-      error: 'Ask the delivery cashier to add a second receiver, then refresh this delivery.',
+      error: 'Select a saved second receiver before confirming their handover.',
       input: { handoverTarget: 'second' },
     };
   return {

@@ -17,7 +17,7 @@ import { CustomerSignaturePad, ParcelInstructions } from '@mobile/components/cou
 import { RiderDeliveryOtpFields } from '../components/assigned-deliveries/rider-delivery-otp-fields';
 import { RiderCollectionFields } from '../components/rider-collection-fields';
 import { RiderThirdPartyFields } from '../components/rider-third-party-fields';
-import type { DeliveryHandoverInput } from '../types';
+import type { DeliveryHandoverInput, RiderSecondReceiver } from '../types';
 import { useDeliveryHandoverForm } from '../hooks';
 
 type Props = {
@@ -25,20 +25,31 @@ type Props = {
   busy: boolean;
   onClose: () => void;
   onConfirm: (input: DeliveryHandoverInput) => void;
+  onSecondReceiverSaved: (receiver: RiderSecondReceiver) => void;
 };
 
 export function DeliverySignatureDialog(props: Props) {
   const { theme } = useAppearance();
-  const form = useDeliveryHandoverForm(props.delivery, props.busy, props.onConfirm);
+  const form = useDeliveryHandoverForm(
+    props.delivery,
+    props.busy,
+    props.onConfirm,
+    props.onSecondReceiverSaved,
+  );
   const [signing, setSigning] = useState(false);
+  const canClose = !props.busy && !form.secondReceiver.saving;
+  const formDisabled = props.busy || form.secondReceiver.editing;
+  const close = () => {
+    if (canClose) props.onClose();
+  };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={props.onClose} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} />
         <View
           style={[styles.sheet, mobileShadow.modal, { backgroundColor: theme.colors.bgElevated }]}
         >
@@ -58,8 +69,8 @@ export function DeliverySignatureDialog(props: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close signature"
-              disabled={props.busy}
-              onPress={props.onClose}
+              disabled={!canClose}
+              onPress={close}
               style={styles.close}
             >
               <Ionicons name="close" size={22} color={theme.colors.textMuted} />
@@ -75,19 +86,20 @@ export function DeliverySignatureDialog(props: Props) {
             <ParcelInstructions callSender={props.delivery.callSender} />
             <RiderThirdPartyFields
               receiver={form.receiver}
+              secondReceiver={form.secondReceiver}
               disabled={props.busy || form.otp.busy}
             />
             <RiderCollectionFields
               principal={form.principal}
               deliveryFee={form.deliveryFee}
-              disabled={props.busy}
+              disabled={formDisabled}
               onPrincipalChange={form.setPrincipal}
               onDeliveryFeeChange={form.setDeliveryFee}
             />
             {form.otpRequired ? (
               <RiderDeliveryOtpFields
                 otp={form.otp}
-                disabled={props.busy || Boolean(form.receiver.error)}
+                disabled={formDisabled || Boolean(form.receiver.error)}
                 telephone={
                   form.receiver.target === 'second'
                     ? form.receiver.secondPhone
@@ -107,7 +119,7 @@ export function DeliverySignatureDialog(props: Props) {
             {form.canSign ? (
               <CustomerSignaturePad
                 key={form.signatureKey}
-                disabled={props.busy}
+                disabled={formDisabled}
                 onChange={form.setSignatureImage}
                 onSigningChange={setSigning}
               />
@@ -121,12 +133,7 @@ export function DeliverySignatureDialog(props: Props) {
 
           <View style={styles.actions}>
             <View style={styles.actionSecondary}>
-              <Button
-                title="Cancel"
-                variant="secondary"
-                onPress={props.onClose}
-                disabled={props.busy}
-              />
+              <Button title="Cancel" variant="secondary" onPress={close} disabled={!canClose} />
             </View>
             <View style={styles.actionPrimary}>
               <Button

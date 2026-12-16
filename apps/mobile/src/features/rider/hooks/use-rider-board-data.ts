@@ -121,6 +121,22 @@ export function useRiderBoardData(view: 'current' | 'history' = 'current') {
     };
   }, [load]);
 
+  const updateRow = useCallback(
+    (parcelId: string, patch: Partial<RiderDoorstepRecord>) => {
+      setResult((current) =>
+        current?.scope === scope
+          ? {
+              ...current,
+              rows: current.rows.map((row) =>
+                row.parcelId === parcelId ? { ...row, ...patch } : row,
+              ),
+            }
+          : current,
+      );
+    },
+    [scope],
+  );
+
   const rows = result?.scope === scope ? result.rows : EMPTY_ROWS;
   return {
     canView,
@@ -129,6 +145,7 @@ export function useRiderBoardData(view: 'current' | 'history' = 'current') {
     rows,
     hasData: result?.scope === scope,
     load,
+    updateRow,
     refreshing: canView && Boolean(riderUserId) && loading,
     loading: (loading || (!result && !failure)) && rows.length === 0,
     error: failure?.scope === scope ? failure.message : null,

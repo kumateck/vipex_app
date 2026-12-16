@@ -4,10 +4,32 @@ import { UUID } from '@/server/schemas/common';
 import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/server/plugins/auth';
 import { riderOtpRoutes } from './rider-otp.routes';
 import { ddReturnToOfficeCtrl, ddRiderGivenCtrl } from './controller';
+import { addRiderSecondReceiverSvc } from './add-rider-second-receiver.service';
 
 export const riderHandoverRoutes = new Elysia({ name: 'rider-handover' })
   .use(authPlugin)
   .use(riderOtpRoutes)
+  .put(
+    '/dd/:parcelId/second-receiver',
+    ({ params, body, user }) => {
+      const actor = user as AuthUser;
+      return addRiderSecondReceiverSvc({
+        ...body,
+        parcelId: params.parcelId,
+        companyId: actor.companyId ?? '',
+        riderUserId: actor.sub,
+      });
+    },
+    {
+      params: t.Object({ parcelId: UUID }),
+      body: t.Object({
+        fullname: t.String({ minLength: 1, maxLength: 255 }),
+        telephone: t.String({ pattern: '^\\d{10}$' }),
+      }),
+      beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanCompleteDoorstepDelivery)],
+      detail: { tags: ['Deliveries'], summary: 'Assigned rider adds a missing second receiver' },
+    },
+  )
   .post(
     '/dd/:parcelId/rider-given',
     async ({ params, body, user }) => {

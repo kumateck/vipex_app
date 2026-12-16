@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { ApiRequestError, mobileApiGet, mobileApiPost } from '@mobile/lib/api';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
 import { useAuth } from '@mobile/providers/auth-provider';
@@ -43,7 +44,13 @@ export function useRiderDeliveryOtp(parcelId: string, targetReceiver: Target, re
   useEffect(() => {
     if (!ticking) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setNow(Date.now());
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
   }, [ticking]);
 
   const loadSession = useCallback(
@@ -146,6 +153,7 @@ export function useRiderDeliveryOtp(parcelId: string, targetReceiver: Target, re
     hasSent: Boolean(current.expiresAt),
     sent: remaining > 0 && !current.token,
     token: remaining > 0 ? current.token : undefined,
+    verificationExpired: Boolean(current.token) && remaining === 0,
     busy: Boolean(action),
     setCode: (value: string) =>
       setState({ ...current, error: undefined, code: value.replace(/\D/g, '').slice(0, 6) }),
