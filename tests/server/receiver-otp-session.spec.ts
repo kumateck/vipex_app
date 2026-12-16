@@ -132,6 +132,9 @@ describe.skipIf(process.env.RECEIVER_OTP_SESSION_TEST !== '1')(
       await getReceiverOtpSession(scope);
       const otp = String(dispatch.mock.calls[0]![0].variables?.otp);
       const verified = await verifyReceiverOtpSvc({ ...scope, otp });
+      const validity = Date.parse(verified.expiresAt) - Date.parse(verified.serverNow);
+      expect(validity).toBeGreaterThan(599_000);
+      expect(validity).toBeLessThanOrEqual(600_000);
       const reopened = await getReceiverOtpSession(scope);
       expect(reopened?.verificationToken).toBe(verified.verificationToken);
       expect(reopened?.expiresAt).toBe(verified.expiresAt);

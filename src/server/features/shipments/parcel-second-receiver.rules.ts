@@ -34,7 +34,10 @@ export function assertSecondReceiverCandidate<T extends Candidate>(
   }
 }
 
-export function assertNotMainReceiver(parcel: Candidate, secondReceiverId: string) {
+export function assertNotMainReceiver(
+  parcel: Pick<Candidate, 'receiverId'>,
+  secondReceiverId: string,
+) {
   if (secondReceiverId === parcel.receiverId) {
     throw Conflict('The main receiver cannot also be the second receiver');
   }

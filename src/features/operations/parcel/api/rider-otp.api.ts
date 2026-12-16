@@ -1,10 +1,19 @@
 import { api } from '@/services/api';
 
 type Target = { parcelId: string; targetReceiver: 'main' | 'second' };
+type OtpDeadline = { expiresAt: string; serverNow?: string };
+export type RiderOtpSession = OtpDeadline & { verificationToken?: string };
 
 const riderOtpApi = api.injectEndpoints({
   endpoints: (builder) => ({
-    sendRiderOtp: builder.mutation<void, Target>({
+    getRiderOtpSession: builder.query<RiderOtpSession | null, Target>({
+      query: ({ parcelId, targetReceiver }) => ({
+        url: `/deliveries/dd/${parcelId}/otp/session`,
+        params: { targetReceiver },
+      }),
+      keepUnusedDataFor: 0,
+    }),
+    sendRiderOtp: builder.mutation<OtpDeadline, Target>({
       query: ({ parcelId, ...body }) => ({
         url: `/deliveries/dd/${parcelId}/otp/request`,
         method: 'POST',
@@ -12,7 +21,7 @@ const riderOtpApi = api.injectEndpoints({
       }),
     }),
     verifyRiderOtp: builder.mutation<
-      { verificationToken: string; expiresAt: string },
+      OtpDeadline & { verificationToken: string },
       Target & { otp: string }
     >({
       query: ({ parcelId, ...body }) => ({
@@ -24,4 +33,8 @@ const riderOtpApi = api.injectEndpoints({
   }),
 });
 
-export const { useSendRiderOtpMutation, useVerifyRiderOtpMutation } = riderOtpApi;
+export const {
+  useLazyGetRiderOtpSessionQuery,
+  useSendRiderOtpMutation,
+  useVerifyRiderOtpMutation,
+} = riderOtpApi;

@@ -382,8 +382,16 @@ Needs `apps/mobile/android/app/google-services.json` in the build (the APK workf
      web/desktop.
    - After verifying the OTP (keyboard closes, sheet scrolls), sign on Android and iOS: ink must
      follow the finger inside the pad, including near the edges and after scrolling the sheet.
-     A rider with no customer-create/manage permission can select but cannot enter a new contact.
-   - With no second receiver, verify that choice is disabled and directs the rider to the cashier.
+   - As the assigned rider with `CanCompleteDoorstepDelivery`, open an unsigned handover with
+     no second receiver and use **Add second receiver**. Check required name and 10-digit
+     primary phone validation. Save a new contact, then repeat with an existing company contact
+     and verify their saved name is used. Confirm that saving immediately selects them, keeps
+     the collection amounts, starts without an OTP or signature for them, and leaves the parcel
+     dispatched. Send their OTP and sign to complete. Repeat with OTP disabled.
+   - Try adding a contact with the main receiver's phone, an existing customer's secondary
+     number, a reassigned parcel and a pending fee/address change. Verify each error leaves the
+     parcel unchanged. While the form is open, have the cashier link a different second receiver.
+     Verify the rider's save fails and refresh shows the cashier's contact.
    - Replace/remove the contact after the rider opens confirmation: stale second selection must
      fail without changing status, collections or signature; refresh and try again. Verify a
      completed handover cannot be edited by the cashier and receiver selection appears in audit.
@@ -637,6 +645,12 @@ unchanged and no duplicate customer or premature booking should be created.
   interrupted send/verify response. The same rider and receiver can resume a valid session.
   A different rider or receiver cannot use the original code or token. A successful
   handover consumes the token.
+- On mobile, web and desktop, verify the OTP and leave the handover unsigned. Reopen it after
+  the 10-minute code deadline and before the three-hour verification deadline. The saved
+  verification should still permit a signature. After the three-hour deadline, confirm that
+  the open handover prompts for a fresh OTP and a previous draft signature cannot be submitted.
+  Repeat with the app in the background. Verify the server rejects the old token and the new
+  OTP and signature allow confirmation.
 - Turn **pickup OTP off** for the destination branch and refresh Assigned Deliveries. Open
   Confirm handover: the "Receiver OTP is disabled" notice shows, there are no OTP fields, and
   the signature pad shows straight away. Confirm stays disabled until the receiver signs, then

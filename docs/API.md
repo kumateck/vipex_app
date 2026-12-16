@@ -138,8 +138,9 @@ See [Mobile Office Pickup](MOBILE_OFFICE_PICKUP.md#api-and-permission-dependenci
 
 `POST /deliveries/dd/:parcelId/rider-given` (rider doorstep handover) requires `signatureImage`.
 `receiverOtpVerificationToken` is optional in the schema. It is required only when the parcel
-destination branch has `requirePickupOtp=true`. A missing token returns 400, and an invalid one
-returns 409. When the setting is off, any token is ignored and no OTP is consumed. Rider list
+destination branch has `requirePickupOtp=true`. A missing token returns 400. Verification lasts
+three hours from the time the code is verified. An expired or invalid token returns 409 and
+requires a new code. When the setting is off, any token is ignored and no OTP is consumed. Rider list
 rows include `requirePickupOtp` so clients can hide the OTP step. See
 [Mobile frontline workflows](MOBILE_FRONTLINE_WORKFLOWS.md#rider-receiver-otp-follows-the-branch-pickup-otp-setting).
 
@@ -1006,9 +1007,12 @@ invalid receiver returns 400 and saves nothing. The response matches the single 
 Public phone lookup allows 15 calls per session token and 300 per IP per hour.
 
 Delivery Cashier can manage a second receiver before rider handover, including Address Collected
-and Dispatched parcels, through the existing permission-guarded receiver endpoint. Mobile rider
-handover supports an optional `handoverTarget` and only selects the cashier-linked second contact;
-stale choices fail with 409. See [Identity and operations APIs](api/IDENTITY_AND_OPERATIONS.md).
+and Dispatched parcels, through the existing permission-guarded receiver endpoint.
+Mobile uses `PUT /deliveries/dd/:parcelId/second-receiver` to add a missing contact as the assigned
+rider with `CanCompleteDoorstepDelivery`. It accepts `fullname` and a 10-digit primary `telephone`
+and returns the saved contact's `secondReceiverId`, `secondReceiverName` and `secondReceiverPhone`.
+Rider handover uses `handoverTarget` to select a linked recipient. A conflicting contact or stale
+selection returns 409. See [Identity and operations APIs](api/IDENTITY_AND_OPERATIONS.md).
 
 The shift-session cashier sales clients derive separate Delivery Cashier **Delivery fees received**
 and **To Be Paid received** summaries from existing `GET /reports/daily-cashier-sales` transaction
@@ -1184,12 +1188,13 @@ See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for the complete
   requires `CanReadParcels`, the sticker module, and an authenticated source or destination
   branch. Return tags are valid internal parcel search terms.
 - `POST /v1/deliveries/dd/:parcelId/otp/request` sends an OTP for `targetReceiver` and returns
-  its server expiry and resend time. `GET /v1/deliveries/dd/:parcelId/otp/session` takes the same
-  target as a query parameter and returns the active code deadline or verified token, or null.
+  its 10-minute code deadline and resend time. `GET /v1/deliveries/dd/:parcelId/otp/session` takes the
+  same target as a query parameter and returns the active code deadline or verified token with its
+  expiry, or null once neither is valid. The session response uses `Cache-Control: no-store`.
   `POST /v1/deliveries/dd/:parcelId/otp/verify` takes the target and six-digit `otp`. It returns
-  a ten-minute verification token. An incorrect code returns 400, while expired, absent, or
+  a three-hour handover token. An incorrect code returns 400, while expired, absent, or
   exhausted codes return 409. Repeating a correct code while that code and its token are
-  current returns the original token. The 60-second resend cooldown applies per parcel,
+  current returns the original token with its original expiry. The 60-second resend cooldown applies per parcel,
   assigned rider, and receiver target. A code or token verifies only its own target. All routes
   require `CanCompleteDoorstepDelivery` and the authenticated dispatched assignment. A successful
   OTP handover expires the assigned rider's active codes and verified tokens for both targets.

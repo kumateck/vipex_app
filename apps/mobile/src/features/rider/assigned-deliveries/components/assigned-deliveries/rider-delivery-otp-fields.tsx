@@ -12,7 +12,12 @@ export function RiderDeliveryOtpFields({
   disabled: boolean;
   telephone?: string | null;
 }) {
-  const codeTime = `${Math.floor(otp.remaining / 60)}:${String(otp.remaining % 60).padStart(2, '0')}`;
+  const minutes = Math.floor(otp.remaining / 60);
+  const seconds = String(otp.remaining % 60).padStart(2, '0');
+  const codeTime =
+    minutes < 60
+      ? `${minutes}:${seconds}`
+      : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${seconds}`;
   if (otp.token) {
     return (
       <AppText variant="subhead">Receiver verified. Confirm handover within {codeTime}.</AppText>
@@ -53,8 +58,12 @@ export function RiderDeliveryOtpFields({
             onPress={verify}
           />
         </>
+      ) : otp.verificationExpired ? (
+        <AppText variant="subhead">
+          Verification expired. Send and verify a new code to sign.
+        </AppText>
       ) : otp.hasSent ? (
-        <AppText variant="subhead">The code or verification expired. Send a new code.</AppText>
+        <AppText variant="subhead">The code expired. Send a new code.</AppText>
       ) : null}
       <Button
         title={
