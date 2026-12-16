@@ -645,6 +645,12 @@ unchanged and no duplicate customer or premature booking should be created.
   interrupted send/verify response. The same rider and receiver can resume a valid session.
   A different rider or receiver cannot use the original code or token. A successful
   handover consumes the token.
+- On mobile, web and desktop, verify the OTP and leave the handover unsigned. Reopen it after
+  the 10-minute code deadline and before the three-hour verification deadline. The saved
+  verification should still permit a signature. After the three-hour deadline, confirm that
+  the open handover prompts for a fresh OTP and a previous draft signature cannot be submitted.
+  Repeat with the app in the background. Verify the server rejects the old token and the new
+  OTP and signature allow confirmation.
 - Turn **pickup OTP off** for the destination branch and refresh Assigned Deliveries. Open
   Confirm handover: the "Receiver OTP is disabled" notice shows, there are no OTP fields, and
   the signature pad shows straight away. Confirm stays disabled until the receiver signs, then

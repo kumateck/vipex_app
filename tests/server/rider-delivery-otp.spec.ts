@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/config';
 import { customers, parcelReceiverOtps, parcels } from '@/db/schemas';
+import { ParcelStatus } from '@/db/schemas/enums';
+import { doorToDoorRiderGivenToCustomerSvc } from '@/server/features/deliveries/rider-handover.service';
 import {
   expireFailedParcelReceiverOtpRepo,
   renewRiderOtpRepo,
@@ -9,7 +11,6 @@ import {
 import { getRiderReceiverOtpSession } from '@/server/features/parcel-receiver-otp/rider-session';
 import {
   assertReceiverOtpVerifiedSvc,
-  consumeReceiverOtpTokenSvc,
   verifyReceiverOtpSvc,
 } from '@/server/features/parcel-receiver-otp/service';
 import { hashOtp } from '@/server/utils/otp';
@@ -46,8 +47,8 @@ describe('rider delivery OTP recovery', () => {
       deliveryRiderId: fixture.oldPicker,
     };
     const otp = '123456';
-    const issue = (expiresAt = new Date(Date.now() + 600_000)) =>
-      hashOtp(parcelId, otp).then((otpHash) =>
+    const issue = (code = otp, expiresAt = new Date(Date.now() + 600_000)) =>
+      hashOtp(parcelId, code).then((otpHash) =>
         renewRiderOtpRepo({
           ...scope,
           phone,
@@ -77,7 +78,10 @@ describe('rider delivery OTP recovery', () => {
       verifyReceiverOtpSvc({ ...scope, otp }),
     ]);
     expect(retry.verificationToken).toBe(first.verificationToken);
-    expect(Date.parse(first.expiresAt) - Date.parse(first.serverNow)).toBeGreaterThan(590_000);
+    expect(retry.expiresAt).toBe(first.expiresAt);
+    const validity = Date.parse(first.expiresAt) - Date.parse(first.serverNow);
+    expect(validity).toBeGreaterThan(10_799_000);
+    expect(validity).toBeLessThanOrEqual(10_800_000);
 
     await db
       .update(parcelReceiverOtps)
@@ -86,11 +90,43 @@ describe('rider delivery OTP recovery', () => {
     expect(await getRiderReceiverOtpSession(scope)).toMatchObject({
       verificationToken: first.verificationToken,
     });
+    await expect(
+      assertReceiverOtpVerifiedSvc({
+        ...scope,
+        verificationToken: first.verificationToken,
+      }),
+    ).resolves.toMatchObject({ id: issued!.id });
     await expect(verifyReceiverOtpSvc({ ...scope, otp })).rejects.toMatchObject({ status: 409 });
-    await consumeReceiverOtpTokenSvc(issued!.id);
+
+    const handover = (verificationToken: string) =>
+      doorToDoorRiderGivenToCustomerSvc({
+        parcelId,
+        riderUserId: fixture.oldPicker,
+        handoverTarget: 'main',
+        receiverOtpVerificationToken: verificationToken,
+        signatureImage: 'data:image/png;base64,signed',
+      });
+    await db
+      .update(parcelReceiverOtps)
+      .set({ verificationTokenExpiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(parcelReceiverOtps.id, issued!.id));
+    expect(await getRiderReceiverOtpSession(scope)).toBeNull();
+    await expect(handover(first.verificationToken)).rejects.toMatchObject({ status: 409 });
+    const [pending] = await db
+      .select({ status: parcels.status })
+      .from(parcels)
+      .where(eq(parcels.id, parcelId));
+    expect(pending?.status).toBe(ParcelStatus.DISPATCHED);
+
+    const newCode = '923714';
+    await issue(newCode);
+    await expect(verifyReceiverOtpSvc({ ...scope, otp })).rejects.toMatchObject({ status: 400 });
+    const next = await verifyReceiverOtpSvc({ ...scope, otp: newCode });
+    expect(next.verificationToken).not.toBe(first.verificationToken);
+    await handover(next.verificationToken);
     expect(await getRiderReceiverOtpSession(scope)).toBeNull();
     await expect(
-      assertReceiverOtpVerifiedSvc({ ...scope, verificationToken: first.verificationToken }),
+      assertReceiverOtpVerifiedSvc({ ...scope, verificationToken: next.verificationToken }),
     ).rejects.toMatchObject({ status: 409 });
     const [saved] = await db
       .select({ attempts: parcelReceiverOtps.attempts })

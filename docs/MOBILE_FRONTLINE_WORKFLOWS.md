@@ -83,8 +83,11 @@ office pickup. `GET /deliveries/dd/rider/:riderUserId` returns it per row as `re
   appears only after verification. The server rejects a handover without a verified token
   with 400 (`Verify the receiver OTP before handover`). Mobile, web, and desktop riders can
   request a code for the second receiver immediately after requesting one for the main receiver.
-  Each receiver has a separate 60-second resend cooldown and verification. The selected
-  receiver's token is required, and successful handover expires both rider OTP sessions for the parcel.
+  Each code expires after 10 minutes. Verification for the selected receiver then lasts three
+  hours and can be restored when the same rider reopens the handover. The mobile countdown shows
+  the remaining time to sign and confirm. After expiry, send and verify a fresh code and capture
+  a new signature. The server rejects an expired token with 409. Successful handover expires
+  both rider OTP sessions for the parcel.
 - **Disabled:** mobile and web show "Receiver OTP is disabled for this branch", hide the
   OTP fields and show the signature pad straight away. The server skips OTP checks and
   ignores any token sent. **The signature is still required** (400 when blank), as in office pickup.

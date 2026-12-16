@@ -178,7 +178,9 @@ telephone }`. The name must contain 1–255 characters after trimming and the te
   `handoverTarget: "main" | "second"`; second requires the currently linked `secondReceiverId`.
   A missing/replaced/removed second choice returns 409 and instructs refresh. Main plus an explicit
   second ID returns 400; inactive/foreign-company or main-customer second IDs return 400. Signature
-  and existing collection checks remain required. Selection uses the existing parcel contact.
+  and existing collection checks remain required. If OTP is required, its verified handover token
+  expires three hours after verification. An expired token returns 409 and the rider must request
+  and verify a new code. Selection uses the existing parcel contact.
   `RIDER_HANDOVER_RECEIVER_SELECTED` audit records target and ID
   atomically with handover. The optional field preserves existing web/desktop requests; legacy
   explicit receiver changes are validated and audited. Rider list responses add

@@ -613,7 +613,11 @@ records the selected target and customer ID in the same transaction as signature
 Existing web handovers without the selection field retain their contact-entry behavior.
 If the branch requires OTP, the rider can send a code to either linked recipient without
 waiting for the other recipient's resend cooldown. Verification is specific to the selected
-recipient. A successful OTP handover closes both rider OTP sessions for the parcel.
+recipient. The code must be entered within 10 minutes. After verification, the rider has three
+hours to capture the signature and confirm handover on mobile, web or desktop. Reopening the
+handover within that window restores verification for the same rider and receiver. After expiry,
+send and verify a new code before capturing a fresh signature. A successful handover closes
+both rider OTP sessions for the parcel.
 On mobile, the signature pad appears after the required OTP is verified, which usually
 scrolls the sheet and dismisses the keyboard. The pad re-anchors its touch origin at the start
 of every stroke, so ink stays under the finger after the sheet moves. The sheet stops

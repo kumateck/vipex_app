@@ -32,7 +32,7 @@ export function ParcelRiderCurrentPage() {
   const riderUserId = user?.id ?? '';
 
   const [selected, setSelected] = useState<RiderDoorstepRecord | null>(null);
-  const [signatureImage, setSignatureImage] = useState<string | undefined>(undefined);
+  const [signature, setSignature] = useState<{ image: string | undefined; token: string }>();
   const [handoverTarget, setHandoverTarget] = useState<HandoverTarget>('main');
 
   const [mainCardMode, setMainCardMode] = useState<CardMode>('none');
@@ -44,7 +44,9 @@ export function ParcelRiderCurrentPage() {
   const [secondExistingCardRecordId, setSecondExistingCardRecordId] = useState('');
   const [secondNewCardTypeId, setSecondNewCardTypeId] = useState('');
   const [secondNewCardNumber, setSecondNewCardNumber] = useState('');
-  const otp = useRiderDeliveryOtp(selected?.parcelId, handoverTarget);
+  const otpRequired = selected?.requirePickupOtp ?? true;
+  const otp = useRiderDeliveryOtp(otpRequired ? selected?.parcelId : undefined, handoverTarget);
+  const signatureImage = signature?.token === otp.token ? signature.image : undefined;
 
   const { data, error, refetch, isLoading, isFetching } = useListRiderDoorstepParcelsQuery(
     { riderUserId, mode: 'current' },
@@ -68,7 +70,7 @@ export function ParcelRiderCurrentPage() {
 
   const openDeliveryDetails = (row: RiderDoorstepRecord) => {
     setSelected(row);
-    setSignatureImage(undefined);
+    setSignature(undefined);
     setHandoverTarget(row.secondReceiverId ? 'second' : 'main');
     setMainCardMode('none');
     setMainExistingCardRecordId('');
@@ -115,7 +117,6 @@ export function ParcelRiderCurrentPage() {
   }
 
   const onConfirm = async () => {
-    const otpRequired = selected?.requirePickupOtp ?? true;
     if (!selected || (otpRequired && !otp.token)) return;
     if (!signatureImage) {
       toast.error('Receiver signature is required');
@@ -221,11 +222,11 @@ export function ParcelRiderCurrentPage() {
 
       <DeliveryHandoverDialog
         selected={selected}
-        onSignatureImageChange={setSignatureImage}
+        onSignatureImageChange={(image) => setSignature({ image, token: otp.token })}
         handoverTarget={handoverTarget}
         onHandoverTargetChange={(target) => {
           setHandoverTarget(target);
-          setSignatureImage(undefined);
+          setSignature(undefined);
           otp.reset();
         }}
         otp={otp}
