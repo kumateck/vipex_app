@@ -10,15 +10,15 @@ describe('rider receiver selection', () => {
       input: { handoverTarget: 'main' },
     });
   });
-  test('selects only the second receiver already linked by the cashier', () => {
+  test('selects only the second receiver already linked to the parcel', () => {
     expect(getRiderHandoverReceiver('second', delivery)).toEqual({
       error: null,
       input: { handoverTarget: 'second', secondReceiverId: 'cashier-added' },
     });
   });
-  test('requires the cashier to add a missing second receiver', () => {
+  test('requires a saved second receiver for a second-receiver handover', () => {
     const result = getRiderHandoverReceiver('second', { ...delivery, secondReceiverId: null });
-    expect(result.error).toContain('delivery cashier');
+    expect(result.error).toContain('saved second receiver');
     expect(result.input.secondReceiverId).toBeUndefined();
   });
   test('does not accept the main receiver as the second receiver', () => {

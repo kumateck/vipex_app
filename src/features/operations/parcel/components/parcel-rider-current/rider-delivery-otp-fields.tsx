@@ -7,8 +7,15 @@ export function RiderDeliveryOtpFields({ otp }: { otp: RiderDeliveryOtp }) {
   return (
     <div className="space-y-2">
       <Button type="button" variant="outline" disabled={otp.busy} onClick={() => void otp.send()}>
-        {otp.sent ? 'Resend receiver OTP' : 'Send receiver OTP'}
+        {otp.sent || otp.expired ? 'Resend receiver OTP' : 'Send receiver OTP'}
       </Button>
+      {otp.expired ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {otp.verificationExpired
+            ? 'Verification expired. Send and verify a new code to sign.'
+            : 'The code expired. Send a new code.'}
+        </p>
+      ) : null}
       {otp.sent ? (
         <div className="flex gap-2">
           <Input

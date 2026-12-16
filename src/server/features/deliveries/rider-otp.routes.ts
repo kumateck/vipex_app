@@ -42,11 +42,13 @@ export const riderOtpRoutes = new Elysia({ name: 'rider-delivery-otp' })
   .use(authPlugin)
   .get(
     '/dd/:parcelId/otp/session',
-    async ({ params, query, user }) =>
-      getRiderReceiverOtpSession({
+    async ({ params, query, user, set }) => {
+      set.headers['cache-control'] = 'no-store';
+      return getRiderReceiverOtpSession({
         ...(await riderOtpScope(params.parcelId, user as AuthUser)),
         targetReceiver: query.targetReceiver,
-      }),
+      });
+    },
     {
       params: t.Object({ parcelId: UUID }),
       query: t.Object({ targetReceiver }),

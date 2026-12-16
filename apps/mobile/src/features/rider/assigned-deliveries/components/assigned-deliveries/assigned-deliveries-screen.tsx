@@ -110,6 +110,7 @@ export function AssignedDeliveriesScreen() {
           busy={deliveries.activeAction?.type === 'delivered'}
           onClose={deliveries.closeSignature}
           onConfirm={(input) => void deliveries.confirmHandover(input)}
+          onSecondReceiverSaved={deliveries.updateSecondReceiver}
         />
       ) : null}
       {deliveries.changeRequestTarget ? (

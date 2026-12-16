@@ -160,13 +160,28 @@ are rejected. Verification excludes delivery/storage fees, creates no financial 
 and does not authorize handover. See [Parcel Printing](../PARCEL_PRINTING.md#verified-sticker-payment-status)
 for client deployment order and QA scenarios.
 
+- `PUT /deliveries/dd/:parcelId/second-receiver`: requires `CanCompleteDoorstepDelivery` and the
+  authenticated rider's own Dispatched doorstep parcel in their company. Body is `{ fullname,
+telephone }`. The name must contain 1–255 characters after trimming and the telephone must be
+  exactly 10 digits. A primary-number match reuses the active company customer without editing
+  their name or numbers. A number matching only an existing customer's secondary number returns
+  400 and asks for their primary number. A new number creates a customer and links them atomically
+  with `PARCEL_SECOND_RECEIVER_SET` audit and expiry of previous second-receiver OTPs. Success
+  returns `{ secondReceiverId, secondReceiverName, secondReceiverPhone }`. Repeating the same
+  assignment returns the saved contact. The endpoint returns 401/403 for missing authorization,
+  404 for missing or unassigned deliveries, 409 for ineligible status, pending delivery changes,
+  reconciliation blocks, the main receiver, a reserved booking number or a different linked
+  contact, and 400 for invalid input. Saving sends no OTP and records no signature, collection
+  or handover.
 - `POST /deliveries/dd/:parcelId/rider-given`: requires `CanCompleteDoorstepDelivery` and an
   assigned, Dispatched parcel with no pending delivery change/reconciliation block. Mobile sends
   `handoverTarget: "main" | "second"`; second requires the currently linked `secondReceiverId`.
   A missing/replaced/removed second choice returns 409 and instructs refresh. Main plus an explicit
   second ID returns 400; inactive/foreign-company or main-customer second IDs return 400. Signature
-  and existing collection checks remain required. Selection does not create a customer or change
-  the cashier-authorized contact. `RIDER_HANDOVER_RECEIVER_SELECTED` audit records target and ID
+  and existing collection checks remain required. If OTP is required, its verified handover token
+  expires three hours after verification. An expired token returns 409 and the rider must request
+  and verify a new code. Selection uses the existing parcel contact.
+  `RIDER_HANDOVER_RECEIVER_SELECTED` audit records target and ID
   atomically with handover. The optional field preserves existing web/desktop requests; legacy
   explicit receiver changes are validated and audited. Rider list responses add
   `secondReceiverName` (parcel snapshot, customer fallback) and `secondReceiverPhone`.
