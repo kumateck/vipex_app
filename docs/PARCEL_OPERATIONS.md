@@ -2373,6 +2373,49 @@ Reconciliation cases are the approved path for correcting controlled parcel, pay
 
 Recent correction support includes original-session amount corrections so adjustments remain attributable to the session in which the transaction occurred.
 
+### Undoing an executed case
+
+Added 2026-12-17. A wrongly executed case can be undone from **Parcels → Reconciliation Cases**
+with **Undo** on an Executed row. It needs `CanReverseParcelReconciliation` (granted separately
+from approve and execute). The case moves to status 4, shown as **Undone**, and stays in the
+list with its original request, approval and execution details.
+
+What execution changes, and what Undo puts back:
+
+| Execution did                                        | Undo does                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| Parcel set to Cancelled and soft-deleted             | Parcel active again at the status it had when the case was executed |
+| Active consignment item unlinked                     | Relinked, unless the parcel has since joined another consignment    |
+| Active payments voided                               | Un-voided only when **Restore the voided payments** is ticked       |
+| Amount correction (Correct Amount in Original Shift) | Original charge and to-be-paid restored                             |
+
+Rules:
+
+- A reason of at least 3 characters is required; it is stored on the case, written to the audit
+  log (`PARCEL_RECONCILIATION_CASE_REVERSED`) and shown as **Reconciliation case undone** in the
+  parcel history.
+- Leave **Restore the voided payments** off if the money was refunded to the customer. The
+  option only appears when the case voided payments.
+- Since 2026-12-17, execution records each parcel's earlier status, voided payment ids and
+  unlinked consignment ids (`metadata.execution.parcels`). Cases executed before then have no
+  record, so the dialog asks for the **Status to restore** (active statuses only: Created to
+  Awaiting Pickup, Home Delivery Requested, Address Collected, Returned by Rider, Discrepancy).
+  Check the parcel history (arrival, call attempts) before choosing. For these cases, voided
+  payments are found by the case's void reason and the consignment by the unlink time.
+- Undo is refused, with nothing changed, when: the case is not Executed or was already undone;
+  the parcel was changed after execution (no longer Cancelled, or deleted for another reason);
+  another active parcel uses the same tracking code; an amount correction's parcel no longer
+  holds the corrected amounts or has been paid since.
+- Undo does not cancel a replacement booking made for Void and Rebook. Cancel the replacement
+  first, or the customer will have two active parcels.
+- Audit evidence reports (`/reports/audit/operations/reconciliation-cases`) show undone cases
+  with status Reversed; they are no longer counted as executed.
+
+On 2026-12-17 production case `twqhjvtc9sit48k1f5jbqloy` (KUD4271483T) was undone with a
+one-off script before this feature existed. Migration `0115` marks such script-reverted cases
+(those with `metadata.reversal`) as Undone. Web and desktop have the Undo action; mobile does
+not show reconciliation cases.
+
 ## Permissions and Branch Scope
 
 - Menu visibility is not authorization; every server action must enforce its permission.

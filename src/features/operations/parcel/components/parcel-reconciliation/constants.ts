@@ -44,4 +44,5 @@ export const CASE_STATUS_LABEL: Record<number, string> = {
   1: 'Approved',
   2: 'Executed',
   3: 'Rejected',
+  4: 'Undone',
 };

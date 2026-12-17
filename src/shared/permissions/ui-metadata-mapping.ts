@@ -161,6 +161,7 @@ export const KEY_OVERRIDES: Partial<Record<PermissionKey, Partial<GroupDefault>>
   CanRequestParcelReconciliation: { module: 'Parcel Reconciliation' },
   CanApproveParcelReconciliation: { module: 'Parcel Reconciliation' },
   CanExecuteParcelReconciliation: { module: 'Parcel Reconciliation' },
+  CanReverseParcelReconciliation: { module: 'Parcel Reconciliation' },
   CanReadParcelStorageClearances: { module: 'Storage Fee Clearance' },
   CanRequestParcelStorageClearance: { module: 'Storage Fee Clearance' },
   CanApproveParcelStorageClearance: { module: 'Storage Fee Clearance' },

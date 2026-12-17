@@ -60,6 +60,7 @@ export enum ParcelReconciliationCaseStatus {
   APPROVED = 1,
   EXECUTED = 2,
   REJECTED = 3,
+  REVERSED = 4, // An executed case undone; parcel, payments and consignment restored
 }
 
 export enum ParcelStorageClearanceStatus {

@@ -1,4 +1,5 @@
 import { ParcelReconciliationCaseStatus } from '@/db/schemas/enums';
+import { readReversalRecord } from '../parcel-services/reconciliation-reverse-rules';
 import {
   caseActionLabel,
   caseTypeLabel,
@@ -151,6 +152,7 @@ export function mapDiscrepancies(rows: Rows<'listParcelDiscrepancyEventsRepo'>) 
 export function mapReconciliationCases(rows: Rows<'listParcelReconciliationEventsRepo'>) {
   return rows.flatMap((row) => {
     const what = joinParts([caseTypeLabel(row.caseType), caseActionLabel(row.actionType)]);
+    const reversal = readReversalRecord(row.metadata);
     return steps(`case:${row.id}`, 'exception', [
       [
         'requested',
@@ -179,6 +181,15 @@ export function mapReconciliationCases(rows: Rows<'listParcelReconciliationEvent
         'rejected',
         row.status === ParcelReconciliationCaseStatus.REJECTED ? row.updatedAt : null,
         { title: 'Reconciliation case rejected', description: row.resolutionNote },
+      ],
+      [
+        'undone',
+        reversal?.at ?? null,
+        {
+          title: 'Reconciliation case undone',
+          description: joinParts([what, reversal?.reason ?? null]),
+          actorId: reversal?.by ?? null,
+        },
       ],
     ]);
   });

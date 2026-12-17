@@ -5,6 +5,7 @@ import { UUID } from '../../../schemas/common';
 import {
   approveParcelReconciliationCaseCtrl,
   executeParcelReconciliationCaseCtrl,
+  reverseParcelReconciliationCaseCtrl,
   listOpenParcelDiscrepanciesCtrl,
   logParcelDiscrepancyCtrl,
   logParcelStickerPrintCtrl,
@@ -102,6 +103,33 @@ export const routes = new Elysia({ name: 'parcel-reconciliation' })
         requirePermissions(PermissionKeys.CanExecuteParcelReconciliation),
       ],
       detail: { tags: ['Shipments'], summary: 'Execute parcel reconciliation case' },
+    },
+  )
+  .post(
+    '/reconciliation-cases/:id/reverse',
+    async ({ params, body, user }) => {
+      const authUser = user as AuthUser;
+      return reverseParcelReconciliationCaseCtrl({
+        caseId: params.id,
+        companyId: authUser.companyId ?? '',
+        actorUserId: authUser.sub,
+        reason: body.reason,
+        restorePayments: body.restorePayments,
+        restoreStatus: body.restoreStatus ?? null,
+      });
+    },
+    {
+      params: t.Object({ id: UUID }),
+      body: t.Object({
+        reason: t.String({ minLength: 3, maxLength: 1000 }),
+        restorePayments: t.Boolean(),
+        restoreStatus: t.Optional(t.Union([t.Integer({ minimum: 0 }), t.Null()])),
+      }),
+      beforeHandle: [
+        requireAuth(),
+        requirePermissions(PermissionKeys.CanReverseParcelReconciliation),
+      ],
+      detail: { tags: ['Shipments'], summary: 'Undo an executed parcel reconciliation case' },
     },
   )
   .post(

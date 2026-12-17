@@ -51,14 +51,20 @@ export const RECONCILIATION_GUIDES: HelpGuide[] = [
         description:
           'A supervisor with case-approval permission reviews and approves or rejects it. Once approved, an authorised user executes it, moving the case to Executed.',
       },
+      {
+        title: 'Undo a wrongly executed case',
+        description:
+          'If an executed case was wrong, a user with the undo permission chooses Undo on the case, gives a reason and confirms. The parcel becomes active again at its earlier status and goes back on its consignment, and the case shows as Undone.',
+        note: 'Tick Restore the voided payments only if the money was not refunded to the customer. If the parcel was rebooked, cancel the replacement booking first.',
+      },
     ],
     expectedResult:
       'The case moves from Requested to Approved to Executed, and the affected parcel or cashier session reflects the correction.',
     commonIssues: [
       {
-        problem: 'I cannot see the option to approve or execute a case.',
+        problem: 'I cannot see the option to approve, execute or undo a case.',
         solution:
-          'Approving and executing reconciliation cases each need their own permission. Ask a supervisor if you believe you should have this access.',
+          'Approving, executing and undoing reconciliation cases each need their own permission. Ask a supervisor if you believe you should have this access.',
       },
       {
         problem: 'Correct Amount in Original Shift has no session to pick.',

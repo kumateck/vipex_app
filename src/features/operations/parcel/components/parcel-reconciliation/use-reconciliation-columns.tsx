@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import type { ParcelReconciliationCaseRow } from '../../api/parcel.api';
 import { ACTION_OPTIONS, CASE_STATUS_LABEL, CASE_TYPE_OPTIONS } from './constants';
+import { canUndoReconciliationCase } from './undo-reconciliation-utils';
 import { formatMoneyPsw, formatReconciliationDate } from './utils';
 
 function caseTypeLabel(caseType: number) {
@@ -20,16 +21,20 @@ function actionLabel(actionType: number | null | undefined) {
 type Input = {
   canApprove: boolean;
   canExecute: boolean;
+  canUndo: boolean;
   onApproveCase: (reconciliationCase: ParcelReconciliationCaseRow) => void;
   onExecuteCase: (reconciliationCase: ParcelReconciliationCaseRow) => void;
+  onUndoCase: (reconciliationCase: ParcelReconciliationCaseRow) => void;
 };
 
 /** Booking | Case (type, action) | Status | Correction | Requested (at, by) | Action. */
 export function useReconciliationColumns({
   canApprove,
   canExecute,
+  canUndo,
   onApproveCase,
   onExecuteCase,
+  onUndoCase,
 }: Input) {
   return useMemo<VxColumnDef<ParcelReconciliationCaseRow>[]>(
     () => [
@@ -110,6 +115,10 @@ export function useReconciliationColumns({
                 <Button size="sm" variant="secondary" onClick={() => onExecuteCase(row.original)}>
                   Execute
                 </Button>
+              ) : canUndo && canUndoReconciliationCase(row.original) ? (
+                <Button size="sm" variant="outline" onClick={() => onUndoCase(row.original)}>
+                  Undo
+                </Button>
               ) : null
             }
           >
@@ -118,6 +127,6 @@ export function useReconciliationColumns({
         ),
       },
     ],
-    [canApprove, canExecute, onApproveCase, onExecuteCase],
+    [canApprove, canExecute, canUndo, onApproveCase, onExecuteCase, onUndoCase],
   );
 }
