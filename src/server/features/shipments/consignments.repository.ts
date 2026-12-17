@@ -102,16 +102,18 @@ export async function removeConsignmentItemRepo(
   return rows.length;
 }
 
+/** Unlinks the parcel's active consignment items; returns the consignment ids unlinked. */
 export async function removeActiveConsignmentItemsByParcelRepo(
   parcelId: string,
   removedAt: Date,
-): Promise<number> {
-  const rows = await db
+  executor: Pick<typeof db, 'update'> = db,
+): Promise<string[]> {
+  const rows = await executor
     .update(consignmentItems)
     .set({ removedAt })
     .where(and(eq(consignmentItems.parcelId, parcelId), isNull(consignmentItems.removedAt)))
-    .returning({ parcelId: consignmentItems.parcelId });
-  return rows.length;
+    .returning({ consignmentId: consignmentItems.consignmentId });
+  return rows.map((row) => row.consignmentId);
 }
 
 export async function listConsignmentsForParcelRepo(

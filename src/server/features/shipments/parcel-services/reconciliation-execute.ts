@@ -21,6 +21,7 @@ import { updateParcelRepo, type ParcelRow } from '../parcels.repository';
 import { isParcelEligibleForReconciliation } from '../parcel-reconciliation-eligibility';
 import { isNonEmptyText, assertActionType, isOriginalSessionAmountCorrection } from './helpers';
 import { getParcelSvc } from './queries';
+import type { ReconciliationParcelSnapshot } from './reconciliation-reverse-rules';
 
 export async function executeParcelReconciliationCaseSvc(input: {
   caseId: string;
@@ -160,6 +161,8 @@ export async function executeParcelReconciliationCaseSvc(input: {
     let totalConsignmentUnlinked = 0;
     const executionReason = `Reconciliation case ${existing.id}: type ${existing.caseType}${isNonEmptyText(input.executionNote) ? ` (${input.executionNote.trim()})` : ''}`;
     const touchedParcelIds: string[] = [];
+    // Pre-execution snapshot per parcel, read by the undo to restore it exactly.
+    const parcelSnapshots: ReconciliationParcelSnapshot[] = [];
 
     for (const targetParcel of targetParcels) {
       if (targetParcel.isDeleted) continue;
@@ -177,8 +180,18 @@ export async function executeParcelReconciliationCaseSvc(input: {
       );
       totalVoidedPayments += voidedNow;
 
-      const unlinked = await removeActiveConsignmentItemsByParcelRepo(targetParcel.id, new Date());
-      totalConsignmentUnlinked += unlinked;
+      const unlinkedConsignmentIds = await removeActiveConsignmentItemsByParcelRepo(
+        targetParcel.id,
+        new Date(),
+        tx,
+      );
+      totalConsignmentUnlinked += unlinkedConsignmentIds.length;
+      parcelSnapshots.push({
+        parcelId: targetParcel.id,
+        status: targetParcel.status,
+        voidedPaymentIds: activePaymentIds,
+        unlinkedConsignmentIds,
+      });
 
       await updateParcelRepo(
         targetParcel.id,
@@ -211,6 +224,7 @@ export async function executeParcelReconciliationCaseSvc(input: {
             touchedParcelIds,
             consignmentItemsUnlinked: totalConsignmentUnlinked,
             voidedPayments: totalVoidedPayments,
+            parcels: parcelSnapshots,
           },
         },
       },

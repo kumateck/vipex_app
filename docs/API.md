@@ -549,6 +549,19 @@ another company returns 404; a parcel with no creator returns an empty list. Bef
 HTTP 500 for every parcel with a recorded creator because the creation time was bound as a raw `Date`. Web and
 desktop use it in the reconciliation request dialog; mobile does not.
 
+`POST /v1/shipments/parcels/reconciliation-cases/:id/reverse` (added 2026-12-17) requires
+`CanReverseParcelReconciliation` and undoes an Executed case in one transaction. Body:
+`reason` (3–1000 characters, required), `restorePayments` (boolean, required: un-void the
+payments the case voided), and `restoreStatus` (optional parcel status, used only for cases
+executed before 2026-12-17 that did not record the parcel's earlier status). It returns
+`{ id, restoredParcelIds, restoredPayments, relinkedConsignments, restoredAmounts }`; the case
+becomes status 4 (Reversed, shown as Undone) with `metadata.reversal`. Errors: 404 for a case
+or parcel outside the caller's company; 400 for a case that is not Executed or already undone,
+a short reason, or a legacy case without a valid `restoreStatus`; 409 when the parcel changed
+after execution, another active parcel uses its tracking code, or an amount-corrected parcel
+was changed or paid since; 403 without the permission. See
+[Undoing an executed case](PARCEL_OPERATIONS.md#undoing-an-executed-case).
+
 Raw SQL rule: when a raw `sql` expression (not a plain column) is compared with a `Date`, bind
 the value as a string (`date.toISOString()`) or with `sql.param(date, timestampColumn)`. The
 Drizzle postgres-js driver disables postgres' own Date serializer, so a raw `Date` fails with

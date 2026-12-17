@@ -17,6 +17,7 @@ import {
   recordParcelDispositionActionSvc,
   requestParcelReconciliationCaseSvc,
   resolveParcelDiscrepancySvc,
+  reverseParcelReconciliationCaseSvc,
   setPlannedToBePaidSvc,
   softDeleteParcelSvc,
   updateParcelSvc,
@@ -222,6 +223,12 @@ export async function executeParcelReconciliationCaseCtrl(input: {
   executionNote?: string | null;
 }) {
   return executeParcelReconciliationCaseSvc(input);
+}
+
+export async function reverseParcelReconciliationCaseCtrl(
+  input: Parameters<typeof reverseParcelReconciliationCaseSvc>[0],
+) {
+  return reverseParcelReconciliationCaseSvc(input);
 }
 
 export async function listParcelReconciliationCasesCtrl(input: {

@@ -14,6 +14,7 @@ export { requestParcelReconciliationCaseSvc } from './reconciliation-request';
 export { listEligibleParcelCorrectionSessionsSvc } from './reconciliation-review';
 export { approveParcelReconciliationCaseSvc } from './reconciliation-review';
 export { executeParcelReconciliationCaseSvc } from './reconciliation-execute';
+export { reverseParcelReconciliationCaseSvc } from './reconciliation-reverse';
 export { listParcelReconciliationCasesSvc } from './reconciliation-list';
 export { getParcelFullDetailsSvc } from './details';
 export { listParcelDispositionActionsSvc } from './storage-waiver';

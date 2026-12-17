@@ -109,6 +109,23 @@ export const parcelApiPart4 = api.injectEndpoints({
       }),
       invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
     }),
+    reverseParcelReconciliationCase: builder.mutation<
+      {
+        id: string;
+        restoredParcelIds: string[];
+        restoredPayments: number;
+        relinkedConsignments: number;
+        restoredAmounts: { chargePsw: number; plannedToBePaidPsw: number } | null;
+      },
+      { id: string; reason: string; restorePayments: boolean; restoreStatus?: number | null }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/shipments/parcels/reconciliation-cases/${id}/reverse`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
+    }),
     listParcelStorageClearances: builder.query<
       ServerListResponse<ParcelStorageClearanceRow>,
       ServerListQuery<{

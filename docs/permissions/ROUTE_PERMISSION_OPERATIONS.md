@@ -66,6 +66,15 @@ non-deleted office-delivered parcels with recorded receiver payments are eligibl
 desktop support the action; mobile does not. QA: test cashier permission, missing permission,
 other company/branch, deleted parcel, and a reversed delivery; denied requests must not print.
 
+## Parcel reconciliation case undo
+
+The **Undo** action on `/parcels/reconciliation-cases` and
+`POST /v1/shipments/parcels/reconciliation-cases/:id/reverse` require
+`CanReverseParcelReconciliation` (module Parcel Reconciliation). Approve and execute
+permissions do not include it. Web and desktop only. QA: without the grant the Undo button is
+hidden and the API returns 403. See
+[Undoing an executed case](../PARCEL_OPERATIONS.md#undoing-an-executed-case).
+
 ## Receiver Cashier signatures
 
 Mobile **Operations → Receiver Signatures** and the Receiver Cashier pending, capture, preview

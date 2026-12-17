@@ -9,6 +9,7 @@ import { ApproveReconciliationCaseDialog } from './approve-reconciliation-case-d
 import { CreateReconciliationCaseDialog } from './create-reconciliation-case-dialog';
 import { ExecuteReconciliationCaseDialog } from './execute-reconciliation-case-dialog';
 import { ParcelReconciliationTable } from './parcel-reconciliation-table';
+import { UndoReconciliationCaseDialog } from './undo-reconciliation-case-dialog';
 import { useReconciliationCaseList } from './use-reconciliation-case-list';
 
 export function ParcelReconciliationCasesPage() {
@@ -27,6 +28,7 @@ export function ParcelReconciliationCasesPage() {
   const canExecute = (user?.permissions ?? []).includes(
     PermissionKeys.CanExecuteParcelReconciliation,
   );
+  const canUndo = (user?.permissions ?? []).includes(PermissionKeys.CanReverseParcelReconciliation);
 
   const list = useReconciliationCaseList({ companyId, branchId, initialSearch });
   const refetch = list.listQuery.refetch;
@@ -34,6 +36,7 @@ export function ParcelReconciliationCasesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [approvingCase, setApprovingCase] = useState<ParcelReconciliationCaseRow | null>(null);
   const [executingCase, setExecutingCase] = useState<ParcelReconciliationCaseRow | null>(null);
+  const [undoingCase, setUndoingCase] = useState<ParcelReconciliationCaseRow | null>(null);
 
   return (
     <ListPage
@@ -45,8 +48,10 @@ export function ParcelReconciliationCasesPage() {
         list={list}
         canApprove={canApprove}
         canExecute={canExecute}
+        canUndo={canUndo}
         onApproveCase={setApprovingCase}
         onExecuteCase={setExecutingCase}
+        onUndoCase={setUndoingCase}
       />
 
       <CreateReconciliationCaseDialog
@@ -69,6 +74,13 @@ export function ParcelReconciliationCasesPage() {
         reconciliationCase={executingCase}
         onClose={() => setExecutingCase(null)}
         onExecuted={refetch}
+      />
+
+      <UndoReconciliationCaseDialog
+        key={undoingCase?.id ?? 'no-undo'}
+        reconciliationCase={undoingCase}
+        onClose={() => setUndoingCase(null)}
+        onUndone={refetch}
       />
     </ListPage>
   );

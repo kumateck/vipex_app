@@ -95,6 +95,11 @@ const catalog = [
   ['CanRequestParcelReconciliation', 'Request parcel reconciliation cases', 'Shipments'],
   ['CanApproveParcelReconciliation', 'Approve parcel reconciliation cases', 'Shipments'],
   ['CanExecuteParcelReconciliation', 'Execute parcel reconciliation cases', 'Shipments'],
+  [
+    'CanReverseParcelReconciliation',
+    'Undo executed parcel reconciliation cases and restore the parcel',
+    'Shipments',
+  ],
   ['CanReadParcelStorageClearances', 'View parcel storage clearance requests', 'Shipments'],
   ['CanRequestParcelStorageClearance', 'Request parcel storage fee clearance', 'Shipments'],
   ['CanApproveParcelStorageClearance', 'Approve parcel storage fee clearance', 'Shipments'],

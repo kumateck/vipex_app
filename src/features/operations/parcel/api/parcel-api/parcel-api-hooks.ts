@@ -54,6 +54,7 @@ export const {
   useRequestParcelReconciliationCaseMutation,
   useApproveParcelReconciliationCaseMutation,
   useExecuteParcelReconciliationCaseMutation,
+  useReverseParcelReconciliationCaseMutation,
   useListParcelStorageClearancesQuery,
   useCreateParcelStorageClearanceMutation,
   useResubmitParcelStorageClearanceMutation,

@@ -53,6 +53,28 @@
 3. Confirm reconciliation links are hidden in sidebar.
 4. Confirm `/v1/reconciliation/*` endpoints return module-disabled error.
 
+## Parcel reconciliation case undo
+
+See [Undoing an executed case](PARCEL_OPERATIONS.md#undoing-an-executed-case).
+
+1. Grant `CanReverseParcelReconciliation` to a test role. Execute a Void and Refund case on an
+   arrived parcel that has a payment and a consignment. Choose **Undo**, enter a reason, leave
+   payments unticked: the case shows **Undone**, the parcel is active at Arrived at Destination
+   and back on its consignment, and the payment stays voided.
+2. Repeat with **Restore the voided payments** ticked: the payment is active again and the
+   cashier session totals include it.
+3. Try **Undo** again on the same case (via the API): 400, nothing changes.
+4. Without the permission, the button is hidden and the API returns 403.
+5. Legacy case (executed before 2026-12-17): the dialog asks for **Status to restore**;
+   Undo stays disabled until a status and reason are given.
+6. Amount correction: Undo restores the original amounts; after a payment is taken on the
+   parcel, Undo is refused with 409.
+7. Parcel history shows **Reconciliation case undone** with the reason and who did it.
+
+Automated: `tests/utils/parcel-reconciliation-undo-rules.spec.ts` (always runs) and
+`tests/server/parcel-reconciliation-undo.spec.ts`, which needs an empty local database:
+`RECONCILIATION_UNDO_TEST=1 TEST_DATABASE_URL=postgresql://…/vipex_reconciliation_undo_test bun test tests/server/parcel-reconciliation-undo.spec.ts`.
+
 ## Parcel reconciliation booking-code search
 
 This is the separate **Parcels → Reconciliation Cases** workflow, using the shared parcel search.
