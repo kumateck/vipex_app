@@ -102,35 +102,36 @@ describe('A5 receipt reprint', () => {
   });
 });
 
-describe('sender-paid terms placement', () => {
+const totalsTerms =
+  /grid-area:totals[^>]*>[\s\S]*TERMS AND CONDITIONS<\/div><div[^>]*>• Parcels not collected/;
+
+describe('browser-style tax invoice terms', () => {
   const term = 'Parcels not collected within two weeks';
 
-  test.each([false, true])(
-    'places the terms once beside the tax summary (duplicate: %s)',
-    (duplicate) => {
-      const html = renderToStaticMarkup(
-        <InvoiceReceiptArtwork
-          {...receipt}
-          paperFormat="xprinter-80mm-landscape"
-          duplicate={duplicate}
-        />,
-      );
-      expect(html).toMatch(
-        /TERMS AND CONDITIONS APPLY<\/div><div[^>]*><div[^>]*>• Parcels not collected/,
-      );
-      expect(html.split(term)).toHaveLength(2);
-      expect(html.indexOf(term)).toBeLessThan(html.indexOf('Being: cost of courier service'));
-      expect(html).toContain('data-tax-invoice-roll="true"');
-      expect(html).toContain('grid-template-columns:minmax(0, 1fr) 29mm 53mm');
-      expect(html).toContain('grid-area:notice');
-      expect(html).toContain('data-compact-invoice-terms="true"');
-      expect(html.indexOf('VAT:')).toBeLessThan(html.indexOf('data-invoice-total'));
-      expect(html).toMatch(/<span>Total:<\/span><span[^>]*>GHS 30\.00<\/span>/);
-    },
-  );
+  test.each([
+    { duplicate: false },
+    { duplicate: true },
+    { payerLabel: 'Receiver Info', senderPaidCedis: 0 },
+    { senderPaidCedis: 20, receiverToPayCedis: 10, amountPaidCedis: 20 },
+  ])('prints the terms once below the total box (%o)', (overrides) => {
+    const html = renderToStaticMarkup(
+      <InvoiceReceiptArtwork {...receipt} {...overrides} paperFormat="xprinter-80mm-landscape" />,
+    );
+    expect(html).toMatch(totalsTerms);
+    expect(html.split(term)).toHaveLength(2);
+    expect(html.indexOf(term)).toBeGreaterThan(html.indexOf('data-invoice-total'));
+    expect(html).toMatch(
+      /grid-area:notice[^>]*><div[^>]*><div[^>]*>TERMS AND CONDITIONS APPLY<\/div><\/div><\/div>/,
+    );
+    expect(html).toContain('data-tax-invoice-roll="true"');
+    expect(html).toContain('grid-template-columns:minmax(0, 1fr) 29mm 53mm');
+    expect(html).toContain('data-compact-invoice-terms="true"');
+    expect(html.indexOf('VAT:')).toBeLessThan(html.indexOf('data-invoice-total'));
+    expect(html).toContain('<span>Total:</span>');
+  });
 
   test.each(['a5', 'xprinter-80mm', 'xprinter-58mm'] as const)(
-    'leaves sender-paid terms in the footer on %s',
+    'leaves terms in the footer on %s',
     (paperFormat) => {
       const html = renderToStaticMarkup(
         <InvoiceReceiptArtwork {...receipt} paperFormat={paperFormat} />,
@@ -141,17 +142,6 @@ describe('sender-paid terms placement', () => {
       expect(html).not.toContain('data-compact-invoice-terms');
     },
   );
-
-  test.each([
-    { payerLabel: 'Receiver Info', senderPaidCedis: 0 },
-    { senderPaidCedis: 20, receiverToPayCedis: 10, amountPaidCedis: 20 },
-  ])('leaves other browser-style receipts with footer terms', (payment) => {
-    const html = renderToStaticMarkup(
-      <InvoiceReceiptArtwork {...receipt} {...payment} paperFormat="xprinter-80mm-landscape" />,
-    );
-    expect(html).toMatch(/TERMS AND CONDITIONS<\/div><div[^>]*>• Parcels not collected/);
-    expect(html.split(term)).toHaveLength(2);
-  });
 });
 
 describe('browser-style acknowledgement terms', () => {
@@ -160,7 +150,7 @@ describe('browser-style acknowledgement terms', () => {
   const privacyTerm = 'Information collected will be used only for the intended purpose';
 
   test.each([false, true])(
-    'prints both terms beside the payment summary (duplicate: %s)',
+    'prints both terms below the payment summary (duplicate: %s)',
     (duplicate) => {
       const html = renderToStaticMarkup(
         <InvoiceReceiptArtwork
@@ -170,9 +160,8 @@ describe('browser-style acknowledgement terms', () => {
         />,
       );
       expect(html).toContain('data-acknowledgement-roll="true"');
-      expect(html).toMatch(
-        /grid-area:notice[^>]*>[\s\S]*TERMS AND CONDITIONS APPLY[\s\S]*Parcels not collected[\s\S]*grid-area:totals/,
-      );
+      expect(html).toMatch(totalsTerms);
+      expect(html.indexOf(storageTerm)).toBeGreaterThan(html.indexOf('Amount Due for payment'));
       expect(html.split(storageTerm)).toHaveLength(2);
       expect(html.split(privacyTerm)).toHaveLength(2);
       expect(html).toContain('PAYMENT STATUS: TO BE PAID');

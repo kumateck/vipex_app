@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react';
 import { BrandedQrCode } from '@/components/ui/branded-qr-code';
 import { InvoiceTermsNotice } from './invoice-a5-summary';
+import { InvoiceA5Terms } from './invoice-a5-terms';
 
 export function InvoiceLandscapeRollLayout({
   children,
   qrValue,
   summary,
-  termsUnderNotice,
   isChargeExempt,
 }: {
   children: ReactNode;
   qrValue: string;
   summary: ReactNode;
-  termsUnderNotice: boolean;
   isChargeExempt?: boolean;
 }) {
   return (
@@ -37,9 +36,13 @@ export function InvoiceLandscapeRollLayout({
         />
       </div>
       <div style={{ gridArea: 'notice', minWidth: 0 }}>
-        <InvoiceTermsNotice underNotice={termsUnderNotice} roll isChargeExempt={isChargeExempt} />
+        <InvoiceTermsNotice underNotice={false} roll />
       </div>
-      <div style={{ gridArea: 'totals', minWidth: 0 }}>{summary}</div>
+      {/* Terms sit under the totals box so they stay clear of the roll edge. */}
+      <div style={{ gridArea: 'totals', minWidth: 0 }}>
+        {summary}
+        <InvoiceA5Terms compact isChargeExempt={isChargeExempt} />
+      </div>
     </div>
   );
 }

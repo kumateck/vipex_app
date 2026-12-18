@@ -9,7 +9,6 @@ type InvoiceTaxInvoiceLayoutProps = {
   charges: ComponentProps<typeof InvoiceA5Summary>;
   qrValue: string;
   browserRoll: boolean;
-  termsUnderNotice: boolean;
 };
 
 export function InvoiceTaxInvoiceLayout({
@@ -17,20 +16,15 @@ export function InvoiceTaxInvoiceLayout({
   charges,
   qrValue,
   browserRoll,
-  termsUnderNotice,
 }: InvoiceTaxInvoiceLayoutProps) {
   if (browserRoll) {
     return (
-      <>
-        <InvoiceLandscapeRollLayout
-          qrValue={qrValue}
-          summary={<InvoiceCourierCharges {...charges} roll />}
-          termsUnderNotice={termsUnderNotice}
-        >
-          {children}
-        </InvoiceLandscapeRollLayout>
-        {termsUnderNotice ? null : <InvoiceA5Terms />}
-      </>
+      <InvoiceLandscapeRollLayout
+        qrValue={qrValue}
+        summary={<InvoiceCourierCharges {...charges} roll />}
+      >
+        {children}
+      </InvoiceLandscapeRollLayout>
     );
   }
 
@@ -63,7 +57,7 @@ export function InvoiceTaxInvoiceLayout({
         </div>
       </div>
       <InvoiceA5Summary {...charges} />
-      {termsUnderNotice ? null : <InvoiceA5Terms />}
+      <InvoiceA5Terms />
     </>
   );
 }
