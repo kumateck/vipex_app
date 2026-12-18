@@ -1,3 +1,4 @@
+import { MyDailySalesLink } from '@/features/cashiers/my-daily-sales/components/my-daily-sales-link';
 import { memo } from 'react';
 import { PanelLeft } from 'lucide-react';
 import appLogo from '@/assets/logo.png';
@@ -61,6 +62,7 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
       <div className="ml-auto flex items-center gap-2">
         <UpdateIndicator />
         <ModeToggle />
+        <MyDailySalesLink />
         <CashierSessionControls />
         <UserProfile variant="header" />
       </div>

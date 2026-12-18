@@ -41,6 +41,10 @@ The shared reports page at `/reports` currently supports:
 - Expense by category report
 - Payroll journal reconciliation report
 - Delivery performance report
+- [My Daily Sales](CASHIER_PAYMENTS_AND_SHIFTS.md#my-daily-sales) at `/cashier/my-daily-sales`
+  lists the cashier’s own payments and credit issued by GMT transaction date, with separate
+  rows for split payments and delivery components. Web and desktop print the full day.
+  Mobile opens the same data from the cashier dashboard.
 - Daily Cashier Sales report
 - Sticker Print Usage report
 

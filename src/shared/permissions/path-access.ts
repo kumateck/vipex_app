@@ -12,6 +12,12 @@ export function hasRequiredPermissionForPath(
   if (!requiredPermission) return true;
 
   const granted = new Set(grantedPermissions);
+  if (pathname === '/cashier/my-daily-sales') {
+    return (
+      granted.has(PermissionKeys.CanReadCashierSessions) ||
+      granted.has(PermissionKeys.CanViewReportCashierShifts)
+    );
+  }
   if (pathname === '/reports/audit/evidence') {
     return AuditEvidencePermissionKeys.some((permission) => granted.has(permission));
   }

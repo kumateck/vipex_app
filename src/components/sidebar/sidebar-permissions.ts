@@ -5,6 +5,7 @@ import {
 } from '@/shared/permissions/path-access';
 import { inferRequiredModuleByPath } from '@/shared/company-modules/route-modules';
 import { ROUTES, type MenuItem } from './navigation';
+import { withCashierNavigation } from './cashier-navigation';
 import { withMaintenanceNavigation } from './maintenance-navigation';
 
 export type ModuleState = { code: string; isEnabled: boolean };
@@ -89,8 +90,10 @@ export function filterRoutesByPermissions(
   allowedPermissions: Set<string>,
   enabledModules: Set<string>,
   roleName?: string | null,
+  showDailySales = false,
 ) {
-  return withMaintenanceNavigation(routes, roleName)
+  const menuRoutes = withCashierNavigation(routes, showDailySales);
+  return withMaintenanceNavigation(menuRoutes, roleName)
     .map((group) => {
       const menu = group.menu
         .map((item) => filterSidebarTreeByPermissions(item, allowedPermissions, enabledModules))

@@ -44,6 +44,7 @@ export type CashierDashboardAccess = {
   sessionTypes: boolean;
   openSession: boolean;
   closeSession: boolean;
+  dailySales: boolean;
   report: boolean;
 };
 

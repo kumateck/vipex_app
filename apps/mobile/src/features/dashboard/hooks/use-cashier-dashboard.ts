@@ -1,3 +1,4 @@
+import { canViewMyDailySales } from '@/shared/reporting';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getMobileErrorMessage } from '@mobile/lib/mobile-error-message';
@@ -37,6 +38,7 @@ export function useCashierDashboard(): CashierDashboardState {
     sessionTypes: canReadCashierSessionTypes(permissions),
     openSession: canOpenCashierSessions(permissions),
     closeSession: canCloseCashierSessions(permissions),
+    dailySales: canViewMyDailySales(session.user),
     report: canViewCashierSalesReport(permissions),
   };
   const [data, setData] = useState<CashierDashboardData>(EMPTY_DATA);

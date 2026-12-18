@@ -1,5 +1,12 @@
 # Route Permission Matrix
 
+The web and desktop route `/cashier/my-daily-sales` and `GET /v1/cashiers/my-daily-sales`
+require a cashier user type or assigned cashier type and either `CanReadCashierSessions` or
+`CanViewReportCashierShifts`. The same rule applies to mobile. Results are restricted to the
+signed-in cashier at the current company and branch. Accounting access alone grants no access.
+The separate shift report keeps its existing permissions. See
+[My Daily Sales](CASHIER_PAYMENTS_AND_SHIFTS.md#my-daily-sales).
+
 `GET /v1/auth/me/branch-options` and `POST /v1/auth/refresh` with `switchBranch`
 require the current `CanSwitchBranch` grant on an active account. Selection is limited
 to active branches and their locations in the same company. Head-office selection

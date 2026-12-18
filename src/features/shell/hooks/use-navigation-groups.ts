@@ -10,6 +10,7 @@ import {
   resolvePrimaryDomain,
 } from '@/features/dashboard/domain-dashboard';
 import { ROUTES } from '@/shared/navigation';
+import { canViewMyDailySales } from '@/shared/reporting';
 import { useAuthStore } from '@/stores/auth-store';
 import { buildNavGroups, getNavGroupFlags } from '../utils/build-nav-groups';
 
@@ -24,6 +25,7 @@ export function useNavigationGroups() {
   const user = useAuthStore((state) => state.user);
   const permissions = user?.permissions ?? NO_PERMISSIONS;
   const roleName = user?.role?.name;
+  const showDailySales = canViewMyDailySales(user);
   const companyAccountingEnabled = user?.company?.useAccounting ?? false;
   const { data: companyModules } = useListCompanyModulesQuery();
 
@@ -44,8 +46,9 @@ export function useNavigationGroups() {
       new Set(permissions),
       enabledModules,
       roleName,
+      showDailySales,
     );
     const flags = getNavGroupFlags(routes);
     return { groups: buildNavGroups(routes, flags), flags };
-  }, [dashboardUrl, enabledModules, permissions, roleName]);
+  }, [dashboardUrl, enabledModules, permissions, roleName, showDailySales]);
 }

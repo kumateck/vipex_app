@@ -725,6 +725,22 @@ adds `PARCEL_SENDER_PROCESSED` audit metadata with current/prior session IDs. Im
 creation rejects a changed authorized session with 400 before persistence. Schemas/permissions
 are unchanged.
 
+`GET /v1/cashiers/my-daily-sales?date=YYYY-MM-DD` returns the authenticated cashier’s transactions
+for one GMT day. The server takes company, branch and cashier from authentication. Only
+`date` is a report parameter. Missing or invalid calendar dates fail validation, unauthenticated
+requests return 401, and missing cashier identity, branch, company or qualifying permission
+returns 403. Access requires `CanReadCashierSessions` or `CanViewReportCashierShifts` plus
+cashier user type or assignment. The response sets `Cache-Control: no-store`.
+
+The response includes `date`, `generatedAt`, `transactions`, `totals` and `byMethod`.
+Each transaction has a `kind` of `payment` or `credit`, an ID, `occurredAt`, nullable
+receipt and void fields, booking, tracking, route and gross amount. Payment rows also
+include payer, cashier type, method, component, charge label, tax and net amounts.
+`totals` contains `posted`, `voided`, `grossPsw`, `netPsw`, `taxPsw` and separate
+`creditPsw`. Method counts and amounts exclude voids and credit issued. All amounts
+are in pesewas. An empty day returns empty lists and zero totals. See
+[My Daily Sales](CASHIER_PAYMENTS_AND_SHIFTS.md#my-daily-sales).
+
 Daily Cashier Sales To Be Paid rows and current-session totals require recorded session ownership,
 with report date/location derived from the session/owning cashier rather than parcel creation.
 Pending, deleted, unlinked, and contradictory processor/session records are excluded; historical

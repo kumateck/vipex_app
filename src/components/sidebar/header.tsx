@@ -1,3 +1,4 @@
+import { MyDailySalesLink } from '@/features/cashiers/my-daily-sales/components/my-daily-sales-link';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { CashierSessionControls } from './cashier-session-controls';
 import { UserProfile } from '../user-profile';
@@ -16,6 +17,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <UpdateIndicator />
           <ModeToggle />
+          <MyDailySalesLink />
           <CashierSessionControls />
           <UserProfile variant="header" />
         </div>

@@ -1,4 +1,5 @@
 import { Elysia, t } from 'elysia';
+import { getMyDailySales } from './my-daily-sales';
 import { receiverDelegationRoutes } from './receiver-delegation/routes';
 import { HttpStatus } from '../../utils/http-status';
 import { PaginationRequestQueryProps, UUID } from '../../schemas/common';
@@ -23,6 +24,18 @@ import {
 export const cashiersRoutes = new Elysia({ name: 'cashiers' })
   .use(authPlugin)
   .use(receiverDelegationRoutes)
+  .get(
+    '/my-daily-sales',
+    ({ user, query, set }) => {
+      set.headers['Cache-Control'] = 'no-store';
+      return getMyDailySales(user!, query.date);
+    },
+    {
+      query: t.Object({ date: t.String({ format: 'date' }) }),
+      beforeHandle: [requireAuth()],
+      detail: { tags: ['Cashiers'], summary: 'My daily sales by transaction date' },
+    },
+  )
   .get('/session-types', async () => listSessionTypesCtrl(), {
     beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReadCashierSessionTypes)],
     detail: { tags: ['Cashiers'], summary: 'List cashier session types' },

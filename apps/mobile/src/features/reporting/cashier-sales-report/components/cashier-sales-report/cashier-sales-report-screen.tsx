@@ -1,3 +1,4 @@
+import { MyDailySalesScreen } from './my-daily-sales-screen';
 import { useMemo } from 'react';
 import { EmptyState, Screen } from '@mobile/components/ui/v2';
 import { StyleSheet } from 'react-native';
@@ -51,7 +52,8 @@ function CashierSalesReportContent({ initialDate }: { initialDate?: string }) {
 }
 
 export function CashierSalesReportScreen() {
-  const params = useLocalSearchParams<{ date?: string }>();
+  const params = useLocalSearchParams<{ date?: string; view?: string }>();
+  if (params.view === 'daily') return <MyDailySalesScreen />;
   const initialDate = typeof params.date === 'string' ? params.date : undefined;
   return <CashierSalesReportContent key={initialDate ?? 'today'} initialDate={initialDate} />;
 }
