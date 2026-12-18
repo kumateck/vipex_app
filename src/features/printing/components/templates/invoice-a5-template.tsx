@@ -1,9 +1,6 @@
 import { InvoiceA5Header } from './invoice-a5-header';
 import type { InvoiceA5TemplateProps } from './invoice-a5-template.types';
-import {
-  isToBePaidDeliveryReceipt,
-  shouldPlaceTermsUnderNotice,
-} from './invoice-a5-template.utils';
+import { isToBePaidDeliveryReceipt } from './invoice-a5-template.utils';
 import { InvoiceTaxInvoiceLayout } from './invoice-tax-invoice-layout';
 import { receiptTaxRows } from './receipt-tax-rows';
 import { useReceiptPaperFormat } from '../../hooks/use-receipt-paper-format';
@@ -53,7 +50,6 @@ export function InvoiceReceiptArtwork({
   }
 
   const isPartialReceipt = senderPaidCedis > 0 && receiverToPayCedis > 0;
-  const termsUnderNotice = shouldPlaceTermsUnderNotice(paperFormat, props);
   const totalPaid = amountPaidCedis;
   const priceBeforeTax = Math.max(totalPaid - tax.totalTax, 0);
   const valueOfParcelLabel =
@@ -88,12 +84,7 @@ export function InvoiceReceiptArtwork({
         duplicate={duplicate}
       />
 
-      <InvoiceTaxInvoiceLayout
-        charges={charges}
-        qrValue={qrValue}
-        browserRoll={browserRoll}
-        termsUnderNotice={termsUnderNotice}
-      >
+      <InvoiceTaxInvoiceLayout charges={charges} qrValue={qrValue} browserRoll={browserRoll}>
         <div
           style={{
             display: 'grid',

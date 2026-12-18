@@ -207,25 +207,24 @@ area, with at least 2 mm feed clearance. This replaces the earlier
 clockwise rotation. Paper orientation stays portrait in the driver because the artwork itself
 is rotated. Update both the web client and desktop build to apply the shared preparation.
 
-For fully sender-paid tax invoices on this profile, the terms print directly under **TERMS AND
-CONDITIONS APPLY**, below the parcel details and tracking QR, in the left side of the
-two-column bottom area. The heading and both complete terms fit on three lines. Paid tax invoices place the QR
-and full charge breakdown alongside the parcel details. **Total** sits directly below VAT or
-the last applicable tax row in the same box. The position and footer clearance apply to both
-originals and reprints and keep the full breakdown away from the roll edge. Browser-style
-acknowledgement notes use the same terms placement and footer clearance. Their payment status
-and amount appear beside the terms. This applies to original and duplicate unpaid, credit, and
-exempt notes, with the exemption terms printed on exempt parcels. A5 and vertical rolls retain
-their own terms placement.
+On this profile, every receipt (sender-paid, receiver-paid and part-paid tax invoices, and
+unpaid, credit and exempt acknowledgement notes) prints **TERMS AND CONDITIONS APPLY** on the left,
+below the parcel details and tracking QR. The full compact **TERMS AND CONDITIONS** block prints in
+the right column, directly below the **Total** box on tax invoices or below the payment status and
+amount due on acknowledgement notes. No receipt on this profile prints a full-width terms footer:
+that footer sat on the roll edge and was cut off. Paid tax invoices place the QR and full charge
+breakdown alongside the parcel details. **Total** sits directly below VAT or the last applicable
+tax row in the same box. The layout applies to originals and reprints. Exempt notes print the
+exemption terms in place of the storage-fee term. A5 and vertical rolls keep their own terms
+placement, with the terms in the footer.
 
-QA: render an original and duplicate sender-paid tax invoice in the browser-style profile
-and verify that the heading and two complete terms fit on three lines beside the charge box.
-Verify **Total** prints below the tax rows.
-Print an original and duplicate unpaid acknowledgement. Verify both complete terms sit beside the
-payment summary, the amount due matches the parcel, and the tracking QR scans. Repeat with credit
-and exempt acknowledgement notes. Check long party and destination names and verify the
-browser-style proof fits on one 80 mm page. Compare A5, 80 mm vertical, a sender partial-payment
-invoice, and a receiver-paid invoice to verify their usual terms placement.
+QA: on the browser-style profile, print an original and a duplicate of a sender-paid, a
+receiver-paid and a part-paid tax invoice. Verify both terms print in full under the **Total** box,
+**Total** prints below the tax rows, and nothing is cut off at the roll edge. Print an original and
+duplicate unpaid acknowledgement. Verify both terms print in full under the payment summary, the
+amount due matches the parcel, and the tracking QR scans. Repeat with credit and exempt
+acknowledgement notes. Check long party and destination names and verify the browser-style proof
+fits on one 80 mm page. Compare A5 and 80 mm vertical to verify their footer terms are unchanged.
 
 Deployment troubleshooting: desktop version **0.1.51** (published 21 September 2026) predates
 roll-paper preparation and the left-rotation fix. The production Windows update feed still

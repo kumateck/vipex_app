@@ -127,7 +127,6 @@ export function ToBePaidReceiptA5Template(
         <InvoiceLandscapeRollLayout
           qrValue={qrValue}
           summary={payment}
-          termsUnderNotice
           isChargeExempt={props.isChargeExempt}
         >
           {details}
