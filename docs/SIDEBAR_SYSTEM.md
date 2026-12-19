@@ -24,7 +24,7 @@ Core sidebar files:
 
 ## Navigation Data
 
-`src/components/sidebar/navigation.tsx` defines static route groups (`ROUTES`) and menu items.
+`src/components/sidebar/navigation.tsx` re-exports the static navigation tree from `src/shared/navigation/`.
 
 Structure:
 
@@ -34,7 +34,10 @@ Structure:
 
 ## Permission Filtering
 
-Implemented in `src/components/sidebar/index.tsx` via `filterRoutesByPermissions(...)`.
+Both sidebar layouts use `useNavigationGroups` and `filterRoutesByPermissions`.
+Eligible cashiers see **Finance → Cashier Session Mgt → My Daily Sales** as the first
+cashier entry. The link opens `/cashier/my-daily-sales` with the same
+[access rules as the header shortcut](CASHIER_PAYMENTS_AND_SHIFTS.md#my-daily-sales).
 
 Behavior:
 

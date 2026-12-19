@@ -1,0 +1,1 @@
+export { getMyDailySales } from './service';

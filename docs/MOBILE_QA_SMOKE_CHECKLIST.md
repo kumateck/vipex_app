@@ -2,6 +2,15 @@
 
 Last updated: 2026-11-08
 
+## My Daily Sales
+
+- As a cashier with dashboard and session-read access, open **My Daily Sales** during
+  a shift and after closing. Check today, a prior date and an empty day. Compare payment
+  times, receipt IDs, credit, voids and method totals with the web report.
+- Pull to refresh after another collection. Retry a failed load, switch accounts and verify
+  the previous cashier’s rows never appear. The existing detailed shift report still requires
+  its own permission and uses the shift opening date.
+
 ## Batch parcel handover
 
 - Start **Hand over multiple parcels** on Desktop and verify the single batch OTP. Without

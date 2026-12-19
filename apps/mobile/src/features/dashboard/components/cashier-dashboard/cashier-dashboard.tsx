@@ -93,6 +93,17 @@ export function CashierDashboard() {
                 onPress={() => setDelegatesVisible(true)}
               />
             ) : null}
+            {dashboard.access.dailySales ? (
+              <Button
+                title="My Daily Sales"
+                onPress={() =>
+                  router.push({
+                    pathname: '/(app)/cashier-sales-report',
+                    params: { view: 'daily' },
+                  })
+                }
+              />
+            ) : null}
             {dashboard.access.report ? (
               <CashierReportLinkCard
                 onPress={() =>

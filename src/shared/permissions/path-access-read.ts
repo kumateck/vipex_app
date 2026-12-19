@@ -25,6 +25,7 @@ export function inferReadPermissionByPath(pathname?: string): PermissionKey | un
   if (pathname.startsWith('/payroll/groups')) return PermissionKeys.CanReadPayrollGroups;
   if (pathname.startsWith('/payroll/cycles')) return PermissionKeys.CanListPayrollCycles;
   if (pathname.startsWith('/payroll/inputs')) return PermissionKeys.CanReadPayrollInputs;
+  if (pathname === '/cashier/my-daily-sales') return PermissionKeys.CanReadCashierSessions;
   if (pathname.startsWith('/cashier/sessions/')) return PermissionKeys.CanReadCashierSessions;
   if (pathname.startsWith('/hr/employees')) return PermissionKeys.CanListEmployees;
   if (pathname.startsWith('/hr/departments')) return PermissionKeys.CanReadDepartments;

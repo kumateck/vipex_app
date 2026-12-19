@@ -189,6 +189,44 @@ notice and fallback `-` values.
 
 QA: assign a same-branch, same-location staff member, create and print a receiver-paid parcel on mobile, and confirm the parcel is processed and attributed to the owner session. For a cashier with a location, check another-location and no-location staff are absent from the picker and rejected by a direct add request; moving an existing delegate to another location must block completion. For a cashier without a location, check eligible staff across that branch remain available. Check unassigned, revoked, inactive, wrong-branch, and closed-session staff get `403`; check paid and split parcels cannot use immediate completion. Close the print dialog or simulate a printer error, then retry without creating a second booking. Verify a later session has no inherited delegates.
 
+## My Daily Sales
+
+On web or desktop, open **Finance → Cashier Session Mgt → My Daily Sales** in the sidebar.
+The header shortcut beside the session controls also opens the report. On smaller screens
+the shortcut shows a receipt icon. On mobile use **My Daily Sales** on
+the cashier dashboard. The report opens on today in Ghana (GMT). Select a date to load
+that day, even after closing a shift. Use **Refresh** or pull down on mobile to see later
+entries. A failed load offers **Retry**. An empty day shows zero totals and no rows.
+
+The report lists the signed-in cashier’s transactions at the current branch in time order.
+The server requires a cashier account or assigned cashier type plus session-read or shift-report
+permission. It always uses the authenticated user, company and branch, including for head office
+and accounting users. No active shift is needed. Switching branches changes the report scope.
+
+- Each recorded parcel payment appears once on its receipt date, including payments from
+  overnight shifts, multiple shifts and payments without a matching session. The cashier’s
+  current type does not filter historical transactions. Split payments, storage fees,
+  return charges and delivery fees appear individually with their own amounts.
+- Each row shows time, booking and tracking codes, route, charge and cashier module,
+  payer role where applicable, method, status, amount, and receipt number or transaction ID.
+  Voided rows stay on their original date and contribute only to the void count.
+- Gross, net, tax and method totals cover posted payments. A confirmed mobile money
+  payment counts toward sales even when it is excluded from cash due at close.
+  Parcel credit charges created by the cashier at this source branch appear on their
+  creation date under **Credit issued**. They are separate from payments. Account repayments,
+  manual credit adjustments and uncollected balances are outside this sales report.
+- Web and desktop **Print report** includes all transactions for that date across table pages
+  and the payment and credit totals. Printing is disabled during loading and for empty results.
+  Mobile provides the on-screen list. For outstanding To Be Paid parcels use the existing
+  shift report below, which uses the session opening date.
+
+For QA, compare two cashiers at one branch, switch branch, and check payments just before
+and after midnight. Record two components against one booking, a void, a split payment
+and an on-account booking. Compare the method totals to posted rows and check the credit
+subtotal separately. Verify a multi-page print, a blank day, access after closing and a
+failed request followed by retry. Automated coverage includes `tests/server/my-daily-sales.spec.ts`,
+the cashier route tests and the web print test.
+
 ## Daily Cashier Sales Report
 
 The report at `/reports/cashier/shifts` summarizes sessions, amounts to be paid, gross sales, sender, receiver, and delivery sales, payment methods, transactions, and outstanding amounts.

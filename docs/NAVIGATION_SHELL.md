@@ -40,7 +40,7 @@ The navigation tree is data in `src/shared/navigation/`:
 module, so existing imports keep working.
 
 **Parity:** before the split, the assembled `ROUTES` was serialised. After the split the
-output was byte-identical. `src/shared/navigation/routes.test.ts` locks the group order, the 237
+output was byte-identical. `src/shared/navigation/routes.test.ts` locks the group order, the static
 page URLs (unique, in order) and the hidden-report rule. A deliberate navigation change
 must update that test in the same change.
 
@@ -68,6 +68,10 @@ identical entries:
 3. Entries whose company module is disabled are removed. Accounting counts as enabled when
    the company uses accounting.
 4. System administrators get **Maintenance Scripts** under Technology.
+   Eligible cashiers see **Finance → Cashier Session Mgt → My Daily Sales** in both layouts.
+   This personal link uses the [same access check as the header](CASHIER_PAYMENTS_AND_SHIFTS.md#my-daily-sales)
+   and works without the Accounting module or an open shift. Switching accounts removes
+   the link for users without cashier access.
 5. Empty sections and groups are removed.
 6. Internal Communication and Help Center move out of Workspace into their own rail entries
    (Chats, Help), which show the chat panel and the help table of contents. The chat panel's

@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'bun:test';
+import { filterRoutesByPermissions } from '@/components/sidebar/sidebar-permissions';
+import { CashierType, UserType } from '@/db/schemas/enums';
+import { PermissionKeys } from '@/shared/permissions/constants';
+import { canViewMyDailySales } from '@/shared/reporting';
 import { isImplementedReportUrl } from './report-availability';
 import { ROUTES } from './routes';
 import type { SubItem } from './types';
@@ -34,10 +38,10 @@ describe('navigation routes', () => {
 
   it('keeps every page URL, once, in the same order', () => {
     const urls = collectUrls();
-    expect(urls).toHaveLength(309);
+    expect(urls).toHaveLength(310);
     expect(new Set(urls).size).toBe(urls.length);
     expect(createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 16)).toBe(
-      '110f2f4e786b8ec3',
+      'ba0aaa41db0451b3',
     );
   });
 
@@ -45,5 +49,44 @@ describe('navigation routes', () => {
     const reportUrls = collectUrls().filter((url) => url.startsWith('/reports/'));
     expect(reportUrls.length).toBeGreaterThan(0);
     expect(reportUrls.every((url) => isImplementedReportUrl(url))).toBe(true);
+  });
+});
+
+describe('cashier sidebar', () => {
+  function cashierItems(permissions: string[], user: { cashierType?: number; userType?: number }) {
+    const routes = filterRoutesByPermissions(
+      ROUTES,
+      new Set(permissions),
+      new Set(),
+      null,
+      canViewMyDailySales({ ...user, permissions }),
+    );
+    return (
+      routes
+        .find((group) => group.title === 'Finance')
+        ?.menu.find((item) => item.title === 'Cashier Session Mgt')?.items ?? []
+    );
+  }
+
+  const dailySales = { title: 'My Daily Sales', url: '/cashier/my-daily-sales' };
+
+  it('shows personal sales without accounting or other session menu permissions', () => {
+    expect(
+      cashierItems([PermissionKeys.CanReadCashierSessions], { cashierType: CashierType.SENDING }),
+    ).toEqual([dailySales]);
+    expect(
+      cashierItems([PermissionKeys.CanViewReportCashierShifts], { userType: UserType.CASHIER }),
+    ).toEqual([dailySales]);
+  });
+
+  it('keeps the existing session links and does not leak the entry between users', () => {
+    const permissions = [
+      PermissionKeys.CanReadCashierSessions,
+      PermissionKeys.CanReadActiveCashierSessions,
+    ];
+    const links = cashierItems(permissions, { cashierType: CashierType.FULL });
+    expect(links.map((item) => item.title)).toEqual(['My Daily Sales', 'Active Sessions']);
+    expect(cashierItems(permissions, {}).map((item) => item.title)).toEqual(['Active Sessions']);
+    expect(cashierItems([], { userType: UserType.CASHIER })).toEqual([]);
   });
 });
