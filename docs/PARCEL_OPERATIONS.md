@@ -1724,6 +1724,9 @@ one audit trail, and the same booking and tracking identifiers. Check the comple
 cashier’s sales and closeout. Compare original destination flows and confirm source
 returns disappear from active queues after delivery. See `parcel-sender-returns.spec.ts`.
 
+A return marked **Delivered to Sender** by mistake can be undone from the source branch. See
+[Reverse a mistaken delivery confirmation](#reverse-a-mistaken-delivery-confirmation).
+
 ### Editing delivery fees and manually repairing cleared fees
 
 Web and Electron desktop use the same **Edit Delivery Fee** button and dialog on Rider
@@ -1949,13 +1952,25 @@ behavior.
 ### Reverse a mistaken delivery confirmation
 
 On the web, **Pickup & Collection → Reverse Delivery Confirmation** lists parcels delivered to a
-customer at the signed-in user's branch. Search by booking, tracking, sender, or receiver; choose
+receiver at the signed-in user's branch, and returns that branch delivered to the original sender. Search by booking, tracking, sender, or receiver; choose
 **Reverse** and enter a reason of 5–500 characters. This reverses the customer delivery
 confirmation; it does not undo branch receipt. The page and API require the dedicated
 `CanReverseParcelDelivery` permission. Mobile does not currently expose this correction page.
 An administrator must grant this new permission to the appropriate role before staff can use it.
 
-New confirmations save a pre-delivery snapshot on the parcel. Reversal restores that exact parcel
+For a return delivered to its original sender, only the original source branch can reverse it.
+The parcel goes back to **Return to Source** and reappears under **Returns to Source → Awaiting
+Handover** and in the Sender Returns tab of **Waiting for Pickup** or **Receiver Cashier**. Its
+source arrival, return tag and return charge are kept. The transport balance and return fee
+collected at that handover are voided, leave the cashier's sales, and become due again; earlier
+payments stay valid. The old signature, sender, cashier session and payment IDs move to the
+`PARCEL_DELIVERY_REVERSED` audit entry, and the next handover needs a fresh signature. The original
+destination branch gets 409, and a second reversal is rejected. A legacy return without a recorded
+handover also gets 409. Reversal is available on web and desktop only. QA: reverse a free return, a
+return with a fee, and one with an unpaid balance; check the amounts due, cashier sales and history,
+then deliver each again. See `tests/server/sender-return-reversal.spec.ts`.
+
+New receiver confirmations save a pre-delivery snapshot on the parcel. Reversal restores that exact parcel
 status and confirmation fields, reopens the pickup ticket that was active at confirmation, and
 restores the linked delivery record's status, timestamps, and collected total. It voids only
 payments created by that confirmation, preserving earlier recipient and sender payments. Credit

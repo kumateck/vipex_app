@@ -23,8 +23,9 @@ export function ReverseDeliveryDialog(props: {
         <DialogHeader>
           <DialogTitle>Reverse delivery confirmation</DialogTitle>
           <DialogDescription>
-            This unconfirms delivery. Office parcels return to Awaiting Pickup; home parcels return
-            to the rider handover stage. Payments remain recorded. Enter the reason.
+            This unconfirms delivery. Office parcels return to Awaiting Pickup, home parcels to the
+            rider handover stage, and returns to Awaiting Handover to the sender. Payments collected
+            at that delivery are voided and become due again. Enter the reason.
           </DialogDescription>
         </DialogHeader>
         <Textarea

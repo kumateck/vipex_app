@@ -14,7 +14,7 @@ export function ParcelDeliveryReversal() {
   return (
     <ListPage
       title="Reverse Delivery Confirmation"
-      description="Unconfirm a parcel mistakenly marked as delivered to a customer."
+      description="Unconfirm a parcel mistakenly marked as delivered to a receiver, or a return marked as delivered to its sender."
     >
       <ServerDataTable
         label="Delivered parcels"

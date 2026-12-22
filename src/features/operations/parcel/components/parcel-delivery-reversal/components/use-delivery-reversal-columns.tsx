@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { ParcelStatus } from '@/db/schemas/enums';
 import { ViewParcelDetailsMenuItem } from '@/features/operations/parcel-details';
 import { formatDateTime } from '@/lib/dates';
 import { StackedCell, type VxColumnDef, RowActionsCell } from '@/shared/datatable';
+import { parcelStatusLabel } from '@/shared/shipments/parcel-status-labels';
 import type { ParcelSearchRow } from '../../../api/parcel.api';
 import { ParcelCustomerCell } from '../../parcel-party-route-cells';
 
@@ -40,10 +40,7 @@ export function useDeliveryReversalColumns(onReverse: (id: string) => void) {
               {
                 label: 'Status',
                 strong: true,
-                value:
-                  row.original.status === ParcelStatus.DELIVERED_BY_OFFICE
-                    ? 'Delivered by Office'
-                    : 'Delivered at Home',
+                value: parcelStatusLabel(row.original.status),
               },
               {
                 label: 'Confirmed',
