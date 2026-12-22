@@ -709,6 +709,12 @@ change during reversal causes the transaction to fail rather than leaving status
 of sync. Apply migration `0074` before deploying this server behavior; older delivered parcels
 without snapshots use the legacy status and payment fallback.
 
+The same endpoint reverses a return delivered to its original sender (`RETURNED_TO_SENDER` with a
+return tag) when called from the original source branch. It restores `RETURN_TO_SOURCE`, clears the
+handover evidence but keeps the source arrival and return charge, and voids only the payments
+collected at that handover. The response has the same fields. A return with no recorded handover
+returns 409.
+
 ## Contract Authority
 
 `POST /v1/payments/collect-sender-and-process` assigns first processing confirmation to the

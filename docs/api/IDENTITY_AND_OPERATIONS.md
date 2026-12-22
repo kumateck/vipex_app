@@ -454,13 +454,15 @@ reason }` and returns `{ id, chargePsw, changed }`. The reason must be 3–500 t
   stored office in `recordedReceivingOfficeId` and `recordedReceivingOfficeName` and indicate
   whether the parcel is at its pickup location with `atPickupLocation`.
 - `GET /shipments/parcels/delivery-reversal-candidates`: list office- and home-delivered parcels
-  for the authenticated company and destination branch, with search and pagination. Requires
+  for the authenticated company and destination branch, plus returns delivered to the original
+  sender by the authenticated source branch, with search and pagination. Requires
   `CanReverseParcelDelivery`.
 - `POST /shipments/parcels/:id/reverse-delivery`: require `CanReverseParcelDelivery` and a 5–500
   character `reason`. For an undeleted delivered parcel in the authenticated branch, restore
   Awaiting Pickup for office handover (and reopen its latest ended queue ticket), or Rider Given
   Parcel to Customer for home delivery (and restore the delivery record to rider handover).
-  Payments remain recorded. Reject missing/out-of-scope, already reversed, or inconsistent
+  For a return delivered to the original sender, the source branch restores Return to Source,
+  awaiting handover. Payments collected at the reversed delivery are voided. Reject missing/out-of-scope, already reversed, or inconsistent
   delivery records. Response contains the parcel ID and restored status. The action is audited.
 - `POST /shipments/parcels/bulk-call-outcome` requires the same result and next action as a single
   call, explicit confirmation of matching outcomes, and up to 100 unique assigned parcels.

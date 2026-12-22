@@ -19,6 +19,7 @@ import {
 import { DeliveryMode, Payer, PaymentComponent, PaymentMethod } from '@/db/schemas/enums';
 
 import { incomingTransitSendDateCondition } from '../incoming-transit-send-date';
+import { deliveryReversalCondition } from './delivery-reversal-condition';
 import { receivedDateConditions } from './received-date-range';
 import type { ListParcelsParams } from '../parcels.repository';
 export function createParcelListContext(p: ListParcelsParams) {
@@ -36,6 +37,8 @@ export function createParcelListContext(p: ListParcelsParams) {
   if (p.ids?.length) whereParts.push(inArray(parcels.id, p.ids));
   if (p.sourceId) whereParts.push(eq(parcels.sourceId, p.sourceId));
   if (p.destinationId) whereParts.push(eq(parcels.destinationId, p.destinationId));
+  if (p.deliveryReversalBranchId)
+    whereParts.push(deliveryReversalCondition(p.deliveryReversalBranchId));
   const parcelCode = p.parcelCode?.trim();
   if (parcelCode) {
     const queueCode = p.pickupQueueTodayOnly ? normalizePickupQueueCode(parcelCode) : null;

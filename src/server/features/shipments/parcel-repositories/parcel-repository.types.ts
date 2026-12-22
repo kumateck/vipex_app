@@ -89,6 +89,8 @@ export type ListParcelsParams = {
   ids?: string[] | null;
   sourceId?: string | null;
   destinationId?: string | null;
+  /** Parcels this branch delivered to a receiver, or returned to the original sender. */
+  deliveryReversalBranchId?: string | null;
   scopedBranchId?: string | null;
   locationId?: string | null;
   status?: number | null;

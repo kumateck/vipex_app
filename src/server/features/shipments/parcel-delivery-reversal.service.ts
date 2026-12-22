@@ -5,6 +5,7 @@ import { BadRequest, Conflict, NotFound } from '../../utils/http-error';
 import { recordAuditLog } from '../audit/logger';
 import { listAllPaymentsForParcelRepo, softVoidPaymentsByIdsRepo } from '../payments/repository';
 import { reverseDeliveryCreditCharges } from './parcel-delivery-credit-reversal';
+import { reverseSenderReturnDelivery } from './sender-returns/reversal';
 import {
   getRecipientPaymentIdsForDeliveryReversal,
   getRestoredToBePaidPsw,
@@ -20,6 +21,9 @@ export async function reverseParcelDeliverySvc(input: {
   const reason = input.reason.trim();
   if (reason.length < 5) throw BadRequest('Enter a reason of at least 5 characters');
   if (!input.companyId || !input.branchId) throw BadRequest('A company and branch are required');
+
+  const reversedReturn = await reverseSenderReturnDelivery({ ...input, reason });
+  if (reversedReturn) return reversedReturn;
 
   const previous = await db.transaction(async (tx) => {
     const [parcel] = await tx

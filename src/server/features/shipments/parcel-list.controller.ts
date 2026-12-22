@@ -9,6 +9,7 @@ export async function listParcelsCtrl(
     companyId?: string | null;
     sourceId?: string | null;
     destinationId?: string | null;
+    deliveryReversalBranchId?: string | null;
     parcelCode?: string | null;
     scopedBranchId?: string | null;
     locationId?: string | null;
@@ -47,6 +48,7 @@ export async function listParcelsCtrl(
     companyId: q.filters?.companyId ?? null,
     sourceId: q.filters?.sourceId ?? null,
     destinationId: q.filters?.destinationId ?? null,
+    deliveryReversalBranchId: q.filters?.deliveryReversalBranchId ?? null,
     parcelCode: q.filters?.parcelCode ?? null,
     scopedBranchId: q.filters?.scopedBranchId ?? null,
     locationId: q.filters?.locationId ?? null,
