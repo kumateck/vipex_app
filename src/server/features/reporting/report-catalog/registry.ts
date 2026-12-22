@@ -3,6 +3,7 @@ import { CASHIER_CATALOG_REPORTS } from './areas/cashier';
 import { CONSIGNMENT_CATALOG_REPORTS } from './areas/consignments';
 import { CUSTOMER_CATALOG_REPORTS } from './areas/customers';
 import { FINANCE_CATALOG_REPORTS } from './areas/finance';
+import { HOME_DELIVERY_CATALOG_REPORTS } from './areas/home-delivery';
 import { HR_CATALOG_REPORTS } from './areas/hr';
 import { INVENTORY_CATALOG_REPORTS } from './areas/inventory';
 import { PARCEL_CATALOG_REPORTS } from './areas/parcels';
@@ -14,6 +15,7 @@ export const CATALOG_REPORTS: readonly CatalogReportDefinition[] = [
   ...HR_CATALOG_REPORTS,
   ...PAYROLL_CATALOG_REPORTS,
   ...PARCEL_CATALOG_REPORTS,
+  ...HOME_DELIVERY_CATALOG_REPORTS,
   ...CONSIGNMENT_CATALOG_REPORTS,
   ...INVENTORY_CATALOG_REPORTS,
   ...CUSTOMER_CATALOG_REPORTS,

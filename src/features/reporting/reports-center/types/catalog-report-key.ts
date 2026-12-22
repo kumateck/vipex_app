@@ -23,6 +23,7 @@ export type CatalogReportKey =
   | 'parcels-in-transit-out'
   | 'parcels-in-transit-in'
   | 'parcels-failed'
+  | 'parcels-home-delivery-fees'
   | 'parcels-aging'
   | 'parcels-uncollected'
   | 'consignments-manifest'

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ALL } from '@/shared/layout';
+import type { DeliveryFeeCharge, HomeDeliveryStatus } from '@/shared/reporting/home-delivery-fees';
 import type { ReportKey, ReportLoadFilters } from '../types/reports-center.types';
 import { todayDateInputValue } from '../utils/report-format';
 
@@ -19,6 +20,8 @@ export interface ReportFilterDraft {
   cashConfirmationStatus: string;
   expenseRequestStatus: string;
   creditAgingBucket: string;
+  deliveryStatus: HomeDeliveryStatus | typeof ALL;
+  feeCharge: DeliveryFeeCharge | typeof ALL;
   employeeSearch: string;
 }
 
@@ -44,6 +47,8 @@ function initialDraft(): ReportFilterDraft {
     cashConfirmationStatus: ALL,
     expenseRequestStatus: ALL,
     creditAgingBucket: ALL,
+    deliveryStatus: ALL,
+    feeCharge: ALL,
     employeeSearch: '',
   };
 }
@@ -68,6 +73,8 @@ export function toLoadFilters(reportKey: ReportKey, draft: ReportFilterDraft): R
     cashConfirmationStatus: status(draft.cashConfirmationStatus),
     expenseRequestStatus: status(draft.expenseRequestStatus),
     creditAgingBucket: id(draft.creditAgingBucket),
+    deliveryStatus: draft.deliveryStatus !== ALL ? draft.deliveryStatus : null,
+    feeCharge: draft.feeCharge !== ALL ? draft.feeCharge : null,
     employeeSearch: draft.employeeSearch || '',
   };
 }

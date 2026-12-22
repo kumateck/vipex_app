@@ -19,6 +19,8 @@ const filters: ReportLoadFilters = {
   cashConfirmationStatus: null,
   expenseRequestStatus: null,
   creditAgingBucket: null,
+  deliveryStatus: 'awaiting-cashier',
+  feeCharge: 'with-fee',
   employeeSearch: '',
 };
 
@@ -35,6 +37,13 @@ describe('catalog report parameters', () => {
     });
     expect(catalogParams(CATALOG_REPORT_DEFS['parcels-aging'], filters)).toEqual({
       branchId: 'b1',
+    });
+    expect(catalogParams(CATALOG_REPORT_DEFS['parcels-home-delivery-fees'], filters)).toEqual({
+      branchId: 'b1',
+      deliveryStatus: 'awaiting-cashier',
+      feeCharge: 'with-fee',
+      from: '2026-12-01',
+      to: '2026-12-07',
     });
     expect(catalogParams(CATALOG_REPORT_DEFS['customers-master-list'], filters)).toEqual({});
   });

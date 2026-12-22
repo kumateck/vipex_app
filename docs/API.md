@@ -289,12 +289,13 @@ timestamps) and `calls` (calls the user started, how many of those were answered
 user answered). Work with no acting-user column (for example call outcomes for the person called)
 is not reported. Used by the Personal module on `/analytics`.
 
-`GET /v1/reports/catalog/<key>` serves the 61 catalog reports (HR, attendance, leave, payroll,
+`GET /v1/reports/catalog/<key>` serves the 62 catalog reports (HR, attendance, leave, payroll,
 parcels, consignments, inventory, customers, cashier, cash, expenses and branch). Each key needs
 its own `CanViewReport…` permission and, where set, the `hr`, `payroll` or `accounting` module.
 Query: optional `branchId` (head office only; other users are locked to their branch),
 `departmentId`, `employeeId`, `customerId`, `payrollCycleId`, and `from`/`to` (required for dated
-reports, inclusive, 1–366 days). Missing required parameters or a bad range → 400; 20 s statement
+reports, inclusive, 1–366 days). `parcels-home-delivery-fees` also takes `deliveryStatus`
+(`completed` or `awaiting-cashier`) and `feeCharge` (`with-fee` or `no-fee`); omit either for all. Missing required parameters or a bad range → 400; 20 s statement
 timeout. Response `{ generatedAt, truncated, rowLimit: 5000, rows }`. See
 [Report Catalog](REPORT_CATALOG.md) for every key, its parameters and its row fields.
 

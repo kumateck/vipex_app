@@ -81,6 +81,7 @@ Financial, operational, people, customer, parcel, inventory, and audit report ro
 | `/reports/parcels/in-transit-in`       | `CanViewReportParcelsInTransitIncoming`                           |
 | `/reports/parcels/delivered`           | `CanViewReportParcelsDelivered`                                   |
 | `/reports/parcels/failed`              | `CanViewReportParcelsFailed`                                      |
+| `/reports/parcels/home-delivery-fees`  | `CanViewReportParcelsHomeDeliveryFees`                            |
 | `/reports/parcels/aging`               | `CanViewReportParcelsAging`                                       |
 | `/reports/parcels/uncollected`         | `CanViewReportParcelsUncollected`                                 |
 | `/reports/consignments/manifest`       | `CanViewReportConsignmentsManifest`                               |

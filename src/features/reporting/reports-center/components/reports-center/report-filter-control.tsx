@@ -2,6 +2,11 @@ import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { FilterSelect } from '@/shared/layout';
+import {
+  DELIVERY_FEE_CHARGE_LABELS,
+  HOME_DELIVERY_STATUS_LABELS,
+} from '@/shared/reporting/home-delivery-fees';
+import { ReportPeriodPresets } from './report-period-presets';
 import type { ReportFilterDraft, SetReportFilter } from '../../hooks/use-report-filters';
 import type { ReportOption, ReportOptions } from '../../types/reports-center.types';
 import type { ReportFilterField } from '../../utils/report-filter-fields';
@@ -114,6 +119,20 @@ function selectSpec(field: ReportFilterField, options: ReportOptions): SelectSpe
         allLabel: 'All buckets',
         options: fromLabels(CREDIT_AGING_BUCKET_LABELS),
       };
+    case 'deliveryStatus':
+      return {
+        key: 'deliveryStatus',
+        label: 'Status',
+        allLabel: 'All statuses',
+        options: fromLabels(HOME_DELIVERY_STATUS_LABELS),
+      };
+    case 'feeCharge':
+      return {
+        key: 'feeCharge',
+        label: 'Delivery fee',
+        allLabel: 'All deliveries',
+        options: fromLabels(DELIVERY_FEE_CHARGE_LABELS),
+      };
     default:
       return null;
   }
@@ -143,7 +162,7 @@ export const ReportFilterControl = memo(function ReportFilterControl({
   options: ReportOptions;
 }) {
   if (field.kind === 'dateRange') {
-    return (
+    const range = (
       <Field label="Date range">
         <DateRangePicker
           className="w-64"
@@ -155,6 +174,15 @@ export const ReportFilterControl = memo(function ReportFilterControl({
           placeholder="Select date range"
         />
       </Field>
+    );
+    if (!field.presets) return range;
+    return (
+      <>
+        <Field label="Period">
+          <ReportPeriodPresets from={values.from} to={values.to} setFilter={setFilter} />
+        </Field>
+        {range}
+      </>
     );
   }
   const spec = selectSpec(field, options);

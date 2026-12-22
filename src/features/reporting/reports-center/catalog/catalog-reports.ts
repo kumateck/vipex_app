@@ -7,6 +7,7 @@ import { CASHIER_VARIANCE_CATALOG } from './cashier-variance-catalog';
 import { CONSIGNMENTS_CATALOG } from './consignments-catalog';
 import { CUSTOMERS_CATALOG } from './customers-catalog';
 import { FINANCE_CATALOG } from './finance-catalog';
+import { HOME_DELIVERY_CATALOG } from './home-delivery-catalog';
 import { HR_CATALOG } from './hr-catalog';
 import { HR_PROFILE_CATALOG } from './hr-profile-catalog';
 import { LEAVE_CATALOG } from './leave-catalog';
@@ -22,6 +23,7 @@ const ALL: CatalogReportDef[] = [
   ...PAYROLL_CATALOG,
   ...PAYROLL_ITEMS_CATALOG,
   ...PARCELS_CATALOG,
+  ...HOME_DELIVERY_CATALOG,
   ...CONSIGNMENTS_CATALOG,
   ...INVENTORY_CATALOG,
   ...INVENTORY_ACTIVITY_CATALOG,

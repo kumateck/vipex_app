@@ -24,6 +24,7 @@ const session = {
   permissionsSnapshot: [
     PermissionKeys.CanViewReportParcelsAging,
     PermissionKeys.CanViewReportParcelsBookings,
+    PermissionKeys.CanViewReportParcelsHomeDeliveryFees,
   ],
 };
 const response = { generatedAt: now.toISOString(), truncated: false, rowLimit: 5000, rows: [] };
@@ -90,6 +91,18 @@ describe('report catalog endpoints', () => {
     const [report, scope] = mocks.runReport.mock.calls[0]!;
     expect(report.key).toBe('parcels-aging');
     expect(scope).toMatchObject({ companyId: 'company-1', branchId: 'branch-1' });
+  });
+
+  test('pass the home delivery fee filters on and reject unknown values', async () => {
+    const path = 'parcels-home-delivery-fees?from=2026-12-01&to=2026-12-07';
+    expect((await request(`${path}&deliveryStatus=lost`)).status).toBeGreaterThanOrEqual(400);
+    expect(mocks.runReport).not.toHaveBeenCalled();
+    const res = await request(`${path}&deliveryStatus=awaiting-cashier&feeCharge=no-fee`);
+    expect(res.status).toBe(200);
+    expect(mocks.runReport.mock.calls[0]![1]).toMatchObject({
+      deliveryStatus: 'awaiting-cashier',
+      feeCharge: 'no-fee',
+    });
   });
 
   test('reject a dated report without a valid range before reading', async () => {
