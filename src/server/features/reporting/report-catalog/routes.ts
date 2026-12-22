@@ -19,6 +19,8 @@ const query = t.Object({
   employeeId: t.Optional(UUID),
   customerId: t.Optional(UUID),
   payrollCycleId: t.Optional(UUID),
+  deliveryStatus: t.Optional(t.Union([t.Literal('completed'), t.Literal('awaiting-cashier')])),
+  feeCharge: t.Optional(t.Union([t.Literal('with-fee'), t.Literal('no-fee')])),
 });
 
 function beforeHandle(report: CatalogReportDefinition) {

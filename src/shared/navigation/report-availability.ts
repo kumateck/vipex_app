@@ -93,6 +93,7 @@ const IMPLEMENTED_STANDALONE_REPORT_URLS = new Set<string>([
   '/reports/parcels/bookings',
   '/reports/parcels/daily-audit',
   '/reports/parcels/failed',
+  '/reports/parcels/home-delivery-fees',
   '/reports/parcels/in-transit-in',
   '/reports/parcels/in-transit-out',
   '/reports/parcels/tracking',

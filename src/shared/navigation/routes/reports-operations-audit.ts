@@ -47,6 +47,11 @@ export const REPORTS_OPERATIONS_AUDIT: MenuItem[] = [
         permissionKey: PermissionKeys.CanViewReportParcelsFailed,
       },
       {
+        title: 'Home Delivery Fee Charges',
+        url: '/reports/parcels/home-delivery-fees',
+        permissionKey: PermissionKeys.CanViewReportParcelsHomeDeliveryFees,
+      },
+      {
         title: 'Parcel Aging',
         url: '/reports/parcels/aging',
         permissionKey: PermissionKeys.CanViewReportParcelsAging,

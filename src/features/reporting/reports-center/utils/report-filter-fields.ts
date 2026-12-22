@@ -15,7 +15,10 @@ export type ReportFilterField =
   | { kind: 'cashConfirmationStatus' }
   | { kind: 'expenseRequestStatus' }
   | { kind: 'creditAgingBucket' }
-  | { kind: 'dateRange' };
+  | { kind: 'deliveryStatus' }
+  | { kind: 'feeCharge' }
+  /** `presets` adds one-click Today / Yesterday / This month / Last month buttons. */
+  | { kind: 'dateRange'; presets?: boolean };
 
 const BRANCH = { kind: 'branch' } as const;
 const DATES = { kind: 'dateRange' } as const;

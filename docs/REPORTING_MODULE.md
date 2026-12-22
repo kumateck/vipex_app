@@ -45,6 +45,9 @@ The shared reports page at `/reports` currently supports:
   lists the cashier’s own payments and credit issued by GMT transaction date, with separate
   rows for split payments and delivery components. Web and desktop print the full day.
   Mobile opens the same data from the cashier dashboard.
+- [Home Delivery Fee Charges](REPORT_CATALOG.md) at `/reports/parcels/home-delivery-fees`: daily or
+  monthly printable list of home deliveries, completed or awaiting the cashier, with fee, parcel
+  amount, rider, cashier and status
 - Daily Cashier Sales report
 - Sticker Print Usage report
 
