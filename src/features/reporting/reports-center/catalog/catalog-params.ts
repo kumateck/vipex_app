@@ -1,5 +1,9 @@
 import type { ReportContext, ReportLoadFilters } from '../types/reports-center.types';
-import { optionName } from '../utils/report-format';
+import {
+  DELIVERY_FEE_CHARGE_LABELS,
+  HOME_DELIVERY_STATUS_LABELS,
+} from '@/shared/reporting/home-delivery-fees';
+import { optionName, statusName } from '../utils/report-format';
 import { branchFilter, dateFilters } from '../hooks/reports/report-hook-helpers';
 import type { CatalogReportDef } from './catalog.types';
 
@@ -15,6 +19,8 @@ export function catalogParams(def: CatalogReportDef, filters: ReportLoadFilters)
     else if (field.kind === 'employee') set('employeeId', filters.employeeId);
     else if (field.kind === 'customer') set('customerId', filters.customerId);
     else if (field.kind === 'payrollCycle') set('payrollCycleId', filters.payrollCycleId);
+    else if (field.kind === 'deliveryStatus') set('deliveryStatus', filters.deliveryStatus);
+    else if (field.kind === 'feeCharge') set('feeCharge', filters.feeCharge);
     else if (field.kind === 'dateRange') {
       set('from', filters.from);
       set('to', filters.to);
@@ -61,6 +67,20 @@ export function catalogFilterLabels(def: CatalogReportDef, context: ReportContex
           {
             label: 'Payroll cycle',
             value: optionName(options.payrollCycles, draft.payrollCycleId, '-'),
+          },
+        ];
+      case 'deliveryStatus':
+        return [
+          {
+            label: 'Status',
+            value: statusName(HOME_DELIVERY_STATUS_LABELS, draft.deliveryStatus, 'All statuses'),
+          },
+        ];
+      case 'feeCharge':
+        return [
+          {
+            label: 'Delivery fee',
+            value: statusName(DELIVERY_FEE_CHARGE_LABELS, draft.feeCharge, 'All deliveries'),
           },
         ];
       case 'dateRange':

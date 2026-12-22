@@ -1,3 +1,4 @@
+import type { DeliveryFeeCharge, HomeDeliveryStatus } from '@/shared/reporting/home-delivery-fees';
 import type { PrintableReportSection } from '../../components/printable-report-document';
 import type { CatalogReportKey } from './catalog-report-key';
 
@@ -74,6 +75,8 @@ export interface ReportLoadFilters {
   cashConfirmationStatus: number | null;
   expenseRequestStatus: number | null;
   creditAgingBucket: string | null;
+  deliveryStatus: HomeDeliveryStatus | null;
+  feeCharge: DeliveryFeeCharge | null;
   employeeSearch: string;
 }
 

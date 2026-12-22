@@ -1,4 +1,5 @@
 import type { SQL } from 'drizzle-orm';
+import type { DeliveryFeeCharge, HomeDeliveryStatus } from '@/shared/reporting/home-delivery-fees';
 
 /** Query parameters every catalog report accepts; each report reads the ones it needs. */
 export interface CatalogQuery {
@@ -9,6 +10,8 @@ export interface CatalogQuery {
   employeeId?: string;
   customerId?: string;
   payrollCycleId?: string;
+  deliveryStatus?: HomeDeliveryStatus;
+  feeCharge?: DeliveryFeeCharge;
 }
 
 /** A validated request: company, the branch the user may see, and the parsed date range. */
@@ -20,6 +23,9 @@ export interface CatalogScope {
   employeeId: string | null;
   customerId: string | null;
   payrollCycleId: string | null;
+  /** Home delivery fee filters; unset means all. */
+  deliveryStatus?: HomeDeliveryStatus | null;
+  feeCharge?: DeliveryFeeCharge | null;
   /** Start of the first day (inclusive). Set only for dated reports. */
   from: Date | null;
   /** Start of the day after the last day (exclusive). Set only for dated reports. */

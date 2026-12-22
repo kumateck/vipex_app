@@ -57,6 +57,8 @@ export function resolveCatalogScope(
     employeeId: query.employeeId ?? null,
     customerId: query.customerId ?? null,
     payrollCycleId: query.payrollCycleId ?? null,
+    deliveryStatus: query.deliveryStatus ?? null,
+    feeCharge: query.feeCharge ?? null,
     from,
     until,
     now,
