@@ -3,7 +3,6 @@ import { authPlugin, type AuthUser, requireAuth, requirePermissions } from '@/se
 import { PermissionKeys } from '@/shared/permissions/constants';
 import { UUID } from '../../../schemas/common';
 import { listParcelsCtrl } from '../parcels.controller';
-import { ParcelStatus } from '@/db/schemas/enums';
 import { reverseParcelDeliverySvc } from '../parcel-delivery-reversal.service';
 import { getReturnStickerSvc } from '../return-sticker.service';
 import { returnParcelToSourceSvc } from '../return-to-source.service';
@@ -59,8 +58,7 @@ export const routes = new Elysia({ name: 'parcel-delivery-actions' })
         search: query.search,
         filters: {
           companyId: authUser.companyId,
-          destinationId: authUser.branchId,
-          statuses: [ParcelStatus.DELIVERED_BY_OFFICE, ParcelStatus.DELIVERED_AT_HOME],
+          deliveryReversalBranchId: authUser.branchId,
         },
       });
     },
@@ -71,7 +69,10 @@ export const routes = new Elysia({ name: 'parcel-delivery-actions' })
         search: t.Optional(t.String()),
       }),
       beforeHandle: [requireAuth(), requirePermissions(PermissionKeys.CanReverseParcelDelivery)],
-      detail: { tags: ['Shipments'], summary: 'List delivered parcels at the current branch' },
+      detail: {
+        tags: ['Shipments'],
+        summary: 'List parcels delivered by the current branch, including returns to sender',
+      },
     },
   )
   .post(

@@ -186,7 +186,15 @@ export const parcelApiPart1 = api.injectEndpoints({
         method: 'POST',
         body: { reason },
       }),
-      invalidatesTags: [{ type: 'Bookings', id: 'LIST' }],
+      invalidatesTags: (_result, error, { id }) =>
+        error
+          ? []
+          : [
+              { type: 'Bookings', id: 'LIST' },
+              { type: 'Bookings', id: 'SENDER_RETURNS' },
+              { type: 'Bookings', id },
+              { type: 'Cashiers', id: 'ACTIVE_SESSION_SUMMARY' },
+            ],
     }),
     getParcelDetails: builder.query<ParcelFullDetails, string>({
       query: (id) => ({
