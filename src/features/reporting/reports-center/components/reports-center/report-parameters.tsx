@@ -62,10 +62,25 @@ export function ReportParameters({
             />
           ))}
         </FilterBar>
-        <Button onClick={filters.load} disabled={loading || !filters.hasPendingChanges}>
+        <Button
+          onClick={filters.load}
+          disabled={loading || options.deliveryOptionsLoading || !filters.hasPendingChanges}
+        >
           Load report
         </Button>
       </div>
+      {options.deliveryOptionsLoading ? (
+        <p role="status" className="text-muted-foreground text-xs">
+          Loading delivery filters…
+        </p>
+      ) : options.retryDeliveryOptions ? (
+        <div role="alert" className="text-destructive flex items-center gap-2 text-sm">
+          Could not load delivery filters.
+          <Button variant="outline" size="sm" onClick={options.retryDeliveryOptions}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
       {!filters.applied ? (
         <p className="text-muted-foreground text-xs">Select filters and click Load report.</p>
       ) : null}

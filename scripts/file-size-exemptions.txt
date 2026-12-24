@@ -86,7 +86,6 @@ src/features/printing/components/templates/invoice-a5-template.tsx
 src/features/procurement/api/procurement.api.ts
 src/features/procurement/pages/procurement-demands-list-page.tsx
 src/features/rbac/components/permissions/permissions-page-content.tsx
-src/features/reporting/api/reporting.api.ts
 src/features/reporting/pages/daily-cashier-sales-page.tsx
 src/features/reporting/pages/reports-page.tsx
 src/features/users/components/user-form.tsx
@@ -136,8 +135,6 @@ src/server/features/procurement/repository.ts
 src/server/features/procurement/routes.ts
 src/server/features/procurement/service.ts
 src/server/features/reporting/repository.ts
-src/server/features/reporting/routes.ts
-src/server/features/reporting/service.ts
 src/server/features/shifts/management.service.ts
 src/server/features/shipments/parcels.repository.ts
 src/server/features/shipments/parcels.routes.ts

@@ -65,7 +65,7 @@ export function ActiveReport({
       filters={
         <ReportParameters
           filters={filters}
-          options={options}
+          options={state.filterOptions}
           reports={standalone ? undefined : availableReports}
           description={standalone ? undefined : report.description}
           loading={report.loading}

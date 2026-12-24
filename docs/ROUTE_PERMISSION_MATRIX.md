@@ -1,5 +1,13 @@
 # Route Permission Matrix
 
+The **Delivered Parcels** navigation entry and `/reports/parcels/delivered` path check
+`CanViewReportParcelsDelivered`. The Delivery Performance report in Reports Center and
+both `GET /v1/reports/delivery-performance` and its `/options` endpoint check
+`CanViewReportParcelsDeliveryPerformance`. The standalone page therefore needs both report
+grants. Filters require no branch or user directory permissions. Head office has company
+scope and other users have their current destination branch only. See
+[Delivery Performance](REPORTING_MODULE.md#delivery-performance).
+
 The web and desktop route `/cashier/my-daily-sales` and `GET /v1/cashiers/my-daily-sales`
 require a cashier user type or assigned cashier type and either `CanReadCashierSessions` or
 `CanViewReportCashierShifts`. The same rule applies to mobile. Results are restricted to the

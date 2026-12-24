@@ -1,17 +1,10 @@
 import { useMemo } from 'react';
 import {
-  useGetDeliveryPerformanceReportQuery,
   useGetParcelStatusSummaryReportQuery,
   useGetStickerPrintUsageReportQuery,
 } from '../../../api/reporting.api';
 import type { ReportContext, ReportResult } from '../../types/reports-center.types';
-import {
-  count,
-  formatDateTime,
-  formatMoneyPsw,
-  optionName,
-  orDash,
-} from '../../utils/report-format';
+import { count, formatDateTime, formatMoneyPsw, orDash } from '../../utils/report-format';
 import { PARCEL_STATUS_LABELS } from '../../utils/report-labels';
 import { branchFilter, dateFilters, queryRange, queryState } from './report-hook-helpers';
 
@@ -126,81 +119,5 @@ export function useStickerPrintUsageReport(context: ReportContext): ReportResult
     ...queryState(query),
     emptyMessage: 'No sticker prints matched the selected filters.',
     csvFilename: 'sticker-print-usage-report.csv',
-  };
-}
-
-export function useDeliveryPerformanceReport(context: ReportContext): ReportResult {
-  const { applied, draft, access, options } = context;
-  const query = useGetDeliveryPerformanceReportQuery(
-    {
-      branchId: applied?.branchId ?? null,
-      riderUserId: applied?.riderUserId ?? null,
-      ...queryRange(context),
-    },
-    { skip: !access.deliveryPerformance || !applied },
-  );
-  const data = query.data;
-  const sections = useMemo(
-    () => [
-      {
-        heading: 'Status Summary',
-        headers: ['Delivery Status', 'Count'],
-        rows: data?.statusSummary.map((row) => [row.status, String(row.count)]) ?? [],
-      },
-      {
-        heading: 'Delivery Detail',
-        headers: [
-          'Created',
-          'Booking',
-          'Rider',
-          'Destination',
-          'Receiver',
-          'Delivery Status',
-          'Parcel Status',
-          'Fee',
-          'Paid',
-          'Delivered At',
-        ],
-        groups: [
-          { header: 'Delivery', fields: ['Rider', 'Destination', 'Receiver'] },
-          { header: 'Status', fields: ['Delivery Status', 'Parcel Status'] },
-          { header: 'Amounts', fields: ['Fee', 'Paid'] },
-        ],
-        rows:
-          data?.rows.map((row) => [
-            formatDateTime(row.createdAt),
-            row.bookingCode,
-            orDash(row.riderName),
-            orDash(row.destinationBranchName),
-            orDash(row.receiverName),
-            row.deliveryStatus,
-            parcelStatus(row.parcelStatus),
-            formatMoneyPsw(row.deliveryFeePsw),
-            formatMoneyPsw(row.amountPaidPsw),
-            formatDateTime(row.deliveredAt),
-          ]) ?? [],
-      },
-    ],
-    [data],
-  );
-  return {
-    title: 'Delivery Performance Report',
-    description: 'Delivery workload, outcomes, and fee collections by branch and rider.',
-    generatedAt: data?.generatedAt,
-    filters: [
-      branchFilter(context, 'Destination branch'),
-      { label: 'Rider', value: optionName(options.riders, draft.riderUserId, 'All riders') },
-      ...dateFilters(context),
-    ],
-    summary: [
-      { label: 'Deliveries', value: count(data?.totals.deliveries) },
-      { label: 'Delivered', value: count(data?.totals.delivered) },
-      { label: 'Returned', value: count(data?.totals.returnedToOffice) },
-      { label: 'Fees', value: formatMoneyPsw(data?.totals.deliveryFeesPsw ?? 0) },
-    ],
-    sections,
-    ...queryState(query),
-    emptyMessage: 'No deliveries matched the selected filters.',
-    csvFilename: 'delivery-performance-report.csv',
   };
 }

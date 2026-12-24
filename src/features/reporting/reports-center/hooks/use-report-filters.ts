@@ -13,6 +13,7 @@ export interface ReportFilterDraft {
   customerId: string;
   payrollCycleId: string;
   riderUserId: string;
+  deliveryCashierUserId: string;
   from: string;
   to: string;
   employeeStatus: string;
@@ -40,6 +41,7 @@ function initialDraft(): ReportFilterDraft {
     customerId: ALL,
     payrollCycleId: ALL,
     riderUserId: ALL,
+    deliveryCashierUserId: ALL,
     from: today,
     to: today,
     employeeStatus: ALL,
@@ -66,6 +68,7 @@ export function toLoadFilters(reportKey: ReportKey, draft: ReportFilterDraft): R
     customerId: id(draft.customerId),
     payrollCycleId: id(draft.payrollCycleId),
     riderUserId: id(draft.riderUserId),
+    deliveryCashierUserId: id(draft.deliveryCashierUserId),
     from: draft.from,
     to: draft.to,
     employeeStatus: status(draft.employeeStatus),
@@ -106,7 +109,12 @@ export function useReportFilters(initialReport: ReportKey, availableReports: Rep
   }, [initialReport]);
 
   const setFilter = useCallback<SetReportFilter>((key, value) => {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => {
+      if (key === 'branchId' && current.branchId !== value) {
+        return { ...current, branchId: value, riderUserId: ALL, deliveryCashierUserId: ALL };
+      }
+      return { ...current, [key]: value };
+    });
   }, []);
 
   const draft = useMemo(() => toLoadFilters(activeReport, values), [activeReport, values]);
