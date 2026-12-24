@@ -84,6 +84,13 @@ function selectSpec(field: ReportFilterField, options: ReportOptions): SelectSpe
         allLabel: 'All riders',
         options: toOptions(options.riders),
       };
+    case 'deliveryCashier':
+      return {
+        key: 'deliveryCashierUserId',
+        label: 'Delivery cashier',
+        allLabel: 'All delivery cashiers',
+        options: toOptions(options.deliveryCashiers),
+      };
     case 'employeeStatus':
       return {
         key: 'employeeStatus',

@@ -8,3 +8,4 @@ export * from './parcel-operations.repository';
 export * from './shift-revenue.repository';
 export * from './credit-exposure.repository';
 export * from './to-be-paid-collections.repository';
+export * from './delivery-options.repository';

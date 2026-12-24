@@ -12,6 +12,7 @@ export type ReportFilterField =
   | { kind: 'payrollCycle' }
   | { kind: 'customer'; required: boolean }
   | { kind: 'rider' }
+  | { kind: 'deliveryCashier' }
   | { kind: 'cashConfirmationStatus' }
   | { kind: 'expenseRequestStatus' }
   | { kind: 'creditAgingBucket' }
@@ -49,6 +50,7 @@ export const REPORT_FILTER_FIELDS: Record<LiveReportKey, readonly ReportFilterFi
   'delivery-performance': [
     { kind: 'branch', label: 'Destination branch' },
     { kind: 'rider' },
+    { kind: 'deliveryCashier' },
     DATES,
   ],
   'shift-revenue': [BRANCH, DATES],

@@ -12,6 +12,7 @@ const filters: ReportLoadFilters = {
   customerId: null,
   payrollCycleId: null,
   riderUserId: null,
+  deliveryCashierUserId: null,
   from: '2026-12-01',
   to: '2026-12-07',
   employeeStatus: null,

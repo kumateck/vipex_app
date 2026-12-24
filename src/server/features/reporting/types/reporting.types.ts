@@ -95,6 +95,8 @@ export type DeliveryPerformanceReportRow = {
   parcelStatus: number;
   riderUserId: string | null;
   riderName: string | null;
+  deliveryCashierUserId: string | null;
+  deliveryCashierName: string | null;
   destinationBranchId: string;
   destinationBranchName: string | null;
   receiverName: string | null;

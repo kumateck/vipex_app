@@ -20,6 +20,7 @@ All paths are relative to `/v1`.
 - `GET /reports/expense-by-category`
 - `GET /reports/payroll-journal-reconciliation`
 - `GET /reports/delivery-performance`
+- `GET /reports/delivery-performance/options`
 - `GET /reports/employees`
 - `GET /reports/attendance`
 - `GET /reports/leave-requests`
@@ -37,6 +38,23 @@ All paths are relative to `/v1`.
 - `GET /reports/sticker-print-usage`
 
 Accounting financial-statement endpoints remain under `/accounting/reports/*`.
+
+## Delivery Performance
+
+Both GET routes require `CanViewReportParcelsDeliveryPerformance` and the authenticated
+company. Head office may select a destination in that company. Other users are scoped to
+their current branch even when another ID is supplied. Missing authentication returns 401.
+Missing permission or required company or branch context returns 403.
+
+- `/reports/delivery-performance/options` returns `branches` with `id` and `name`, plus
+  `riders` and `deliveryCashiers` with `id`, `name` and `branchId`. Only active riders
+  and active cashiers assigned to Delivery at non-deleted branches are offered.
+- `/reports/delivery-performance` requires inclusive creation dates `from` and `to`
+  in YYYY-MM-DD format. Optional `branchId`, `riderUserId` and `deliveryCashierUserId`
+  intersect. Omit an ID to include all within scope. Invalid ID formats fail validation.
+  A reversed range returns 400. Unmatched combinations return 200 with empty rows.
+  Rows include nullable `deliveryCashierUserId` and `deliveryCashierName`. See
+  [delivery outcomes and attribution](../REPORTING_MODULE.md#delivery-performance).
 
 ## Audit trail reports
 

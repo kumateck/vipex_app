@@ -1,5 +1,9 @@
 # API Documentation Index
 
+[Delivery Performance](api/REPORTING.md#delivery-performance) provides branch, rider and delivery
+cashier choices through `GET /v1/reports/delivery-performance/options`. The report accepts
+`deliveryCashierUserId` alongside `riderUserId` and `branchId`.
+
 Opt-in runtime concurrency caps can return HTTP 503 with `Retry-After: 2` before API processing.
 Public self-service and staff workflow requests use separate budgets. See
 [workload isolation](performance/07-workload-isolation.md) for affected route groups.
