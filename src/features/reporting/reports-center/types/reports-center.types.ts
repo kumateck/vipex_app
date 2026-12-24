@@ -1,3 +1,4 @@
+import type { DeliveryPersonOption } from '../../api/reporting.api';
 import type { DeliveryFeeCharge, HomeDeliveryStatus } from '@/shared/reporting/home-delivery-fees';
 import type { PrintableReportSection } from '../../components/printable-report-document';
 import type { CatalogReportKey } from './catalog-report-key';
@@ -68,6 +69,7 @@ export interface ReportLoadFilters {
   customerId: string | null;
   payrollCycleId: string | null;
   riderUserId: string | null;
+  deliveryCashierUserId: string | null;
   from: string;
   to: string;
   employeeStatus: number | null;
@@ -111,7 +113,10 @@ export interface ReportOptions {
   employees: ReportOption[];
   payrollCycles: ReportOption[];
   customers: ReportOption[];
-  riders: ReportOption[];
+  riders: DeliveryPersonOption[];
+  deliveryCashiers: DeliveryPersonOption[];
+  deliveryOptionsLoading?: boolean;
+  retryDeliveryOptions?: () => void;
 }
 
 /** Input to every report hook. */

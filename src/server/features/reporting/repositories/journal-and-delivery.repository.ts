@@ -5,6 +5,8 @@ import { db } from '@/db/config';
 import {
   branches,
   deliveries,
+  CashierType,
+  PaymentComponent,
   customers,
   chartOfAccounts,
   journalBatches,
@@ -66,12 +68,24 @@ export async function listDeliveryPerformanceReportRowsRepo(input: {
   companyId: string;
   branchId?: string | null;
   riderUserId?: string | null;
+  deliveryCashierUserId?: string | null;
   from: Date;
   to: Date;
 }) {
   const receiver = alias(customers, 'report_delivery_receiver');
   const destinationBranch = alias(branches, 'report_delivery_destination_branch');
   const rider = alias(users, 'report_delivery_rider');
+  const cashier = alias(users, 'report_delivery_cashier');
+  // Before finalization confirmedBy belongs to the rider. Legacy completions only recorded payments.
+  const cashierId = sql<string | null>`case
+    when ${deliveries.status} = 'DELIVERED_AT_HOME' then ${deliveries.confirmedBy}
+    when ${deliveries.status} = 'DELIVERED' then (
+      select x.cashier_user_id from payments x
+      where x.company_id = ${input.companyId} and x.parcel_id = ${parcels.id}
+        and x.voided_at is null and x.cashier_type = ${CashierType.DELIVERY}
+      order by (x.component = ${PaymentComponent.DELIVERY_FEE}) desc, x.received_at desc, x.id
+      limit 1
+    ) end`;
 
   return db
     .select({
@@ -82,6 +96,8 @@ export async function listDeliveryPerformanceReportRowsRepo(input: {
       parcelStatus: parcels.status,
       riderUserId: deliveries.riderUserId,
       riderName: rider.fullname,
+      deliveryCashierUserId: cashier.id,
+      deliveryCashierName: cashier.fullname,
       destinationBranchId: parcels.destinationId,
       destinationBranchName: destinationBranch.name,
       receiverName: sql<string>`coalesce(nullif(btrim(${parcels.receiverNameSnapshot}), ''), ${receiver.fullname}, '')`,
@@ -100,7 +116,11 @@ export async function listDeliveryPerformanceReportRowsRepo(input: {
     .innerJoin(parcels, eq(parcels.id, deliveries.parcelId))
     .leftJoin(receiver, eq(receiver.id, parcels.receiverId))
     .leftJoin(destinationBranch, eq(destinationBranch.id, parcels.destinationId))
-    .leftJoin(rider, eq(rider.id, deliveries.riderUserId))
+    .leftJoin(
+      rider,
+      and(eq(rider.id, deliveries.riderUserId), eq(rider.companyId, input.companyId)),
+    )
+    .leftJoin(cashier, and(eq(cashier.id, cashierId), eq(cashier.companyId, input.companyId)))
     .where(
       and(
         eq(parcels.companyId, input.companyId),
@@ -108,6 +128,7 @@ export async function listDeliveryPerformanceReportRowsRepo(input: {
         gte(deliveries.createdAt, input.from),
         lte(deliveries.createdAt, input.to),
         ...(input.branchId ? [eq(parcels.destinationId, input.branchId)] : []),
+        input.deliveryCashierUserId ? eq(cashier.id, input.deliveryCashierUserId) : undefined,
         ...(input.riderUserId ? [eq(deliveries.riderUserId, input.riderUserId)] : []),
       ),
     )
