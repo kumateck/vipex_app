@@ -1,5 +1,9 @@
 # API Documentation Index
 
+[Shift sales and branch stock](api/REPORTING.md#shift-sales-and-branch-stock) documents
+`GET /v1/reports/shift-sales`, `GET /v1/reports/branch-stock` and their `/options` routes.
+Statistics and paged registers use the same period and branch filters.
+
 [Delivery Performance](api/REPORTING.md#delivery-performance) provides branch, rider and delivery
 cashier choices through `GET /v1/reports/delivery-performance/options`. The report accepts
 `deliveryCashierUserId` alongside `riderUserId` and `branchId`.

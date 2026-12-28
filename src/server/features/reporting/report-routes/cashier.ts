@@ -10,6 +10,9 @@ import {
   requirePermissions,
 } from '@/server/plugins/auth';
 import { PermissionKeys } from '@/shared/permissions/constants';
+import { canSelectDailyCashierSalesCashier } from '@/shared/reporting';
+import { resolveCatalogScope } from '../report-catalog/scope';
+import { listDailyCashierSalesOptionsRepo } from '../repository';
 import {
   getCashierDaySessionsReportSvc,
   getDailyCashierSalesReportSvc,
@@ -48,6 +51,28 @@ export const cashierReportRoutes = new Elysia({ name: 'reporting-cashier' })
     },
   )
   .get(
+    '/daily-cashier-sales/options',
+    ({ user }) => {
+      const scope = resolveCatalogScope(user!, {}, { dated: false });
+      if (!canSelectDailyCashierSalesCashier(user)) return { branches: [], locations: [] };
+      return listDailyCashierSalesOptionsRepo(scope);
+    },
+    {
+      beforeHandle: [
+        requireAuth(),
+        requireAnyPermissions(
+          PermissionKeys.CanViewReportCashierShifts,
+          PermissionKeys.CanReadAccounting,
+        ),
+      ],
+      detail: {
+        tags: ['Reporting'],
+        summary: 'List branches and locations for Daily Cashier Sales',
+        operationId: 'listDailyCashierSalesOptions',
+      },
+    },
+  )
+  .get(
     '/daily-cashier-sales/cashiers',
     async ({ user, query }) => {
       const authUser = user!;
@@ -61,9 +86,7 @@ export const cashierReportRoutes = new Elysia({ name: 'reporting-cashier' })
         throw Forbidden('Authenticated user branch/company context is missing');
       }
 
-      const canSelectCashier = (authUser.permissions ?? []).includes(
-        PermissionKeys.CanReadAccounting,
-      );
+      const canSelectCashier = canSelectDailyCashierSalesCashier(authUser);
 
       return listDailyCashierSalesCashiersSvc({
         companyId: authUser.companyId,
@@ -115,9 +138,7 @@ export const cashierReportRoutes = new Elysia({ name: 'reporting-cashier' })
         throw Forbidden('Authenticated user branch/company context is missing');
       }
 
-      const canSelectCashier = (authUser.permissions ?? []).includes(
-        PermissionKeys.CanReadAccounting,
-      );
+      const canSelectCashier = canSelectDailyCashierSalesCashier(authUser);
 
       return getDailyCashierSalesReportSvc({
         companyId: authUser.companyId,

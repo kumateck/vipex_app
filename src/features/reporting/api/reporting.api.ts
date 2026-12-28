@@ -10,6 +10,7 @@ import type {
   ShiftRevenueReport,
   DailyCashierSalesReport,
   DailyCashierSalesCashierOption,
+  DailyCashierSalesOptions,
   BranchProfitabilityReport,
   CreditExposureReport,
   CustomerCreditAgingDetailReport,
@@ -126,6 +127,13 @@ export const reportingApi = peopleReportsApi.injectEndpoints({
         params,
       }),
     }),
+    listDailyCashierSalesOptions: builder.query<DailyCashierSalesOptions, void>({
+      query: () => '/reports/daily-cashier-sales/options',
+      providesTags: [
+        { type: 'Branches', id: 'OPTIONS' },
+        { type: 'Locations', id: 'OPTIONS' },
+      ],
+    }),
     listDailyCashierSalesCashiers: builder.query<
       DailyCashierSalesCashierOption[],
       {
@@ -240,6 +248,7 @@ export const {
   useGetShiftRevenueReportQuery,
   useGetDailyCashierSalesReportQuery,
   useListDailyCashierSalesCashiersQuery,
+  useListDailyCashierSalesOptionsQuery,
   useGetBranchProfitabilityReportQuery,
   useGetCreditExposureReportQuery,
   useGetCustomerCreditAgingDetailReportQuery,

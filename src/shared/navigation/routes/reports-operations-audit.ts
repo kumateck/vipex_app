@@ -17,6 +17,11 @@ export const REPORTS_OPERATIONS_AUDIT: MenuItem[] = [
         permissionKey: PermissionKeys.CanViewReportParcelsRegister,
       },
       {
+        title: 'Branch Stock Report',
+        url: '/reports/parcels/branch-stock',
+        permissionKey: PermissionKeys.CanViewReportParcelsRegister,
+      },
+      {
         title: 'Daily Parcel Audit',
         url: '/reports/parcels/daily-audit',
         permissionKey: PermissionKeys.CanViewReportParcelsDailyAudit,
@@ -113,6 +118,11 @@ export const REPORTS_OPERATIONS_AUDIT: MenuItem[] = [
       {
         title: 'Shift Sessions',
         url: '/reports/cashier/shifts',
+        permissionKey: PermissionKeys.CanViewReportCashierShifts,
+      },
+      {
+        title: 'Cashier Shift Sales Report',
+        url: '/reports/cashier/shift-sales',
         permissionKey: PermissionKeys.CanViewReportCashierShifts,
       },
       {
