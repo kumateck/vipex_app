@@ -15,6 +15,7 @@ All paths are relative to `/v1`.
 - `GET /reports/parcel-analytics/details`
 - `GET /reports/personal-analytics` (`from`, `to`; the signed-in user's own work; needs `CanViewPersonalAnalytics`; see [API](../API.md))
 - `GET /reports/daily-cashier-sales/cashiers`
+- `GET /reports/daily-cashier-sales/options`
 - `GET /reports/accounting/storage-waivers`
 - `GET /reports/daily-cash-confirmations`
 - `GET /reports/expense-by-category`
@@ -38,6 +39,36 @@ All paths are relative to `/v1`.
 - `GET /reports/sticker-print-usage`
 
 Accounting financial-statement endpoints remain under `/accounting/reports/*`.
+
+## Shift sales and branch stock
+
+| GET path                | Permission                     | Specific filters                              |
+| ----------------------- | ------------------------------ | --------------------------------------------- |
+| `/reports/shift-sales`  | `CanViewReportCashierShifts`   | Optional `cashierId`                          |
+| `/reports/branch-stock` | `CanViewReportParcelsRegister` | Optional `officeId` and boolean `waitingOnly` |
+
+Append `/options` to either path for company and branch-scoped branches, locations,
+departments, cashier choices and receiving offices. Unused choice arrays are empty.
+Each options route uses the same grant as the data route.
+
+Supply inclusive `from` and `to` dates in YYYY-MM-DD, optional `branchId`, `locationId`,
+`departmentId`, and `monthly=true` for a full calendar year. Stock alone allows omitting
+`from`, forcing currently waiting parcels through `to` and grouping by receipt month.
+Stock periods include both received and waiting counts. The waiting filter restricts
+the detail register and displayed figures. Head office can choose branches. Other users
+are restricted to their active branch. Cashiers without accounting access are restricted
+to their own shifts even if they send a different ID.
+
+Results include `kind`, `generatedAt`, `periods` and `pageSize`. Omit `page` for statistics.
+A positive integer `page` up to 100000 returns the corresponding 1,000-row batch of
+`items` or of each of `shifts` and `confirmations`. Totals are independent of the batch.
+Sales amounts are in pesewas. `accountsEnabled` requires `CanReadAccounting` and the
+Accounting module. Otherwise `confirmationCount` is zero, `confirmations` is empty and
+`confirmed` and `unassigned` are null. See [calculation rules](../REPORTING_MODULE.md#shift-sales).
+
+Missing authentication returns 401. Missing grants or required company or branch context
+return 403. Malformed parameters fail validation. Reversed ranges, ranges over 366 days and
+partial calendar years with monthly grouping return 400.
 
 ## Delivery Performance
 
@@ -173,7 +204,11 @@ outcomes can extend past the selected period. See [Operational evidence rules](.
   delivery/actor details. Empty cohorts return an empty `rows` array.
 - Export and print are presentations of the returned report; they do not grant broader data access.
 - Sticker Print Usage reads successful events recorded by `/shipments/parcels/sticker-prints`.
-- Daily Cashier Sales cashier options must not infer a cashier assignment from an ordinary account role.
+- `/reports/daily-cashier-sales/options` returns active `branches` (`id`, `name`) and `locations`
+  (`id`, `name`, `branchId`) in the caller's company and branch scope. It accepts
+  `CanViewReportCashierShifts` or `CanReadAccounting`; other callers get 403. Cashiers without
+  accounting access get empty lists, as they do from `/cashiers`, and the report returns only
+  their own sales. An ordinary staff account is never treated as a cashier.
 - A Daily Cashier Sales request with cashier type `FULL` includes payment records from Sender,
   Receiver, and Delivery cashier modules. The client may narrow the returned report after loading;
   this presentation filter does not alter the endpoint's company, branch, location, or cashier

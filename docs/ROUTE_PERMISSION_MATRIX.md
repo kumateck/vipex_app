@@ -8,6 +8,12 @@ grants. Filters require no branch or user directory permissions. Head office has
 scope and other users have their current destination branch only. See
 [Delivery Performance](REPORTING_MODULE.md#delivery-performance).
 
+`GET /v1/reports/daily-cashier-sales` and its `/cashiers` and `/options` endpoints accept
+`CanViewReportCashierShifts` or `CanReadAccounting`. Staff who are not cashiers can choose any
+cashier in their branch scope, company-wide for head office. Cashiers without accounting access
+see only their own sales. See
+[Daily Cashier Sales Report](CASHIER_PAYMENTS_AND_SHIFTS.md#daily-cashier-sales-report).
+
 The web and desktop route `/cashier/my-daily-sales` and `GET /v1/cashiers/my-daily-sales`
 require a cashier user type or assigned cashier type and either `CanReadCashierSessions` or
 `CanViewReportCashierShifts`. The same rule applies to mobile. Results are restricted to the
@@ -357,6 +363,18 @@ through charge correction or payment permissions. See [current rules](CUSTOMER_C
 Receiver cashier delegation and its report require `CanCreateReceiverPayments`. Assignment is
 limited to active Receiver or Full cashiers. Delegated handover confirmation is desktop-only, and
 the server verifies the delegation mode and original cashier's session.
+
+## Shift sales and branch stock
+
+| UI routes                                                           | GET routes including each /options child | Required permission            |
+| ------------------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
+| `/reports/statistics/shift-sales`, `/reports/cashier/shift-sales`   | `/v1/reports/shift-sales`                | `CanViewReportCashierShifts`   |
+| `/reports/statistics/branch-stock`, `/reports/parcels/branch-stock` | `/v1/reports/branch-stock`               | `CanViewReportParcelsRegister` |
+
+Head office may choose branches in its company. Other users stay in their active branch.
+Cashiers without `CanReadAccounting` can see only their shifts. Accounts confirmations
+require the additional `CanReadAccounting` grant and enabled `accounting` module. The shift
+report remains available without confirmation data. See [Reporting](REPORTING_MODULE.md#shift-sales-and-branch-stock).
 
 ## Report catalog
 

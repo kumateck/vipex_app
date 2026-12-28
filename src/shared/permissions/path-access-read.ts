@@ -103,6 +103,13 @@ export function inferReadPermissionByPath(pathname?: string): PermissionKey | un
   if (pathname.startsWith('/notification-hub')) return PermissionKeys.CanReadNotificationHub;
   if (pathname.startsWith('/it-support')) return PermissionKeys.CanReadItSupportTickets;
 
+  if (pathname === '/reports/statistics/shift-sales' || pathname === '/reports/cashier/shift-sales')
+    return PermissionKeys.CanViewReportCashierShifts;
+  if (
+    pathname === '/reports/statistics/branch-stock' ||
+    pathname === '/reports/parcels/branch-stock'
+  )
+    return PermissionKeys.CanViewReportParcelsRegister;
   if (pathname.startsWith('/reports/financial/')) return PermissionKeys.CanReadAccounting;
   if (pathname.startsWith('/reports/branch/'))
     return PermissionKeys.CanViewReportBranchProfitSummary;

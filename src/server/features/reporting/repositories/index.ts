@@ -1,6 +1,7 @@
 export * from './journal-and-delivery.repository';
 export * from './cashier-sessions.repository';
 export * from './daily-cashier-sales.repository';
+export * from './daily-cashier-sales-options.repository';
 export * from './cash-and-expenses.repository';
 export * from './people.repository';
 export * from './payroll.repository';

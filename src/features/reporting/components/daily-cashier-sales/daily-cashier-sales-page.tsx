@@ -55,6 +55,14 @@ export function DailyCashierSalesPage() {
             cashierOptions={sales.cashierOptions}
             isCashierOptionsFetching={sales.isCashierOptionsFetching}
           />
+          {sales.isOptionsError ? (
+            <div role="alert" className="text-destructive flex items-center gap-2 text-sm">
+              Branches and locations could not be loaded.
+              <Button size="sm" variant="outline" onClick={sales.retryOptions}>
+                Retry
+              </Button>
+            </div>
+          ) : null}
           <Button
             onClick={sales.handleLoadReport}
             disabled={

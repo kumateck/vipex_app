@@ -53,9 +53,75 @@ The shared reports page at `/reports` currently supports:
 
 Accounting-specific financial statements remain under `/accounting/reports`.
 
+## Shift sales and branch stock
+
+Web and desktop have two charts and summary tables under **Insights → Statistics**.
+The standalone reports add searchable registers. Switch between a statistic and its
+report to keep the filters and reload the same selection. Mobile is unchanged.
+
+| Statistics                                               | Detailed report in Insights                                                    | Detail rows                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Cashier Shift Sales at `/reports/statistics/shift-sales` | Cashier & Shift → Cashier Shift Sales Report at `/reports/cashier/shift-sales` | Shifts, payment methods by shift and eligible Accounts confirmations |
+| Branch Stock at `/reports/statistics/branch-stock`       | Parcels & Logistics → Branch Stock Report at `/reports/parcels/branch-stock`   | Individual parcels, oldest receipt first                             |
+
+Choose a single date, month or inclusive range of up to 366 days for daily rows.
+**Year** shows January through December, including empty months. Changing a filter
+clears the previous results. Head office can select any company branch. Other users
+stay in their branch. Selecting a department uses the current employee assignment
+of the cashier or the staff member who received the parcel. Unlinked staff remain
+in the unrestricted department totals.
+
+### Shift sales
+
+Select a branch, cashier location and department, then choose one cashier or leave
+**All cashiers** selected. Cashiers without accounting access see their own sales.
+The shift date follows Daily Cashier Sales, using the actual start or scheduled start
+when missing. Overnight payments stay with that shift. Voids are excluded. Linked
+return payments use the recorded handover session. Shifts with only outstanding
+To Be Paid parcels are included. Outstanding amounts are separate from gross sales.
+The report shows sender and receiver sales, delivery fees and principal received,
+and cash, MTN, Telecel, AirtelTigo and credit totals.
+
+With accounting access and the Accounting module enabled, **Confirmed by Accounts**
+shows counted cash and mobile money on confirmed or posted daily records by confirmation
+date. Drafts and closing drawer balances contribute nothing. An em dash means no
+confirmation and differs from a recorded zero. A confirmation is counted once even
+when the cashier worked several shifts. **Without cashier** shows branch or location
+confirmations separately because they may overlap cashier records. They drop out when
+filtering by cashier or department. A sales total and a confirmation can cover different
+dates and payment methods, so their difference is not a verified shortage.
+
+### Branch stock
+
+Select a destination branch, pickup location, receiving office or receiving department.
+**All received** counts non-deleted parcels by receipt timestamp and shows how many
+are still waiting. **Awaiting pickup now** includes arrived, customer contacted and
+awaiting pickup statuses. **Through date** includes every earlier receipt still waiting,
+grouped by receipt month. For example, choose Kumasi and November 30 to find uncollected
+parcels received before December, including previous years. Later collections disappear
+from this list. It does not reconstruct historical shelf balances. The register includes
+booking and tracking references, description, route, pickup point, receiver, current
+status and calendar days since receipt.
+
+### Output and QA
+
+CSV and A4 printing use the same filters, totals and tables. Detail registers use
+batches of 1,000 rows each. Search, print and CSV cover the current batch. Period totals
+cover all matches. Use **Next** for subsequent batches. An incomplete or reversed range
+cannot run. Failed requests offer Retry. Empty results disable print and export.
+
+- Compare two shifts for one cashier with Daily Cashier Sales, then select all cashiers.
+  Check split methods, overnight payments, voids, outstanding parcels and a single confirmation.
+- Compare a missing confirmation, draft, confirmed zero and unassigned branch record.
+  Verify that a viewer without accounting access receives no confirmation details.
+- Compare a leap February and a full year. Check the final second of November, midnight
+  on December 1, a later pickup, a deleted parcel and a missing receipt timestamp.
+- Switch views with a department selected. Verify branch isolation, CSV and A4 filters,
+  all twelve months and unchanged totals when paging past 1,000 matches.
+
 ## Report page layout (design system v2)
 
-Every live report route (41) uses the report template from `@/shared/layout` (`ReportPage`, see
+Every live report route uses the report template from `@/shared/layout` (`ReportPage`, see
 [PAGE_LAYOUTS.md](PAGE_LAYOUTS.md)), except the audit reports, which use the list template with
 Export CSV and Print in the header (section "Audit reports"). Order on the page:
 
@@ -348,6 +414,7 @@ Implemented:
 - `GET /v1/reports/delivery-performance/options`
 - `GET /v1/reports/daily-cashier-sales`
 - `GET /v1/reports/daily-cashier-sales/cashiers`
+- `GET /v1/reports/daily-cashier-sales/options`
 - `GET /v1/reports/accounting/storage-waivers`
 - `GET /v1/reports/sticker-print-usage`
 - `GET /v1/reports/daily-parcel-audit`
@@ -542,9 +609,12 @@ QA scenarios:
   the applied filters in preview, print and cancel through the system dialog, then reprint the
   same loaded result. Repeat on web and desktop.
 
-## Known Cashier Filter Defect
+## Daily Cashier Sales Access
 
-Daily Cashier Sales report access and cashier-option access currently use different permissions. A Delivery Supervisor who can view the report but cannot read the cashier directory may be incorrectly treated as a self-scoped cashier. The required behavior is documented in [Cashier Payments and Shifts](CASHIER_PAYMENTS_AND_SHIFTS.md): authorized supervisors must select allowed cashier types and cashiers, and a role must not be inferred to be a cashier assignment.
+`CanViewReportCashierShifts` is enough for auditors, supervisors and other staff to choose the
+location, cashier type and cashier. No accounting, branch or location directory grant is needed.
+See [Cashier Payments and Shifts](CASHIER_PAYMENTS_AND_SHIFTS.md#daily-cashier-sales-report)
+for the full rules and QA scenarios.
 
 ## Permissions and Module Gating
 
@@ -558,7 +628,7 @@ Examples:
 - payroll register requires `CanReadPayrollRun`
 - payroll overtime and adjustments require `CanReadPayrollInputs`
 - parcel status summary requires `CanViewReportParcelsStatusSummary`
-- daily cashier sales requires `CanViewReportCashierShifts`; cashier-option loading must use a compatible report-scoped authorization model
+- daily cashier sales requires `CanViewReportCashierShifts`; its branch, location and cashier options use the same grant
 - sticker print usage requires `CanViewReportStickerPrintUsage`
 - daily parcel audit requires `CanViewReportParcelsDailyAudit`
 

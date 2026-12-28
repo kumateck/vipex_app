@@ -5,5 +5,7 @@ export type * from './personal-analytics';
 export { personalPaymentMethodLabel } from './personal-analytics';
 export { reportText } from './report-text';
 export { evidenceLabel } from './evidence-labels';
+export { canSelectDailyCashierSalesCashier } from './daily-cashier-sales-access';
 export { canViewMyDailySales, dailySaleDetails } from './my-daily-sales';
 export type { DailySale, MyDailySalesReport } from './my-daily-sales';
+export type * from './operations';
