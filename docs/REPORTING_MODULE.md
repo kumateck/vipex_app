@@ -67,13 +67,11 @@ report to keep the filters and reload the same selection. Mobile is unchanged.
 Choose a single date, month or inclusive range of up to 366 days for daily rows.
 **Year** shows January through December, including empty months. Changing a filter
 clears the previous results. Head office can select any company branch. Other users
-stay in their branch. Selecting a department uses the current employee assignment
-of the cashier or the staff member who received the parcel. Unlinked staff remain
-in the unrestricted department totals.
+stay in their branch. Neither report nor its statistics view filters by department.
 
 ### Shift sales
 
-Select a branch, cashier location and department, then choose one cashier or leave
+Select a branch and cashier location, then choose one cashier or leave
 **All cashiers** selected. Cashiers without accounting access see their own sales.
 The shift date follows Daily Cashier Sales, using the actual start or scheduled start
 when missing. Overnight payments stay with that shift. Voids are excluded. Linked
@@ -88,12 +86,13 @@ date. Drafts and closing drawer balances contribute nothing. An em dash means no
 confirmation and differs from a recorded zero. A confirmation is counted once even
 when the cashier worked several shifts. **Without cashier** shows branch or location
 confirmations separately because they may overlap cashier records. They drop out when
-filtering by cashier or department. A sales total and a confirmation can cover different
+filtering by cashier. A sales total and a confirmation can cover different
 dates and payment methods, so their difference is not a verified shortage.
 
 ### Branch stock
 
-Select a destination branch, pickup location, receiving office or receiving department.
+Select a destination branch and pickup location. Both views include all receiving
+offices at matching locations. The register, CSV and printout show pickup location and omit Office.
 **All received** counts non-deleted parcels by receipt timestamp and shows how many
 are still waiting. **Awaiting pickup now** includes arrived, customer contacted and
 awaiting pickup statuses. **Through date** includes every earlier receipt still waiting,
@@ -116,7 +115,11 @@ cannot run. Failed requests offer Retry. Empty results disable print and export.
   Verify that a viewer without accounting access receives no confirmation details.
 - Compare a leap February and a full year. Check the final second of November, midnight
   on December 1, a later pickup, a deleted parcel and a missing receipt timestamp.
-- Switch views with a department selected. Verify branch isolation, CSV and A4 filters,
+- Switch between statistics and detail for both reports. Verify Department is absent
+  from the form, CSV and print filters. For stock, verify Receiving office is also absent
+  and parcels from two offices at the same location appear together. Check that the
+  register, CSV and printout retain Location and omit Office.
+- Verify branch isolation, CSV and A4 filters,
   all twelve months and unchanged totals when paging past 1,000 matches.
 
 ## Report page layout (design system v2)
@@ -254,7 +257,9 @@ For QA, use a head-office auditor with report access and no user or branch direc
 Check that invited users, sending cashiers and other staff stay out of the lists. Load each
 person separately and together, change the destination and verify both choices reset.
 Compare a pending handover and a finalized split payment across the table, CSV and print.
-Verify branch isolation and retry after a failed options request.
+
+- Switch between statistics and detail for both reports. Verify Department is absent
+  from the form, CSV and print filters. Verify branch isolation and retry after a failed options request.
 
 ## Audit trail reports
 

@@ -30,10 +30,7 @@ export function useOperationFilters(kind: Operation) {
       ...prev,
       ...change,
       ...('branchId' in change ? { locationId: undefined } : {}),
-      ...('branchId' in change || 'locationId' in change
-        ? { officeId: undefined, cashierId: undefined }
-        : {}),
-      ...('departmentId' in change ? { cashierId: undefined } : {}),
+      ...('branchId' in change || 'locationId' in change ? { cashierId: undefined } : {}),
     }));
   };
   const options = operationsApi.useOperationOptionsQuery({ kind, viewer });
@@ -42,16 +39,11 @@ export function useOperationFilters(kind: Operation) {
     if (!data) return null;
     const branchId = headOffice ? draft.branchId : user?.branch?.id;
     const locations = data.locations.filter((r) => !branchId || r.branchId === branchId);
-    const locationIds = new Set(locations.map((r) => r.id));
-    const offices = data.offices.filter((r) =>
-      draft.locationId ? r.locationId === draft.locationId : locationIds.has(r.locationId),
-    );
     const cashiers = new Map(
       data.cashiers
         .filter(
           (r) =>
             (!branchId || branchId === r.branchId) &&
-            (!draft.departmentId || draft.departmentId === r.departmentId) &&
             (!draft.locationId || draft.locationId === r.locationId),
         )
         .map((r) => [r.id, r]),
@@ -66,7 +58,6 @@ export function useOperationFilters(kind: Operation) {
     );
     return {
       locations,
-      offices,
       cashiers: Array.from(cashiers.values()),
       query,
       labels,

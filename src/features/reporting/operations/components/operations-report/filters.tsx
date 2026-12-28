@@ -74,24 +74,7 @@ export function Filters({
           value={draft.locationId}
           change={(locationId) => update({ locationId })}
         />
-        {!self ? (
-          <Field
-            label={stock ? 'Receiving department' : 'Department'}
-            all="All departments"
-            rows={data.departments}
-            value={draft.departmentId}
-            change={(departmentId) => update({ departmentId })}
-          />
-        ) : null}
-        {stock ? (
-          <Field
-            label="Receiving office"
-            all="All offices"
-            rows={filters.offices}
-            value={draft.officeId}
-            change={(officeId) => update({ officeId })}
-          />
-        ) : !self ? (
+        {!stock && !self ? (
           <Field
             label="Cashier"
             all="All cashiers"
