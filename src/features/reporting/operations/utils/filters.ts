@@ -15,7 +15,7 @@ export function initialFilters(stock: boolean): Draft {
 }
 
 export function periodQuery(draft: Draft, stock: boolean): OperationQuery {
-  const { mode, year, month, branchId, departmentId, locationId, cashierId, officeId } = draft;
+  const { mode, year, month, branchId, locationId, cashierId } = draft;
   let { from, to } = draft;
   if (mode === 'year') {
     from = year + '-01-01';
@@ -31,9 +31,8 @@ export function periodQuery(draft: Draft, stock: boolean): OperationQuery {
     to,
     monthly: mode === 'year' || undefined,
     branchId,
-    departmentId,
     locationId,
-    ...(stock ? { officeId, waitingOnly: mode === 'through' || draft.waitingOnly } : { cashierId }),
+    ...(stock ? { waitingOnly: mode === 'through' || draft.waitingOnly } : { cashierId }),
   };
 }
 
@@ -65,18 +64,8 @@ export function filterLabels(
     { label: stock ? 'Received' : 'Shift start', value: period },
     { label: 'Branch', value: label(options.branches, query.branchId, branch) },
     { label: 'Location', value: label(options.locations, query.locationId, 'All locations') },
-    {
-      label: 'Department',
-      value: label(options.departments, query.departmentId, 'All departments'),
-    },
     ...(stock
-      ? [
-          {
-            label: 'Receiving office',
-            value: label(options.offices, query.officeId, 'All offices'),
-          },
-          { label: 'Parcels', value: query.waitingOnly ? 'Awaiting pickup now' : 'All received' },
-        ]
+      ? [{ label: 'Parcels', value: query.waitingOnly ? 'Awaiting pickup now' : 'All received' }]
       : [{ label: 'Cashier', value: label(options.cashiers, query.cashierId, cashier) }]),
   ];
 }
