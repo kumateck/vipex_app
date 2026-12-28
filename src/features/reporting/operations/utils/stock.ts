@@ -38,7 +38,6 @@ export function stockSections(
           ['From', (r) => r.origin],
           ['Branch', (r) => r.branch],
           ['Location', (r) => text(r.location)],
-          ['Office', (r) => text(r.office)],
           ['Receiver', (r) => text(r.receiver)],
           ['Current status', (r) => PARCEL_STATUS_LABELS[r.status] ?? String(r.status)],
         ],
@@ -46,7 +45,6 @@ export function stockSections(
           { header: 'Receipt', fields: ['Received', 'Days since receipt'] },
           { header: 'Parcel', fields: ['Booking', 'Tracking', 'Description'] },
           { header: 'Route', fields: ['From', 'Branch'] },
-          { header: 'Pickup', fields: ['Location', 'Office'] },
         ],
       ),
     );

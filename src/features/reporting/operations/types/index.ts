@@ -8,9 +8,7 @@ export type Draft = {
   year: string;
   month: string;
   branchId?: string;
-  departmentId?: string;
   locationId?: string;
-  officeId?: string;
   cashierId?: string;
   waitingOnly: boolean;
 };

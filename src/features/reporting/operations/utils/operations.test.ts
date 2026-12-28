@@ -6,18 +6,28 @@ import { reportCsvSections } from '../../reports-center/utils/report-csv';
 import { salesPeriods } from '@/server/features/reporting/operations/periods';
 import { operationScope } from '@/server/features/reporting/operations/scope';
 
+test('both reports ignore stale department and office selections when switching views', () => {
+  const draft = { ...initialFilters(false), departmentId: 'd', cashierId: 'c', officeId: 'o' };
+  const sales = periodQuery(draft, false);
+  const stock = periodQuery(draft, true);
+  expect(sales).not.toHaveProperty('departmentId');
+  expect(stock).not.toHaveProperty('departmentId');
+  expect(sales.cashierId).toBe('c');
+  expect(stock).not.toHaveProperty('officeId');
+});
+
 test('month, date range, through date and year produce inclusive filters', () => {
   const draft = {
     ...initialFilters(true),
     year: '2024',
     month: '02',
     waitingOnly: false,
-    officeId: 'office',
+    locationId: 'pickup',
   };
   expect(periodQuery(draft, true)).toMatchObject({
     from: '2024-02-01',
     to: '2024-02-29',
-    officeId: 'office',
+    locationId: 'pickup',
     waitingOnly: false,
   });
   expect(periodQuery({ ...draft, mode: 'year' }, true)).toMatchObject({
@@ -50,7 +60,10 @@ test('stock totals span all matching rows and only the report adds a parcel regi
   const report = stockSections(data, true, true, true);
   expect(report.count).toBe(6);
   expect(report.sections[0]?.rows).toEqual([['2026-11', '6']]);
-  expect(reportCsvSections(report).at(-1)?.headers).toContain('Tracking');
+  const headers = reportCsvSections(report).at(-1)?.headers;
+  expect(headers).toContain('Tracking');
+  expect(headers).toContain('Location');
+  expect(headers).not.toContain('Office');
 });
 test('sales totals include all days and Accounts figures are absent without access', () => {
   const scope = operationScope(
