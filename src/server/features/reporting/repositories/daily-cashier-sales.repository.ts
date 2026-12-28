@@ -1,5 +1,5 @@
 import { parcelBookingPhone } from '@/server/features/shipments/parcel-booking-phone';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db/config';
 import {
@@ -13,7 +13,7 @@ import {
   users,
 } from '@/db/schemas';
 import { getDailyCashierSalesPaymentTypes } from '../daily-cashier-sales-filter';
-import { ParcelStatus } from '@/db/schemas/enums';
+import { returnPayment, shiftPayment, shiftOutstanding } from './shift-attribution';
 import type {
   DailyCashierSalesSessionRow,
   DailyCashierSalesTransactionRow,
@@ -117,42 +117,12 @@ export async function listDailyCashierSalesTransactionsRepo(input: {
     .from(payments)
     .innerJoin(cashierSessions, eq(cashierSessions.cashierId, payments.cashierUserId))
     .innerJoin(parcels, eq(parcels.id, payments.parcelId))
-    .leftJoin(
-      parcelReturnHandovers,
-      and(
-        eq(parcelReturnHandovers.parcelId, payments.parcelId),
-        or(
-          eq(parcelReturnHandovers.principalPaymentId, payments.id),
-          eq(parcelReturnHandovers.returnPaymentId, payments.id),
-        ),
-      ),
-    )
+    .leftJoin(parcelReturnHandovers, returnPayment)
     .leftJoin(sourceBranch, eq(sourceBranch.id, parcels.sourceId))
     .leftJoin(destinationBranch, eq(destinationBranch.id, parcels.destinationId))
     .leftJoin(sender, eq(sender.id, parcels.senderId))
     .leftJoin(receiver, eq(receiver.id, parcels.receiverId))
-    .where(
-      and(
-        inArray(cashierSessions.id, input.sessionIds),
-        eq(payments.branchId, cashierSessions.branchId),
-        or(
-          eq(parcelReturnHandovers.cashierSessionId, cashierSessions.id),
-          and(
-            isNull(parcelReturnHandovers.cashierSessionId),
-            gte(
-              payments.receivedAt,
-              sql<Date>`coalesce(${cashierSessions.actualStartTime}, ${cashierSessions.scheduledStartTime})`,
-            ),
-            or(
-              isNull(cashierSessions.actualEndTime),
-              lte(payments.receivedAt, cashierSessions.actualEndTime),
-            ),
-          ),
-        ),
-        isNull(payments.voidedAt),
-        ...cashierTypeFilter,
-      ),
-    )
+    .where(and(inArray(cashierSessions.id, input.sessionIds), shiftPayment, ...cashierTypeFilter))
     .orderBy(asc(payments.receivedAt), asc(payments.id));
 }
 
@@ -194,8 +164,7 @@ export async function listDailyCashierSalesToBePaidRowsRepo(input: {
       and(
         eq(parcels.companyId, input.companyId),
         eq(users.companyId, input.companyId),
-        eq(parcels.sourceId, cashierSessions.branchId),
-        or(isNull(parcels.processedBy), eq(parcels.processedBy, cashierSessions.cashierId)),
+        shiftOutstanding,
         or(
           and(
             isNotNull(cashierSessions.actualStartTime),
@@ -208,9 +177,6 @@ export async function listDailyCashierSalesToBePaidRowsRepo(input: {
             lt(cashierSessions.scheduledStartTime, nextDayStart),
           ),
         ),
-        sql`${parcels.status} <> ${ParcelStatus.CREATED}`,
-        sql`${parcels.plannedToBePaidPsw} > 0`,
-        eq(parcels.isDeleted, false),
         ...(input.branchId ? [eq(cashierSessions.branchId, input.branchId)] : []),
         ...(input.locationId ? [eq(users.locationId, input.locationId)] : []),
         ...(input.cashierUserId ? [eq(cashierSessions.cashierId, input.cashierUserId)] : []),

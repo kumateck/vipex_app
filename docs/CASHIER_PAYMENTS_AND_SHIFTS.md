@@ -231,7 +231,25 @@ the cashier route tests and the web print test.
 
 The report at `/reports/cashier/shifts` summarizes sessions, amounts to be paid, gross sales, sender, receiver, and delivery sales, payment methods, transactions, and outstanding amounts.
 
-Filters include session open date, branch, location, cashier type, and cashier. Branch users are scoped to their branch; broader consolidated access requires the relevant permission.
+Filters include session open date, branch, location, cashier type, and cashier. Branch users are scoped to their branch. Head office can choose any active company branch or all branches.
+
+Who can choose a location, cashier type and cashier:
+
+- Staff with `CanViewReportCashierShifts` who are not cashiers, such as external auditors and
+  supervisors. They need no accounting, branch or location directory grant.
+- Anyone with `CanReadAccounting`.
+- A cashier (cashier user type or an assigned cashier type) without accounting access sees only
+  their own sales. The server ignores any other cashier ID they send.
+
+Choose a branch first to enable **Location**. The cashier list holds people with sessions on the
+selected date, so it can be empty for a day without sessions. If branches and locations fail to
+load, the page shows **Retry**. This applies to web and desktop. The mobile report always
+requests the signed-in user's own sales and is unchanged.
+
+QA: as a head-office auditor with only the report grant, choose a branch, location and cashier and
+load the report. As a branch supervisor, confirm only that branch's locations and cashiers appear.
+As a cashier, confirm the fields stay locked. Automated checks are in
+`daily-cashier-sales-access.test.ts` for the shared rule and the API.
 
 After **Load report** succeeds, the web report shows a **Loaded Report Breakdown** control with
 `All cashier modules`, `Sender only`, `Receiver only`, and `Delivery cashier only`. This filter is

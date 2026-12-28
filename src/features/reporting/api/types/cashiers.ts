@@ -140,6 +140,11 @@ export interface DailyCashierSalesReport {
   toBePaidRows: DailyCashierSalesToBePaidRow[];
 }
 
+export interface DailyCashierSalesOptions {
+  branches: Array<{ id: string; name: string }>;
+  locations: Array<{ id: string; name: string; branchId: string }>;
+}
+
 export interface DailyCashierSalesCashierOption {
   id: string;
   name: string;

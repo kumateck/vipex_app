@@ -44,8 +44,7 @@ The audit found that the repository already contained substantial March–April 
 These are product gaps discovered during documentation, not documentation ambiguities:
 
 1. Every area that prints or reprints a sticker must accept a user-entered positive whole number with no application maximum. Processed-consignment reprint currently limits selection to 20, several creation/payment paths hardcode one, and all remaining sticker call sites still require implementation verification.
-2. Daily Cashier Sales can be visible to a Delivery Supervisor who cannot read cashier options; the page then treats the account as a cashier instead of allowing scoped selection.
-3. Some older mobile documentation predates the migration from Expo managed workflow to bare React Native CLI and must be treated as historical where it conflicts with `apps/mobile/package.json` and `CLIENT_APPLICATIONS.md`.
+2. Some older mobile documentation predates the migration from Expo managed workflow to bare React Native CLI and must be treated as historical where it conflicts with `apps/mobile/package.json` and `CLIENT_APPLICATIONS.md`.
 
 ## Documentation Standard Added
 

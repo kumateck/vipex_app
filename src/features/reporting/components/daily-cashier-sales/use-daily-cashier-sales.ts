@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useListBranchOptionsQuery } from '@/features/branches/api/branches.api';
-import { useListLocationOptionsQuery } from '@/features/locations/api/locations.api';
 import {
   useGetDailyCashierSalesReportQuery,
   useListDailyCashierSalesCashiersQuery,
+  useListDailyCashierSalesOptionsQuery,
 } from '@/features/reporting/api/reporting.api';
 import {
   PAGE_STYLES,
@@ -13,7 +12,7 @@ import {
   useManagedReactPrint,
 } from '@/features/printing';
 import { BranchType } from '@/db/schemas/enums';
-import { PermissionKeys } from '@/shared/permissions/constants';
+import { canSelectDailyCashierSalesCashier } from '@/shared/reporting';
 import { useAuthStore } from '@/stores/auth-store';
 import { CASHIER_TYPE_LABELS } from './daily-cashier-sales-constants';
 import type {
@@ -41,7 +40,7 @@ export function useDailyCashierSales() {
   const [appliedFilters, setAppliedFilters] = useState<DailyCashierSalesFilterState | null>(null);
   const [moduleFilter, setModuleFilter] = useState<DailyCashierSalesModuleFilter>('all');
 
-  const canSelectCashier = Boolean(user?.permissions.includes(PermissionKeys.CanReadAccounting));
+  const canSelectCashier = canSelectDailyCashierSalesCashier(user);
   const isHeadOffice = user?.branch?.type === BranchType.HEADOFFICE;
   const userBranchId = user?.branch?.id ?? null;
   const userLocationId = user?.location?.id ?? user?.locationId ?? null;
@@ -75,9 +74,15 @@ export function useDailyCashierSales() {
         ? null
         : userLocationId;
 
-  const { data: branchOptions = [] } = useListBranchOptionsQuery(
-    companyId ? { companyId } : undefined,
-    { skip: !companyId || !isHeadOffice },
+  const {
+    data: scopeOptions,
+    isError: isOptionsError,
+    refetch: refetchOptions,
+  } = useListDailyCashierSalesOptionsQuery(undefined, { skip: !companyId || !canSelectCashier });
+  const branchOptions = scopeOptions?.branches ?? [];
+  const locationOptions = useMemo(
+    () => scopeOptions?.locations.filter((row) => row.branchId === effectiveBranchId) ?? [],
+    [scopeOptions, effectiveBranchId],
   );
 
   useEffect(() => {
@@ -86,11 +91,6 @@ export function useDailyCashierSales() {
       setLocationId('__all__');
     }
   }, [effectiveBranchId, locationId]);
-
-  const { currentData: locationOptions = [] } = useListLocationOptionsQuery(
-    { branchId: effectiveBranchId, includeDeleted: false },
-    { skip: !effectiveBranchId || !canSelectCashier },
-  );
 
   useEffect(() => {
     setLocationId('__all__');
@@ -249,6 +249,8 @@ export function useDailyCashierSales() {
     effectiveBranchId,
     branchOptions,
     locationOptions,
+    isOptionsError,
+    retryOptions: () => void refetchOptions(),
     cashierOptions,
     isCashierOptionsFetching,
     report,
