@@ -107,9 +107,14 @@ export function inferReadPermissionByPath(pathname?: string): PermissionKey | un
     return PermissionKeys.CanViewReportCashierShifts;
   if (
     pathname === '/reports/statistics/branch-stock' ||
+    pathname === '/reports/parcels/branch-stock-by-status' ||
     pathname === '/reports/parcels/branch-stock'
   )
     return PermissionKeys.CanViewReportParcelsRegister;
+  if (pathname === '/reports/statistics/in-transit-in')
+    return PermissionKeys.CanViewReportParcelsInTransitIncoming;
+  if (pathname === '/reports/statistics/in-transit-out')
+    return PermissionKeys.CanViewReportParcelsInTransitOutgoing;
   if (pathname.startsWith('/reports/financial/')) return PermissionKeys.CanReadAccounting;
   if (pathname.startsWith('/reports/branch/'))
     return PermissionKeys.CanViewReportBranchProfitSummary;

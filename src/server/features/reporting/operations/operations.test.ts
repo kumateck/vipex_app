@@ -32,7 +32,7 @@ describe('operations reporting', () => {
     expect(() => operationScope({ ...user, branchId: null }, 'branch-stock', period)).toThrow();
     expect(() => operationScope({ ...user, companyId: null }, 'shift-sales', period)).toThrow();
   });
-  test('only stock can omit the start, forcing a through-date pickup query', () => {
+  test('parcel reports can omit the start, forcing a through-date pickup query', () => {
     const cutoff = { to: '2026-11-30', waitingOnly: false };
     expect(() => operationScope(user, 'shift-sales', cutoff)).toThrow();
     const scope = operationScope(user, 'branch-stock', cutoff);
@@ -74,7 +74,12 @@ describe('operations reporting', () => {
   });
   test('statistics and detail routes use the corresponding report grants', () => {
     for (const [route, permission] of [
+      ['statistics/in-transit-in', 'CanViewReportParcelsInTransitIncoming'],
+      ['statistics/in-transit-out', 'CanViewReportParcelsInTransitOutgoing'],
+      ['parcels/in-transit-in', 'CanViewReportParcelsInTransitIncoming'],
+      ['parcels/in-transit-out', 'CanViewReportParcelsInTransitOutgoing'],
       ['statistics/branch-stock', 'CanViewReportParcelsRegister'],
+      ['parcels/branch-stock-by-status', 'CanViewReportParcelsRegister'],
       ['parcels/branch-stock', 'CanViewReportParcelsRegister'],
       ['statistics/shift-sales', 'CanViewReportCashierShifts'],
       ['cashier/shift-sales', 'CanViewReportCashierShifts'],

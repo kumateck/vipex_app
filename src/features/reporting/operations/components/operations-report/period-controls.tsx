@@ -53,7 +53,7 @@ export function Choice({
   );
 }
 
-export function PeriodControls({ draft, stock, update }: PeriodControl) {
+export function PeriodControls({ draft, parcels, transit, update }: PeriodControl) {
   const { mode } = draft;
   return (
     <>
@@ -66,7 +66,7 @@ export function PeriodControls({ draft, stock, update }: PeriodControl) {
           ['range', 'Date range'],
           ['month', 'Month'],
           ['year', 'Year'],
-          ...(stock ? [['through', 'Through date'] as const] : []),
+          ...(parcels ? [['through', 'Through date'] as const] : []),
         ]}
       />
       {mode === 'month' || mode === 'year' ? (
@@ -99,7 +99,11 @@ export function PeriodControls({ draft, stock, update }: PeriodControl) {
       {mode === 'day' || mode === 'through' ? (
         <div className="space-y-1">
           <div className="text-muted-foreground text-xs">
-            {mode === 'through' ? 'Received on or before' : 'Date'}
+            {mode === 'through'
+              ? transit
+                ? 'Dispatched on or before'
+                : 'Received on or before'
+              : 'Date'}
           </div>
           <DatePicker
             date={parseDateInputValue(draft.to)}

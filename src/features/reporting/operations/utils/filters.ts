@@ -1,11 +1,12 @@
-import type { OperationOptions, OperationQuery } from '@/shared/reporting';
+import type { OperationOptions, OperationQuery, TransitKind } from '@/shared/reporting';
+import { PARCEL_STATUS_LABELS } from '../../reports-center/utils/report-labels';
 import { toDateInputValue } from '../../reports-center/utils/report-format';
 import type { Draft } from '../types';
 
-export function initialFilters(stock: boolean): Draft {
+export function initialFilters(parcels: boolean, transit = false): Draft {
   const date = toDateInputValue(new Date());
   return {
-    mode: stock ? 'month' : 'day',
+    mode: transit ? 'through' : parcels ? 'month' : 'day',
     from: date,
     to: date,
     year: date.slice(0, 4),
@@ -14,7 +15,7 @@ export function initialFilters(stock: boolean): Draft {
   };
 }
 
-export function periodQuery(draft: Draft, stock: boolean): OperationQuery {
+export function periodQuery(draft: Draft, parcels: boolean, transit = false): OperationQuery {
   const { mode, year, month, branchId, locationId, cashierId } = draft;
   let { from, to } = draft;
   if (mode === 'year') {
@@ -31,8 +32,9 @@ export function periodQuery(draft: Draft, stock: boolean): OperationQuery {
     to,
     monthly: mode === 'year' || undefined,
     branchId,
+    ...(transit ? { otherBranchId: draft.otherBranchId } : {}),
     locationId,
-    ...(stock ? { waitingOnly: mode === 'through' || draft.waitingOnly } : { cashierId }),
+    ...(parcels ? { waitingOnly: mode === 'through' || draft.waitingOnly } : { cashierId }),
   };
 }
 
@@ -49,9 +51,10 @@ export function invalidPeriod(query: OperationQuery) {
 export function filterLabels(
   query: OperationQuery,
   options: OperationOptions,
-  stock: boolean,
+  parcels: boolean,
   branch: string,
   cashier: string,
+  transit?: TransitKind,
 ) {
   const label = (rows: { id: string; name: string }[], id: string | undefined, fallback: string) =>
     rows.find((r) => r.id === id)?.name ?? fallback;
@@ -60,11 +63,37 @@ export function filterLabels(
     : query.from === query.to
       ? query.to
       : query.from + ' – ' + query.to;
+  if (transit) {
+    const primary = label(options.branches, query.branchId, branch);
+    const other = label(options.branches, query.otherBranchId, 'All branches');
+    const outgoing = transit === 'in-transit-out';
+    return [
+      { label: 'Dispatched', value: period },
+      { label: 'Origin branch', value: outgoing ? primary : other },
+      { label: 'Destination branch', value: outgoing ? other : primary },
+      {
+        label: 'Pickup location',
+        value: label(options.locations, query.locationId, 'All locations'),
+      },
+      { label: 'Parcels', value: query.waitingOnly ? 'Still in transit' : 'All dispatched' },
+    ];
+  }
   return [
-    { label: stock ? 'Received' : 'Shift start', value: period },
+    { label: parcels ? 'Received' : 'Shift start', value: period },
     { label: 'Branch', value: label(options.branches, query.branchId, branch) },
     { label: 'Location', value: label(options.locations, query.locationId, 'All locations') },
-    ...(stock
+    ...(query.byStatus
+      ? [
+          {
+            label: 'Status',
+            value:
+              query.status === undefined
+                ? 'All statuses'
+                : (PARCEL_STATUS_LABELS[query.status] ?? String(query.status)),
+          },
+        ]
+      : []),
+    ...(parcels
       ? [{ label: 'Parcels', value: query.waitingOnly ? 'Awaiting pickup now' : 'All received' }]
       : [{ label: 'Cashier', value: label(options.cashiers, query.cashierId, cashier) }]),
   ];

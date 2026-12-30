@@ -4,7 +4,11 @@ import { db } from '@/db/config';
 import { BranchType } from '@/db/schemas/enums';
 import { operationScope } from '@/server/features/reporting/operations/scope';
 import { accountsReceipts, shiftSales } from '@/server/features/reporting/operations/sales';
-import { stockItems, stockPeriods } from '@/server/features/reporting/operations/stock';
+import {
+  stockItems,
+  stockPeriods,
+  stockStatusTotals,
+} from '@/server/features/reporting/operations/stock';
 import { salesPeriods, fillStockPeriods } from '@/server/features/reporting/operations/periods';
 import type { ShiftSale, Confirmation, StockPeriod, StockItem } from '@/shared/reporting';
 
@@ -97,6 +101,27 @@ test('shift attribution, daily confirmations, receipt cutoff and year totals on 
     expect(totals[1]?.confirmed).toBeNull();
     const cutoff = operationScope(user, 'branch-stock', { to: '2026-11-30' });
     expect(await tx.execute(stockItems(cutoff))).toHaveLength(2);
+    const byStatus = operationScope(user, 'branch-stock', {
+      to: '2026-11-30',
+      byStatus: true,
+      waitingOnly: false,
+      branchId: 'a',
+    });
+    expect(Array.from(await tx.execute(stockStatusTotals(byStatus)))).toEqual([
+      { status: 3, count: 1 },
+      { status: 5, count: 1 },
+      { status: 6, count: 1 },
+    ]);
+    const delivered = { ...byStatus, status: 6 };
+    expect(await tx.execute(stockItems(delivered))).toHaveLength(1);
+    expect(
+      fillStockPeriods(delivered, await tx.execute<StockPeriod>(stockPeriods(delivered))),
+    ).toEqual([{ period: '2026-11', received: 1, waiting: 0 }]);
+    expect(await tx.execute(stockStatusTotals({ ...byStatus, waitingOnly: true }))).toHaveLength(2);
+    expect(
+      Array.from(await tx.execute(stockStatusTotals({ ...byStatus, locationId: 'l' }))),
+    ).toEqual([{ status: 5, count: 1 }]);
+    expect(await tx.execute(stockItems({ ...byStatus, status: 0 }))).toHaveLength(0);
     const filtered = { ...cutoff, departmentId: 'dep', locationId: 'l', officeId: 'o' };
     expect(await tx.execute<StockItem>(stockItems(filtered))).toHaveLength(1);
     const year = operationScope(user, 'branch-stock', {

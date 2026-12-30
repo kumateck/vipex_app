@@ -1,13 +1,17 @@
-export type Operation = 'shift-sales' | 'branch-stock';
+export type TransitKind = 'in-transit-in' | 'in-transit-out';
+export type Operation = TransitKind | 'shift-sales' | 'branch-stock';
 export type OperationQuery = {
   from?: string;
   to: string;
   branchId?: string;
+  otherBranchId?: string;
   locationId?: string;
   departmentId?: string;
   cashierId?: string;
   officeId?: string;
   waitingOnly?: boolean;
+  byStatus?: boolean;
+  status?: number;
   monthly?: boolean;
   page?: number;
 };
@@ -70,6 +74,7 @@ export type SalesPeriod = ShiftFigures & {
   unassigned: number | null;
 };
 
+export type StockStatusTotal = { status: number; count: number };
 export type StockPeriod = {
   period: string;
   received: number;
@@ -90,10 +95,31 @@ export type StockItem = {
   days: number;
 };
 
+export type TransitPeriod = {
+  period: string;
+  dispatched: number;
+  received: number;
+  inTransit: number;
+  overdue: number;
+  charges: number;
+};
+export type TransitItem = Omit<StockItem, 'office' | 'received'> & {
+  dispatched: string;
+  received: string | null;
+  consignment: string | null;
+  hours: number;
+  charge: number;
+};
 type Result = { generatedAt: string; pageSize: number };
 export type OperationsResult = Result &
   (
-    | { kind: 'branch-stock'; periods: StockPeriod[]; items: StockItem[] }
+    | { kind: TransitKind; periods: TransitPeriod[]; items: TransitItem[] }
+    | {
+        kind: 'branch-stock';
+        periods: StockPeriod[];
+        items: StockItem[];
+        statuses?: StockStatusTotal[];
+      }
     | {
         kind: 'shift-sales';
         periods: SalesPeriod[];

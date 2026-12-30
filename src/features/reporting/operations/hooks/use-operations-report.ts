@@ -5,12 +5,13 @@ import type { ReportResult } from '../../reports-center/types/reports-center.typ
 import { operationsApi } from '../services';
 import type { View } from '../types';
 import { salesSections } from '../utils/sales';
+import { transitSections } from '../utils/transit';
 import { stockSections } from '../utils/stock';
 import { useOperationFilters } from './use-operation-filters';
 
-export function useOperationsReport({ kind, detail }: View) {
-  const state = useOperationFilters(kind);
-  const { filters, page, setPage, user, stock, viewer } = state;
+export function useOperationsReport({ kind, detail, byStatus }: View) {
+  const state = useOperationFilters(kind, byStatus);
+  const { filters, page, setPage, user, parcels, transit, outgoing, viewer } = state;
   const result = operationsApi.useOperationsReportQuery(
     {
       kind,
@@ -27,9 +28,11 @@ export function useOperationsReport({ kind, detail }: View) {
     () =>
       data?.kind === 'branch-stock'
         ? stockSections(data, detail, monthly, waitingOnly)
-        : data
-          ? salesSections(data, detail, monthly)
-          : null,
+        : !data
+          ? null
+          : data.kind === 'shift-sales'
+            ? salesSections(data, detail, monthly)
+            : transitSections(data, detail, monthly, waitingOnly),
     [data, detail, monthly, waitingOnly],
   );
   const pages = data && built && detail ? Math.ceil(built.count / data.pageSize) : 1;
@@ -37,16 +40,31 @@ export function useOperationsReport({ kind, detail }: View) {
     pages > 1
       ? `Batch ${page} of ${pages} · ${data?.pageSize} rows per register. Totals cover the entire period.`
       : '';
-  const title =
-    (stock ? 'Branch Stock' : 'Cashier Shift Sales') + (detail ? ' Report' : ' Statistics');
+  const title = byStatus
+    ? 'Branch Stock by Status Report'
+    : (transit
+        ? outgoing
+          ? 'In-Transit Outgoing'
+          : 'In-Transit Incoming'
+        : parcels
+          ? 'Branch Stock'
+          : 'Cashier Shift Sales') + (detail ? ' Report' : ' Statistics');
   const report: ReportResult = {
     title,
     description:
       built?.note ??
-      (stock
-        ? 'Find parcels by receipt date and current pickup status.'
-        : 'Review shift sales, payment methods and daily handovers to Accounts.'),
-    csvFilename: kind + (detail ? '-report' : '-statistics') + (batch ? '-' + page : '') + '.csv',
+      (byStatus
+        ? 'Review received parcels by their current status and pickup location.'
+        : transit
+          ? 'Find parcels by dispatch date, route and current transit status.'
+          : parcels
+            ? 'Find parcels by receipt date and current pickup status.'
+            : 'Review shift sales, payment methods and daily handovers to Accounts.'),
+    csvFilename:
+      (byStatus ? 'branch-stock-by-status' : kind) +
+      (detail ? '-report' : '-statistics') +
+      (batch ? '-' + page : '') +
+      '.csv',
     generatedAt: data?.generatedAt,
     loading: result.isFetching,
     emptyMessage: 'No matching records.',
@@ -64,8 +82,8 @@ export function useOperationsReport({ kind, detail }: View) {
   const context = { companyName: user?.company?.name ?? 'Company', generatedBy: user?.fullname };
   const otherUrl = detail
     ? '/reports/statistics/' + kind
-    : stock
-      ? '/reports/parcels/branch-stock'
+    : parcels
+      ? '/reports/parcels/' + kind
       : '/reports/cashier/shift-sales';
   return {
     state,

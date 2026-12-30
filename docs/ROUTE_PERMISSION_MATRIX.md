@@ -366,10 +366,13 @@ the server verifies the delegation mode and original cashier's session.
 
 ## Shift sales and branch stock
 
-| UI routes                                                           | GET routes including each /options child | Required permission            |
-| ------------------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
-| `/reports/statistics/shift-sales`, `/reports/cashier/shift-sales`   | `/v1/reports/shift-sales`                | `CanViewReportCashierShifts`   |
-| `/reports/statistics/branch-stock`, `/reports/parcels/branch-stock` | `/v1/reports/branch-stock`               | `CanViewReportParcelsRegister` |
+| UI routes                                                               | GET routes including each /options child    | Required permission                     |
+| ----------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| `/reports/statistics/shift-sales`, `/reports/cashier/shift-sales`       | `/v1/reports/shift-sales`                   | `CanViewReportCashierShifts`            |
+| `/reports/statistics/in-transit-in`, `/reports/parcels/in-transit-in`   | `/v1/reports/in-transit-in` and `/options`  | `CanViewReportParcelsInTransitIncoming` |
+| `/reports/statistics/in-transit-out`, `/reports/parcels/in-transit-out` | `/v1/reports/in-transit-out` and `/options` | `CanViewReportParcelsInTransitOutgoing` |
+| `/reports/parcels/branch-stock-by-status`                               | `/v1/reports/branch-stock` and its options  | `CanViewReportParcelsRegister`          |
+| `/reports/statistics/branch-stock`, `/reports/parcels/branch-stock`     | `/v1/reports/branch-stock`                  | `CanViewReportParcelsRegister`          |
 
 Head office may choose branches in its company. Other users stay in their active branch.
 Cashiers without `CanReadAccounting` can see only their shifts. Accounts confirmations

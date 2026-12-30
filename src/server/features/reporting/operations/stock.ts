@@ -8,6 +8,7 @@ const waiting = sql`p.status IN (${ParcelStatus.ARRIVED_AT_DESTINATION},
 
 function received(scope: OperationScope) {
   return sql`WHERE p.company_id = ${scope.companyId} AND NOT p.is_deleted
+    ${scope.status !== undefined ? sql`AND p.status = ${scope.status}` : sql``}
     AND p.received_at < ${scope.until!.toISOString()}::timestamp
     ${scope.from ? sql`AND p.received_at >= ${scope.from.toISOString()}::timestamp` : sql``}
     ${branchIs(sql`p.destination_id`, scope)}
@@ -27,6 +28,12 @@ export function stockPeriods(scope: OperationScope) {
   return sql`SELECT to_char(p.received_at, ${scope.monthly ? 'YYYY-MM' : 'YYYY-MM-DD'}) AS period,
     count(*)::int AS received, count(*) FILTER (WHERE ${waiting})::int AS waiting
     FROM parcels p ${received(scope)} GROUP BY 1 ORDER BY 1`;
+}
+
+export function stockStatusTotals(scope: OperationScope) {
+  return sql`SELECT p.status,count(*)::int AS count FROM parcels p
+ ${received(scope)} ${scope.waitingOnly ? sql`AND ${waiting}` : sql``}
+ GROUP BY p.status ORDER BY count(*) DESC,p.status`;
 }
 
 export function stockItems(scope: OperationScope) {

@@ -22,6 +22,11 @@ export const REPORTS_OPERATIONS_AUDIT: MenuItem[] = [
         permissionKey: PermissionKeys.CanViewReportParcelsRegister,
       },
       {
+        title: 'Branch Stock by Status Report',
+        url: '/reports/parcels/branch-stock-by-status',
+        permissionKey: PermissionKeys.CanViewReportParcelsRegister,
+      },
+      {
         title: 'Daily Parcel Audit',
         url: '/reports/parcels/daily-audit',
         permissionKey: PermissionKeys.CanViewReportParcelsDailyAudit,

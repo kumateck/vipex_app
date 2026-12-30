@@ -102,6 +102,29 @@ from this list. It does not reconstruct historical shelf balances. The register 
 booking and tracking references, description, route, pickup point, receiver, current
 status and calendar days since receipt.
 
+### Branch Stock by Status Report
+
+Under Insights → Parcels & Logistics, open **Branch Stock by Status Report**
+(`/reports/parcels/branch-stock-by-status`). This dedicated page on web and desktop
+uses the Branch Stock permission and branch scope. Native mobile is unchanged.
+
+It defaults to the current month, **All received** and **All statuses**. Choose a
+single receipt date, inclusive range of up to 366 days, month, year or through date.
+Filter by destination branch, pickup location, parcel selection and one current status.
+Only received, non-deleted parcels qualify. A status without matching receipts returns
+an empty result. Status describes the parcel today, even for past receipt periods.
+
+**Awaiting pickup now** limits the status choices to Arrived at destination,
+Customer contacted and Awaiting pickup. Switching to this selection clears an
+incompatible status. On this page, Through date keeps both parcel selections available.
+The standard Branch Stock views still restrict Through date to uncollected stock.
+
+Status counts cover every matching row and precede the receipt periods and parcel
+register. CSV and print include the status selection and totals. For QA, compare all
+statuses with individual totals, check that a delivered parcel appears through its
+receipt date, then switch to waiting parcels. Verify the status clears, the delivered
+parcel disappears and paging leaves totals unchanged.
+
 ### Output and QA
 
 CSV and A4 printing use the same filters, totals and tables. Detail registers use
@@ -121,6 +144,37 @@ cannot run. Failed requests offer Retry. Empty results disable print and export.
   register, CSV and printout retain Location and omit Office.
 - Verify branch isolation, CSV and A4 filters,
   all twelve months and unchanged totals when paging past 1,000 matches.
+
+## In-transit incoming and outgoing
+
+In Insights → Statistics, open In-Transit Incoming or Outgoing Statistics. The matching
+register is under Parcels & Logistics. Switching views keeps the filters and reloads
+a previously run selection. Web and desktop use the same views. No native mobile screen
+was added.
+
+- Incoming fixes the destination to the active branch. Outgoing fixes the origin.
+  Head office may choose either or both branches. Pickup locations follow the destination.
+- The default **Through date** shows parcels still in transit today that were dispatched
+  on or before the selected date, grouped by dispatch month. This is a current backlog.
+- Select a date, month, range of 1–366 days or year to choose **All dispatched** or
+  **Still in transit**. Year includes all twelve months. Other bounded periods show days.
+  Changing filters clears results. Incomplete or reversed ranges block loading.
+- Assignment to the active consignment starts transit. A detached parcel uses its latest
+  recorded in-transit destination change or forwarding time. The parcel's original source
+  and current destination define the route. Deleted parcels and parcels without either
+  dispatch record are excluded. Each parcel counts once.
+- Received counts dispatches with a receipt timestamp, even if received later. Still in
+  transit requires current in-transit status and no receipt. Other statuses without a
+  receipt count only in all dispatched. Transit hours and whole days stop at receipt.
+  Over 48 hours counts only open journeys strictly longer than 48 hours.
+- Charts and totals cover all matching dispatches. Detail shows oldest first with dates,
+  duration, consignment, booking, tracking, description, route, pickup location, receiver,
+  status and charge. CSV and print include the selected 1,000-row batch and full totals.
+
+QA: Compare both directions for one route. Change destination and verify pickup resets.
+Check a dispatch just before midnight received the next day, a forwarded parcel and
+a deleted parcel. Compare the chart, register, CSV and print, including an empty month.
+Verify branch isolation and denial of the opposite direction without its grant.
 
 ## Report page layout (design system v2)
 

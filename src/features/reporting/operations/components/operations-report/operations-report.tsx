@@ -35,14 +35,21 @@ export function OperationsReport(view: View) {
       description={report.description}
       actions={
         <>
-          <Button variant="outline" asChild>
-            <Link
-              to={otherUrl}
-              state={{ viewer: state.viewer, kind: view.kind, draft: state.draft, loaded: !!data }}
-            >
-              {view.detail ? 'View statistics' : 'Open detailed report'}
-            </Link>
-          </Button>
+          {!view.byStatus ? (
+            <Button variant="outline" asChild>
+              <Link
+                to={otherUrl}
+                state={{
+                  viewer: state.viewer,
+                  kind: view.kind,
+                  draft: state.draft,
+                  loaded: !!data,
+                }}
+              >
+                {view.detail ? 'View statistics' : 'Open detailed report'}
+              </Link>
+            </Button>
+          ) : null}
           <ReportActions
             report={report}
             context={context}
