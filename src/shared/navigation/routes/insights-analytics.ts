@@ -18,6 +18,16 @@ export const INSIGHTS_ANALYTICS_ROUTES: Route = {
           url: '/reports/statistics/branch-stock',
           permissionKey: PermissionKeys.CanViewReportParcelsRegister,
         },
+        {
+          title: 'In-Transit Incoming Statistics',
+          url: '/reports/statistics/in-transit-in',
+          permissionKey: PermissionKeys.CanViewReportParcelsInTransitIncoming,
+        },
+        {
+          title: 'In-Transit Outgoing Statistics',
+          url: '/reports/statistics/in-transit-out',
+          permissionKey: PermissionKeys.CanViewReportParcelsInTransitOutgoing,
+        },
       ],
     },
     {

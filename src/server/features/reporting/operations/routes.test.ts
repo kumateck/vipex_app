@@ -72,6 +72,26 @@ const request = (path: string) =>
 const range = '?from=2026-01-01&to=2026-12-31';
 
 describe('operations report routes', () => {
+  test('transit options and reports require the matching direction grant', async () => {
+    for (const [allowed, denied, side] of [
+      ['in', 'out', 'Incoming'],
+      ['out', 'in', 'Outgoing'],
+    ] as const) {
+      mocks.refresh.mockResolvedValue({
+        ...session,
+        permissionsSnapshot: ['CanViewReportParcelsInTransit' + side],
+      });
+      for (const suffix of [
+        '/options',
+        '?to=2026-11-30',
+        range + '&otherBranchId=b&waitingOnly=false&page=1',
+      ]) {
+        expect((await request('in-transit-' + allowed + suffix)).status).toBe(200);
+        expect((await request('in-transit-' + denied + suffix)).status).toBe(403);
+      }
+      expect((await request('in-transit-' + allowed + range + '&page=0')).status).toBe(422);
+    }
+  });
   test('report and option grants are independent', async () => {
     for (const suffix of ['/options', range]) {
       expect((await request('shift-sales' + suffix)).status).toBe(403);
@@ -87,6 +107,19 @@ describe('operations report routes', () => {
     }
     expect(mocks.load).toHaveBeenCalledTimes(2);
     expect(mocks.options).toHaveBeenCalledTimes(2);
+  });
+  test('stock accepts status zero and rejects unknown or fractional values', async () => {
+    expect(
+      (await request('branch-stock?to=2026-11-30&byStatus=true&status=0&waitingOnly=false')).status,
+    ).toBe(200);
+    expect(mocks.load.mock.calls[0]?.[2]).toMatchObject({
+      status: 0,
+      byStatus: true,
+      waitingOnly: false,
+    });
+    for (const status of ['-1', '21', '1.5', 'bad'])
+      expect((await request('branch-stock' + range + '&status=' + status)).status).toBe(422);
+    expect(mocks.load).toHaveBeenCalledTimes(1);
   });
   test('validates detail batch and converts booleans before querying stock', async () => {
     expect(

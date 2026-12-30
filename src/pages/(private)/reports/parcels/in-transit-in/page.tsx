@@ -1,5 +1,1 @@
-import { ReportsPage } from '@/features/reporting';
-
-export default function ReportsRoutePage() {
-  return <ReportsPage initialReport="parcels-in-transit-in" standalone />;
-}
+export { InTransitIncomingReportPage as default } from '@/features/reporting/operations';

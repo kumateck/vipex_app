@@ -40,6 +40,24 @@ All paths are relative to `/v1`.
 
 Accounting financial-statement endpoints remain under `/accounting/reports/*`.
 
+## In-transit reports
+
+GET `/reports/in-transit-in` requires `CanViewReportParcelsInTransitIncoming`.
+GET `/reports/in-transit-out` requires `CanViewReportParcelsInTransitOutgoing`.
+Append `/options` for company branches and eligible destination pickup locations under the same grant.
+
+Send `to` and optional `from` as inclusive YYYY-MM-DD dates. Omitting `from` forces
+monthly grouping and `waitingOnly=true` through the cutoff. Bounded queries default to
+all dispatched. Use `monthly=true` only for full years. Optional `branchId` means
+destination for incoming and origin for outgoing, overridden by the active branch outside
+head office. `otherBranchId` filters the opposite end and `locationId` filters pickup.
+
+Results contain kind, generatedAt, pageSize, periods and items. Dispatch periods include
+dispatched, received, inTransit, overdue and charges in pesewas for the filtered selection.
+Omit page for statistics or send a 1-based integer up to 100000 for 1,000 oldest-first
+details per page. Invalid parameters return 422, invalid ranges or partial monthly years
+return 400, and missing permissions return 403. See [counting rules](../REPORTING_MODULE.md#in-transit-incoming-and-outgoing).
+
 ## Shift sales and branch stock
 
 | GET path                | Permission                     | Specific filters                              |
@@ -54,6 +72,14 @@ Each options route uses the same grant as the data route.
 Supply inclusive `from` and `to` dates in YYYY-MM-DD, optional `branchId`, `locationId`,
 `departmentId`, and `monthly=true` for a full calendar year. Stock alone allows omitting
 `from`, forcing currently waiting parcels through `to` and grouping by receipt month.
+For the dedicated [Branch Stock by Status Report](../REPORTING_MODULE.md#branch-stock-by-status-report),
+pass `byStatus=true`. Omit `status` for all statuses or send one integer from 0 to 20.
+Providing a status also enables this mode. Invalid values return 422. In this mode,
+omitting `from` retains the requested `waitingOnly` selection (default false).
+The response adds `statuses`, an array of current status and count pairs across all
+matching pages. The status filter applies to periods, totals and detail. An incompatible
+pickup and status selection yields no matching detail or status totals.
+
 Stock periods include both received and waiting counts. The waiting filter restricts
 the detail register and displayed figures. Head office can choose branches. Other users
 are restricted to their active branch. Cashiers without accounting access are restricted

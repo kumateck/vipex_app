@@ -1,7 +1,12 @@
 # API Documentation Index
 
+[In-transit reports](api/REPORTING.md#in-transit-reports) covers GET
+`/v1/reports/in-transit-in`, `/v1/reports/in-transit-out` and their `/options` routes.
+
 [Shift sales and branch stock](api/REPORTING.md#shift-sales-and-branch-stock) documents
 `GET /v1/reports/shift-sales`, `GET /v1/reports/branch-stock` and their `/options` routes.
+Branch stock supports `byStatus=true` for totals by current status and optional `status`
+for a single status.
 Statistics and paged registers use the same period and branch filters.
 
 [Delivery Performance](api/REPORTING.md#delivery-performance) provides branch, rider and delivery
