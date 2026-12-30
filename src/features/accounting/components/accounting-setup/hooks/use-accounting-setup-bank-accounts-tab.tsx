@@ -45,6 +45,7 @@ export function useAccountingSetupBankAccountsTab({
     defaultValues: toBankAccountValues(createEmptyBankAccountForm(companyId)),
   });
   const [editingBankAccountId, setEditingBankAccountId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { data: accounts = [] } = useListAccountsQuery(
     { companyId },
@@ -78,6 +79,15 @@ export function useAccountingSetupBankAccountsTab({
     form.reset(toBankAccountValues(createEmptyBankAccountForm(companyId)));
   }
 
+  function openCreateForm() {
+    resetBankAccountForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+  }
+
   function handleEditBankAccount(account: CompanyBankAccountRow) {
     if (!access.canUpdate) {
       toast.error('You do not have permission to edit company bank accounts');
@@ -96,21 +106,23 @@ export function useAccountingSetupBankAccountsTab({
         active: account.active,
       }),
     );
+    setIsFormOpen(true);
   }
 
-  async function handleSaveBankAccount() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildBankAccountPayload() {
     if (editingBankAccountId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingBankAccountId
           ? 'You do not have permission to update company bank accounts'
           : 'You do not have permission to create company bank accounts',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const bankAccountForm = fromBankAccountValues(form.getValues(), companyId);
@@ -126,8 +138,14 @@ export function useAccountingSetupBankAccountsTab({
 
     if (!payload.accountId || !payload.name) {
       toast.error('Mapped account and display name are required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveBankAccount() {
+    const payload = buildBankAccountPayload();
+    if (!payload) return;
 
     try {
       if (editingBankAccountId) {
@@ -137,7 +155,7 @@ export function useAccountingSetupBankAccountsTab({
         await createCompanyBankAccount(payload).unwrap();
         toast.success('Company bank account created');
       }
-      resetBankAccountForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save company bank account');
@@ -155,12 +173,10 @@ export function useAccountingSetupBankAccountsTab({
       return;
     }
 
-    if (!globalThis.confirm('Delete this company bank account?')) return;
-
     try {
       await deleteCompanyBankAccount({ id: editingBankAccountId, companyId }).unwrap();
       toast.success('Company bank account deleted');
-      resetBankAccountForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete company bank account');
@@ -246,7 +262,10 @@ export function useAccountingSetupBankAccountsTab({
     isFetching,
     isUpdatingCompanyBankAccount,
     postableAssetAccounts,
-    resetBankAccountForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildBankAccountPayload() !== null,
     handleDeleteBankAccount,
     handleSaveBankAccount,
   };

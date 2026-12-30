@@ -490,11 +490,19 @@ Web and desktop only; requests, payloads, permissions and toasts are unchanged.
 - **All accounting pages** (setup, daily cash, expenses, tax, journal entries, tax data) open with
   the shared page header (title, description, actions). Daily cash, expenses and tax show an
   in-page error with **Retry** when their list fails to load, instead of an empty table.
-- **Setup (`/accounting/setup`)**: each tab is a form section with a fixed action bar (Clear,
-  Delete when allowed, Save). The account delete rule is the note on the bar. The change history
-  and the table now sit **below** the form instead of beside it. Yes/no choices are selects
-  (Active/Inactive, Yes/No); empty number fields still save as 0. The tax component profile still
-  falls back to the effective profile.
+- **Setup (`/accounting/setup`)**: each of the six tabs shows only its table. **New …** above the
+  table (create permission) opens an empty form in a dialog; **Edit** in the row menu (update
+  permission) opens the same dialog with the record, its change history and **Delete** when allowed.
+  - Create, update and delete each ask for confirmation in the app. Missing required values, an
+    invalid amount limit or missing permission are reported before the confirmation opens.
+  - A successful save or delete closes the dialog and refreshes the table. A failed one shows the
+    error and keeps the dialog open with the entered values.
+  - **Cancel** discards the edits. Escape, an outside click or the close button asks first when there
+    are unsaved edits. The dialog cannot be closed while a save or delete is running.
+  - The account delete rule is shown under the fields; deleting an account keeps its own
+    confirmation with the linked expense category option.
+  - Yes/no choices are selects (Active/Inactive, Yes/No); empty number fields still save as 0. A new
+    tax component starts on the last selected profile, or the first one.
 - **Journal entries (`/accounting/journal-entries`)**: sections Entry (branch, location, date,
   memo), Lines (Add Line in the section header, one row per line with a remove button) and
   Approval policy. The action bar shows the debit and credit totals, **Reset** and **Post Entry**;
@@ -507,8 +515,16 @@ Web and desktop only; requests, payloads, permissions and toasts are unchanged.
 
 QA:
 
-1. Setup: create, edit, clear and delete (where allowed) a record on each of the six tabs; the
-   table below the form refreshes and the history panel shows the change.
+1. Setup, on each of the six tabs:
+   - **New …** opens an empty dialog, also right after editing a record. Saving without a required
+     value shows the message and no confirmation.
+   - Save, then **Cancel** in the confirmation: nothing is saved and the values stay. Confirm: the
+     dialog closes and the table shows the record.
+   - **Edit** opens the dialog with the record and its history; updating also asks for confirmation.
+   - Change a value and press Escape: "Leave without saving?" appears.
+   - **Delete** asks for confirmation; a refused delete keeps the dialog open and shows the reason.
+   - Without create permission there is no **New …** button; without update permission the row menu
+     is disabled.
 2. Daily cash / expenses / tax: with the API stopped, the page shows "This page could not be
    loaded" with Retry; Retry reloads once the API is back.
 3. Journal entries: Post Entry is disabled until debits equal credits; Reset clears the memo and

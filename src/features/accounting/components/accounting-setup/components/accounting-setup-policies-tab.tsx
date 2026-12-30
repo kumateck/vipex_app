@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { FormFieldConfig } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
 import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
@@ -5,9 +7,9 @@ import { useAccountingSetupPoliciesTab } from '../hooks/use-accounting-setup-pol
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { FUNDING_SOURCE_OPTIONS, isManualJournalPolicyCode } from '../utils/accounting-setup-utils';
 import { ACTIVE_OPTIONS, type PolicyFormValues } from '../utils/setup-form-values';
+import { SetupFormDialog } from '../dialogs/setup-form-dialog';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
 import { PolicyCodeField } from './policy-code-field';
-import { SetupFormCard } from './setup-form-card';
 
 const getRowId = (row: { id: string }) => row.id;
 
@@ -70,7 +72,36 @@ export function AccountingSetupPoliciesTab({
 
   return (
     <div className="space-y-layout">
-      <SetupFormCard
+      <AccountingTableSection
+        title="Approval Policies"
+        description="Policies here support petty cash, sales cash, and head-office approval decisions."
+        actions={
+          tab.access.canCreate ? (
+            <Button type="button" onClick={tab.openCreateForm}>
+              <Plus aria-hidden="true" />
+              New Policy
+            </Button>
+          ) : null
+        }
+      >
+        <AccountingClientTable
+          label="Approval policies"
+          tableId="approval-policies"
+          columns={tab.columns}
+          getRowId={getRowId}
+          rows={tab.approvalPolicies}
+          loading={tab.isFetching && tab.approvalPolicies.length === 0}
+          refreshing={tab.isFetching && tab.approvalPolicies.length > 0}
+          searchPlaceholder="Search approval policies"
+          emptyTitle="No approval policies yet"
+        />
+      </AccountingTableSection>
+
+      <SetupFormDialog
+        open={tab.isFormOpen}
+        onClose={tab.closeForm}
+        editing={editing}
+        entityLabel="approval policy"
         form={tab.form}
         title={editing ? 'Edit Approval Policy' : 'New Approval Policy'}
         description="Define spending thresholds and whether branch requests must move to head office approval."
@@ -85,6 +116,7 @@ export function AccountingSetupPoliciesTab({
           tab.isUpdatingApprovalPolicy ||
           (editing ? !tab.access.canUpdate : !tab.access.canCreate)
         }
+        onValidate={tab.canSaveForm}
         onSave={() => void tab.handleSaveApprovalPolicy()}
         deleteAction={
           editing && tab.access.canDelete
@@ -92,36 +124,20 @@ export function AccountingSetupPoliciesTab({
                 label: 'Delete Policy',
                 disabled: tab.isDeletingApprovalPolicy,
                 onClick: () => void tab.handleDeleteApprovalPolicy(),
+                confirmDescription: 'This cannot be undone.',
               }
             : null
         }
-        onClear={tab.resetApprovalPolicyForm}
+        history={
+          tab.editingApprovalPolicyId ? (
+            <AccountingSetupHistoryCard
+              entityType="accounting_approval_policy"
+              entityId={tab.editingApprovalPolicyId}
+              entityLabel="Approval Policy"
+            />
+          ) : null
+        }
       />
-
-      {tab.editingApprovalPolicyId ? (
-        <AccountingSetupHistoryCard
-          entityType="accounting_approval_policy"
-          entityId={tab.editingApprovalPolicyId}
-          entityLabel="Approval Policy"
-        />
-      ) : null}
-
-      <AccountingTableSection
-        title="Approval Policies"
-        description="Policies here support petty cash, sales cash, and head-office approval decisions."
-      >
-        <AccountingClientTable
-          label="Approval policies"
-          tableId="approval-policies"
-          columns={tab.columns}
-          getRowId={getRowId}
-          rows={tab.approvalPolicies}
-          loading={tab.isFetching && tab.approvalPolicies.length === 0}
-          refreshing={tab.isFetching && tab.approvalPolicies.length > 0}
-          searchPlaceholder="Search approval policies"
-          emptyTitle="No approval policies yet"
-        />
-      </AccountingTableSection>
     </div>
   );
 }

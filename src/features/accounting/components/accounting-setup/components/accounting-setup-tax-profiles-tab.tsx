@@ -1,11 +1,13 @@
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { FormFieldConfig } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
 import { AccountingClientTable, AccountingTableSection } from '../../accounting-table';
 import { useAccountingSetupTaxProfilesTab } from '../hooks/use-accounting-setup-tax-profiles-tab';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { ACTIVE_OPTIONS, type TaxProfileFormValues } from '../utils/setup-form-values';
+import { SetupFormDialog } from '../dialogs/setup-form-dialog';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
-import { SetupFormCard } from './setup-form-card';
 
 const getRowId = (row: { id: string }) => row.id;
 
@@ -45,42 +47,17 @@ export function AccountingSetupTaxProfilesTab({
 
   return (
     <div className="space-y-layout">
-      <SetupFormCard
-        form={tab.form}
-        title={editing ? 'Edit Tax Profile' : 'New Tax Profile'}
-        description="Maintain the tax profiles that the Ghana tax engine can reference for posting and filing review."
-        fields={FIELDS}
-        saveLabel={editing ? 'Update Tax Profile' : 'Create Tax Profile'}
-        saving={tab.isCreatingTaxProfile || tab.isUpdatingTaxProfile}
-        saveDisabled={
-          tab.isCreatingTaxProfile ||
-          tab.isUpdatingTaxProfile ||
-          (editing ? !tab.access.canUpdate : !tab.access.canCreate)
-        }
-        onSave={() => void tab.handleSaveTaxProfile()}
-        deleteAction={
-          editing && tab.access.canDelete
-            ? {
-                label: 'Delete Tax Profile',
-                disabled: tab.isDeletingTaxProfile,
-                onClick: () => void tab.handleDeleteTaxProfile(),
-              }
-            : null
-        }
-        onClear={tab.resetTaxProfileForm}
-      />
-
-      {tab.editingTaxProfileId ? (
-        <AccountingSetupHistoryCard
-          entityType="tax_profile"
-          entityId={tab.editingTaxProfileId}
-          entityLabel="Tax Profile"
-        />
-      ) : null}
-
       <AccountingTableSection
         title="Tax Profiles"
         description="Profile names can be maintained here while the tax calculation engine remains unchanged."
+        actions={
+          tab.access.canCreate ? (
+            <Button type="button" onClick={tab.openCreateForm}>
+              <Plus aria-hidden="true" />
+              New Tax Profile
+            </Button>
+          ) : null
+        }
       >
         <AccountingClientTable
           label="Tax profiles"
@@ -94,6 +71,46 @@ export function AccountingSetupTaxProfilesTab({
           emptyTitle="No tax profiles yet"
         />
       </AccountingTableSection>
+
+      <SetupFormDialog
+        open={tab.isFormOpen}
+        onClose={tab.closeForm}
+        editing={editing}
+        entityLabel="tax profile"
+        form={tab.form}
+        title={editing ? 'Edit Tax Profile' : 'New Tax Profile'}
+        description="Maintain the tax profiles that the Ghana tax engine can reference for posting and filing review."
+        fields={FIELDS}
+        saveLabel={editing ? 'Update Tax Profile' : 'Create Tax Profile'}
+        saving={tab.isCreatingTaxProfile || tab.isUpdatingTaxProfile}
+        saveDisabled={
+          tab.isCreatingTaxProfile ||
+          tab.isUpdatingTaxProfile ||
+          (editing ? !tab.access.canUpdate : !tab.access.canCreate)
+        }
+        onValidate={tab.canSaveForm}
+        onSave={() => void tab.handleSaveTaxProfile()}
+        deleteAction={
+          editing && tab.access.canDelete
+            ? {
+                label: 'Delete Tax Profile',
+                disabled: tab.isDeletingTaxProfile,
+                onClick: () => void tab.handleDeleteTaxProfile(),
+                confirmDescription:
+                  'This only works when no components, journals, or payroll rows reference it. This cannot be undone.',
+              }
+            : null
+        }
+        history={
+          tab.editingTaxProfileId ? (
+            <AccountingSetupHistoryCard
+              entityType="tax_profile"
+              entityId={tab.editingTaxProfileId}
+              entityLabel="Tax Profile"
+            />
+          ) : null
+        }
+      />
     </div>
   );
 }

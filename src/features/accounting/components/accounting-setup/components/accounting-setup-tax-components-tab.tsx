@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import { Label } from '@/components/ui/label';
 import {
@@ -14,8 +16,8 @@ import { useAccountingSetupTaxComponentsTab } from '../hooks/use-accounting-setu
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { ALL_TAX_PROFILES } from '../utils/accounting-setup-utils';
 import { ACTIVE_OPTIONS, type TaxComponentFormValues } from '../utils/setup-form-values';
+import { SetupFormDialog } from '../dialogs/setup-form-dialog';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
-import { SetupFormCard } from './setup-form-card';
 
 const getRowId = (row: { id: string }) => row.id;
 
@@ -77,43 +79,17 @@ export function AccountingSetupTaxComponentsTab({
 
   return (
     <div className="space-y-layout">
-      <SetupFormCard
-        form={tab.form}
-        title={editing ? 'Edit Tax Component' : 'New Tax Component'}
-        description="Maintain the stored tax component rows for a profile. This keeps profile metadata maintainable without changing the current Ghana tax calculation code path."
-        fields={fields}
-        saveLabel={editing ? 'Update Tax Component' : 'Create Tax Component'}
-        saving={tab.isCreatingTaxComponent || tab.isUpdatingTaxComponent}
-        saveDisabled={
-          tab.isCreatingTaxComponent ||
-          tab.isUpdatingTaxComponent ||
-          (editing ? !tab.access.canUpdate : !tab.access.canCreate) ||
-          !(tab.formProfileId || tab.effectiveTaxProfileId)
-        }
-        onSave={() => void tab.handleSaveTaxComponent()}
-        deleteAction={
-          editing && tab.access.canDelete
-            ? {
-                label: 'Delete Tax Component',
-                disabled: tab.isDeletingTaxComponent,
-                onClick: () => void tab.handleDeleteTaxComponent(),
-              }
-            : null
-        }
-        onClear={() => tab.resetTaxComponentForm()}
-      />
-
-      {tab.editingTaxComponentId ? (
-        <AccountingSetupHistoryCard
-          entityType="tax_component"
-          entityId={tab.editingTaxComponentId}
-          entityLabel="Tax Component"
-        />
-      ) : null}
-
       <AccountingTableSection
         title="Tax Components"
         description="Stored component rows for all profiles or the selected profile. These records support profile maintenance and payroll references while the current Ghana tax engine stays intact."
+        actions={
+          tab.access.canCreate ? (
+            <Button type="button" onClick={tab.openCreateForm}>
+              <Plus aria-hidden="true" />
+              New Tax Component
+            </Button>
+          ) : null
+        }
       >
         <div className="space-y-2 md:max-w-sm">
           <Label>Viewing Profile</Label>
@@ -143,6 +119,46 @@ export function AccountingSetupTaxComponentsTab({
           emptyTitle="No tax components yet"
         />
       </AccountingTableSection>
+
+      <SetupFormDialog
+        open={tab.isFormOpen}
+        onClose={tab.closeForm}
+        editing={editing}
+        entityLabel="tax component"
+        form={tab.form}
+        title={editing ? 'Edit Tax Component' : 'New Tax Component'}
+        description="Maintain the stored tax component rows for a profile. This keeps profile metadata maintainable without changing the current Ghana tax calculation code path."
+        fields={fields}
+        saveLabel={editing ? 'Update Tax Component' : 'Create Tax Component'}
+        saving={tab.isCreatingTaxComponent || tab.isUpdatingTaxComponent}
+        saveDisabled={
+          tab.isCreatingTaxComponent ||
+          tab.isUpdatingTaxComponent ||
+          (editing ? !tab.access.canUpdate : !tab.access.canCreate) ||
+          !(tab.formProfileId || tab.effectiveTaxProfileId)
+        }
+        onValidate={tab.canSaveForm}
+        onSave={() => void tab.handleSaveTaxComponent()}
+        deleteAction={
+          editing && tab.access.canDelete
+            ? {
+                label: 'Delete Tax Component',
+                disabled: tab.isDeletingTaxComponent,
+                onClick: () => void tab.handleDeleteTaxComponent(),
+                confirmDescription: 'This cannot be undone.',
+              }
+            : null
+        }
+        history={
+          tab.editingTaxComponentId ? (
+            <AccountingSetupHistoryCard
+              entityType="tax_component"
+              entityId={tab.editingTaxComponentId}
+              entityLabel="Tax Component"
+            />
+          ) : null
+        }
+      />
     </div>
   );
 }

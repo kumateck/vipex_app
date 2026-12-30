@@ -46,6 +46,7 @@ export function useAccountingSetupTaxComponentsTab({
   });
   const formProfileId = useWatch({ control: form.control, name: 'profileId' });
   const [editingTaxComponentId, setEditingTaxComponentId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { data: taxProfiles = [] } = useListTaxProfilesQuery(
     { companyId },
@@ -97,6 +98,15 @@ export function useAccountingSetupTaxComponentsTab({
     form.reset(toTaxComponentValues(createEmptyTaxComponentForm(companyId, profileId)));
   }
 
+  function openCreateForm() {
+    resetTaxComponentForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+  }
+
   function handleEditTaxComponent(component: TaxComponentRow) {
     if (!access.canUpdate) {
       toast.error('You do not have permission to edit tax components');
@@ -119,21 +129,23 @@ export function useAccountingSetupTaxComponentsTab({
         active: component.active,
       }),
     );
+    setIsFormOpen(true);
   }
 
-  async function handleSaveTaxComponent() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildTaxComponentPayload() {
     if (editingTaxComponentId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingTaxComponentId
           ? 'You do not have permission to update tax components'
           : 'You do not have permission to create tax components',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const taxComponentForm = fromTaxComponentValues(form.getValues(), companyId);
@@ -148,8 +160,14 @@ export function useAccountingSetupTaxComponentsTab({
 
     if (!payload.profileId || !payload.key) {
       toast.error('Tax profile and component key are required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveTaxComponent() {
+    const payload = buildTaxComponentPayload();
+    if (!payload) return;
 
     try {
       if (editingTaxComponentId) {
@@ -159,7 +177,7 @@ export function useAccountingSetupTaxComponentsTab({
         await createTaxComponent(payload).unwrap();
         toast.success('Tax component created');
       }
-      resetTaxComponentForm(payload.profileId);
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save tax component');
@@ -177,12 +195,10 @@ export function useAccountingSetupTaxComponentsTab({
       return;
     }
 
-    if (!globalThis.confirm('Delete this tax component?')) return;
-
     try {
       await deleteTaxComponent({ id: editingTaxComponentId, companyId }).unwrap();
       toast.success('Tax component deleted');
-      resetTaxComponentForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete tax component');
@@ -212,7 +228,10 @@ export function useAccountingSetupTaxComponentsTab({
     taxComponents,
     taxProfiles,
     viewingTaxProfileId,
-    resetTaxComponentForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildTaxComponentPayload() !== null,
     handleDeleteTaxComponent,
     handleSaveTaxComponent,
   };

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import type { FormFieldConfig } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
@@ -7,8 +9,8 @@ import { useAccountingSetupAccountsTab } from '../hooks/use-accounting-setup-acc
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { ACCOUNT_CLASS_OPTIONS, NO_PARENT } from '../utils/accounting-setup-utils';
 import { ACTIVE_OPTIONS, type AccountFormValues } from '../utils/setup-form-values';
+import { SetupFormDialog } from '../dialogs/setup-form-dialog';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
-import { SetupFormCard } from './setup-form-card';
 
 const getRowId = (row: { id: string }) => row.id;
 
@@ -77,7 +79,36 @@ export function AccountingSetupAccountsTab({
 
   return (
     <div className="space-y-layout">
-      <SetupFormCard
+      <AccountingTableSection
+        title="Chart of Accounts"
+        description="Review the configured chart of accounts and select a row to edit it."
+        actions={
+          tab.access.canCreate ? (
+            <Button type="button" onClick={tab.openCreateForm}>
+              <Plus aria-hidden="true" />
+              New Account
+            </Button>
+          ) : null
+        }
+      >
+        <AccountingClientTable
+          label="Accounts"
+          tableId="chart-of-accounts"
+          columns={tab.columns}
+          getRowId={getRowId}
+          rows={tab.accounts}
+          loading={tab.isFetching && tab.accounts.length === 0}
+          refreshing={tab.isFetching && tab.accounts.length > 0}
+          searchPlaceholder="Search accounts"
+          emptyTitle="No accounts yet"
+        />
+      </AccountingTableSection>
+
+      <SetupFormDialog
+        open={tab.isFormOpen}
+        onClose={tab.closeForm}
+        editing={editing}
+        entityLabel="account"
         form={tab.form}
         title={editing ? 'Edit Account' : 'New Account'}
         description="Set the account code, class, posting behavior, and whether the account is active."
@@ -94,6 +125,7 @@ export function AccountingSetupAccountsTab({
           tab.isUpdatingAccount ||
           (editing ? !tab.access.canUpdate : !tab.access.canCreate)
         }
+        onValidate={tab.canSaveForm}
         onSave={() => void tab.handleSaveAccount()}
         deleteAction={
           editing && tab.access.canDelete
@@ -104,33 +136,16 @@ export function AccountingSetupAccountsTab({
               }
             : null
         }
-        onClear={tab.resetAccountForm}
+        history={
+          tab.editingAccountId ? (
+            <AccountingSetupHistoryCard
+              entityType="accounting_account"
+              entityId={tab.editingAccountId}
+              entityLabel="Account"
+            />
+          ) : null
+        }
       />
-
-      {tab.editingAccountId ? (
-        <AccountingSetupHistoryCard
-          entityType="accounting_account"
-          entityId={tab.editingAccountId}
-          entityLabel="Account"
-        />
-      ) : null}
-
-      <AccountingTableSection
-        title="Chart of Accounts"
-        description="Review the configured chart of accounts and select a row to edit it."
-      >
-        <AccountingClientTable
-          label="Accounts"
-          tableId="chart-of-accounts"
-          columns={tab.columns}
-          getRowId={getRowId}
-          rows={tab.accounts}
-          loading={tab.isFetching && tab.accounts.length === 0}
-          refreshing={tab.isFetching && tab.accounts.length > 0}
-          searchPlaceholder="Search accounts"
-          emptyTitle="No accounts yet"
-        />
-      </AccountingTableSection>
 
       <AccountingSetupDeleteAccountDialog
         open={tab.isDeleteAccountDialogOpen}

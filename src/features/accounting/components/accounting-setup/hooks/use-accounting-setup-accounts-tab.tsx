@@ -45,6 +45,7 @@ export function useAccountingSetupAccountsTab({
     name: ['accountClass', 'isPostable'],
   });
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [removeLinkedCategoryOnDelete, setRemoveLinkedCategoryOnDelete] = useState(false);
 
@@ -73,6 +74,15 @@ export function useAccountingSetupAccountsTab({
     form.reset(toAccountValues(createEmptyAccountForm(companyId)));
   }
 
+  function openCreateForm() {
+    resetAccountForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+  }
+
   function handleEditAccount(account: AccountRow) {
     if (!access.canUpdate) {
       toast.error('You do not have permission to edit accounts');
@@ -94,21 +104,23 @@ export function useAccountingSetupAccountsTab({
         syncLinkedCategory: true,
       }),
     );
+    setIsFormOpen(true);
   }
 
-  async function handleSaveAccount() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildAccountPayload() {
     if (editingAccountId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingAccountId
           ? 'You do not have permission to update accounts'
           : 'You do not have permission to create accounts',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const accountForm = fromAccountValues(form.getValues(), companyId);
@@ -123,8 +135,14 @@ export function useAccountingSetupAccountsTab({
 
     if (!payload.code || !payload.name) {
       toast.error('Account code and name are required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveAccount() {
+    const payload = buildAccountPayload();
+    if (!payload) return;
 
     try {
       if (editingAccountId) {
@@ -134,7 +152,7 @@ export function useAccountingSetupAccountsTab({
         await createAccount(payload).unwrap();
         toast.success('Account created');
       }
-      resetAccountForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save account');
@@ -159,7 +177,7 @@ export function useAccountingSetupAccountsTab({
       }).unwrap();
       toast.success('Account deleted');
       setIsDeleteAccountDialogOpen(false);
-      resetAccountForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete account');
@@ -256,7 +274,10 @@ export function useAccountingSetupAccountsTab({
     isUpdatingAccount,
     parentAccountOptions,
     removeLinkedCategoryOnDelete,
-    resetAccountForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildAccountPayload() !== null,
     setIsDeleteAccountDialogOpen,
     setRemoveLinkedCategoryOnDelete,
     handleDeleteAccount,

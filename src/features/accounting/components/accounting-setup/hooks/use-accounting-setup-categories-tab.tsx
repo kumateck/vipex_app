@@ -45,6 +45,7 @@ export function useAccountingSetupCategoriesTab({
     defaultValues: toCategoryValues(createEmptyExpenseCategoryForm(companyId)),
   });
   const [editingExpenseCategoryId, setEditingExpenseCategoryId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { data: accounts = [] } = useListAccountsQuery(
     { companyId },
@@ -78,6 +79,15 @@ export function useAccountingSetupCategoriesTab({
     form.reset(toCategoryValues(createEmptyExpenseCategoryForm(companyId)));
   }
 
+  function openCreateForm() {
+    resetExpenseCategoryForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+  }
+
   function handleEditExpenseCategory(category: ExpenseCategoryRow) {
     if (!access.canUpdate) {
       toast.error('You do not have permission to edit expense categories');
@@ -94,21 +104,23 @@ export function useAccountingSetupCategoriesTab({
         active: category.active,
       }),
     );
+    setIsFormOpen(true);
   }
 
-  async function handleSaveExpenseCategory() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildExpenseCategoryPayload() {
     if (editingExpenseCategoryId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingExpenseCategoryId
           ? 'You do not have permission to update expense categories'
           : 'You do not have permission to create expense categories',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const expenseCategoryForm = fromCategoryValues(form.getValues(), companyId);
@@ -122,8 +134,14 @@ export function useAccountingSetupCategoriesTab({
 
     if (!payload.code || !payload.name || !payload.accountId) {
       toast.error('Category code, name, and mapped account are required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveExpenseCategory() {
+    const payload = buildExpenseCategoryPayload();
+    if (!payload) return;
 
     try {
       if (editingExpenseCategoryId) {
@@ -133,7 +151,7 @@ export function useAccountingSetupCategoriesTab({
         await createExpenseCategory(payload).unwrap();
         toast.success('Expense category created');
       }
-      resetExpenseCategoryForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save expense category');
@@ -151,12 +169,10 @@ export function useAccountingSetupCategoriesTab({
       return;
     }
 
-    if (!globalThis.confirm('Delete this expense category?')) return;
-
     try {
       await deleteExpenseCategory({ id: editingExpenseCategoryId, companyId }).unwrap();
       toast.success('Expense category deleted');
-      resetExpenseCategoryForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete expense category');
@@ -229,7 +245,10 @@ export function useAccountingSetupCategoriesTab({
     isFetching,
     isUpdatingExpenseCategory,
     postableExpenseAccounts,
-    resetExpenseCategoryForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildExpenseCategoryPayload() !== null,
     handleDeleteExpenseCategory,
     handleSaveExpenseCategory,
   };

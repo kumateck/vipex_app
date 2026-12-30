@@ -45,6 +45,7 @@ export function useAccountingSetupPoliciesTab({
     defaultValues: toPolicyValues(createEmptyApprovalPolicyForm(companyId)),
   });
   const [editingApprovalPolicyId, setEditingApprovalPolicyId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [policyCodeOptions, setPolicyCodeOptions] = useState(APPROVAL_POLICY_CODE_OPTIONS);
 
   const {
@@ -63,6 +64,15 @@ export function useAccountingSetupPoliciesTab({
   function resetApprovalPolicyForm() {
     setEditingApprovalPolicyId(null);
     form.reset(toPolicyValues(createEmptyApprovalPolicyForm(companyId)));
+  }
+
+  function openCreateForm() {
+    resetApprovalPolicyForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
   }
 
   function handleEditApprovalPolicy(policy: ApprovalPolicyRow) {
@@ -86,33 +96,41 @@ export function useAccountingSetupPoliciesTab({
         active: policy.active,
       }),
     );
+    setIsFormOpen(true);
   }
 
-  async function handleSaveApprovalPolicy() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildApprovalPolicyPayload() {
     if (editingApprovalPolicyId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingApprovalPolicyId
           ? 'You do not have permission to update approval policies'
           : 'You do not have permission to create approval policies',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const payload = toApprovalPolicyPayload(fromPolicyValues(form.getValues(), companyId));
     if (!payload) {
       toast.error('Enter a valid amount limit');
-      return;
+      return null;
     }
 
     if (!payload.policyCode || !payload.name) {
       toast.error('Policy code and name are required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveApprovalPolicy() {
+    const payload = buildApprovalPolicyPayload();
+    if (!payload) return;
 
     try {
       if (editingApprovalPolicyId) {
@@ -122,7 +140,7 @@ export function useAccountingSetupPoliciesTab({
         await createApprovalPolicy(payload).unwrap();
         toast.success('Approval policy created');
       }
-      resetApprovalPolicyForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save approval policy');
@@ -140,12 +158,10 @@ export function useAccountingSetupPoliciesTab({
       return;
     }
 
-    if (!globalThis.confirm('Delete this approval policy?')) return;
-
     try {
       await deleteApprovalPolicy({ id: editingApprovalPolicyId, companyId }).unwrap();
       toast.success('Approval policy deleted');
-      resetApprovalPolicyForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to delete approval policy');
@@ -272,7 +288,10 @@ export function useAccountingSetupPoliciesTab({
     isFetching,
     isUpdatingApprovalPolicy,
     policyCodeOptions,
-    resetApprovalPolicyForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildApprovalPolicyPayload() !== null,
     handleDeleteApprovalPolicy,
     handleSaveApprovalPolicy,
     createPolicyCodeOption,

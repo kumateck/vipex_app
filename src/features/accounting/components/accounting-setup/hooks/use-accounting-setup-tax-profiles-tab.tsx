@@ -47,6 +47,7 @@ export function useAccountingSetupTaxProfilesTab({
     defaultValues: toTaxProfileValues(createEmptyTaxProfileForm(companyId)),
   });
   const [editingTaxProfileId, setEditingTaxProfileId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const {
     data: taxProfiles = [],
@@ -63,6 +64,15 @@ export function useAccountingSetupTaxProfilesTab({
     form.reset(toTaxProfileValues(createEmptyTaxProfileForm(companyId)));
   }
 
+  function openCreateForm() {
+    resetTaxProfileForm();
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+  }
+
   function handleEditTaxProfile(profile: TaxProfileRow) {
     if (!access.canUpdate) {
       toast.error('You do not have permission to edit tax profiles');
@@ -72,21 +82,23 @@ export function useAccountingSetupTaxProfilesTab({
     setEditingTaxProfileId(profile.id);
     onSelectProfile?.(profile.id);
     form.reset(toTaxProfileValues({ companyId, name: profile.name, active: profile.active }));
+    setIsFormOpen(true);
   }
 
-  async function handleSaveTaxProfile() {
+  /** Checked payload, or `null` after telling the user what is wrong. */
+  function buildTaxProfilePayload() {
     if (editingTaxProfileId ? !access.canUpdate : !access.canCreate) {
       toast.error(
         editingTaxProfileId
           ? 'You do not have permission to update tax profiles'
           : 'You do not have permission to create tax profiles',
       );
-      return;
+      return null;
     }
 
     if (!companyId) {
       toast.error('Authenticated company is required');
-      return;
+      return null;
     }
 
     const taxProfileForm = fromTaxProfileValues(form.getValues(), companyId);
@@ -98,8 +110,14 @@ export function useAccountingSetupTaxProfilesTab({
 
     if (!payload.name) {
       toast.error('Tax profile name is required');
-      return;
+      return null;
     }
+    return payload;
+  }
+
+  async function handleSaveTaxProfile() {
+    const payload = buildTaxProfilePayload();
+    if (!payload) return;
 
     try {
       if (editingTaxProfileId) {
@@ -109,7 +127,7 @@ export function useAccountingSetupTaxProfilesTab({
         await createTaxProfile(payload).unwrap();
         toast.success('Tax profile created');
       }
-      resetTaxProfileForm();
+      closeForm();
       await refetch();
     } catch (error) {
       toast.error(getApplicationErrorMessage(error, '') || 'Failed to save tax profile');
@@ -125,18 +143,11 @@ export function useAccountingSetupTaxProfilesTab({
       toast.error('Select a tax profile first');
       return;
     }
-    if (
-      !globalThis.confirm(
-        'Delete this tax profile? This only works when no components, journals, or payroll rows reference it.',
-      )
-    ) {
-      return;
-    }
 
     try {
       await deleteTaxProfile({ id: editingTaxProfileId, companyId }).unwrap();
       toast.success('Tax profile deleted');
-      resetTaxProfileForm();
+      closeForm();
       await refetch();
       if (onAfterDelete) await onAfterDelete();
     } catch (error) {
@@ -205,7 +216,10 @@ export function useAccountingSetupTaxProfilesTab({
     isUpdatingTaxProfile,
     form,
     taxProfiles,
-    resetTaxProfileForm,
+    isFormOpen,
+    openCreateForm,
+    closeForm,
+    canSaveForm: () => buildTaxProfilePayload() !== null,
     handleDeleteTaxProfile,
     handleSaveTaxProfile,
   };

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import type { FormFieldConfig } from '@/shared/forms';
 import type { AuthUser } from '@/stores/auth-store';
@@ -5,8 +7,8 @@ import { AccountingClientTable, AccountingTableSection } from '../../accounting-
 import { useAccountingSetupBankAccountsTab } from '../hooks/use-accounting-setup-bank-accounts-tab';
 import type { SetupAccess } from '../types/accounting-setup.types';
 import { ACTIVE_OPTIONS, type BankAccountFormValues } from '../utils/setup-form-values';
+import { SetupFormDialog } from '../dialogs/setup-form-dialog';
 import { AccountingSetupHistoryCard } from './accounting-setup-history-card';
-import { SetupFormCard } from './setup-form-card';
 
 const getRowId = (row: { id: string }) => row.id;
 
@@ -62,42 +64,17 @@ export function AccountingSetupBankAccountsTab({
 
   return (
     <div className="space-y-layout">
-      <SetupFormCard
-        form={tab.form}
-        title={editing ? 'Edit Company Bank Account' : 'New Company Bank Account'}
-        description="Register the head-office bank accounts that accounting and expense payments can post against."
-        fields={fields}
-        saveLabel={editing ? 'Update Bank Account' : 'Create Bank Account'}
-        saving={tab.isCreatingCompanyBankAccount || tab.isUpdatingCompanyBankAccount}
-        saveDisabled={
-          tab.isCreatingCompanyBankAccount ||
-          tab.isUpdatingCompanyBankAccount ||
-          (editing ? !tab.access.canUpdate : !tab.access.canCreate)
-        }
-        onSave={() => void tab.handleSaveBankAccount()}
-        deleteAction={
-          editing && tab.access.canDelete
-            ? {
-                label: 'Delete Bank Account',
-                disabled: tab.isDeletingCompanyBankAccount,
-                onClick: () => void tab.handleDeleteBankAccount(),
-              }
-            : null
-        }
-        onClear={tab.resetBankAccountForm}
-      />
-
-      {tab.editingBankAccountId ? (
-        <AccountingSetupHistoryCard
-          entityType="company_bank_account"
-          entityId={tab.editingBankAccountId}
-          entityLabel="Bank Account"
-        />
-      ) : null}
-
       <AccountingTableSection
         title="Company Bank Accounts"
         description="These accounts represent company-level banking, not branch-level petty cash."
+        actions={
+          tab.access.canCreate ? (
+            <Button type="button" onClick={tab.openCreateForm}>
+              <Plus aria-hidden="true" />
+              New Bank Account
+            </Button>
+          ) : null
+        }
       >
         <AccountingClientTable
           label="Bank accounts"
@@ -111,6 +88,45 @@ export function AccountingSetupBankAccountsTab({
           emptyTitle="No bank accounts yet"
         />
       </AccountingTableSection>
+
+      <SetupFormDialog
+        open={tab.isFormOpen}
+        onClose={tab.closeForm}
+        editing={editing}
+        entityLabel="bank account"
+        form={tab.form}
+        title={editing ? 'Edit Company Bank Account' : 'New Company Bank Account'}
+        description="Register the head-office bank accounts that accounting and expense payments can post against."
+        fields={fields}
+        saveLabel={editing ? 'Update Bank Account' : 'Create Bank Account'}
+        saving={tab.isCreatingCompanyBankAccount || tab.isUpdatingCompanyBankAccount}
+        saveDisabled={
+          tab.isCreatingCompanyBankAccount ||
+          tab.isUpdatingCompanyBankAccount ||
+          (editing ? !tab.access.canUpdate : !tab.access.canCreate)
+        }
+        onValidate={tab.canSaveForm}
+        onSave={() => void tab.handleSaveBankAccount()}
+        deleteAction={
+          editing && tab.access.canDelete
+            ? {
+                label: 'Delete Bank Account',
+                disabled: tab.isDeletingCompanyBankAccount,
+                onClick: () => void tab.handleDeleteBankAccount(),
+                confirmDescription: 'This cannot be undone.',
+              }
+            : null
+        }
+        history={
+          tab.editingBankAccountId ? (
+            <AccountingSetupHistoryCard
+              entityType="company_bank_account"
+              entityId={tab.editingBankAccountId}
+              entityLabel="Bank Account"
+            />
+          ) : null
+        }
+      />
     </div>
   );
 }
