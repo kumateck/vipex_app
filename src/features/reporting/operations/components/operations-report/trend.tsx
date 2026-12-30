@@ -4,6 +4,8 @@ import { Bar, BarChart, XAxis, YAxis, CartesianGrid } from 'recharts';
 import type { OperationsResult } from '@/shared/reporting';
 
 const config = {
+  dispatched: { label: 'Dispatched', color: 'var(--chart-3)' },
+  inTransit: { label: 'Still in transit', color: 'var(--chart-2)' },
   gross: { label: 'Gross sales (GHS)', color: 'var(--chart-1)' },
   confirmed: { label: 'Confirmed by Accounts (GHS)', color: 'var(--chart-2)' },
   received: { label: 'Received', color: 'var(--chart-1)' },
@@ -13,7 +15,7 @@ const config = {
 export function Trend({ data, waitingOnly }: { data: OperationsResult; waitingOnly: boolean }) {
   const rows = useMemo(
     () =>
-      data.kind === 'branch-stock'
+      data.kind !== 'shift-sales'
         ? data.periods
         : data.periods.map((row) => ({
             period: row.period,
@@ -27,9 +29,13 @@ export function Trend({ data, waitingOnly }: { data: OperationsResult; waitingOn
       ? waitingOnly
         ? ['waiting']
         : ['received', 'waiting']
-      : data.accountsEnabled
-        ? ['gross', 'confirmed']
-        : ['gross'];
+      : data.kind !== 'shift-sales'
+        ? waitingOnly
+          ? ['inTransit']
+          : ['dispatched', 'received', 'inTransit']
+        : data.accountsEnabled
+          ? ['gross', 'confirmed']
+          : ['gross'];
   return (
     <section
       className="border-surface-border bg-card space-y-3 rounded-lg border p-card"

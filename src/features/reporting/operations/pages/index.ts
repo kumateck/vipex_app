@@ -2,3 +2,8 @@ export { CashierShiftSalesReportPage } from '../components/operations-report';
 export { CashierShiftSalesStatisticsPage } from '../components/operations-report';
 export { BranchStockReportPage } from '../components/operations-report';
 export { BranchStockStatisticsPage } from '../components/operations-report';
+export { InTransitIncomingStatisticsPage } from '../components/operations-report';
+export { InTransitIncomingReportPage } from '../components/operations-report';
+export { InTransitOutgoingStatisticsPage } from '../components/operations-report';
+export { InTransitOutgoingReportPage } from '../components/operations-report';
+export { BranchStockByStatusReportPage } from '../components/operations-report';

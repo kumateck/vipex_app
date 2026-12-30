@@ -1,7 +1,7 @@
 import type { Confirmation, SalesPeriod, ShiftSale, StockPeriod } from '@/shared/reporting';
 import type { OperationScope } from './scope';
 
-function calendar(scope: OperationScope) {
+export function calendar(scope: OperationScope) {
   const dates: string[] = [];
   if (!scope.from) return dates;
   const cursor = new Date(scope.from);
@@ -14,7 +14,7 @@ function calendar(scope: OperationScope) {
 }
 
 export function fillStockPeriods(scope: OperationScope, rows: StockPeriod[]) {
-  if (!scope.from) return rows.filter((row) => row.waiting > 0);
+  if (!scope.from) return scope.waitingOnly ? rows.filter((row) => row.waiting > 0) : rows;
   const byDate = new Map(rows.map((row) => [row.period, row]));
   return calendar(scope).map((period) => byDate.get(period) ?? { period, received: 0, waiting: 0 });
 }

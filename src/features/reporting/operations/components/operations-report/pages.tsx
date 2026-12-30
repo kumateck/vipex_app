@@ -11,3 +11,18 @@ export function BranchStockReportPage() {
 export function BranchStockStatisticsPage() {
   return <OperationsReport kind="branch-stock" detail={false} />;
 }
+export function InTransitIncomingStatisticsPage() {
+  return <OperationsReport kind="in-transit-in" detail={false} />;
+}
+export function InTransitIncomingReportPage() {
+  return <OperationsReport kind="in-transit-in" detail={true} />;
+}
+export function InTransitOutgoingStatisticsPage() {
+  return <OperationsReport kind="in-transit-out" detail={false} />;
+}
+export function InTransitOutgoingReportPage() {
+  return <OperationsReport kind="in-transit-out" detail={true} />;
+}
+export function BranchStockByStatusReportPage() {
+  return <OperationsReport kind="branch-stock" detail byStatus />;
+}

@@ -24,6 +24,13 @@ export function stockSections(
       ['Awaiting pickup now', (r) => whole(r.waiting)],
     ]),
   ];
+  if (data.statuses)
+    sections.unshift(
+      section('Parcels by current status', data.statuses, [
+        ['Current status', (r) => PARCEL_STATUS_LABELS[r.status] ?? String(r.status)],
+        ['Parcels', (r) => whole(r.count)],
+      ]),
+    );
   if (detail)
     sections.push(
       section(
@@ -52,6 +59,8 @@ export function stockSections(
     summary,
     sections,
     count: waitingOnly ? waiting : received,
-    note: 'Dates refer to receipt at the destination branch. Awaiting pickup reflects current status, including older parcels still at the branch.',
+    note: data.statuses
+      ? 'Dates refer to receipt at the destination branch. Status totals reflect current parcel status across all batches.'
+      : 'Dates refer to receipt at the destination branch. Awaiting pickup reflects current status, including older parcels still at the branch.',
   };
 }

@@ -12,12 +12,16 @@ import type {
   ShiftSale,
   StockItem,
   StockPeriod,
+  StockStatusTotal,
+  TransitPeriod,
+  TransitItem,
 } from '@/shared/reporting';
 import { CATALOG_STATEMENT_TIMEOUT } from '../report-catalog/run';
 import { fillStockPeriods, salesPeriods } from './periods';
 import { accountsReceipts, shiftSales } from './sales';
 import { operationScope, PAGE_SIZE } from './scope';
-import { stockItems, stockPeriods } from './stock';
+import { transitItems, transitPeriods, fillTransitPeriods } from './transit';
+import { stockItems, stockPeriods, stockStatusTotals } from './stock';
 
 export async function loadOperations(
   user: AuthUser,
@@ -36,10 +40,18 @@ export async function loadOperations(
         await tx.execute(
           sql`select set_config('statement_timeout', ${CATALOG_STATEMENT_TIMEOUT}, true)`,
         );
+        if (kind === 'in-transit-in' || kind === 'in-transit-out') {
+          const rows = await tx.execute<TransitPeriod>(transitPeriods(scope));
+          const items = scope.page ? await tx.execute<TransitItem>(transitItems(scope)) : [];
+          return { ...meta, kind, periods: fillTransitPeriods(scope, rows), items };
+        }
         if (kind === 'branch-stock') {
           const rows = await tx.execute<StockPeriod>(stockPeriods(scope));
           const items = scope.page ? await tx.execute<StockItem>(stockItems(scope)) : [];
-          return { ...meta, kind, periods: fillStockPeriods(scope, rows), items };
+          const statuses = scope.byStatus
+            ? await tx.execute<StockStatusTotal>(stockStatusTotals(scope))
+            : undefined;
+          return { ...meta, kind, periods: fillStockPeriods(scope, rows), items, statuses };
         }
         const shifts = await tx.execute<ShiftSale>(shiftSales(scope));
         const receipts = accountsEnabled

@@ -42,7 +42,8 @@ export function Filters({
   loading: boolean;
   detail: boolean;
 }) {
-  const { options, draft, stock, update, filters, headOffice, self, user } = state;
+  const { options, draft, parcels, transit, outgoing, update, filters, headOffice, self, user } =
+    state;
   if (options.isError)
     return (
       <div role="alert">
@@ -57,24 +58,33 @@ export function Filters({
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <PeriodControls draft={draft} stock={stock} update={update} />
+        <PeriodControls draft={draft} parcels={parcels} transit={!!transit} update={update} />
         {headOffice ? (
           <Field
-            label="Branch"
+            label={transit ? (outgoing ? 'Origin branch' : 'Destination branch') : 'Branch'}
             all="All branches"
             rows={data.branches}
             value={draft.branchId}
             change={(branchId) => update({ branchId })}
           />
         ) : null}
+        {transit ? (
+          <Field
+            label={outgoing ? 'Destination branch' : 'Origin branch'}
+            all="All branches"
+            rows={data.branches}
+            value={draft.otherBranchId}
+            change={(otherBranchId) => update({ otherBranchId })}
+          />
+        ) : null}
         <Field
-          label={stock ? 'Pickup location' : 'Cashier location'}
+          label={parcels ? 'Pickup location' : 'Cashier location'}
           all="All locations"
           rows={filters.locations}
           value={draft.locationId}
           change={(locationId) => update({ locationId })}
         />
-        {!stock && !self ? (
+        {!parcels && !self ? (
           <Field
             label="Cashier"
             all="All cashiers"
@@ -83,15 +93,24 @@ export function Filters({
             change={(cashierId) => update({ cashierId })}
           />
         ) : null}
-        {stock && draft.mode !== 'through' ? (
+        {parcels && (state.byStatus || draft.mode !== 'through') ? (
           <Choice
             label="Parcels"
             value={draft.waitingOnly ? 'waiting' : 'all'}
             items={[
-              ['waiting', 'Awaiting pickup now'],
-              ['all', 'All received'],
+              ['waiting', transit ? 'Still in transit' : 'Awaiting pickup now'],
+              ['all', transit ? 'All dispatched' : 'All received'],
             ]}
             onChange={(v) => update({ waitingOnly: v === 'waiting' })}
+          />
+        ) : null}
+        {state.byStatus ? (
+          <Field
+            label="Status"
+            all="All statuses"
+            rows={state.statusOptions}
+            value={draft.status?.toString()}
+            change={(value) => update({ status: value === undefined ? undefined : Number(value) })}
           />
         ) : null}
       </div>
@@ -99,10 +118,15 @@ export function Filters({
         <Button disabled={loading || !!filters.error} onClick={run}>
           {loading ? 'Loading…' : detail ? 'Load report' : 'View statistics'}
         </Button>
-        {!headOffice ? <span>{user?.branch?.name}</span> : null}
+        {!headOffice ? (
+          <span>
+            {transit ? (outgoing ? 'Origin: ' : 'Destination: ') : null}
+            {user?.branch?.name}
+          </span>
+        ) : null}
         {self ? <span>{user?.fullname} · My sales</span> : null}
-        {draft.mode === 'through' ? (
-          <span>Only parcels still awaiting pickup are included.</span>
+        {!state.byStatus && draft.mode === 'through' ? (
+          <span>Only parcels still {transit ? 'in transit' : 'awaiting pickup'} are included.</span>
         ) : null}
         {filters.error ? (
           <span role="alert" className="text-destructive">

@@ -7,6 +7,10 @@ summary strip, CSV export and print). The other live reports are described in
 [Reporting](REPORTING_MODULE.md). Home Delivery Fee Charges was added 2026-12-22 as a new report; it
 did not replace a placeholder.
 
+The two in-transit catalog keys remain available for existing clients. Their standalone
+URLs now open [dispatch-based reports](REPORTING_MODULE.md#in-transit-incoming-and-outgoing).
+The catalog rows below describe the older branch-only queries.
+
 Of the 63 former placeholder routes:
 
 - **60 built** (table below; Cashier Variance added 2026-12-10 once shift close started recording the expected balance).

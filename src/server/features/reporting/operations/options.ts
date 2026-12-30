@@ -12,6 +12,14 @@ import { listDailyCashierSalesOptionsRepo } from '../repository';
 
 export async function operationOptions(user: AuthUser, kind: Operation): Promise<OperationOptions> {
   const scope = resolveCatalogScope(user, {}, { dated: false });
+  if (kind === 'in-transit-in' || kind === 'in-transit-out') {
+    const places = await listDailyCashierSalesOptionsRepo({ ...scope, branchId: null });
+    const locations =
+      kind === 'in-transit-in' && scope.branchId
+        ? places.locations.filter((row) => row.branchId === scope.branchId)
+        : places.locations;
+    return { branches: places.branches, locations, departments: [], cashiers: [], offices: [] };
+  }
   const stock = kind === 'branch-stock';
   const self = !stock && !canSelectDailyCashierSalesCashier(user);
   const [places, departments, cashiers, offices] = await Promise.all([
