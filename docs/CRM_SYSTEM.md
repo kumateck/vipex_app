@@ -316,7 +316,7 @@ Parcel Details and take effect only after independent approval. Dedicated role g
 `CanUpdateParcelCharge` and `CanApproveParcelCharge` control the two steps. There are no person
 selectors; the sender owns the debt and the system records requester and approver. Positive
 charges cannot be edited through this flow. See the wallet module document for restrictions.
-Ordinary new parcel charges and legacy correction requests reject zero (minimum GHS 0.01). Family, Friends, Director and Staff bookings are explicitly exempt from all charges; see [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for qualification, staff, snapshot and client rules.
+Ordinary new parcel charges and legacy correction requests reject zero (minimum GHS 0.01). Staff to Individual or Business is chargeable. For exempt pairings see [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for qualification, staff, snapshot and client rules.
 
 The transaction API includes `paymentStatus`, `paidPrincipalPsw`, and `creditPaidPsw`. The list
 shows Paid/To Be Paid/Partial based on active principal payments, or Credit until the sender's
@@ -328,7 +328,7 @@ receiver views use the same parcel-scoped calculation.
 ## Defaults and Compatibility
 
 - Existing operational customer creation continues defaulting to `Individual`.
-- Booking officers select existing customers; their saved types determine the exemption. Staff parcels additionally require the receiving employee.
+- Booking officers select existing customers; their saved types determine the exemption. Staff-exempt parcels additionally require the receiving employee.
 - Business/credit controls are centralized in CRM to avoid breaking current workflows.
 
 ## Validation

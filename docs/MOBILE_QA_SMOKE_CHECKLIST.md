@@ -604,7 +604,10 @@ unchanged and no duplicate customer or premature booking should be created.
   category appear. Look up an Individual-only number and an unknown number, and verify the
   form cannot save. Change the number after selecting a sender and verify selection clears.
 - Book with an Individual recipient. Check a normal Business charge, a Family or Friends
-  zero-charge booking and a Staff booking that requires an active receiving employee.
+  zero-charge booking and a Staff sender with Paid by Sender and To Be Paid. Repeat with a
+  Business recipient. Verify the sticker and balance, no receiving employee and rejection of zero.
+- Switch to Staff to Staff. Verify zero charge and require an active receiving employee.
+  Switch back to Individual and verify that the employee selection clears.
 - Change the sender profile to Individual after selecting it. Saving the stale selection
   must fail without creating a booking. The regular Parcel Create flow can still book for
   an Individual sender.

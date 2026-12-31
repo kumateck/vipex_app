@@ -24,8 +24,9 @@ export function isChargeExemptCustomerType(value: number | null | undefined): bo
   return value === 2 || value === 3 || value === 4 || value === 5;
 }
 
-/** Either party qualifies. Staff takes precedence so receiving staff is always required. */
+/** Staff senders pay ordinary rates for Individual and Business recipients, including new contacts. */
 export function resolveParcelExemptionType(senderType?: number, receiverType?: number) {
+  if (senderType === 5 && !isChargeExemptCustomerType(receiverType)) return null;
   if (senderType === 5 || receiverType === 5) return 5;
   if (isChargeExemptCustomerType(receiverType)) return receiverType!;
   return isChargeExemptCustomerType(senderType) ? senderType! : null;
