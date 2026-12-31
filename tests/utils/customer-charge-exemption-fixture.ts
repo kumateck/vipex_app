@@ -1,16 +1,35 @@
 import { db, sql } from '@/db/config';
-import { branches, users, customers, employees } from '@/db/schemas';
+import {
+  bookingReferenceSettings,
+  locations,
+  branches,
+  users,
+  customers,
+  employees,
+} from '@/db/schemas';
 import { createIsolatedSchemaFixture } from './isolated-schema-fixture';
 
 export async function createChargeExemptionFixture(databaseName = 'vipex_charge_exemption_test') {
   await createIsolatedSchemaFixture(databaseName);
   await sql.begin(async (tx) => {
     await tx.unsafe(await Bun.file('drizzle/0092_customer_charge_exemptions.sql').text());
+    await tx.unsafe(await Bun.file('drizzle/0116_staff_to_paying_customer.sql').text());
   });
+  await db.insert(bookingReferenceSettings).values({ id: 1 });
   await db.insert(branches).values([
     { id: 'source', companyId: 'company', name: 'Accra', createdBy: 'officer' },
     { id: 'destination', companyId: 'company', name: 'Kumasi', createdBy: 'officer' },
   ]);
+  await db
+    .insert(locations)
+    .values({
+      id: 'pickup',
+      name: 'Pickup',
+      companyId: 'company',
+      branchId: 'destination',
+      canReceive: true,
+      createdBy: 'officer',
+    });
   await db.insert(users).values({
     id: 'officer',
     companyId: 'company',

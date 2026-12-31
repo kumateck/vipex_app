@@ -47,6 +47,21 @@ describe('findParcelAmountError (same messages as before)', () => {
     ).toBeNull();
   });
 
+  it('prices each Staff shipment separately for sender payment, To Be Paid and Staff recipients', () => {
+    const values = booking(
+      { charge: '25', paymentResponsibility: 'SENDER' },
+      { charge: '25', paymentResponsibility: 'RECEIVER' },
+      { charge: '0' },
+    );
+    values.sender.customerType = 5;
+    values.parcels[0]!.receiver.customerType = 0;
+    values.parcels[1]!.receiver.customerType = 1;
+    values.parcels[2]!.receiver.customerType = 5;
+    expect(check(values)).toBeNull();
+    values.parcels[0]!.charge = '0';
+    expect(check(values)).toContain('at least');
+  });
+
   it('names the parcel for charge-policy errors', () => {
     expect(check(booking({ charge: '30' }, { charge: '0' }))).toBe(
       'Parcel 2: Parcel charge must be at least GHS 0.01',

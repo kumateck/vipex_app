@@ -8,8 +8,15 @@ import { ParcelChargeExemption } from '@/features/operations/parcel-charge-exemp
 import { createInitialFormValues } from '@/features/operations/parcel/components/parcel-create/parcel-create-form.utils';
 import { ParcelReceiptPrintContent } from '@/features/operations/parcel/components/parcel-receipt-print-content';
 
-function BookingFields({ customerType }: { customerType: number }) {
+function BookingFields({
+  customerType,
+  senderType,
+}: {
+  customerType: number;
+  senderType?: number;
+}) {
   const values = createInitialFormValues();
+  values.sender.customerType = senderType;
   values.parcels[0]!.receiver.customerType = customerType;
   const form = useForm({ defaultValues: values });
   return (
@@ -22,6 +29,15 @@ function BookingFields({ customerType }: { customerType: number }) {
 }
 
 describe('exempt booking and print UI', () => {
+  test('Staff senders need a receiving employee only on exempt Staff shipments', () => {
+    for (const receiver of [0, 1])
+      expect(renderToStaticMarkup(<BookingFields senderType={5} customerType={receiver} />)).toBe(
+        '',
+      );
+    expect(renderToStaticMarkup(<BookingFields senderType={5} customerType={5} />)).toContain(
+      'Receiving staff (required)',
+    );
+  });
   test.each([2, 3, 4, 5])(
     'customer type %i displays the exemption and requires staff only for Staff',
     (customerType) => {

@@ -1,3 +1,4 @@
+import { staffPaymentCases } from '../utils/staff-paying-customer';
 import {
   exemptionBooking as booking,
   createExemptParcel as create,
@@ -15,6 +16,7 @@ import {
   employees,
   customerCreditTransactions,
   selfServiceBookingDrafts,
+  SelfServiceDraftStatus,
 } from '@/db/schemas';
 import { createBookingWithParcelsSvc } from '@/server/features/shipments/booking-with-parcels.service';
 import {
@@ -38,8 +40,9 @@ describe.skipIf(!process.env.CHARGE_EXEMPTION_TEST)('customer charge exemption l
     await closeSql();
   });
 
+  staffPaymentCases();
   for (const side of ['sender', 'receiver'] as const)
-    for (const type of [2, 3, 4, 5]) {
+    for (const type of side === 'sender' ? [2, 3, 4] : [2, 3, 4, 5]) {
       test(`${side} type ${type} books with zero charge and no payment step`, async () => {
         const input = booking(type, side);
         input.requireActiveCashierSession = true; // No money changes hands; no cashier session needed.
@@ -201,7 +204,7 @@ describe.skipIf(!process.env.CHARGE_EXEMPTION_TEST)('customer charge exemption l
         taxTotalPsw: 0,
       }),
     );
-    expect(await db.select().from(payments)).toHaveLength(0);
+    expect(await db.select().from(payments).where(eq(payments.parcelId, id))).toHaveLength(0);
   });
 
   test('receiving staff name remains recorded after employee rename', async () => {
@@ -245,6 +248,9 @@ describe.skipIf(!process.env.CHARGE_EXEMPTION_TEST)('customer charge exemption l
       .values({
         companyId: 'company',
         branchId: 'source',
+        status: SelfServiceDraftStatus.CLAIMED,
+        claimedBy: 'officer',
+        updatedAt: new Date(),
         senderFullname: 'Sender',
         senderPhone: '0240000000',
         senderCustomerId: 'customer-0',
@@ -259,6 +265,7 @@ describe.skipIf(!process.env.CHARGE_EXEMPTION_TEST)('customer charge exemption l
       draft!.id,
       {
         destinationId: 'destination',
+        pickupLocationId: 'pickup',
         parcelDetails: 'One box',
         chargeCedis: 0,
         paymentResponsibility: 'SENDER',
@@ -278,7 +285,7 @@ describe.skipIf(!process.env.CHARGE_EXEMPTION_TEST)('customer charge exemption l
   test('migration can be rerun without changing recorded parcel exemptions', async () => {
     const id = await create();
     await sql.begin(async (tx) => {
-      await tx.unsafe(await Bun.file('drizzle/0092_customer_charge_exemptions.sql').text());
+      await tx.unsafe(await Bun.file('drizzle/0116_staff_to_paying_customer.sql').text());
     });
     expect(
       (await db.select().from(parcels).where(eq(parcels.id, id)))[0]?.chargeExemptCustomerType,

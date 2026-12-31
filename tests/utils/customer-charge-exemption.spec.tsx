@@ -33,8 +33,8 @@ const ageing = {
 };
 
 describe('customer charge exemptions', () => {
-  test.each([2, 3, 4, 5])('type %i qualifies as sender or receiver and has no charges', (type) => {
-    expect(resolveParcelExemptionType(type, 0)).toBe(type);
+  test.each([2, 3, 4, 5])('type %i qualifies as a receiver and has no charges', (type) => {
+    expect(resolveParcelExemptionType(type, 0)).toBe(type === 5 ? null : type);
     expect(resolveParcelExemptionType(1, type)).toBe(type);
     expect(customerTypeLabel(type)).not.toBe('Unknown');
     expect(
@@ -77,6 +77,10 @@ describe('customer charge exemptions', () => {
       storageChargeDays: 0,
       storageFeePerDayPsw: 0,
     });
+  });
+
+  test.each([0, 1, undefined])('Staff to a paying recipient (%s) requires a charge', (receiver) => {
+    expect(resolveParcelExemptionType(5, receiver)).toBeNull();
   });
 
   test('Staff takes priority; ordinary customers and historical zero charges stay ordinary', () => {

@@ -1172,9 +1172,9 @@ failure handling: [Customer Wallet & Credit Control](CUSTOMER_WALLET_CREDIT_MODU
 ## Customer charge exemptions
 
 CRM customer types now accept 0–5 (Individual, Business, Family, Friends, Director, Staff).
-Booking lookup returns `customerType`. Either-party eligibility is resolved by the server; clients
+Booking lookup returns `customerType`. The server resolves eligibility per parcel. Staff to Individual or Business requires a charge of at least GHS 0.01 and accepts sender payment or To Be Paid. Supplying a receiving employee fails. Staff to Staff remains free. Clients
 cannot supply the authoritative exemption. Exempt parcels must have zero charge, receiver balance
-and sender payment, with no CREDIT settlement or later charges. Only Staff requires nullable
+and sender payment, with no CREDIT settlement or later charges. Only Staff-exempt parcels require
 `relatedStaffId` in booking/direct parcel creation and agent self-service completion requests.
 
 `GET /v1/shipments/bookings/receiving-staff-options?destinationId=...` requires

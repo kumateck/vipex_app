@@ -59,6 +59,8 @@ describe.skipIf(process.env.NON_INDIVIDUAL_BOOKING_TEST !== '1')('other customer
 
   function book(senderType: number, nonIndividualSender?: boolean) {
     const input = exemptionBooking(senderType, 'sender');
+    if (senderType === 5)
+      Object.assign(input.parcels[0]!, { chargeCedis: 20, relatedStaffId: undefined });
     const entries = input.parcels.map(
       ({ cashierUserId: _cashierUserId, branchId: _branchId, ...parcel }) => parcel,
     );
@@ -97,9 +99,9 @@ describe.skipIf(process.env.NON_INDIVIDUAL_BOOKING_TEST !== '1')('other customer
     expect(parcel).toMatchObject({
       senderId: `customer-${type}`,
       receiverId: 'customer-0',
-      chargePsw: type === 1 ? 2000 : 0,
-      chargeExemptCustomerType: type === 1 ? null : type,
-      relatedStaffId: type === 5 ? 'ama' : null,
+      chargePsw: type === 1 || type === 5 ? 2000 : 0,
+      chargeExemptCustomerType: type === 1 || type === 5 ? null : type,
+      relatedStaffId: null,
     });
   });
 
