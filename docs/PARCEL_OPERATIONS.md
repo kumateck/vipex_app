@@ -1427,7 +1427,7 @@ The sender must have one of those categories. Recipients can be from any categor
 Individual, and use the ordinary recipient lookup and creation flow. The page reuses each
 client's Parcel Create workflow for parcel details, pickup location, payment and printing.
 Business charges and credit eligibility follow the existing rules. Family, Friends, Director
-and Staff continue to qualify for exemption. A Staff parcel requires an active receiving
+and Staff recipients qualify for exemption. Staff to Individual or Business uses ordinary payment options. A Staff-exempt parcel requires an active receiving
 employee at the destination. Changing the sender's phone clears its selection.
 
 The page and its lookup and booking endpoints use `CanCreateBookingWithParcels`. Booking is
@@ -1437,7 +1437,7 @@ refreshing and trying again. The standard Parcel Create flow retains its current
 
 QA covers all five categories with an Individual recipient, a phone that only matches an
 Individual, a shared alternate phone, an unavailable sender, a category change while the form
-is open, Business charges and Staff employee selection. See
+is open, Business charges, Staff sender payment and Staff to Staff employee selection. See
 [Mobile QA](MOBILE_QA_SMOKE_CHECKLIST.md#other-customer-booking).
 
 #### Editing customer names before parcel creation
@@ -2677,7 +2677,7 @@ starts unchecked; failed payment prints nothing; automated MTN still requires co
 
 ## Customer Charge Exemptions
 
-Family, Friends, Director and Staff customers qualify new parcels for full charge exemption when either the sender or receiver has that type. Transport, delivery, storage and every other charge remain zero. Only Staff parcels require an active destination-branch HR employee as Receiving staff. Updated web/desktop and mobile booking and self-service completion support the selection; stickers show EXEMPT and the preserved staff name while keeping the office contact number. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md) for current rules, permissions, failure cases, migration rollout and QA.
+Staff senders shipping to Individual or Business recipients must enter a positive charge and can choose Paid by Sender or To Be Paid without selecting a receiving employee. Staff to Staff remains free and requires an active receiving employee at the destination. Exempt parcels incur no transport, delivery or storage charges. Stickers show EXEMPT and preserve the receiving employee name and office contact when applicable. Historical unclassified zero charges remain distinct. See [Customer charge exemptions](CUSTOMER_CHARGE_EXEMPTIONS.md).
 
 ## Booking options and parcel labels
 

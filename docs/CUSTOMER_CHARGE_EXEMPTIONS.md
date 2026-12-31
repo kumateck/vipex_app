@@ -7,11 +7,15 @@ and Staff (`5`). Create or classify the four exempt types in Customer Management
 CRM create/update permissions. Ordinary inline booking customer creation remains Individual.
 Only Business can be credit eligible. Customer list filtering applies before pagination.
 
-A new parcel is fully exempt when **either its sender or its receiver** has an exempt type at
-booking. This either-party rule is the implementation assumption communicated when work began;
-the earlier discussion did not explicitly settle which party should qualify. Staff takes precedence
-when either party is Staff; otherwise the receiver's exempt type takes precedence over the sender's.
-The officer selects an existing customer; no manual exemption or approval step is added at booking.
+**Staff to Paying Customer** applies per parcel on web, desktop and mobile, including agent
+completion. A Staff sender and an Individual or Business receiver (including a new Individual)
+require at least GHS 0.01. Choose Paid by Sender or To Be Paid. Omit receiving staff.
+Zero charges and stale employee selections are rejected. Staff senders cannot use credit.
+
+Otherwise either exempt party qualifies. Staff takes precedence, including Staff to Staff,
+then the receiver's exempt type, then the sender's. Only Staff-exempt parcels require an employee.
+Apply migration `0116_staff_to_paying_customer.sql` before deploying the API and updating clients.
+Existing parcel snapshots remain unchanged. Older clients may incorrectly submit a free booking.
 
 An exempt parcel has zero transport charge, zero receiver balance and no sender payment, credit
 charge, delivery fee, storage charge or other payment component. Its declared parcel value remains
@@ -28,7 +32,7 @@ requires refreshing and retrying rather than creating a parcel with stale exempt
 
 ## Related staff and office contact numbers
 
-Only Staff parcels require **Receiving staff** (`relatedStaffId`). Family, Friends and Director do
+Only Staff-exempt parcels require **Receiving staff** (`relatedStaffId`). Family, Friends and Director do
 not require it and reject a supplied related staff link. Select an active, nondeleted HR employee
 at the destination branch in the same company. The employee does not need a system user account.
 Unknown, inactive, deleted, wrong-branch and wrong-company selections reject the entire booking.
@@ -113,7 +117,7 @@ removes its test schema afterward. Never point it at a shared or production data
 Manual QA scenarios:
 
 1. Create each exempt type in Customer Management, filter its tab, edit it and reopen the profile.
-2. Book with each type as sender and as receiver on web/desktop and mobile. Confirm zero charges,
+2. Book Staff to Staff and verify other exempt pairings on web/desktop and mobile. Confirm zero charges,
    no collection dialog/payment record, normal tracking, and an Exempt sticker.
 3. Select a Staff customer using the office telephone. Pick the employee, verify their name in
    details/stickers and the unchanged office telephone. Change destination and reselect staff.
